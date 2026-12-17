@@ -670,6 +670,8 @@ class WP_MCP_AI_Graphic_Editor_Plus_Test extends WP_UnitTestCase {
 		$this->assertContains( 'auto', $schema['properties']['logo_position']['enum'] );
 		$this->assertSame( 'auto', $schema['properties']['logo_position']['default'] );
 		$this->assertSame( 0.10, $schema['properties']['logo_scale']['default'] );
+		$this->assertArrayHasKey( 'logo_size_ladder', $schema['properties'] );
+		$this->assertTrue( $schema['properties']['logo_size_ladder']['default'] );
 		$this->assertArrayHasKey( 'logo_safe_inset', $schema['properties'] );
 		$this->assertArrayHasKey( 'logo_brand_name', $schema['properties'] );
 		$this->assertArrayHasKey( 'logo_vision_analysis', $schema['properties'] );
@@ -697,6 +699,7 @@ class WP_MCP_AI_Graphic_Editor_Plus_Test extends WP_UnitTestCase {
 		$this->assertContains( 'logo_anchor', $rules['parameter_constraints']['optional_fields'] );
 		$this->assertContains( 'logo_safe_inset', $rules['parameter_constraints']['optional_fields'] );
 		$this->assertContains( 'logo_reserved_corners', $rules['parameter_constraints']['optional_fields'] );
+		$this->assertContains( 'logo_size_ladder', $rules['parameter_constraints']['optional_fields'] );
 	}
 
 	/**
@@ -1068,6 +1071,74 @@ class WP_MCP_AI_Graphic_Editor_Plus_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test the size ladder keeps the largest legible rung and falls back cleanly.
+	 */
+	public function test_choose_logo_scale_rung_prefers_largest_legible_rung() {
+		$tool       = new WP_MCP_AI_Tool_Graphic_Editor_Plus();
+		$reflection = new ReflectionClass( $tool );
+		$method     = $reflection->getMethod( 'choose_logo_scale_rung' );
+		$method->setAccessible( true );
+
+		$mk = function ( $scale, $width, $contrast, $conflict, $busyness, $cost ) {
+			return array(
+				'scale'     => $scale,
+				'width'     => $width,
+				'height'    => (int) round( $width / 2 ),
+				'candidate' => array(
+					'key'      => 'top-left',
+					'contrast' => $contrast,
+					'conflict' => $conflict,
+					'busyness' => $busyness,
+					'cost'     => $cost,
+				),
+			);
+		};
+
+		// Clean frame: the largest rung passes every gate.
+		$chosen = $method->invoke( $tool, array( $mk( 0.20, 216, 7.0, 0.02, 0.6, 1.8 ), $mk( 0.1667, 180, 7.0, 0.0, 0.3, 1.6 ) ) );
+		$this->assertSame( 0, $chosen['index'] );
+		$this->assertSame( 'gates_met', $chosen['reason'] );
+		$this->assertTrue( $chosen['passed'] );
+		$this->assertSame( 216, $chosen['width'] );
+
+		// A headline crosses the largest logo box: step down to the first clean rung.
+		$chosen = $method->invoke(
+			$tool,
+			array(
+				$mk( 0.20, 216, 7.0, 0.35, 2.1, 9.5 ),
+				$mk( 0.1667, 180, 6.0, 0.04, 1.2, 2.1 ),
+				$mk( 0.15, 162, 6.0, 0.0, 0.4, 1.7 ),
+			)
+		);
+		$this->assertSame( 1, $chosen['index'] );
+		$this->assertSame( 'gates_met', $chosen['reason'] );
+		$this->assertSame( 180, $chosen['width'] );
+
+		// Contrast between the 3:1 floor and the 4.5:1 target: keep the larger rung
+		// when no smaller rung reaches the preferred target.
+		$chosen = $method->invoke( $tool, array( $mk( 0.20, 216, 3.4, 0.02, 0.5, 2.0 ), $mk( 0.1667, 180, 3.2, 0.02, 0.4, 2.1 ) ) );
+		$this->assertSame( 0, $chosen['index'] );
+		$this->assertSame( 'contrast_floor', $chosen['reason'] );
+		$this->assertTrue( $chosen['passed'] );
+
+		// A smaller rung that reaches the 4.5:1 target beats a larger floor-only rung.
+		$chosen = $method->invoke( $tool, array( $mk( 0.20, 216, 3.4, 0.02, 0.5, 2.0 ), $mk( 0.1667, 180, 4.8, 0.03, 0.6, 2.2 ) ) );
+		$this->assertSame( 1, $chosen['index'] );
+		$this->assertSame( 'gates_met', $chosen['reason'] );
+
+		// No rung passes: lowest-cost rung wins and ties keep the larger rung.
+		$chosen = $method->invoke( $tool, array( $mk( 0.20, 216, 2.1, 0.4, 6.0, 4.0 ), $mk( 0.1667, 180, 2.1, 0.3, 5.0, 3.1 ) ) );
+		$this->assertSame( 1, $chosen['index'] );
+		$this->assertSame( 'lowest_cost', $chosen['reason'] );
+		$this->assertFalse( $chosen['passed'] );
+
+		$chosen = $method->invoke( $tool, array( $mk( 0.20, 216, 2.1, 0.4, 6.0, 4.0 ), $mk( 0.1667, 180, 2.1, 0.4, 6.0, 4.0 ) ) );
+		$this->assertSame( 0, $chosen['index'] );
+
+		$this->assertNull( $method->invoke( $tool, array() ) );
+	}
+
+	/**
 	 * Test the local heuristic penalises a logo box that a headline or product edge crosses.
 	 */
 	public function test_score_corner_placement_penalises_logo_box_conflict() {
@@ -1262,6 +1333,75 @@ class WP_MCP_AI_Graphic_Editor_Plus_Test extends WP_UnitTestCase {
 		if ( isset( $result['attachment_id'] ) ) {
 			wp_delete_attachment( $result['attachment_id'], true );
 		}
+	}
+
+	/**
+	 * Test the busyness-driven size ladder steps the logo down on busy artwork.
+	 */
+	public function test_size_ladder_steps_down_when_larger_rungs_are_busy() {
+		$image_id = $this->create_size_ladder_image( 'ladder-image.png', 800, 600 );
+		$tool     = new WP_MCP_AI_Tool_Graphic_Editor_Plus();
+
+		$result = $tool->execute(
+			array(
+				'operation'            => 'add_logo',
+				'attachment_id'        => $image_id,
+				'logo_attachment_id'   => $this->test_logo_id,
+				'logo_position'        => 'auto',
+				'logo_scale'           => 0.2,
+				'logo_vision_analysis' => false,
+			),
+			array( 'user_id' => $this->user_id )
+		);
+
+		$this->assertIsArray( $result );
+		$this->assertSame( 'add_logo', $result['operation'] );
+		$this->assertSame( 'bottom-right', $result['logo_position'] );
+		$this->assertSame( 120, $result['logo_width'] );
+		$this->assertSame( 60, $result['logo_height'] );
+		$this->assertEqualsWithDelta( 0.15, $result['logo_scale'], 0.0001 );
+		$this->assertSame( 620, $result['coordinates']['x'] );
+		$this->assertSame( 480, $result['coordinates']['y'] );
+		$this->assertSame( 0.2, $result['placement']['scale_requested'] );
+		$this->assertEqualsWithDelta( 0.15, $result['placement']['scale_used'], 0.0001 );
+		$this->assertSame( 'gates_met', $result['placement']['scale_reason'] );
+
+		$ladder = $result['placement']['scale_ladder'];
+		$this->assertIsArray( $ladder );
+		$this->assertCount( 3, $ladder );
+		$this->assertSame( 160, $ladder[0]['width'] );
+		$this->assertFalse( $ladder[0]['passed'] );
+		$this->assertFalse( $ladder[0]['chosen'] );
+		$this->assertFalse( $ladder[1]['passed'] );
+		$this->assertFalse( $ladder[1]['chosen'] );
+		$this->assertSame( 120, $ladder[2]['width'] );
+		$this->assertTrue( $ladder[2]['passed'] );
+		$this->assertTrue( $ladder[2]['chosen'] );
+
+		wp_delete_attachment( $result['attachment_id'], true );
+
+		// Disabling the ladder keeps the requested size on the same artwork.
+		$fixed = $tool->execute(
+			array(
+				'operation'            => 'add_logo',
+				'attachment_id'        => $image_id,
+				'logo_attachment_id'   => $this->test_logo_id,
+				'logo_position'        => 'auto',
+				'logo_scale'           => 0.2,
+				'logo_size_ladder'     => false,
+				'logo_vision_analysis' => false,
+			),
+			array( 'user_id' => $this->user_id )
+		);
+
+		$this->assertIsArray( $fixed );
+		$this->assertSame( 160, $fixed['logo_width'] );
+		$this->assertSame( 0.2, $fixed['logo_scale'] );
+		$this->assertNull( $fixed['placement']['scale_ladder'] );
+		$this->assertNull( $fixed['placement']['scale_reason'] );
+
+		wp_delete_attachment( $fixed['attachment_id'], true );
+		wp_delete_attachment( $image_id, true );
 	}
 
 	/**
@@ -1682,6 +1822,73 @@ class WP_MCP_AI_Graphic_Editor_Plus_Test extends WP_UnitTestCase {
 				}
 			}
 		}
+
+		$upload_dir = wp_upload_dir();
+		$temp_file  = $upload_dir['path'] . '/' . $filename;
+		imagepng( $image, $temp_file );
+		imagedestroy( $image );
+
+		$attachment = array(
+			'guid'           => $upload_dir['url'] . '/' . $filename,
+			'post_mime_type' => 'image/png',
+			'post_title'     => preg_replace( '/\.[^.]+$/', '', $filename ),
+			'post_content'   => '',
+			'post_status'    => 'inherit',
+		);
+
+		$attach_id = wp_insert_attachment( $attachment, $temp_file );
+
+		require_once ABSPATH . 'wp-admin/includes/image.php';
+		$attach_data = wp_generate_attachment_metadata( $attach_id, $temp_file );
+		wp_update_attachment_metadata( $attach_id, $attach_data );
+
+		return $attach_id;
+	}
+
+	/**
+	 * Create a test image whose only calm spot fits the smallest ladder rung.
+	 *
+	 * A full-frame checkerboard is busiest for the larger logo boxes; a white
+	 * window at the bottom-right safe anchor is sized exactly for the smallest
+	 * rung (scale 0.75 of 0.20 on an 800x600 canvas -> 120x60 for the 2:1 logo),
+	 * with a black frame where the middle rung's box would sit so it collides.
+	 *
+	 * @param string $filename Filename.
+	 * @param int    $width    Image width.
+	 * @param int    $height   Image height.
+	 * @return int Attachment ID.
+	 */
+	protected function create_size_ladder_image( $filename, $width, $height ) {
+		$image = imagecreatetruecolor( $width, $height );
+		imagesavealpha( $image, true );
+		imagealphablending( $image, false );
+
+		$white = imagecolorallocate( $image, 255, 255, 255 );
+		$black = imagecolorallocate( $image, 0, 0, 0 );
+
+		for ( $y = 0; $y < $height; $y += 8 ) {
+			for ( $x = 0; $x < $width; $x += 8 ) {
+				$color = ( ( intdiv( $x, 8 ) + intdiv( $y, 8 ) ) % 2 ) ? $black : $white;
+				imagefilledrectangle( $image, $x, $y, min( $width - 1, $x + 7 ), min( $height - 1, $y + 7 ), $color );
+			}
+		}
+
+		// Calm window exactly the size of the smallest rung at the bottom-right anchor.
+		$inset   = (int) round( min( $width, $height ) * 0.10 );
+		$small_w = (int) round( $width * 0.2 * 0.75 );
+		$small_h = (int) round( $small_w / 2 );
+		$win_x   = $width - $inset - $small_w;
+		$win_y   = $height - $inset - $small_h;
+
+		// Black frame where the middle rung's box would sit so it collides.
+		$mid_w = (int) round( $width * 0.2 * 0.8333 );
+		$mid_h = (int) round( $mid_w / 2 );
+		$mid_x = $width - $inset - $mid_w;
+		$mid_y = $height - $inset - $mid_h;
+		imagefilledrectangle( $image, $mid_x, $mid_y, $win_x + $small_w - 1, $win_y - 1, $black );
+		imagefilledrectangle( $image, $mid_x, $mid_y, $win_x - 1, $win_y + $small_h - 1, $black );
+
+		imagefilledrectangle( $image, $win_x, $win_y, $width - $inset - 1, $height - $inset - 1, $white );
 
 		$upload_dir = wp_upload_dir();
 		$temp_file  = $upload_dir['path'] . '/' . $filename;

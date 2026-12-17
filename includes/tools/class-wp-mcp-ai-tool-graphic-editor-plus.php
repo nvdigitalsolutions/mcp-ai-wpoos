@@ -71,6 +71,38 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 	);
 
 	/**
+	 * Multipliers for the busyness-driven logo size ladder (largest first).
+	 *
+	 * Applied to the requested logo_scale in auto placement: 0.20 on a 1080 px
+	 * canvas gives 216 -> 180 -> 162 px. The logo steps down a rung when no
+	 * candidate anchor can pass the legibility gates at the larger size, so
+	 * busy or tight artwork gets a smaller mark instead of an unreadable one.
+	 */
+	const LOGO_SCALE_LADDER = array( 1.0, 0.8333, 0.75 );
+
+	/**
+	 * Largest share of the logo box that may depart from the box median before
+	 * a size rung fails (a headline, product edge or wordmark crossing the logo).
+	 */
+	const LOGO_RUNG_MAX_CONFLICT = 0.10;
+
+	/**
+	 * Highest 0-10 clutter score a logo box may carry for a size rung to pass.
+	 */
+	const LOGO_RUNG_MAX_BUSYNESS = 4.5;
+
+	/**
+	 * Preferred WCAG contrast ratio for a passing logo box (AA text target;
+	 * logos usually contain a wordmark).
+	 */
+	const LOGO_RUNG_TARGET_CONTRAST = 4.5;
+
+	/**
+	 * WCAG 2.1 SC 1.4.11 non-text contrast minimum accepted as the gate floor.
+	 */
+	const LOGO_RUNG_FLOOR_CONTRAST = 3.0;
+
+	/**
 	 * {@inheritdoc}
 	 */
 	public function get_slug() {
@@ -99,7 +131,7 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 			'when_to_use'     => __( 'Combined local and Gemini-powered edits: logo overlay, smart resize, canvas expansion, style transfer, and background removal.', 'mcp-ai-wpoos' ),
 			'when_not_to_use' => __( 'Simple single-operation edits; use resize_image, crop_image, or convert_image_format for predictable local-only results.', 'mcp-ai-wpoos' ),
 			'related_tools'   => array( 'resize_image', 'crop_image', 'convert_image_format', 'remove_image_background', 'analyze_image' ),
-			'notes'           => __( 'For add_logo, leave logo_position=auto so the content-aware candidate search scores a 9-anchor + 5x5 grid of logo boxes (corner, edge-midpoint and interior spots) for clutter, logo-box collision and WCAG contrast — biased by AI vision (analyze_image, when a vision provider is configured) which also detects logos/wordmarks already baked into the image and skips duplicate overlays. The chosen anchor is returned in placement.anchor so placement can drift from a preset corner to the calmest spot. Use logo_position=custom with logo_anchor {"x":0..1,"y":0..1} (fractions of the safe area) or a named anchor (top-left, top-center, top-right, middle-left, center, middle-right, bottom-left, bottom-center, bottom-right) to pin a spot. When adding a second logo (for example a brand mark beside a house logo), pass the position used by the first logo in logo_reserved_corners so the two form a balanced, symmetric lockup. A safe inset (about 10% of the shorter side; larger top/bottom margins on 9:16 formats) keeps logos off the canvas edge. Keep logo_scale within 0.05-0.10 (5-10% of image width) for watermarks. AI operations require a Gemini model and may incur provider calls.', 'mcp-ai-wpoos' ),
+			'notes'           => __( 'For add_logo, leave logo_position=auto so the content-aware candidate search scores a 9-anchor + 5x5 grid of logo boxes (corner, edge-midpoint and interior spots) for clutter, logo-box collision and WCAG contrast — biased by AI vision (analyze_image, when a vision provider is configured) which also detects logos/wordmarks already baked into the image and skips duplicate overlays. The chosen anchor is returned in placement.anchor so placement can drift from a preset corner to the calmest spot. In auto placement a busyness-driven size ladder then evaluates the requested logo_scale and two smaller rungs (x0.83 and x0.75, for example 216 -> 180 -> 162 px on a 1080 px canvas) and keeps the largest rung whose best anchor passes the legibility gates: logo-box collision <= 10%, clutter <= 4.5/10, and WCAG contrast >= 4.5:1 preferred (3:1 non-text floor). The rungs tried and why one was chosen are returned in placement.scale_ladder and placement.scale_reason; logo_scale and placement.scale_used report the effective scale. Set logo_size_ladder=false to lock the requested size (explicit positions always keep it). Use logo_position=custom with logo_anchor {"x":0..1,"y":0..1} (fractions of the safe area) or a named anchor (top-left, top-center, top-right, middle-left, center, middle-right, bottom-left, bottom-center, bottom-right) to pin a spot. When adding a second logo (for example a brand mark beside a house logo), pass the position used by the first logo in logo_reserved_corners so the two form a balanced, symmetric lockup. A safe inset (about 10% of the shorter side; larger top/bottom margins on 9:16 formats) keeps logos off the canvas edge. Keep logo_scale within 0.05-0.10 (5-10% of image width) for watermarks. AI operations require a Gemini model and may incur provider calls.', 'mcp-ai-wpoos' ),
 		);
 	}
 
@@ -122,6 +154,7 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 					'logo_position',
 					'logo_anchor',
 					'logo_scale',
+					'logo_size_ladder',
 					'logo_margin',
 					'logo_safe_inset',
 					'logo_brand_name',
@@ -216,10 +249,15 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 					),
 					'logo_scale'            => array(
 						'type'        => 'number',
-						'description' => __( 'Logo scale relative to image width (0.05-0.5). 0.05-0.10 matches common social-media watermark sizing (5-10% of the post width). Default: 0.10', 'mcp-ai-wpoos' ),
+						'description' => __( 'Logo scale relative to image width (0.05-0.5). 0.05-0.10 matches common social-media watermark sizing (5-10% of the post width); larger display marks (0.15-0.20) are stepped down automatically by the busyness-driven size ladder in auto placement. Default: 0.10', 'mcp-ai-wpoos' ),
 						'minimum'     => 0.05,
 						'maximum'     => 0.5,
 						'default'     => 0.10,
+					),
+					'logo_size_ladder'      => array(
+						'type'        => 'boolean',
+						'description' => __( 'Auto placement only: step the logo down a busyness-driven size ladder (100% -> 83% -> 75% of logo_scale, for example 216 -> 180 -> 162 px on a 1080 px canvas) until the best anchor passes the legibility gates — logo-box collision <= 10% of the box, clutter <= 4.5/10 and WCAG contrast >= 4.5:1 preferred (3:1 non-text floor). The rungs tried, the chosen rung and the reason are reported in placement.scale_ladder and placement.scale_reason. Explicit positions keep the requested size. Default: true', 'mcp-ai-wpoos' ),
+						'default'     => true,
 					),
 					'logo_margin'           => array(
 						'type'        => 'integer',
@@ -716,6 +754,8 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 		$margin = isset( $arguments['logo_margin'] ) ? absint( $arguments['logo_margin'] ) : 20;
 		$scale  = max( 0.05, min( 0.5, $scale ) );
 
+		$use_size_ladder = ! array_key_exists( 'logo_size_ladder', $arguments ) || (bool) $arguments['logo_size_ladder'];
+
 		$safe_inset_override = null;
 		if ( array_key_exists( 'logo_safe_inset', $arguments ) && null !== $arguments['logo_safe_inset'] && '' !== $arguments['logo_safe_inset'] ) {
 			$safe_inset_override = absint( $arguments['logo_safe_inset'] );
@@ -745,16 +785,11 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 		// Safe insets are needed before scoring candidate corners.
 		$insets = $this->calculate_safe_insets( $image_size, $safe_inset_override );
 
-		// Calculate logo dimensions.
-		$max_logo_width  = (int) round( $image_size['width'] * $scale );
-		$logo_ratio      = $logo_size['width'] / $logo_size['height'];
-		$new_logo_width  = min( $max_logo_width, $logo_size['width'] );
-		$new_logo_height = (int) round( $new_logo_width / $logo_ratio );
-
-		$target_logo_size = array(
-			'width'  => $new_logo_width,
-			'height' => $new_logo_height,
-		);
+		// Requested logo dimensions; explicit positions use these directly.
+		$desired_logo    = $this->calculate_logo_dimensions( $image_size, $logo_size, $scale );
+		$new_logo_width  = (int) $desired_logo['width'];
+		$new_logo_height = (int) $desired_logo['height'];
+		$effective_scale = $scale;
 
 		$placement = array(
 			'mode'                 => 'auto' === $requested_position ? 'auto' : 'fixed',
@@ -771,6 +806,10 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 			'candidate_scores'     => null,
 			'candidates_evaluated' => 0,
 			'reserved_corners'     => $reserved_corners,
+			'scale_requested'      => $scale,
+			'scale_used'           => $scale,
+			'scale_reason'         => null,
+			'scale_ladder'         => null,
 		);
 
 		// Optional AI-vision analysis: detects existing logos/wordmarks and scores the corners.
@@ -850,8 +889,41 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 				);
 			}
 
-			$engine = $this->score_logo_candidates( $image_editor, $logo_editor, $target_logo_size, $insets, $margin, $extra_anchors );
-			$chosen = $this->choose_best_anchor( $engine['candidates'], $blocked, $recommended, $reserved_corners, $vision );
+			// Busyness-driven size ladder: evaluate the requested size and the
+			// smaller rungs, then keep the largest rung whose best anchor is legible.
+			$ladder_factors = $use_size_ladder ? self::LOGO_SCALE_LADDER : array( 1.0 );
+			$rungs          = array();
+			$rung_seen      = array();
+
+			foreach ( $ladder_factors as $factor ) {
+				$rung_scale = round( max( 0.05, min( 0.5, $scale * (float) $factor ) ), 4 );
+				$rung_scale = min( $scale, $rung_scale );
+				$rung_size  = $this->calculate_logo_dimensions( $image_size, $logo_size, $rung_scale );
+				$size_key   = $rung_size['width'] . 'x' . $rung_size['height'];
+
+				if ( isset( $rung_seen[ $size_key ] ) ) {
+					continue;
+				}
+				$rung_seen[ $size_key ] = true;
+
+				$rung_engine = $this->score_logo_candidates( $image_editor, $logo_editor, $rung_size, $insets, $margin, $extra_anchors );
+				$rung_chosen = $this->choose_best_anchor( $rung_engine['candidates'], $blocked, $recommended, $reserved_corners, $vision );
+
+				$rungs[] = array(
+					'scale'     => $rung_scale,
+					'width'     => (int) $rung_size['width'],
+					'height'    => (int) $rung_size['height'],
+					'engine'    => $rung_engine,
+					'candidate' => $rung_chosen,
+				);
+			}
+
+			$selected        = $this->choose_logo_scale_rung( $rungs );
+			$engine          = $selected['engine'];
+			$chosen          = $selected['candidate'];
+			$new_logo_width  = (int) $selected['width'];
+			$new_logo_height = (int) $selected['height'];
+			$effective_scale = (float) $selected['scale'];
 
 			$position        = '' !== $chosen['name'] ? $chosen['name'] : 'custom';
 			$anchor_for_calc = array(
@@ -870,6 +942,27 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 			if ( ! empty( $chosen['blocked'] ) ) {
 				$placement['blocked_corners'] = $chosen['blocked'];
 			}
+
+			$ladder_report = array();
+			foreach ( $rungs as $rung_index => $rung ) {
+				$rung_candidate  = $rung['candidate'];
+				$ladder_report[] = array(
+					'scale'    => (float) $rung['scale'],
+					'width'    => (int) $rung['width'],
+					'height'   => (int) $rung['height'],
+					'anchor'   => isset( $rung_candidate['key'] ) ? $rung_candidate['key'] : '',
+					'cost'     => isset( $rung_candidate['cost'] ) ? $rung_candidate['cost'] : null,
+					'contrast' => isset( $rung_candidate['contrast'] ) ? $rung_candidate['contrast'] : null,
+					'conflict' => isset( $rung_candidate['conflict'] ) ? $rung_candidate['conflict'] : null,
+					'busyness' => isset( $rung_candidate['busyness'] ) ? $rung_candidate['busyness'] : null,
+					'passed'   => $this->logo_rung_passes( $rung ),
+					'chosen'   => $rung_index === $selected['index'],
+				);
+			}
+			$placement['scale_requested'] = $scale;
+			$placement['scale_used']      = $effective_scale;
+			$placement['scale_reason']    = $use_size_ladder ? $selected['reason'] : null;
+			$placement['scale_ladder']    = $use_size_ladder ? $ladder_report : null;
 
 			$vision_picked       = is_array( $vision ) && ( 'vision-anchor' === $chosen['key'] || ( '' !== $recommended && $chosen['key'] === $this->normalise_anchor_name( $recommended ) ) );
 			$placement['source'] = $vision_picked ? 'vision' : 'heuristic';
@@ -952,7 +1045,7 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 			'skipped'         => false,
 			'logo_position'   => $position,
 			'logo_anchor'     => $anchor_for_calc,
-			'logo_scale'      => $scale,
+			'logo_scale'      => $effective_scale,
 			'logo_margin'     => $margin,
 			'logo_safe_inset' => $insets,
 			'logo_width'      => $logo_size['width'],
@@ -1860,6 +1953,91 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 	}
 
 	/**
+	 * Whether a size-ladder rung's best anchor passes the legibility gates.
+	 *
+	 * Conflict and busyness gates are absolute; the contrast gate is either the
+	 * preferred WCAG AA target (4.5:1, since logos usually carry a wordmark) or
+	 * the WCAG 2.1 SC 1.4.11 non-text graphical floor (3:1).
+	 *
+	 * @param array $rung      Rung evaluation with a candidate entry.
+	 * @param bool  $use_floor True to test the 3:1 non-text floor instead of the 4.5:1 target.
+	 * @return bool True when the rung passes the gates.
+	 */
+	protected function logo_rung_passes( $rung, $use_floor = false ) {
+		$candidate = isset( $rung['candidate'] ) && is_array( $rung['candidate'] ) ? $rung['candidate'] : array();
+		if ( ! isset( $candidate['conflict'], $candidate['busyness'], $candidate['contrast'] ) ) {
+			return false;
+		}
+		if ( (float) $candidate['conflict'] > self::LOGO_RUNG_MAX_CONFLICT ) {
+			return false;
+		}
+		if ( (float) $candidate['busyness'] > self::LOGO_RUNG_MAX_BUSYNESS ) {
+			return false;
+		}
+		$min_contrast = $use_floor ? self::LOGO_RUNG_FLOOR_CONTRAST : self::LOGO_RUNG_TARGET_CONTRAST;
+
+		return (float) $candidate['contrast'] >= $min_contrast;
+	}
+
+	/**
+	 * Choose the logo size rung whose best anchor gives the most legible result.
+	 *
+	 * Rungs arrive largest first. The first (largest) rung passing every gate
+	 * including the preferred 4.5:1 contrast target wins; if none reaches 4.5:1,
+	 * the first (largest) rung meeting the gates at the 3:1 non-text floor wins;
+	 * if no rung passes at all, the rung with the lowest best-anchor cost is
+	 * used (ties keep the larger rung, so a clean frame never shrinks).
+	 *
+	 * @param array<int,array<string,mixed>> $rungs Rung evaluations, largest first.
+	 * @return array|null Chosen rung plus index, reason and passed flag; null when empty.
+	 */
+	protected function choose_logo_scale_rung( $rungs ) {
+		$rungs = array_values( array_filter( is_array( $rungs ) ? $rungs : array(), 'is_array' ) );
+		if ( empty( $rungs ) ) {
+			return null;
+		}
+
+		$passes = array(
+			'gates_met'      => false,
+			'contrast_floor' => true,
+		);
+
+		foreach ( $passes as $reason => $use_floor ) {
+			foreach ( $rungs as $index => $rung ) {
+				if ( $this->logo_rung_passes( $rung, $use_floor ) ) {
+					$chosen           = $rung;
+					$chosen['index']  = $index;
+					$chosen['reason'] = $reason;
+					$chosen['passed'] = true;
+
+					return $chosen;
+				}
+			}
+		}
+
+		$best      = 0;
+		$best_cost = null;
+		foreach ( $rungs as $index => $rung ) {
+			$candidate = isset( $rung['candidate'] ) && is_array( $rung['candidate'] ) ? $rung['candidate'] : array();
+			if ( ! isset( $candidate['cost'] ) || ! is_numeric( $candidate['cost'] ) ) {
+				continue;
+			}
+			$cost = (float) $candidate['cost'];
+			if ( null === $best_cost || $cost < $best_cost ) {
+				$best_cost = $cost;
+				$best      = $index;
+			}
+		}
+
+		$chosen           = $rungs[ $best ];
+		$chosen['index']  = $best;
+		$chosen['reason'] = 'lowest_cost';
+		$chosen['passed'] = false;
+
+		return $chosen;
+	}
+
+	/**
 	 * Mean WCAG relative luminance of the opaque pixels of a logo image.
 	 *
 	 * Used by score_corner_placement() to judge whether the logo will read
@@ -2214,6 +2392,33 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 		$insets['right']  = min( $insets['right'], (int) floor( $width * 0.2 ) );
 
 		return $insets;
+	}
+
+	/**
+	 * Calculate the logo dimensions for a target scale.
+	 *
+	 * The logo is never upscaled past its native width and never distorted:
+	 * height follows the source aspect ratio.
+	 *
+	 * @param array $image_size Canvas size with width and height.
+	 * @param array $logo_size  Native logo size with width and height.
+	 * @param float $scale      Logo scale relative to the canvas width.
+	 * @return array{width:int,height:int} Target logo dimensions.
+	 */
+	protected function calculate_logo_dimensions( $image_size, $logo_size, $scale ) {
+		$image_width = max( 1, (int) $image_size['width'] );
+		$logo_width  = max( 1, (int) $logo_size['width'] );
+		$logo_height = max( 1, (int) $logo_size['height'] );
+		$ratio       = $logo_width / $logo_height;
+
+		$max_width = (int) round( $image_width * (float) $scale );
+		$target_w  = max( 1, min( $max_width, $logo_width ) );
+		$target_h  = max( 1, (int) round( $target_w / $ratio ) );
+
+		return array(
+			'width'  => $target_w,
+			'height' => $target_h,
+		);
 	}
 
 	/**
