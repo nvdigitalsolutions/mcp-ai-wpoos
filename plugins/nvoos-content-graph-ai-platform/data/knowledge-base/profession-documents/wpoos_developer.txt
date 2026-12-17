@@ -1,6 +1,6 @@
 NV oOS Developer - Professional Knowledge Base
 
-Spec current as of v1.2.36 (2026-12-14). Facts are version-tagged; the CI
+Spec current as of v1.2.37 (2026-12-17). Facts are version-tagged; the CI
 test tests/test-knowledge-base-facts-sync.php fails when this file drifts
 from the plugin header. Refresh this document on every release.
 
@@ -10,7 +10,7 @@ Website: https://nvdigitalsolutions.com
 
 === OVERVIEW ===
 
-NV oOS — NV Digital Open Operator System (oOS) — is an enterprise-grade WordPress plugin that provides a comprehensive AI Assistant framework. It integrates 18 AI providers (OpenAI, Gemini, Anthropic, DeepSeek, OpenRouter, Baseten, Kimi, Z.AI, DigitalOcean, NVIDIA NIM, Cloudflare, Hugging Face, LM Studio, Ollama, Azure, TypeSafe Jev, WebLLM & embedded engines) through the Model Context Protocol (MCP), offering ~1,837 built-in tools (~413 base + ~1,424 Pro; live registry authoritative) for content management, media generation, e-commerce, forms, and system automation. DeepSeek is the default provider on NV oOS cloud installs.
+NV oOS — NV Digital Open Operator System (oOS) — is an enterprise-grade WordPress plugin that provides a comprehensive AI Assistant framework. It integrates 18 AI providers (OpenAI, Gemini, Anthropic, DeepSeek, OpenRouter, Baseten, Kimi, Z.AI, DigitalOcean, NVIDIA NIM, Cloudflare, Hugging Face, LM Studio, Ollama, Azure, TypeSafe Jev, WebLLM & embedded engines) through the Model Context Protocol (MCP), offering ~1,866 built-in tools (~413 base + ~1,453 Pro; live registry authoritative) for content management, media generation, e-commerce, forms, and system automation. DeepSeek is the default provider on NV oOS cloud installs.
 
 === ARCHITECTURE ===
 
@@ -28,7 +28,7 @@ Core Components:
    - Manages authentication credentials (bearer tokens)
    
 3. Tool Registry
-   - Central management of ~1,833 built-in tools (~413 base + ~1,420 Pro; live registry authoritative)
+   - Central management of ~1,866 built-in tools (~413 base + ~1,453 Pro; live registry authoritative)
    - Extension system for custom tools
    - Capability-based access control
    - Structured parameter validation with Symfony Validator
@@ -512,8 +512,8 @@ Development:
 
 NV oOS Versions (current release v1.2.23; live registry authoritative):
 - Base Version: ~358 core tools, no third-party dependencies
-- Full Version: ~1,837 tools (~413 base + ~1,424 Pro) including integrations
-- Pro Addon: ~1,424 Pro tools including video processing (FFmpeg required)
+- Full Version: ~1,866 tools (~413 base + ~1,453 Pro) including integrations
+- Pro Addon: ~1,453 Pro tools including video processing (FFmpeg required)
 
 WordPress Requirements:
 - WordPress: 6.0 or higher
@@ -529,6 +529,8 @@ Optional Plugin Dependencies:
 - WPCode: Code snippet management (1 tool)
 
 === CHANGELOG ===
+
+2026-12-17: Refreshed for v1.2.37 — tool count moves to ~413 base + ~1,453 Pro = ~1,866 (live registry authoritative): Pro gains 24 robotics_* tools (Proposal 210 — Robotics Training toolkit: Team Academy + off-robot read-only Robot Companion, gated by enable_robotics_training_toolkit / enable_robot_companion) and 5 flowhub_* Order Ahead tools (Proposal 211 — flowhub_orders, flowhub_order_status, flowhub_order_create, flowhub_customer_lookup, flowhub_customer_sync with OAuth2/Auth0 client, signed postback receiver and WP-CLI); the base registry is unchanged (graphic_editor_plus only gains parameters and vision-aware logo placement). ACP sessions become durable on both hosts (mcp_ai_acp_sessions table, transcript projection, hourly reconciliation; Laravel DatabaseAcpSessionStore and transcript projector), MCP Gateway moves 0.4.0 -> 0.5.1 (per-user OAuth site binding, GATEWAY_OAUTH_PUBLIC_SITES, tool titles, OAuth-first landing page), Claude Gateway Plugin moves 0.1.3 -> 0.1.4 (directory text-scan scrub), nvoos-acp moves 0.1.0 -> 0.1.3 with OIDC trusted publishing, proprietary licensing is documented as source-available with Complete Console third-party notices, Media Studio rebuilds its clean wp.org ZIP behind the PCP matrix, and Content Graph moves 1.0.12 -> 1.0.13 (Related Content fixes). Skills 100 (new flowhub-order-ahead); addons 34; packages 28; security classes 13; base REST controllers 37. Product name, the 18-provider list and the model catalog (2026.12.07, 262 models) are unchanged. Mirrors (byte-identical) refreshed with this entry.
 
 2026-12-14: Refreshed for v1.2.36 — tool count unchanged at ~413 base + ~1,424 Pro = ~1,837 (live registry authoritative): the window registers no tools on either side. The ACP v1 registry agent and dual-host bridge land: the MIT @nvdigitalsolutions/nvoos-acp 0.1.0 stdio adapter (registry id nv-oos), the ACP v1 core in lib/core behind host-owned stores/emitters, the WordPress /wp-json/mcp-ai/v1/acp bridge routes and Laravel /api/v1/acp parity behind enable_acp_server (404 when off) with guest tokens rejected and PHP 8.2+/lib/core gating, and .well-known/ai-peer discovery. Bootstrap autoload skips loader-guarded class-only requires through the Composer classmap with an enforced side-effect blocklist, and the Pro vendor autoloader is lazy-loaded through a prefix-scoped shim before Pro tool registration. MCP Gateway moves 0.3.4 -> 0.4.0 (MCP 2025-11-25 negotiation, GET /mcp 405 for SSE clients, MCP-Protocol-Version validation, tool-name preflight CLI, GATEWAY_KEY_LABELS/fingerprints replacing raw-key logging, Cloudflare Access JWT identity and origin-bypass protection, deploy-verify sync job); Fleet Operator moves to 1.1.0 (Claude Code .mcp.json and Codex config.toml client configs); Claude Gateway Plugin moves to 0.1.3 (manifest hygiene, directory icon path); Forge Bridge moves to 0.8.0 (cannabis licence verification, team invitations and appeals, brand link queue/matcher, read-only listing meta on the core REST record). Astro Forge and managed deploy add the record-origin default proxy target, src/pages walk prerendering, pre-bind port probe, transparent SVG placeholder for HTML-fallback media, Pagefind facets/metadata, numeric spacing tokens and forge gate-install/gate-link. Fixed the legacy cron migration callback removal that skipped WP_Hook priority-30 callbacks (including transcript retention init) and wired transcript retention into the monolith. Security classes 13; skills 99; addons 34; base REST controllers 37. Product name, the 18-provider list and the model catalog (2026.12.07, 262 models) are unchanged. Mirrors (byte-identical) refreshed with this entry.
 

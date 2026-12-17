@@ -1303,7 +1303,7 @@ if ( ! class_exists( 'WP_MCP_AI_Logger' ) ) {
 		 *
 		 * @since 1.8.0
 		 * @since 1.1.64 Added URL query-parameter redaction.
-		 * @since 1.2.36 Added JSON sensitive-field redaction for token responses.
+		 * @since 1.2.37 Added JSON sensitive-field redaction for token responses.
 		 *
 		 * @param string $value Raw string value from a log context.
 		 * @return string String with matching secret patterns replaced.

@@ -330,11 +330,14 @@ this is the directory discoverability layer). Plan doc:
   published 2026-12-10 (demo key in the description, WordPress-only copy —
   immutable) and **0.3.4 staged 2026-12-10** with the final `NV oOS WordPress
   and Laravel MCP gateway` description (95 chars). The repo now carries
-  **0.4.0** (protocol negotiation, `MCP-Protocol-Version` validation, key
-  labels/fingerprints, Cloudflare Access identity); publish 0.4.0 and mark the
-  superseded 0.3.3/0.3.4 versions `deprecated`. Re-run
-  `mcp-publisher login github` (the JWT expires) + `publish` from
-  `addons/mcp-gateway/` on every version bump.
+  **0.5.1** (0.4.0's protocol negotiation, `MCP-Protocol-Version` validation,
+  key labels/fingerprints and Cloudflare Access identity, plus 0.5.0's
+  per-user OAuth site binding, `GATEWAY_OAUTH_PUBLIC_SITES` and `tools/list`
+  titles, and the 0.5.1 OAuth-first landing page); no 0.4.0/0.5.x publish run
+  was verified in-window, so publish **0.5.1** and mark the superseded
+  0.3.3/0.3.4 versions `deprecated`. Re-run `mcp-publisher login github`
+  (the JWT expires) + `publish` from `addons/mcp-gateway/` on every version
+  bump.
 - **Walkthrough recording (D.2)**: gateway-side demo recorded
   `C:\Users\%USERNAME%\Videos\nvoos-gateway-walkthrough.mp4` (H.264, ~47 s: demo
   page live calls → `/health` → OAuth well-known → Pages listing). Recording
