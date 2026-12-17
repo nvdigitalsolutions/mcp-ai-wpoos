@@ -198,9 +198,6 @@ class Test_FlowHub_Order_Payload extends WP_UnitTestCase {
 
 	/**
 	 * Product ID field selection.
-	 *
-	 * @runInSeparateProcess
-	 * @preserveGlobalState disabled
 	 */
 	public function test_product_id_field_selection() {
 		update_option(
@@ -226,6 +223,7 @@ class Test_FlowHub_Order_Payload extends WP_UnitTestCase {
 			array( 'product_id_field' => 'variant_id' )
 		);
 		$this->assertSame( 'variant-uuid', $payload['orderItems'][0]['productId'] );
+		delete_option( 'wp_mcp_ai_flowhub_order_settings' );
 	}
 
 	/**

@@ -223,6 +223,14 @@ function wp_mcp_ai_migrate_credentials_to_split() {
 	$migrated_count = 0;
 	foreach ( $settings as $key => $value ) {
 		if ( WP_MCP_AI_Admin_Settings_Base::is_sensitive_setting_key( $key ) ) {
+			// Skip empty placeholders. Default settings carry empty strings for
+			// every credential field; copying them into the credentials option
+			// would let those empties shadow real values stored later in
+			// wp_mcp_ai_settings (get_settings() merges credentials last).
+			if ( '' === $value || null === $value ) {
+				continue;
+			}
+
 			$credentials[ $key ] = $value;
 			unset( $settings[ $key ] );
 			++$migrated_count;

@@ -258,7 +258,20 @@ if ( ! class_exists( 'WP_MCP_AI_Admin_Settings_Base' ) ) {
 			// every consumer (save, export, import, credential resolver) gets
 			// the complete merged settings without knowing about the split.
 			if ( count( $credentials ) > 0 ) {
-				$saved = array_merge( $saved, $credentials );
+				foreach ( $credentials as $cred_key => $cred_value ) {
+					// An empty credential entry must never shadow a real value in
+					// the settings option (older migrations copied empty defaults
+					// into wp_mcp_ai_credentials).
+					if ( ( '' === $cred_value || null === $cred_value )
+						&& array_key_exists( $cred_key, $saved )
+						&& '' !== $saved[ $cred_key ]
+						&& null !== $saved[ $cred_key ]
+					) {
+						continue;
+					}
+
+					$saved[ $cred_key ] = $cred_value;
+				}
 			}
 
 			$settings = wp_parse_args( $saved, $defaults );

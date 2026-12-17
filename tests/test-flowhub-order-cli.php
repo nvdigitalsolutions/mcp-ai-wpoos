@@ -13,9 +13,6 @@ require_once WP_MCP_AI_PRO_PATH . 'includes/class-wp-mcp-ai-flowhub-orders-store
 require_once WP_MCP_AI_PRO_PATH . 'includes/class-wp-mcp-ai-flowhub-order-scheduler.php';
 require_once WP_MCP_AI_PRO_PATH . 'includes/class-wp-mcp-ai-flowhub-order-service.php';
 
-use PHPUnit\Framework\Attributes\PreserveGlobalState;
-use PHPUnit\Framework\Attributes\RunInSeparateProcess;
-
 /**
  * CLI command tests.
  */
@@ -103,8 +100,12 @@ class Test_FlowHub_Order_CLI extends WP_UnitTestCase {
 				wp_delete_file( $file );
 			}
 		}
+		$prefix = $GLOBALS['wpdb']->prefix;
+		$GLOBALS['wpdb']->query( "DELETE FROM {$prefix}mcp_ai_flowhub_order_events" );
+		$GLOBALS['wpdb']->query( "DELETE FROM {$prefix}mcp_ai_flowhub_orders" );
 		delete_option( 'wp_mcp_ai_flowhub_order_settings' );
 		delete_option( 'wp_mcp_ai_flowhub_toolkit_settings' );
+		WP_CLI::$lines = array();
 		wp_set_current_user( 0 );
 		parent::tearDown();
 	}
@@ -156,8 +157,6 @@ class Test_FlowHub_Order_CLI extends WP_UnitTestCase {
 	/**
 	 * WP-CLI order commands: capability gates, create, status, list, retry.
 	 */
-	#[RunInSeparateProcess]
-	#[PreserveGlobalState( false )]
 	public function test_cli_order_commands() {
 		$this->scenario_requires_capability();
 		$this->scenario_order_create_dry_run_confirm_and_duplicate();

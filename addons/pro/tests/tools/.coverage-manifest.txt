@@ -193,8 +193,13 @@ wp-mcp-ai-pro-tool-ezuite-inventory
 wp-mcp-ai-pro-tool-ezuite-settings
 wp-mcp-ai-pro-tool-ezuite-sync
 wp-mcp-ai-pro-tool-flowhub-analytics
+wp-mcp-ai-pro-tool-flowhub-customer-lookup
+wp-mcp-ai-pro-tool-flowhub-customer-sync
 wp-mcp-ai-pro-tool-flowhub-inventory
 wp-mcp-ai-pro-tool-flowhub-locations
+wp-mcp-ai-pro-tool-flowhub-order-create
+wp-mcp-ai-pro-tool-flowhub-orders
+wp-mcp-ai-pro-tool-flowhub-order-status
 wp-mcp-ai-pro-tool-flowhub-products
 wp-mcp-ai-pro-tool-flowhub-settings
 wp-mcp-ai-pro-tool-flowhub-sync

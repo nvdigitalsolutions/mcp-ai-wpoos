@@ -326,7 +326,13 @@ class Test_FlowHub_Postback_Controller extends WP_UnitTestCase {
 	 * Route is registered with a verification permission callback (never __return_true).
 	 */
 	public function test_route_registered_with_verification_callback() {
-		$routes = rest_get_server()->get_routes();
+		// rest_api_init may already have fired earlier in the suite (before this
+		// test's controller hooked itself), so fire the action again to let the
+		// controller register its route on the server.
+		$server = rest_get_server();
+		do_action( 'rest_api_init', $server );
+
+		$routes = $server->get_routes();
 		$this->assertArrayHasKey( '/mcp-ai-pro/v1/flowhub/order-postback', $routes );
 		$route = $routes['/mcp-ai-pro/v1/flowhub/order-postback'][0];
 		$this->assertNotSame( '__return_true', $route['permission_callback'] );
