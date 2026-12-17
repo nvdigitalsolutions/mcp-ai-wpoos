@@ -36,6 +36,9 @@ Deploy runbook for the Complete Console on Cloudways Velocity. Companion to
      islands need no CORS (090-p W6; JSON `{key: {base, token?, cacheTtl?}}`, see
      the app README). `NVOOS_CONNECTED_INSECURE=1` disables certificate
      validation for a product behind an internal CA — leave it unset otherwise.
+   - **Persistent storage folder:** none needed — the app serves a prebuilt
+     static bundle and proxies REST/SSE; it writes no runtime files (see
+     [`velocity-persistent-storage.md`](velocity-persistent-storage.md)).
 
 ## Sync flow
 

@@ -28,6 +28,7 @@
 | Entry file | default — `server.js` (one-line shim → `scripts/serve.mjs`; PM2 requires the root entry and the shebang) |
 | Build command | none (a no-op `npm run build` shim ships as the second line of defence) |
 | Node version | 22 LTS (Astro 7 engines: ≥ 20.3.0) |
+| Persistent storage folder | Only needed when `NVOOS_MCP_STATE_FILE` is used — point it at a dedicated folder (e.g. `data`) and set that folder here |
 
 > **Unlike the console mirrors:** the Astro SSR runtime needs its
 > dependencies, so the mirror keeps a real `package.json` and Velocity runs
@@ -65,7 +66,7 @@ to stay secure — on Velocity:
 | `NVOOS_MCP_HOSTS` | **yes** | Comma-separated Host allowlist (MCP DNS-rebinding guard). Default is `localhost,127.0.0.1,[::1]` — on Velocity set `astro.nvoos.cloud` (plus any test hostname) or every `/mcp` request is rejected |
 | `NVOOS_MCP_ORIGINS` | no | Comma-separated browser-origin allowlist for **cross-origin** clients. Same-origin browser requests (the /manage Design tab) are allowed automatically when the Origin host matches the Host-validated request host; empty = cross-origin browsers denied (CLI/plugin clients don't send Origin) |
 | `NVOOS_MCP_RATE_MAX` / `NVOOS_MCP_RATE_WINDOW_MS` | no | Per-IP rate limit (default 120 requests / 60 000 ms). Per-instance, not fleet-wide |
-| `NVOOS_MCP_STATE_FILE` | no | Durable design-state path (default off). Set e.g. `/var/data/nvoos-design-state.json` so token/theme changes survive restarts; the dir must be writable by the node process |
+| `NVOOS_MCP_STATE_FILE` | no | Durable design-state path (default off). Set e.g. `data/nvoos-design-state.json` so token/theme changes survive restarts; the dir must be writable by the node process and the file must live inside the app's **persistent storage folder** (see below) or it is deleted on every Velocity deployment |
 | `NVOOS_SSR_API_ORIGIN` | no | Origin the server uses to verify manager sessions (`/auth/me`) and to resolve contract calls from tools; falls back to `NVOOS_API_BASE` |
 | `NVOOS_MCP_SCREENSHOT` | no | Opt-in `screenshot` tool. Off by default — the browser binary + headless launch cost only makes sense where an assistant does visual verification. With `NVOOS_RENDER_CDP_ENDPOINT` set, the tool uses the remote renderer instead of a local browser |
 | `NVOOS_RENDER_CDP_ENDPOINT` | no | Remote CDP endpoint for rendered capture and `screenshot`, e.g. `ws://127.0.0.1:8787/devtools/browser` (host-run caller against the trusted Docker tier), `ws://kitesurf:8787/devtools/browser` (same compose network), or `wss://render.nvoos.cloud/devtools/browser` (Access-protected Cloudflare tier). Unset = local `chromium.launch()` |
@@ -79,6 +80,26 @@ Auth model: reads are public; design writes accept the bearer token **or** a
 manager session cookie; contract writes (`cms_*` writes, `media_upload`)
 require the manager cookie (the backend enforces `manage_astro` anyway).
 Every write emits an audit log line `[mcp] audit tool=… via=… ip=…`.
+
+## Persistent storage (Cloudways deployment cleanup, Dec 2026)
+
+Velocity deployments now make the app tree match the Git repo exactly and
+delete files that are not in the repo. This app is stateless apart from the
+optional design-state file (`NVOOS_MCP_STATE_FILE`, default off) — media and
+uploads are proxied to WordPress (`/media/*`), not stored in the app.
+
+- If `NVOOS_MCP_STATE_FILE` is **not set**: no persistent folder is needed.
+- If it **is set**: keep the file in one dedicated folder inside the app root
+  (e.g. `data/` or `.nvoos/`, already gitignored), set that folder as the
+  app's **persistent storage folder** in Velocity deployment settings, and
+  point `NVOOS_MCP_STATE_FILE` inside it. One folder per app; subfolders are
+  covered; code changes to files inside the persistent folder are not applied
+  on deploy.
+- Removed repo files (e.g. old hashed `dist/` chunks) are now deleted by the
+  platform; the boot-time stale-prerender guard in `scripts/serve.mjs` stays
+  as a defence-in-depth cleanup.
+
+See [`velocity-persistent-storage.md`](velocity-persistent-storage.md).
 
 ## Troubleshooting
 

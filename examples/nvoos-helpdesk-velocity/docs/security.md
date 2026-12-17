@@ -62,6 +62,7 @@ the client.
 - [ ] HTTPS terminated by Velocity; `NVOOS_HELPDESK_SECURE_COOKIES=1` and
       `NVOOS_HELPDESK_TRUST_PROXY=1`.
 - [ ] `NVOOS_HELPDESK_DATA_DIR` is writable and included in backups.
+- [ ] On Cloudways Velocity, the data directory is set as the app's persistent storage folder (deployments delete untracked files).
 - [ ] One Node process (PM2 instances = 1).
 - [ ] Webhook secret is long, random and distinct from other systems.
 - [ ] AI key scoped to the minimum required model/provider permissions.

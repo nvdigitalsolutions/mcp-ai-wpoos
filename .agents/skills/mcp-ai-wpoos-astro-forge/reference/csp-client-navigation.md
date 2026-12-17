@@ -74,10 +74,12 @@ worth knowing before handing a project to an incremental host:
 
 ## Static-file shadowing (the nine-day-stale PDP)
 
-Velocity deploys the mirror incrementally and **never deletes files that left
-the repo**. A prerendered page that is removed from the tree keeps being served
-from `dist/client` and **shadows the SSR route** (the Node adapter serves
-`dist/client` before the renderer). On velocity this froze
+Velocity **used to** deploy the mirror incrementally and **never delete files
+that left the repo** (as of Dec 2026 Cloudways deployments make the app tree
+match the repo exactly and delete untracked files unless a persistent storage
+folder is set). A prerendered page that is removed from the tree kept being
+served from `dist/client` and **shadowed the SSR route** (the Node adapter
+serves `dist/client` before the renderer). On velocity this froze
 `/products/1/aurora-3-seater-sofa/` at 31-Oct build-time markup for nine days,
 referencing a chunk no build produced, and it survived **restarts** and
 **redeploys**.

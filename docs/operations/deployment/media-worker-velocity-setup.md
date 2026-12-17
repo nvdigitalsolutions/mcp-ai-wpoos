@@ -37,7 +37,21 @@ monitoring) and connect it to the mcp-ai-wpoos WordPress plugin.
 
    **Never set** `SSRF_ALLOW_PRIVATE` or `ALLOW_NO_SANDBOX` on Velocity.
 
-4. Deploy and verify the **public** health endpoint:
+4. **Persistent storage (Cloudways deployment cleanup, Dec 2026).** Velocity
+   deployments now make the app tree match the Git repo exactly and delete
+   files not in the repo. The worker is stateless — its scratch temp files
+   (`os.tmpdir()` / `TEMP_ROOT`), in-memory usage counters and queue state are
+   ephemeral by design, so **no persistent storage folder is required** for
+   normal operation. Two exceptions:
+   - If `PROVIDER_KEYS_FILE` is used on Velocity, the watched JSON file lives
+     on disk and will be deleted on deploy unless protected. Put it inside the
+     app's persistent storage folder (set that folder in Velocity deployment
+     settings) — or prefer the `SITE_PROVIDER_KEYS` /
+     `SITE_PROVIDER_KEYS_<SLUG>` env vars, which are unaffected.
+   - Do **not** put scratch temp (`TEMP_ROOT`) inside the persistent folder —
+     temp files should be wiped, not retained. See
+     [`velocity-persistent-storage.md`](velocity-persistent-storage.md).
+5. Deploy and verify the **public** health endpoint:
    ```bash
    curl https://<velocity-app-url>/api/health
    # → { "status": "ok", "service": "design-media-worker", "version": "2.4.0", "uptime": … }
