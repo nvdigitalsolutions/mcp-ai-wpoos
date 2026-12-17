@@ -684,6 +684,10 @@ class WP_MCP_AI_Graphic_Editor_Plus_Test extends WP_UnitTestCase {
 		$this->assertContains( 'top-right', $schema['properties']['logo_reserved_corners']['items']['enum'] );
 		$this->assertArrayHasKey( 'logo_allowed_anchors', $schema['properties'] );
 		$this->assertSame( 'array', $schema['properties']['logo_allowed_anchors']['type'] );
+		$this->assertArrayHasKey( 'logo_avoid_boxes', $schema['properties'] );
+		$this->assertSame( 'array', $schema['properties']['logo_avoid_boxes']['type'] );
+		$this->assertSame( 'object', $schema['properties']['logo_avoid_boxes']['items']['type'] );
+		$this->assertContains( 'width', $schema['properties']['logo_avoid_boxes']['items']['required'] );
 		$this->assertContains( 'top-center', $schema['properties']['logo_position']['enum'] );
 		$this->assertContains( 'middle-left', $schema['properties']['logo_position']['enum'] );
 		$this->assertContains( 'custom', $schema['properties']['logo_position']['enum'] );
@@ -706,6 +710,7 @@ class WP_MCP_AI_Graphic_Editor_Plus_Test extends WP_UnitTestCase {
 		$this->assertContains( 'logo_safe_inset', $rules['parameter_constraints']['optional_fields'] );
 		$this->assertContains( 'logo_reserved_corners', $rules['parameter_constraints']['optional_fields'] );
 		$this->assertContains( 'logo_allowed_anchors', $rules['parameter_constraints']['optional_fields'] );
+		$this->assertContains( 'logo_avoid_boxes', $rules['parameter_constraints']['optional_fields'] );
 		$this->assertContains( 'logo_role', $rules['parameter_constraints']['optional_fields'] );
 		$this->assertContains( 'logo_size_ladder', $rules['parameter_constraints']['optional_fields'] );
 	}
@@ -1791,6 +1796,242 @@ class WP_MCP_AI_Graphic_Editor_Plus_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test solid-background detection classifies whole, partial and busy artwork.
+	 */
+	public function test_detect_logo_background_classifies_artwork_backdrops() {
+		$tool       = new WP_MCP_AI_Tool_Graphic_Editor_Plus();
+		$reflection = new ReflectionClass( $tool );
+		$method     = $reflection->getMethod( 'detect_logo_background' );
+		$method->setAccessible( true );
+
+		$whole_id = $this->create_background_fixture_image( 'background-whole.png', 'whole', 800, 600 );
+		$editor   = wp_get_image_editor( get_attached_file( $whole_id ) );
+		$this->assertNotWPError( $editor );
+		$whole = $method->invoke( $tool, $editor );
+		$this->assertIsArray( $whole );
+		$this->assertSame( 'whole', $whole['kind'] );
+		$this->assertSame( array( 255, 255, 255 ), $whole['bg_rgb'] );
+		$this->assertLessThanOrEqual( 1.5, $whole['flatness'] );
+		$this->assertGreaterThanOrEqual( 0.9, min( $whole['edges'] ) );
+		$this->assertContains( 'top-left', $whole['solid_corners'] );
+		$this->assertContains( 'bottom-right', $whole['solid_corners'] );
+		wp_delete_attachment( $whole_id, true );
+
+		$partial_id = $this->create_background_fixture_image( 'background-partial.png', 'partial', 800, 600 );
+		$editor     = wp_get_image_editor( get_attached_file( $partial_id ) );
+		$this->assertNotWPError( $editor );
+		$partial = $method->invoke( $tool, $editor );
+		$this->assertIsArray( $partial );
+		$this->assertSame( 'partial', $partial['kind'] );
+		$this->assertGreaterThan( 0.7, $partial['coverage'] );
+		$this->assertSame( 1.0, $partial['edges']['left'] );
+		$this->assertLessThan( 0.1, $partial['edges']['right'] );
+		$this->assertContains( 'top-left', $partial['solid_corners'] );
+		$this->assertContains( 'bottom-left', $partial['solid_corners'] );
+		$this->assertNotContains( 'top-right', $partial['solid_corners'] );
+		wp_delete_attachment( $partial_id, true );
+
+		$busy_id = $this->create_background_fixture_image( 'background-busy.png', 'busy', 800, 600 );
+		$editor  = wp_get_image_editor( get_attached_file( $busy_id ) );
+		$this->assertNotWPError( $editor );
+		$busy = $method->invoke( $tool, $editor );
+		$this->assertIsArray( $busy );
+		$this->assertSame( 'none', $busy['kind'] );
+		$this->assertLessThan( 0.35, $busy['coverage'] );
+		wp_delete_attachment( $busy_id, true );
+	}
+
+	/**
+	 * Test co-brand separation rejects same-row pairs unless spaced symmetric corners.
+	 */
+	public function test_logo_separation_violation_rules() {
+		$tool       = new WP_MCP_AI_Tool_Graphic_Editor_Plus();
+		$reflection = new ReflectionClass( $tool );
+		$method     = $reflection->getMethod( 'logo_separation_violation' );
+		$method->setAccessible( true );
+
+		$logo_size = array(
+			'width'  => 120,
+			'height' => 60,
+		);
+
+		$candidate_top_left = array(
+			'key'    => 'top-left',
+			'coords' => array(
+				'x' => 60,
+				'y' => 60,
+			),
+		);
+
+		// Same-row side-by-side with a non-symmetric anchor: rejected.
+		$avoid_top_center = array(
+			array(
+				'x'          => 500,
+				'y'          => 60,
+				'width'      => 200,
+				'height'     => 60,
+				'anchor_key' => 'top-center',
+			),
+		);
+		$this->assertTrue( $method->invoke( $tool, $candidate_top_left, $logo_size, $avoid_top_center ) );
+
+		// Symmetric corner pair with a full logo-height gap: allowed.
+		$avoid_top_right = array(
+			array(
+				'x'          => 500,
+				'y'          => 60,
+				'width'      => 200,
+				'height'     => 60,
+				'anchor_key' => 'top-right',
+			),
+		);
+		$this->assertFalse( $method->invoke( $tool, $candidate_top_left, $logo_size, $avoid_top_right ) );
+
+		// Symmetric pair without a full logo-height gap: rejected.
+		$avoid_top_right_close = array(
+			array(
+				'x'          => 200,
+				'y'          => 60,
+				'width'      => 200,
+				'height'     => 60,
+				'anchor_key' => 'top-right',
+			),
+		);
+		$this->assertTrue( $method->invoke( $tool, $candidate_top_left, $logo_size, $avoid_top_right_close ) );
+
+		// Different row: allowed regardless of anchor keys.
+		$avoid_bottom_center = array(
+			array(
+				'x'          => 300,
+				'y'          => 480,
+				'width'      => 200,
+				'height'     => 60,
+				'anchor_key' => 'bottom-center',
+			),
+		);
+		$this->assertFalse( $method->invoke( $tool, $candidate_top_left, $logo_size, $avoid_bottom_center ) );
+
+		// Overlapping the avoid box: always rejected.
+		$avoid_overlap = array(
+			array(
+				'x'          => 100,
+				'y'          => 60,
+				'width'      => 200,
+				'height'     => 60,
+				'anchor_key' => 'top-right',
+			),
+		);
+		$this->assertTrue( $method->invoke( $tool, $candidate_top_left, $logo_size, $avoid_overlap ) );
+	}
+
+	/**
+	 * Test the solid-patch rescue moves a colliding secondary mark onto clean space.
+	 */
+	public function test_solid_patch_rescue_moves_colliding_logo_onto_clean_backdrop() {
+		$image_id = $this->create_background_fixture_image( 'rescue-backdrop.png', 'rescue', 800, 600 );
+		$tool     = new WP_MCP_AI_Tool_Graphic_Editor_Plus();
+
+		$result = $tool->execute(
+			array(
+				'operation'            => 'add_logo',
+				'attachment_id'        => $image_id,
+				'logo_attachment_id'   => $this->test_logo_id,
+				'logo_position'        => 'auto',
+				'logo_role'            => 'secondary',
+				'logo_scale'           => 0.2,
+				'logo_vision_analysis' => false,
+			),
+			array( 'user_id' => $this->user_id )
+		);
+
+		$this->assertIsArray( $result );
+		$this->assertSame( 'add_logo', $result['operation'] );
+		$this->assertTrue( $result['placement']['solid_zone'] );
+		$this->assertSame( 'middle-left', $result['logo_position'] );
+		$this->assertContains( $result['placement']['background']['kind'], array( 'whole', 'partial' ) );
+		// 800x600 with 60 px insets and a 120x60 logo: the clean mid-left box sits on the safe edge, vertically centred.
+		$this->assertSame( 60, $result['coordinates']['x'] );
+		$this->assertSame( 270, $result['coordinates']['y'] );
+		wp_delete_attachment( $result['attachment_id'], true );
+
+		// A primary mark picks the clean box directly without needing the rescue.
+		$primary = $tool->execute(
+			array(
+				'operation'            => 'add_logo',
+				'attachment_id'        => $image_id,
+				'logo_attachment_id'   => $this->test_logo_id,
+				'logo_position'        => 'auto',
+				'logo_role'            => 'primary',
+				'logo_scale'           => 0.2,
+				'logo_vision_analysis' => false,
+			),
+			array( 'user_id' => $this->user_id )
+		);
+		$this->assertIsArray( $primary );
+		$this->assertFalse( $primary['placement']['solid_zone'] );
+		$this->assertSame( 'none', $primary['placement']['separation'] );
+		$this->assertContains( $primary['placement']['background']['kind'], array( 'whole', 'partial' ) );
+		wp_delete_attachment( $primary['attachment_id'], true );
+		wp_delete_attachment( $image_id, true );
+	}
+
+	/**
+	 * Test logo_avoid_boxes keeps a secondary mark off a row owned by the vendor brand.
+	 */
+	public function test_avoid_boxes_keep_secondary_logo_off_vendor_row() {
+		$image_id = $this->create_background_fixture_image( 'separation-backdrop.png', 'separation', 800, 600 );
+		$tool     = new WP_MCP_AI_Tool_Graphic_Editor_Plus();
+
+		// Without avoid boxes the clean bottom-centre lane beside the vendor mark wins.
+		$control = $tool->execute(
+			array(
+				'operation'            => 'add_logo',
+				'attachment_id'        => $image_id,
+				'logo_attachment_id'   => $this->test_logo_id,
+				'logo_position'        => 'auto',
+				'logo_role'            => 'secondary',
+				'logo_scale'           => 0.2,
+				'logo_vision_analysis' => false,
+			),
+			array( 'user_id' => $this->user_id )
+		);
+		$this->assertIsArray( $control );
+		$this->assertSame( 'bottom-center', $control['logo_position'] );
+		$this->assertSame( 'none', $control['placement']['separation'] );
+		wp_delete_attachment( $control['attachment_id'], true );
+
+		// With the vendor box at bottom-left, bottom-centre (ad-hoc side-by-side) is
+		// rejected and the signature moves to a clean box on another row.
+		$separated = $tool->execute(
+			array(
+				'operation'            => 'add_logo',
+				'attachment_id'        => $image_id,
+				'logo_attachment_id'   => $this->test_logo_id,
+				'logo_position'        => 'auto',
+				'logo_role'            => 'secondary',
+				'logo_scale'           => 0.2,
+				'logo_avoid_boxes'     => array(
+					array(
+						'x'          => 60,
+						'y'          => 480,
+						'width'      => 200,
+						'height'     => 60,
+						'anchor_key' => 'bottom-left',
+					),
+				),
+				'logo_vision_analysis' => false,
+			),
+			array( 'user_id' => $this->user_id )
+		);
+		$this->assertIsArray( $separated );
+		$this->assertSame( 'enforced', $separated['placement']['separation'] );
+		$this->assertSame( 'middle-left', $separated['logo_position'] );
+		$this->assertContains( $separated['placement']['background']['kind'], array( 'whole', 'partial' ) );
+		wp_delete_attachment( $separated['attachment_id'], true );
+		wp_delete_attachment( $image_id, true );
+	}
+
+	/**
 	 * Test duplicate-logo check skips the overlay when the source already contains the brand logo.
 	 */
 	public function test_duplicate_logo_check_skips_overlay() {
@@ -2275,6 +2516,90 @@ class WP_MCP_AI_Graphic_Editor_Plus_Test extends WP_UnitTestCase {
 		imagefilledrectangle( $image, $mid_x, $mid_y, $win_x - 1, $win_y + $small_h - 1, $black );
 
 		imagefilledrectangle( $image, $win_x, $win_y, $width - $inset - 1, $height - $inset - 1, $white );
+
+		$upload_dir = wp_upload_dir();
+		$temp_file  = $upload_dir['path'] . '/' . $filename;
+		imagepng( $image, $temp_file );
+		imagedestroy( $image );
+
+		$attachment = array(
+			'guid'           => $upload_dir['url'] . '/' . $filename,
+			'post_mime_type' => 'image/png',
+			'post_title'     => preg_replace( '/\.[^.]+$/', '', $filename ),
+			'post_content'   => '',
+			'post_status'    => 'inherit',
+		);
+
+		$attach_id = wp_insert_attachment( $attachment, $temp_file );
+
+		require_once ABSPATH . 'wp-admin/includes/image.php';
+		$attach_data = wp_generate_attachment_metadata( $attach_id, $temp_file );
+		wp_update_attachment_metadata( $attach_id, $attach_data );
+
+		return $attach_id;
+	}
+
+	/**
+	 * Create a fixture image for solid-background detection and separation tests.
+	 *
+	 * Modes:
+	 * - whole:      white canvas with a centred dark product block.
+	 * - partial:    left 75% white, right 25% black photo block.
+	 * - busy:       four-colour vertical stripes (no dominant background).
+	 * - rescue:     white with a sparse grey dot band across the bottom row.
+	 * - separation: white with black blocks over both bottom corners.
+	 *
+	 * @param string $filename Filename.
+	 * @param string $mode     Fixture mode.
+	 * @param int    $width    Image width.
+	 * @param int    $height   Image height.
+	 * @return int Attachment ID.
+	 */
+	protected function create_background_fixture_image( $filename, $mode, $width = 800, $height = 600 ) {
+		$image = imagecreatetruecolor( $width, $height );
+		imagesavealpha( $image, true );
+		imagealphablending( $image, false );
+
+		$white = imagecolorallocate( $image, 255, 255, 255 );
+		$black = imagecolorallocate( $image, 0, 0, 0 );
+		$gray  = imagecolorallocate( $image, 128, 128, 128 );
+		imagefill( $image, 0, 0, $white );
+
+		if ( 'whole' === $mode ) {
+			$bw = (int) round( $width * 0.4 );
+			$bh = (int) round( $height * 0.4 );
+			imagefilledrectangle(
+				$image,
+				(int) round( ( $width - $bw ) / 2 ),
+				(int) round( ( $height - $bh ) / 2 ),
+				(int) round( ( $width + $bw ) / 2 ) - 1,
+				(int) round( ( $height + $bh ) / 2 ) - 1,
+				$black
+			);
+		} elseif ( 'partial' === $mode ) {
+			imagefilledrectangle( $image, (int) round( $width * 0.75 ), 0, $width - 1, $height - 1, $black );
+		} elseif ( 'busy' === $mode ) {
+			$palette = array(
+				imagecolorallocate( $image, 255, 0, 0 ),
+				imagecolorallocate( $image, 0, 255, 0 ),
+				imagecolorallocate( $image, 0, 0, 255 ),
+				imagecolorallocate( $image, 255, 255, 0 ),
+			);
+			for ( $x = 0; $x < $width; $x += 4 ) {
+				$color = $palette[ intdiv( $x, 4 ) % 4 ];
+				imagefilledrectangle( $image, $x, 0, min( $width - 1, $x + 3 ), $height - 1, $color );
+			}
+		} elseif ( 'rescue' === $mode ) {
+			$band_top = (int) round( $height * 0.77 );
+			for ( $y = $band_top; $y < $height; $y += 10 ) {
+				for ( $x = 0; $x < $width; $x += 10 ) {
+					imagefilledrectangle( $image, $x, $y, min( $width - 1, $x + 1 ), min( $height - 1, $y + 1 ), $gray );
+				}
+			}
+		} elseif ( 'separation' === $mode ) {
+			imagefilledrectangle( $image, 0, 440, 280, $height - 1, $black );
+			imagefilledrectangle( $image, 520, 440, $width - 1, $height - 1, $black );
+		}
 
 		$upload_dir = wp_upload_dir();
 		$temp_file  = $upload_dir['path'] . '/' . $filename;

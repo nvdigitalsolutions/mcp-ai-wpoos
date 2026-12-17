@@ -144,6 +144,62 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 	const LOGO_SECONDARY_ANCHORS = array( 'bottom-right', 'bottom-left', 'bottom-center' );
 
 	/**
+	 * Maximum per-channel distance from the border-median background colour for
+	 * a pixel to count as background (solid-background detection).
+	 */
+	const LOGO_BG_TOL = 12;
+
+	/**
+	 * Minimum share of near-background pixels on every edge strip for a
+	 * whole-canvas solid background (with a flat border).
+	 */
+	const LOGO_BG_WHOLE_EDGE = 0.90;
+
+	/**
+	 * Maximum mean channel deviation of the border strips for a whole-canvas
+	 * solid background — textured paper borders fail this flatness gate.
+	 */
+	const LOGO_BG_WHOLE_MAX_DEV = 1.5;
+
+	/**
+	 * Minimum share of near-background pixels across the canvas for a partial
+	 * solid background (product/photo region on a solid frame).
+	 */
+	const LOGO_BG_PARTIAL_COVERAGE = 0.35;
+
+	/**
+	 * Near-background share for a single edge, corner or full row strip to count
+	 * as solid background.
+	 */
+	const LOGO_BG_PARTIAL_EDGE = 0.90;
+
+	/**
+	 * Near-background share for a corner to count as a solid corner.
+	 */
+	const LOGO_BG_CORNER_SHARE = 0.90;
+
+	/**
+	 * Maximum logo-box collision share accepted inside a clean solid patch (the
+	 * solid-patch rescue picks only boxes at or below this).
+	 */
+	const LOGO_BG_SOLID_CONFLICT = 0.02;
+
+	/**
+	 * Minimum vertical overlap share of the smaller logo box before two marks
+	 * on the same row are treated as side-by-side co-brands.
+	 */
+	const LOGO_SEPARATION_ROW_OVERLAP = 0.35;
+
+	/**
+	 * Symmetric corner pairs allowed to share a row (equal-standing lockup
+	 * corners); any other same-row side-by-side pair is rejected.
+	 */
+	const LOGO_SYMMETRIC_PAIRS = array(
+		array( 'top-left', 'top-right' ),
+		array( 'bottom-left', 'bottom-right' ),
+	);
+
+	/**
 	 * {@inheritdoc}
 	 */
 	public function get_slug() {
@@ -172,7 +228,7 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 			'when_to_use'     => __( 'Combined local and Gemini-powered edits: logo overlay, smart resize, canvas expansion, style transfer, and background removal.', 'mcp-ai-wpoos' ),
 			'when_not_to_use' => __( 'Simple single-operation edits; use resize_image, crop_image, or convert_image_format for predictable local-only results.', 'mcp-ai-wpoos' ),
 			'related_tools'   => array( 'resize_image', 'crop_image', 'convert_image_format', 'remove_image_background', 'analyze_image' ),
-			'notes'           => __( 'For add_logo, leave logo_position=auto so the content-aware candidate search scores a 9-anchor + 5x5 grid of logo boxes (corner, edge-midpoint and interior spots) for clutter, logo-box collision and WCAG contrast — biased by AI vision (analyze_image, when a vision provider is configured) which also detects logos/wordmarks already baked into the image and skips duplicate overlays. The chosen anchor is returned in placement.anchor so placement can drift from a preset corner to the calmest spot. In auto placement a busyness-driven size ladder then evaluates the requested logo_scale and two smaller rungs (x0.83 and x0.75, for example 216 -> 180 -> 162 px on a 1080 px canvas) and keeps the largest rung whose best anchor passes the legibility gates: logo-box collision <= 10%, clutter <= 4.5/10, and WCAG contrast >= 4.5:1 preferred (3:1 non-text floor). The rungs tried and why one was chosen are returned in placement.scale_ladder and placement.scale_reason; logo_scale and placement.scale_used report the effective scale. Set logo_size_ladder=false to lock the requested size (explicit positions always keep it). Use logo_position=custom with logo_anchor {"x":0..1,"y":0..1} (fractions of the safe area) or a named anchor (top-left, top-center, top-right, middle-left, center, middle-right, bottom-left, bottom-center, bottom-right) to pin a spot. For co-branded artwork use logo_role: primary for the featured/vendor brand and secondary for a retailer/stockist signature — a secondary logo starts 25% smaller (0.75x the requested scale), tries the bottom-row anchors at the 4.5:1 contrast target and then at the 3:1 non-text floor before any top-row or interior anchor, and never takes the mirror-lockup bonus, so the featured brand stays the visual highlight; add the primary logo first and pass its anchor in logo_reserved_corners when adding the secondary mark. Pass logo_allowed_anchors (named anchors or fractional "x,y" keys such as "0.75,0.00") to restrict the auto search to a whitelist while the busyness size ladder still runs. Two logos of equal standing can both use the primary role with logo_reserved_corners so they form a balanced, symmetric lockup. A safe inset (about 10% of the shorter side; larger top/bottom margins on 9:16 formats) keeps logos off the canvas edge. Keep logo_scale within 0.05-0.10 (5-10% of image width) for watermarks. AI operations require a Gemini model and may incur provider calls.', 'mcp-ai-wpoos' ),
+			'notes'           => __( 'For add_logo, leave logo_position=auto so the content-aware candidate search scores a 9-anchor + 5x5 grid of logo boxes (corner, edge-midpoint and interior spots) for clutter, logo-box collision and WCAG contrast — biased by AI vision (analyze_image, when a vision provider is configured) which also detects logos/wordmarks already baked into the image and skips duplicate overlays. The chosen anchor is returned in placement.anchor so placement can drift from a preset corner to the calmest spot. In auto placement a busyness-driven size ladder then evaluates the requested logo_scale and two smaller rungs (x0.83 and x0.75, for example 216 -> 180 -> 162 px on a 1080 px canvas) and keeps the largest rung whose best anchor passes the legibility gates: logo-box collision <= 10%, clutter <= 4.5/10, and WCAG contrast >= 4.5:1 preferred (3:1 non-text floor). The rungs tried and why one was chosen are returned in placement.scale_ladder and placement.scale_reason; logo_scale and placement.scale_used report the effective scale. Set logo_size_ladder=false to lock the requested size (explicit positions always keep it). Use logo_position=custom with logo_anchor {"x":0..1,"y":0..1} (fractions of the safe area) or a named anchor (top-left, top-center, top-right, middle-left, center, middle-right, bottom-left, bottom-center, bottom-right) to pin a spot. For co-branded artwork use logo_role: primary for the featured/vendor brand and secondary for a retailer/stockist signature — a secondary logo starts 25% smaller (0.75x the requested scale), tries the bottom-row anchors at the 4.5:1 contrast target and then at the 3:1 non-text floor before any top-row or interior anchor, and never takes the mirror-lockup bonus, so the featured brand stays the visual highlight; add the primary logo first and pass its anchor in logo_reserved_corners when adding the secondary mark. Pass logo_allowed_anchors (named anchors or fractional "x,y" keys such as "0.75,0.00") to restrict the auto search to a whitelist while the busyness size ladder still runs. Two logos of equal standing can both use the primary role with logo_reserved_corners so they form a balanced, symmetric lockup. A safe inset (about 10% of the shorter side; larger top/bottom margins on 9:16 formats) keeps logos off the canvas edge. Keep logo_scale within 0.05-0.10 (5-10% of image width) for watermarks. On artwork with a solid or flat background (packshots, solid-colour frames) add_logo detects the background (placement.background) and, when the default box collides with content, rescues placement to the cleanest low-collision patch (placement.solid_zone=true). When adding a second mark, pass the first logo box in logo_avoid_boxes so same-row side-by-side logos are rejected unless they are symmetric corners with at least one logo-height of clear space (placement.separation reports enforced or relaxed). AI operations require a Gemini model and may incur provider calls.', 'mcp-ai-wpoos' ),
 		);
 	}
 
@@ -204,6 +260,7 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 					'logo_duplicate_check',
 					'logo_reserved_corners',
 					'logo_allowed_anchors',
+					'logo_avoid_boxes',
 					'target_width',
 					'target_height',
 					'output_format',
@@ -349,6 +406,38 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 						'description' => __( 'Auto placement only: restrict the logo search to these anchors while keeping the busyness-driven size ladder and legibility gates. Each entry is a named anchor (top-left, top-center, top-right, middle-left, center, middle-right, bottom-left, bottom-center, bottom-right) or a fractional key "x,y" in 0..1 fractions of the safe travel, matching the 5x5 grid (for example "0.75,0.00" is the top-right grid point). Reserved corners are skipped; when no allowed anchor passes the gates the lowest-cost rung at the allowed anchors is used. Use it for art direction — for example ["top-right"] for the vendor brand lane or ["bottom-right","bottom-left"] for a retailer signature.', 'mcp-ai-wpoos' ),
 						'items'       => array( 'type' => 'string' ),
 						'maxItems'    => 25,
+					),
+					'logo_avoid_boxes'      => array(
+						'type'        => 'array',
+						'description' => __( 'Auto placement only: bounding boxes (in source-image pixels) of logos or wordmarks already on the artwork — typically the coordinates, logo_width and logo_height returned by the previous add_logo call for the primary brand logo. Each entry is {x, y, width, height, anchor_key?} where anchor_key is the anchor the mark was placed at (for example "top-center" or "bottom-right"). Candidates on the same row as an avoid box are rejected unless the two anchors form a symmetric corner pair (top-left/top-right or bottom-left/bottom-right) with at least one logo-height of clear space between them; same-row side-by-side co-brands are never placed ad hoc. Pass it with logo_role=secondary so the retailer signature settles on a separate row from the vendor brand; placement.separation reports enforced, relaxed or none.', 'mcp-ai-wpoos' ),
+						'items'       => array(
+							'type'       => 'object',
+							'properties' => array(
+								'x'          => array(
+									'type'    => 'integer',
+									'minimum' => 0,
+									'maximum' => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
+								),
+								'y'          => array(
+									'type'    => 'integer',
+									'minimum' => 0,
+									'maximum' => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
+								),
+								'width'      => array(
+									'type'    => 'integer',
+									'minimum' => 1,
+									'maximum' => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
+								),
+								'height'     => array(
+									'type'    => 'integer',
+									'minimum' => 1,
+									'maximum' => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
+								),
+								'anchor_key' => array( 'type' => 'string' ),
+							),
+							'required'   => array( 'x', 'y', 'width', 'height' ),
+						),
+						'maxItems'    => 10,
 					),
 					// Resize parameters (for resize_graphic operation).
 					'target_width'          => array(
@@ -850,6 +939,14 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 			$allowed_anchors = $this->normalise_allowed_anchor_list( $arguments['logo_allowed_anchors'] );
 		}
 
+		// Bounding boxes of marks already on the artwork (typically the vendor
+		// brand logo added in a previous call). Auto placement rejects candidates
+		// on the same row unless the pair is a spaced symmetric corner lockup.
+		$avoid_boxes = array();
+		if ( isset( $arguments['logo_avoid_boxes'] ) && is_array( $arguments['logo_avoid_boxes'] ) ) {
+			$avoid_boxes = $this->normalise_avoid_boxes( $arguments['logo_avoid_boxes'] );
+		}
+
 		// Get image dimensions.
 		$image_size = $image_editor->get_size();
 		$logo_size  = $logo_editor->get_size();
@@ -886,6 +983,9 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 			'scale_used'           => $scale,
 			'scale_reason'         => null,
 			'scale_ladder'         => null,
+			'separation'           => 'none',
+			'solid_zone'           => false,
+			'background'           => null,
 		);
 
 		// Optional AI-vision analysis: detects existing logos/wordmarks and scores the corners.
@@ -954,6 +1054,15 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 			$blocked     = is_array( $vision ) && ! empty( $vision['blocked_corners'] ) ? $vision['blocked_corners'] : array();
 			$recommended = is_array( $vision ) && ! empty( $vision['recommended_corner'] ) ? $vision['recommended_corner'] : '';
 
+			// Solid-background detection: reports whether the artwork has a flat
+			// whole-canvas or partial solid backdrop that a logo can sit on cleanly.
+			$background = $this->detect_logo_background( $image_editor );
+			if ( is_array( $background ) ) {
+				$placement['background'] = $background;
+			}
+
+			$separation_state = empty( $avoid_boxes ) ? 'none' : 'enforced';
+
 			// A vision-supplied fractional anchor is scored alongside the grid candidates.
 			$extra_anchors = array();
 			if ( is_array( $vision ) && ! empty( $vision['recommended_anchor'] ) ) {
@@ -1002,7 +1111,25 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 				$rung_seen[ $size_key ] = true;
 
 				$rung_engine = $this->score_logo_candidates( $image_editor, $logo_editor, $rung_size, $insets, $margin, $extra_anchors );
-				$rung_pool   = $rung_engine['candidates'];
+
+				// Co-brand separation: reject candidates sharing a row with an
+				// existing mark unless they form a spaced symmetric corner pair.
+				$rung_engine_choice = $rung_engine;
+				if ( ! empty( $avoid_boxes ) && ! empty( $rung_engine['candidates'] ) ) {
+					$separated = array();
+					foreach ( $rung_engine['candidates'] as $pool_candidate ) {
+						if ( ! $this->logo_separation_violation( $pool_candidate, $rung_size, $avoid_boxes ) ) {
+							$separated[] = $pool_candidate;
+						}
+					}
+					if ( ! empty( $separated ) ) {
+						$rung_engine_choice['candidates'] = $separated;
+					} else {
+						$separation_state = 'relaxed';
+					}
+				}
+
+				$rung_pool = $rung_engine_choice['candidates'];
 
 				// A whitelist restricts every rung's anchor pool to the allowed
 				// anchors; blocked/reserved anchors are still excluded by
@@ -1027,7 +1154,7 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 					'scale'     => $rung_scale,
 					'width'     => (int) $rung_size['width'],
 					'height'    => (int) $rung_size['height'],
-					'engine'    => $rung_engine,
+					'engine'    => $rung_engine_choice,
 					'candidate' => $rung_chosen,
 				);
 			}
@@ -1055,6 +1182,56 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 			$new_logo_width  = (int) $selected['width'];
 			$new_logo_height = (int) $selected['height'];
 			$effective_scale = (float) $selected['scale'];
+
+			// Solid-patch rescue: on artwork with a solid or partial solid backdrop,
+			// trade a colliding box for the lowest-cost clean box (collision <= 2%)
+			// that passes the 4.5:1 legibility gates; a secondary mark stays on the
+			// bottom row when a clean bottom-row box exists.
+			$solid_zone = false;
+			if ( is_array( $background )
+				&& in_array( $background['kind'], array( 'whole', 'partial' ), true )
+				&& empty( $allowed_anchors )
+				&& isset( $chosen['conflict'] )
+				&& (float) $chosen['conflict'] > self::LOGO_BG_SOLID_CONFLICT
+			) {
+				$rescue_pool       = isset( $selected['engine']['candidates'] ) && is_array( $selected['engine']['candidates'] ) ? $selected['engine']['candidates'] : array();
+				$rescue_context    = $this->get_logo_anchor_context( $rescue_pool, $blocked, $recommended, $reserved_corners, $vision, $logo_role );
+				$rescue_candidates = array();
+				foreach ( $rescue_pool as $rescue_candidate ) {
+					if ( ! isset( $rescue_candidate['conflict'] ) || (float) $rescue_candidate['conflict'] > self::LOGO_BG_SOLID_CONFLICT ) {
+						continue;
+					}
+					if ( ! $this->logo_rung_passes( array( 'candidate' => $rescue_candidate ) ) ) {
+						continue;
+					}
+					$rescue_candidates[] = $rescue_candidate;
+				}
+				if ( 'secondary' === $logo_role ) {
+					$bottom_candidates = array();
+					foreach ( $rescue_candidates as $rescue_candidate ) {
+						if ( isset( $rescue_candidate['y'] ) && (float) $rescue_candidate['y'] >= 1.0 ) {
+							$bottom_candidates[] = $rescue_candidate;
+						}
+					}
+					if ( ! empty( $bottom_candidates ) ) {
+						$rescue_candidates = $bottom_candidates;
+					}
+				}
+				$rescue_best      = null;
+				$rescue_best_cost = null;
+				foreach ( $rescue_candidates as $rescue_candidate ) {
+					$rescue_cost = $this->get_logo_candidate_adjusted_cost( $rescue_candidate, $rescue_context );
+					if ( null === $rescue_best_cost || $rescue_cost < $rescue_best_cost ) {
+						$rescue_best_cost         = $rescue_cost;
+						$rescue_candidate['cost'] = $rescue_cost;
+						$rescue_best              = $rescue_candidate;
+					}
+				}
+				if ( null !== $rescue_best ) {
+					$chosen     = $rescue_best;
+					$solid_zone = true;
+				}
+			}
 
 			$position        = '' !== $chosen['name'] ? $chosen['name'] : 'custom';
 			$anchor_for_calc = array(
@@ -1101,12 +1278,16 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 			$placement['scale_reason']    = $use_size_ladder ? $selected['reason'] : null;
 			$placement['scale_ladder']    = $use_size_ladder ? $ladder_report : null;
 			$placement['anchor_policy']   = $anchor_policy;
+			$placement['separation']      = $separation_state;
+			$placement['solid_zone']      = $solid_zone;
 
 			$vision_picked       = is_array( $vision ) && ( 'vision-anchor' === $chosen['key'] || ( '' !== $recommended && $chosen['key'] === $this->normalise_anchor_name( $recommended ) ) );
 			$placement['source'] = $vision_picked ? 'vision' : 'heuristic';
 
 			if ( '' === $placement['reason'] ) {
-				if ( $vision_picked ) {
+				if ( $solid_zone ) {
+					$placement['reason'] = __( 'Chosen inside a clean solid-background patch: the lowest-collision, highest-contrast box that passes the legibility gates on the flat backdrop.', 'mcp-ai-wpoos' );
+				} elseif ( $vision_picked ) {
 					$placement['reason'] = __( 'AI vision selected the placement with the best legibility, contrast and balanced symmetry, away from existing logos and focal content.', 'mcp-ai-wpoos' );
 				} elseif ( 'allowed' === $anchor_policy ) {
 					$placement['reason'] = __( 'Chosen within the allowed anchors: the calmest, clearest box with the strongest logo contrast at the pinned anchor set.', 'mcp-ai-wpoos' );
@@ -1662,6 +1843,53 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 					'y'    => $fraction['y'],
 				);
 			}
+		}
+
+		return $list;
+	}
+
+	/**
+	 * Normalise a logo_avoid_boxes list of existing-mark bounding boxes.
+	 *
+	 * Each entry is {x, y, width, height, anchor_key?} in source-image pixels;
+	 * entries without a positive width and height are dropped. anchor_key accepts
+	 * the same named anchors or fractional "x,y" keys as logo_allowed_anchors.
+	 *
+	 * @param array $boxes Raw avoid-box entries.
+	 * @return array<int,array{x:int,y:int,width:int,height:int,anchor_key:string}> Normalised boxes.
+	 */
+	protected function normalise_avoid_boxes( $boxes ) {
+		$list = array();
+
+		foreach ( (array) $boxes as $entry ) {
+			if ( is_object( $entry ) ) {
+				$entry = (array) $entry;
+			}
+			if ( ! is_array( $entry ) ) {
+				continue;
+			}
+
+			$width  = isset( $entry['width'] ) ? absint( $entry['width'] ) : 0;
+			$height = isset( $entry['height'] ) ? absint( $entry['height'] ) : 0;
+			if ( $width < 1 || $height < 1 ) {
+				continue;
+			}
+
+			$anchor_key = '';
+			if ( isset( $entry['anchor_key'] ) && is_string( $entry['anchor_key'] ) && '' !== trim( $entry['anchor_key'] ) ) {
+				$normalised = $this->normalise_allowed_anchor_list( array( $entry['anchor_key'] ) );
+				if ( ! empty( $normalised ) ) {
+					$anchor_key = (string) $normalised[0]['key'];
+				}
+			}
+
+			$list[] = array(
+				'x'          => isset( $entry['x'] ) ? absint( $entry['x'] ) : 0,
+				'y'          => isset( $entry['y'] ) ? absint( $entry['y'] ) : 0,
+				'width'      => $width,
+				'height'     => $height,
+				'anchor_key' => $anchor_key,
+			);
 		}
 
 		return $list;
@@ -2874,6 +3102,336 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 	}
 
 	/**
+	 * Detect a whole-canvas or partial solid background in an image.
+	 *
+	 * Samples a border-median background colour, then measures how much of the
+	 * image sits within LOGO_BG_TOL of it: a whole-canvas solid background needs
+	 * every edge strip near the background AND a flat border (mean channel
+	 * deviation <= 1.5, which textured paper fails); a partial solid background
+	 * needs >= 35% coverage, two solid corners, or one solid edge. Used by auto
+	 * placement to rescue a colliding logo box onto a clean solid patch.
+	 *
+	 * @param WP_Image_Editor $image_editor Image editor.
+	 * @return array<string,mixed>|null Detection report, or null when unreadable.
+	 */
+	protected function detect_logo_background( $image_editor ) {
+		$resource = $this->get_editor_image_resource( $image_editor );
+		if ( is_wp_error( $resource ) || ! $resource ) {
+			return null;
+		}
+
+		$size   = $image_editor->get_size();
+		$width  = max( 1, (int) $size['width'] );
+		$height = max( 1, (int) $size['height'] );
+
+		// Sample down to ~320 px on the longer side to keep detection cheap.
+		$step = max( 1, (int) ceil( max( $width, $height ) / 320 ) );
+
+		if ( $resource instanceof Imagick ) {
+			$grid = $this->read_imagick_rgb_grid( $resource, $step );
+		} elseif ( is_resource( $resource ) || ( is_object( $resource ) && 'GdImage' === get_class( $resource ) ) ) {
+			$grid = $this->read_gd_rgb_grid( $resource, $step );
+		} else {
+			return null;
+		}
+
+		$rows = count( $grid );
+		$cols = ( $rows > 0 && isset( $grid[0] ) && is_array( $grid[0] ) ) ? count( $grid[0] ) : 0;
+		if ( $rows < 4 || $cols < 4 ) {
+			return null;
+		}
+
+		$border_r = array();
+		$border_g = array();
+		$border_b = array();
+
+		foreach ( $grid[0] as $pixel ) {
+			$border_r[] = $pixel[0];
+			$border_g[] = $pixel[1];
+			$border_b[] = $pixel[2];
+		}
+		foreach ( $grid[ $rows - 1 ] as $pixel ) {
+			$border_r[] = $pixel[0];
+			$border_g[] = $pixel[1];
+			$border_b[] = $pixel[2];
+		}
+		for ( $y = 0; $y < $rows; $y++ ) {
+			$first      = $grid[ $y ][0];
+			$last       = $grid[ $y ][ $cols - 1 ];
+			$border_r[] = $first[0];
+			$border_g[] = $first[1];
+			$border_b[] = $first[2];
+			$border_r[] = $last[0];
+			$border_g[] = $last[1];
+			$border_b[] = $last[2];
+		}
+
+		$bg = array(
+			$this->median_value( $border_r ),
+			$this->median_value( $border_g ),
+			$this->median_value( $border_b ),
+		);
+
+		$near_grid = array();
+		$dev_grid  = array();
+		$near_sum  = 0;
+
+		foreach ( $grid as $row ) {
+			$near_row = array();
+			$dev_row  = array();
+			foreach ( $row as $pixel ) {
+				$dev  = max(
+					abs( $pixel[0] - $bg[0] ),
+					abs( $pixel[1] - $bg[1] ),
+					abs( $pixel[2] - $bg[2] )
+				);
+				$near = ( $dev <= self::LOGO_BG_TOL ) ? 1 : 0;
+
+				$near_row[] = $near;
+				$dev_row[]  = (float) $dev;
+				$near_sum  += $near;
+			}
+			$near_grid[] = $near_row;
+			$dev_grid[]  = $dev_row;
+		}
+
+		$coverage = $near_sum / ( $rows * $cols );
+
+		$strip_h = max( 1, (int) round( $rows * 0.03 ) );
+		$strip_w = max( 1, (int) round( $cols * 0.03 ) );
+
+		$edge_near_sum = array(
+			'top'    => 0,
+			'bottom' => 0,
+			'left'   => 0,
+			'right'  => 0,
+		);
+		$edge_dev_sum  = array(
+			'top'    => 0.0,
+			'bottom' => 0.0,
+			'left'   => 0.0,
+			'right'  => 0.0,
+		);
+		$edge_count    = array(
+			'top'    => 0,
+			'bottom' => 0,
+			'left'   => 0,
+			'right'  => 0,
+		);
+
+		for ( $y = 0; $y < $strip_h; $y++ ) {
+			$last_y = $rows - 1 - $y;
+			for ( $x = 0; $x < $cols; $x++ ) {
+				$edge_near_sum['top'] += $near_grid[ $y ][ $x ];
+				$edge_dev_sum['top']  += $dev_grid[ $y ][ $x ];
+				++$edge_count['top'];
+
+				$edge_near_sum['bottom'] += $near_grid[ $last_y ][ $x ];
+				$edge_dev_sum['bottom']  += $dev_grid[ $last_y ][ $x ];
+				++$edge_count['bottom'];
+			}
+		}
+		for ( $y = 0; $y < $rows; $y++ ) {
+			for ( $x = 0; $x < $strip_w; $x++ ) {
+				$last_x = $cols - 1 - $x;
+
+				$edge_near_sum['left'] += $near_grid[ $y ][ $x ];
+				$edge_dev_sum['left']  += $dev_grid[ $y ][ $x ];
+				++$edge_count['left'];
+
+				$edge_near_sum['right'] += $near_grid[ $y ][ $last_x ];
+				$edge_dev_sum['right']  += $dev_grid[ $y ][ $last_x ];
+				++$edge_count['right'];
+			}
+		}
+
+		$edges    = array();
+		$edge_dev = array();
+		foreach ( array( 'top', 'bottom', 'left', 'right' ) as $edge ) {
+			$edges[ $edge ]    = $edge_count[ $edge ] > 0 ? $edge_near_sum[ $edge ] / $edge_count[ $edge ] : 0.0;
+			$edge_dev[ $edge ] = $edge_count[ $edge ] > 0 ? $edge_dev_sum[ $edge ] / $edge_count[ $edge ] : 0.0;
+		}
+		$flatness = round( max( $edge_dev ), 2 );
+
+		$corner_size   = max( 1, (int) floor( min( $rows, $cols ) / 6 ) );
+		$corner_defs   = array(
+			'top-left'     => array( 0, 0 ),
+			'top-right'    => array( $cols - $corner_size, 0 ),
+			'bottom-left'  => array( 0, $rows - $corner_size ),
+			'bottom-right' => array( $cols - $corner_size, $rows - $corner_size ),
+		);
+		$corners       = array();
+		$solid_corners = array();
+		foreach ( $corner_defs as $corner_name => $origin ) {
+			$sum = 0;
+			$n   = 0;
+			for ( $dy = 0; $dy < $corner_size; $dy++ ) {
+				for ( $dx = 0; $dx < $corner_size; $dx++ ) {
+					$sum += $near_grid[ $origin[1] + $dy ][ $origin[0] + $dx ];
+					++$n;
+				}
+			}
+			$share                   = $n > 0 ? $sum / $n : 0.0;
+			$corners[ $corner_name ] = round( $share, 3 );
+			if ( $share >= self::LOGO_BG_CORNER_SHARE ) {
+				$solid_corners[] = $corner_name;
+			}
+		}
+
+		$top_run = 0;
+		for ( $y = 0; $y < $rows; $y++ ) {
+			$share = array_sum( $near_grid[ $y ] ) / $cols;
+			if ( $share < self::LOGO_BG_PARTIAL_EDGE ) {
+				break;
+			}
+			++$top_run;
+		}
+		$bottom_run = 0;
+		for ( $y = $rows - 1; $y >= 0; $y-- ) {
+			$share = array_sum( $near_grid[ $y ] ) / $cols;
+			if ( $share < self::LOGO_BG_PARTIAL_EDGE ) {
+				break;
+			}
+			++$bottom_run;
+		}
+
+		$min_edge = min( $edges );
+		$max_edge = max( $edges );
+
+		if ( $min_edge >= self::LOGO_BG_WHOLE_EDGE && $flatness <= self::LOGO_BG_WHOLE_MAX_DEV ) {
+			$kind = 'whole';
+		} elseif ( $coverage >= self::LOGO_BG_PARTIAL_COVERAGE
+			|| count( $solid_corners ) >= 2
+			|| $max_edge >= self::LOGO_BG_PARTIAL_EDGE
+		) {
+			$kind = 'partial';
+		} else {
+			$kind = 'none';
+		}
+
+		return array(
+			'kind'          => $kind,
+			'bg_rgb'        => array( (int) round( $bg[0] ), (int) round( $bg[1] ), (int) round( $bg[2] ) ),
+			'coverage'      => round( $coverage, 3 ),
+			'edges'         => array(
+				'top'    => round( $edges['top'], 3 ),
+				'bottom' => round( $edges['bottom'], 3 ),
+				'left'   => round( $edges['left'], 3 ),
+				'right'  => round( $edges['right'], 3 ),
+			),
+			'flatness'      => $flatness,
+			'corners'       => $corners,
+			'top_run'       => $top_run,
+			'bottom_run'    => $bottom_run,
+			'solid_corners' => $solid_corners,
+			'sample_step'   => $step,
+		);
+	}
+
+	/**
+	 * Read a sampled RGB grid from a GD image resource.
+	 *
+	 * @param mixed $gd   GD resource or GdImage instance.
+	 * @param int   $step Sample step in pixels (1 = every pixel).
+	 * @return array 2D RGB grid (each cell is array{r:int,g:int,b:int}).
+	 */
+	protected function read_gd_rgb_grid( $gd, $step = 1 ) {
+		$width  = imagesx( $gd );
+		$height = imagesy( $gd );
+		$step_x = max( 1, (int) $step );
+		$step_y = $step_x;
+		$rows   = array();
+		$true   = imageistruecolor( $gd );
+
+		for ( $py = 0; $py < $height; $py += $step_y ) {
+			$row = array();
+			for ( $px = 0; $px < $width; $px += $step_x ) {
+				$color = imagecolorat( $gd, $px, $py );
+				if ( $true ) {
+					$row[] = array(
+						( $color >> 16 ) & 0xFF,
+						( $color >> 8 ) & 0xFF,
+						$color & 0xFF,
+					);
+				} else {
+					$rgba  = imagecolorsforindex( $gd, $color );
+					$row[] = array(
+						(int) $rgba['red'],
+						(int) $rgba['green'],
+						(int) $rgba['blue'],
+					);
+				}
+			}
+			$rows[] = $row;
+		}
+
+		return $rows;
+	}
+
+	/**
+	 * Read a sampled RGB grid from an Imagick image resource.
+	 *
+	 * @param Imagick $imagick Imagick image resource.
+	 * @param int     $step    Sample step in pixels (1 = every pixel).
+	 * @return array 2D RGB grid (each cell is array{r:int,g:int,b:int}).
+	 */
+	protected function read_imagick_rgb_grid( $imagick, $step = 1 ) {
+		$step_x = max( 1, (int) $step );
+		$step_y = $step_x;
+
+		try {
+			$width  = $imagick->getImageWidth();
+			$height = $imagick->getImageHeight();
+			$rows   = array();
+
+			for ( $py = 0; $py < $height; $py += $step_y ) {
+				$pixels = $imagick->exportImagePixels( 0, $py, $width, 1, 'RGB', Imagick::PIXEL_CHAR );
+				if ( ! is_array( $pixels ) || empty( $pixels ) ) {
+					continue;
+				}
+				$row = array();
+				for ( $px = 0; $px < $width; $px += $step_x ) {
+					$index = $px * 3;
+					if ( ! isset( $pixels[ $index ], $pixels[ $index + 1 ], $pixels[ $index + 2 ] ) ) {
+						continue;
+					}
+					$row[] = array(
+						(int) $pixels[ $index ],
+						(int) $pixels[ $index + 1 ],
+						(int) $pixels[ $index + 2 ],
+					);
+				}
+				$rows[] = $row;
+			}
+
+			return $rows;
+		} catch ( Exception $e ) {
+			return array();
+		}
+	}
+
+	/**
+	 * Median of a list of numeric values (average of the middle two when even).
+	 *
+	 * @param array $values Numeric values.
+	 * @return float Median value (0.0 when empty).
+	 */
+	protected function median_value( $values ) {
+		$values = is_array( $values ) ? $values : array();
+		$count  = count( $values );
+		if ( 0 === $count ) {
+			return 0.0;
+		}
+		sort( $values, SORT_NUMERIC );
+		$middle = (int) floor( ( $count - 1 ) / 2 );
+		if ( 0 === $count % 2 ) {
+			return ( (float) $values[ $middle ] + (float) $values[ $middle + 1 ] ) / 2.0;
+		}
+
+		return (float) $values[ $middle ];
+	}
+
+	/**
 	 * Compute luminance contrast and edge energy for a rectangular region.
 	 *
 	 * @param mixed $image_resource GD or Imagick image resource.
@@ -2960,6 +3518,93 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 			'conflict'       => $far / $count,
 			'mean_luminance' => $lin_sum / $count,
 		);
+	}
+
+	/**
+	 * Whether a candidate logo box sits beside an existing mark on the same row.
+	 *
+	 * Co-brand guidance keeps clear space between partner marks and forbids
+	 * ad-hoc side-by-side lockups. Two boxes are on the same row when their
+	 * vertical overlap is at least 35% of the smaller box height. A candidate is
+	 * a violation when it overlaps an avoid box, or when it shares a row with an
+	 * avoid box in any position other than a symmetric corner pair
+	 * (top-left/top-right or bottom-left/bottom-right) with at least one
+	 * logo-height of horizontal clear space between the boxes.
+	 *
+	 * @param array $candidate  Scored candidate anchor with coords, x, y and key.
+	 * @param array $logo_size  Logo width/height being evaluated.
+	 * @param array $avoid_boxes Normalised avoid boxes from normalise_avoid_boxes().
+	 * @return bool True when the candidate must be rejected for separation.
+	 */
+	protected function logo_separation_violation( $candidate, $logo_size, $avoid_boxes ) {
+		if ( empty( $avoid_boxes ) || ! is_array( $candidate ) || ! isset( $candidate['coords'] ) ) {
+			return false;
+		}
+
+		$logo_w = isset( $logo_size['width'] ) ? (int) $logo_size['width'] : 0;
+		$logo_h = isset( $logo_size['height'] ) ? (int) $logo_size['height'] : 0;
+		if ( $logo_w < 1 || $logo_h < 1 ) {
+			return false;
+		}
+
+		$ax0 = (float) $candidate['coords']['x'];
+		$ay0 = (float) $candidate['coords']['y'];
+		$ax1 = $ax0 + $logo_w;
+		$ay1 = $ay0 + $logo_h;
+
+		$candidate_key = isset( $candidate['key'] ) ? (string) $candidate['key'] : '';
+
+		foreach ( $avoid_boxes as $avoid ) {
+			if ( ! isset( $avoid['x'], $avoid['y'], $avoid['width'], $avoid['height'] ) ) {
+				continue;
+			}
+			$bx0 = (float) $avoid['x'];
+			$by0 = (float) $avoid['y'];
+			$bw  = (float) $avoid['width'];
+			$bh  = (float) $avoid['height'];
+			$bx1 = $bx0 + $bw;
+			$by1 = $by0 + $bh;
+
+			$overlap = min( $ay1, $by1 ) - max( $ay0, $by0 );
+			$min_h   = min( $logo_h, $bh );
+			if ( $overlap <= 0 || $overlap < self::LOGO_SEPARATION_ROW_OVERLAP * $min_h ) {
+				continue;
+			}
+
+			$gap = max( $bx0 - $ax1, $ax0 - $bx1 );
+			if ( $gap < 0 ) {
+				return true;
+			}
+
+			$avoid_key = isset( $avoid['anchor_key'] ) ? (string) $avoid['anchor_key'] : '';
+			if ( $this->is_logo_symmetric_pair( $candidate_key, $avoid_key ) && $gap >= $min_h ) {
+				continue;
+			}
+
+			return true;
+		}
+
+		return false;
+	}
+
+	/**
+	 * Whether two anchor keys form a symmetric corner pair that may share a row.
+	 *
+	 * @param string $first  First anchor key.
+	 * @param string $second Second anchor key.
+	 * @return bool True for top-left/top-right or bottom-left/bottom-right pairs.
+	 */
+	protected function is_logo_symmetric_pair( $first, $second ) {
+		if ( '' === $first || '' === $second ) {
+			return false;
+		}
+		foreach ( self::LOGO_SYMMETRIC_PAIRS as $pair ) {
+			if ( ( $first === $pair[0] && $second === $pair[1] ) || ( $first === $pair[1] && $second === $pair[0] ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
