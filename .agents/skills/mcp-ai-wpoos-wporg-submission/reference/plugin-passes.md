@@ -499,3 +499,25 @@ activation on a fresh WordPress, 122 PHPUnit tests / 432 assertions green
   `plugin_header_nonexistent_domain_path`. Fixed by removing `Domain Path`
   (the plugin bundles no translations). Lesson: **always PCP the extracted
   ZIP**, not the staging tree.
+
+## media-studio — 1.0.1 → 1.0.2 second-review pass (2026-12-17, R …/T2 17Dec26/4.5B2)
+
+Two residual findings from the automated reviewer after the 1.0.1 re-upload.
+Both are new bug classes: `recurring-bug-classes.md` §16 (extended) and §21.
+
+### Findings → root cause → fix
+
+| Review finding | Root cause | Fix applied |
+|---|---|---|
+| **`/ai/pipeline` predictable destination** — "The pipeline checks source access but saves to a predictable destination without checking ownership of an existing file. An uploader can overwrite another user's derived image." | `Output_Pipeline::convert_format()` called `WP_Image_Editor::save( $dest_path )` directly. `save()` writes to the supplied filename without uniquifying, and `build_file_name()` is deterministic (`<source>-<profile>-<variant>`), so a repeat export — including one by a different uploader on a readable source — replaced the first derived attachment's file in place. | `convert_format()` passes the extension-resolved filename through `wp_unique_filename()` before `save()`, the same collision handling `wp_upload_bits()` uses. Regression tests: two `process()` runs by different users on one source/profile/variant keep distinct paths and the first file's SHA-256; a pre-existing file at a `convert_format()` destination stays byte-identical. |
+| **Export reference access** — "Export checks layer access but not reference attachment access; its manifest hashes and exposes referenced private files without authorization." | `Canvas_Export::export()` checked `layers[].source.attachment_id` only, while `Provenance::build_canvas_manifest()` hashed every `references[].attachment_id` file into the response/recorded manifest. `Canvas_Document::validate()` accepts any attachment ID in `references`. | The export access gate now collects and authorizes both layer and reference attachment IDs before rendering. `build_canvas_manifest()` also takes the acting `$user_id` (forwarded by `record_canvas_export()`) and skips any attachment the user cannot read, as defense-in-depth for direct callers. Regression tests: export returns `403 nvoos_ms_attachment_forbidden` for an unreadable private reference; the manifest omits unreadable references for a user context. |
+
+### Related fix found in the same sweep
+
+- `Output_Pipeline::gd_resize()` (the upscale branch of `/ai/pipeline`) called `wp_tempnam()`, which is defined in `wp-admin/includes/file.php` and is not loaded on front-end REST requests (the prior pass removed that include as unnecessary for `wp_upload_bits()`). It also appended `.png` to the returned path, orphaning the file `wp_tempnam()` had just created. Replaced with a `get_temp_dir()` + `wp_unique_filename()` path and a write check.
+
+### Validation
+
+- Media Studio PHPUnit: **126 tests green** (4 new: pipeline overwrite ×2, export reference ×1, manifest user-scope ×1) with GD enabled.
+- `php -l` clean on every changed file (PHP 8.3).
+- Rebuilt `build/nvoos-media-studio-v1.0.2.zip` — 32 files, 426,444 bytes, SHA-256 `6c533e6146884ba3f41e923a6ae8c9053b621521b8276841cd683cb230bc28a7`; header, `NVOOS_MEDIA_STUDIO_VERSION`, `Stable tag`, `package.json`/lock, and changelog all at 1.0.2.

@@ -197,4 +197,41 @@ class Test_Media_Studio_Canvas_Tools extends WP_UnitTestCase {
 		$this->assertWPError( $result );
 		$this->assertSame( 'nvoos_ms_attachment_forbidden', $result->get_error_code() );
 	}
+
+	/**
+	 * Export refuses a composite whose reference attachment the user cannot
+	 * read, so the manifest cannot hash private files.
+	 */
+	public function test_export_forbids_unreadable_reference_attachment() {
+		if ( ! class_exists( 'NV_oOS_Media_Studio_Canvas_Export' ) ) {
+			$this->markTestSkipped( 'The canvas export service did not load.' );
+		}
+
+		$owner = self::factory()->user->create( array( 'role' => 'author' ) );
+		$actor = self::factory()->user->create( array( 'role' => 'author' ) );
+
+		$created = NV_oOS_Media_Studio_Canvas_Document::create( array( 'title' => 'Export reference' ), $actor );
+
+		$private_reference = self::factory()->attachment->create_object(
+			'private-reference.png',
+			0,
+			array(
+				'post_mime_type' => 'image/png',
+				'post_status'    => 'private',
+				'post_author'    => $owner,
+			)
+		);
+
+		$document               = $created['document'];
+		$document['references'] = array(
+			array( 'attachment_id' => $private_reference ),
+		);
+		$saved                  = NV_oOS_Media_Studio_Canvas_Document::save( $created['id'], $document, $actor );
+		$this->assertIsArray( $saved );
+
+		$result = NV_oOS_Media_Studio_Canvas_Export::export( $created['id'], $actor );
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'nvoos_ms_attachment_forbidden', $result->get_error_code() );
+	}
 }

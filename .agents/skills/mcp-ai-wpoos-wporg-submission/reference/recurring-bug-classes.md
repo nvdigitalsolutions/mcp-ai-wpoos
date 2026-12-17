@@ -505,8 +505,13 @@ that says nothing about the object; attachments with status `inherit` map
   callers cannot load the service without the guard.
 - **Do not** silently skip unreadable layers; return `403` naming the
   attachment so the client can explain it.
+- **Also check derived/manifest reads:** any service that hashes or lists an
+  attachment named in user-editable data must run the same check first. A
+  canvas export that authorized `layers[]` but not `references[]` leaked
+  private file SHA-256 hashes through its provenance manifest.
 - **Test:** a private attachment owned by author A, acting as subscriber or a
-  second author → `403` for transform, pipeline, import, canvas op and export.
+  second author → `403` for transform, pipeline, import, canvas op and export,
+  including a canvas document that only lists the private file in `references`.
 
 ---
 
@@ -590,6 +595,34 @@ hold function calls, and the parser reads code without executing it.
 
 ---
 
+## 21. Deterministic derivative path overwrites an existing file
+
+**Symptom.** The reviewer notes the route "saves to a predictable destination
+without checking ownership of an existing file" — an uploader can overwrite
+another user's derived image.
+
+**Root cause.** A derivative filename is built deterministically (source file
+name + profile + variant, or source + transform) and handed to
+`WP_Image_Editor::save( $filename )` or another raw writer. WordPress only
+calls `wp_unique_filename()` when `save()` receives *no* filename; with an
+explicit path it writes straight through, replacing whatever is there. Two
+users exporting the same readable source collide on one path, while the first
+derived attachment row keeps pointing at the overwritten bytes.
+
+- **Fix:** resolve the extension, then pass the basename through
+  `wp_unique_filename( $dir, $basename )` (what `wp_upload_bits()` does)
+  before writing. Never trust a deterministic path alone, even when the
+  source access check passed.
+- **Sweep:** `grep -rn "->save(" addons/<slug>` for explicit filenames; every
+  `wp_upload_bits()` call is already unique, raw editors and stream writers
+  are not.
+- **Test:** process the same source/profile/variant as two different users —
+  assert distinct stored paths, distinct attachment authors, and that the
+  first file's SHA-256 is unchanged. Also pre-create a file at a
+  `convert_format()` destination and assert it is not overwritten.
+
+---
+
 ## Where these belong in the pipeline
 
 | Gate | Catches |
@@ -597,5 +630,5 @@ hold function calls, and the parser reads code without executing it.
 | `php -l`, PHPCS | syntax, escaping, prefixes, nonces |
 | PHPUnit | conversions, sanitisation, storage contracts |
 | Plugin Check | readme/header/packaging, direct AI providers, hidden files |
-| **Real request QA (Docker + WP-CLI + browser)** | **all twenty classes above** |
+| **Real request QA (Docker + WP-CLI + browser)** | **all twenty-one classes above** |
 | Multisite QA | per-site options, network writes, network-wide uninstall |

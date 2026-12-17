@@ -18,6 +18,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+if ( ! class_exists( 'NV_oOS_Media_Studio_Access' ) ) {
+	require_once dirname( __DIR__ ) . '/class-nvoos-media-studio-access.php';
+}
+
 /**
  * Provenance service.
  *
@@ -233,14 +237,23 @@ class NV_oOS_Media_Studio_Provenance {
 	 * @param array $document Canvas document.
 	 * @param array $ledger   Layer ledger rows (attachment_id, layer_id, operation_id).
 	 * @param array $args     Optional brand audit and override metadata.
+	 * @param int   $user_id  Acting user ID (0 for a system context).
 	 * @return array
 	 */
-	public static function build_canvas_manifest( array $document, array $ledger, array $args = array() ) {
-		$layers = array();
+	public static function build_canvas_manifest( array $document, array $ledger, array $args = array(), $user_id = 0 ) {
+		$user_id = absint( $user_id );
+		$layers  = array();
 
 		foreach ( $ledger as $entry ) {
 			$attachment_id = isset( $entry['attachment_id'] ) ? absint( $entry['attachment_id'] ) : 0;
-			$file          = $attachment_id ? get_attached_file( $attachment_id ) : '';
+
+			// Never hash a file the acting user may not read, even when a caller
+			// bypasses the export access gate.
+			if ( $attachment_id && $user_id > 0 && ! NV_oOS_Media_Studio_Access::can_read_attachment( $attachment_id, $user_id ) ) {
+				continue;
+			}
+
+			$file = $attachment_id ? get_attached_file( $attachment_id ) : '';
 
 			$layers[] = array(
 				'layer_id'      => isset( $entry['layer_id'] ) ? sanitize_text_field( (string) $entry['layer_id'] ) : '',
@@ -255,7 +268,12 @@ class NV_oOS_Media_Studio_Provenance {
 
 		foreach ( (array) ( isset( $document['references'] ) ? $document['references'] : array() ) as $reference ) {
 			$attachment_id = isset( $reference['attachment_id'] ) ? absint( $reference['attachment_id'] ) : 0;
-			$file          = $attachment_id ? get_attached_file( $attachment_id ) : '';
+
+			if ( $attachment_id && $user_id > 0 && ! NV_oOS_Media_Studio_Access::can_read_attachment( $attachment_id, $user_id ) ) {
+				continue;
+			}
+
+			$file = $attachment_id ? get_attached_file( $attachment_id ) : '';
 
 			$references[] = array(
 				'attachment_id' => $attachment_id,
@@ -292,7 +310,7 @@ class NV_oOS_Media_Studio_Provenance {
 
 		return array(
 			'schema'          => 'nvoos-canvas-c2pa/v1',
-			'claim_generator' => 'NV oOS Media Studio Canvas Studio/' . ( defined( 'NVOOS_MEDIA_STUDIO_VERSION' ) ? NVOOS_MEDIA_STUDIO_VERSION : '1.0.1' ),
+			'claim_generator' => 'NV oOS Media Studio Canvas Studio/' . ( defined( 'NVOOS_MEDIA_STUDIO_VERSION' ) ? NVOOS_MEDIA_STUDIO_VERSION : '1.0.2' ),
 			'generated_at'    => gmdate( 'c' ),
 			'canvas'          => array(
 				'width'      => isset( $document['canvas']['width'] ) ? absint( $document['canvas']['width'] ) : 0,
@@ -338,7 +356,7 @@ class NV_oOS_Media_Studio_Provenance {
 	 */
 	public static function record_canvas_export( $attachment_id, array $document, array $ledger, $user_id = 0, array $args = array() ) {
 		$attachment_id = absint( $attachment_id );
-		$manifest      = self::build_canvas_manifest( $document, $ledger, $args );
+		$manifest      = self::build_canvas_manifest( $document, $ledger, $args, $user_id );
 		$fields        = array(
 			'DigitalSourceType'   => NV_oOS_Media_Studio_XMP_Writer::DST_COMPOSITE_SYNTHETIC,
 			'AISystemUsed'        => 'NV oOS Canvas Studio (Google Gemini)',
