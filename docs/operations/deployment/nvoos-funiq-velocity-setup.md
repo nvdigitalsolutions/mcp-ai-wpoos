@@ -41,6 +41,7 @@ proxy layer. Forensics + parity matrix:
 | Entry file | `server.js` (Next standalone entry — no shim needed) |
 | Build command | none (`npm install` runs from the vendor manifest) |
 | Node version | 22 LTS (vendor engines: ≥ 20.9) |
+| Persistent storage folder | Payload's upload directory (only if local-disk uploads are used) — see [Uploads (media)](#uploads-media) |
 
 ## Environment variables (app-level `.env` in Velocity)
 
@@ -68,14 +69,27 @@ production **never auto-pushes**:
 
 ## Uploads (media)
 
-Payload stores uploads on local disk under the app tree by default. A
-git-connected Velocity redeploy that resets the working tree may drop
-untracked upload files. **Open owner decision:** the vendor template's
-`storage-adapter-import-placeholder` markers show the intended production
-path is the S3 storage adapter (e.g. `@payloadcms/storage-s3` against
-Cloudflare R2). Local disk is acceptable for the rollback leg; switch to
-S3 before the leg hosts real media. Back up the database regardless —
-uploads are the only other durable state.
+Payload stores uploads on local disk under the app tree by default
+(`upload.staticDir` in the vendor Payload config, from the private
+`nvoos-funiq-pwa` source).
+
+**Cloudways Velocity deployment cleanup (Dec 2026):** every deployment now makes
+the app tree match the Git repo exactly and deletes files that are not in the
+repo — so local-disk uploads are **deleted on every deployment** unless
+protected.
+
+- **Action before the next deploy:** find the media collection's
+  `upload.staticDir` in the vendor Payload config and set that folder as the
+  app's **persistent storage folder** in Velocity deployment settings (one
+  folder per app; subfolders are covered). Back up the uploads folder first.
+  Files inside the persistent folder are not updated from code.
+- **Preferred production fix:** the vendor template's
+  `storage-adapter-import-placeholder` markers show the intended production
+  path is the S3 storage adapter (e.g. `@payloadcms/storage-s3` against
+  Cloudflare R2). Switch to S3 before the leg hosts real media — then no
+  persistent folder is needed for uploads.
+- Back up the database regardless — uploads are the only other durable state.
+  See [`velocity-persistent-storage.md`](velocity-persistent-storage.md).
 
 ## Re-pointing the mobile app
 

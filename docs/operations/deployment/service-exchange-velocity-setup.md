@@ -61,7 +61,7 @@ install/build steps are no-ops in the mirror tree.
 | `EXCHANGE_CONSOLE_REPO` | no | Default `nvdigitalsolutions/nvoos-complete-velocity` |
 | `GATEWAY_BASE_URL` | no | Default `https://mcp.nvoos.pro` |
 | `EXCHANGE_RECONCILE_MS` | no | Advisory reconcile loop; `0` disables |
-| `EXCHANGE_JOBS_FILE` | no | Default `data/jobs.jsonl` (advisory, lossy) |
+| `EXCHANGE_JOBS_FILE` | no | Default `data/jobs.jsonl` (advisory, lossy — wiped on deploy unless `data` is set as the persistent storage folder; see §9) |
 
 Boot is **fail-closed**: `EXCHANGE_MODE=live` with any required variable
 missing refuses to start.
@@ -193,7 +193,14 @@ unrecoverable. Follow the checklist:
 
 - Request logs: method, path, status, duration — never headers or bodies.
 - `data/jobs.jsonl`: advisory event stream (create/step/step_failed/teardown).
-  Lossy by design; never used as the source of truth.
+  Lossy by design; never used as the source of truth. **Cloudways deployment
+  cleanup (Dec 2026):** deployments now delete files not in the Git repo, so
+  `data/jobs.jsonl` is removed on every deploy by default. Estate state is
+  in-memory and re-derived from providers, so **no persistent storage folder is
+  required**; if you want the advisory log kept across deploys, set `data` (or
+  the folder holding `EXCHANGE_JOBS_FILE`) as the app's persistent storage
+  folder in Velocity deployment settings. See
+  [`velocity-persistent-storage.md`](velocity-persistent-storage.md).
 - Rate limiting: fixed-window per IP + route group (`EXCHANGE_RATE_MAX`,
   `EXCHANGE_RATE_WINDOW_MS`).
 - v1 auth is a single admin token; multi-owner scoping is a later phase.

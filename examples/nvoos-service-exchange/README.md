@@ -24,7 +24,8 @@ Browser ──> Service Exchange (Velocity)
 ```
 
 Estate truth is **derived from provider probes** (ADR-04), never stored as
-authority. The local JSONL job log is advisory.
+authority. The local JSONL job log is advisory — on Cloudways Velocity it is
+wiped on each deployment unless `data` is set as the persistent storage folder.
 
 ## Quickstart
 

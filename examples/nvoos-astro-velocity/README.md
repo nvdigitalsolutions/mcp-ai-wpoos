@@ -298,7 +298,9 @@ npm run mcp:stdio
 
 Runtime state (token overrides, runtime themes, snapshots) is process-local
 unless `NVOOS_MCP_STATE_FILE` points at a writable path (atomic persistence).
-See the deployment doc for the full env matrix.
+On Cloudways Velocity, keep that file inside the app's **persistent storage
+folder** (set in the deployment settings) — deployments now delete files not
+in the Git repo. See the deployment doc for the full env matrix.
 
 ## Development
 

@@ -36,6 +36,7 @@ Steps:
 | Build command | `npm run build` |
 | Node version | 22 LTS or newer (24 tested) |
 | PM2 instances | **1** (the JSON store is single-process) |
+| Persistent storage folder | **`data`** (or the folder set in `NVOOS_HELPDESK_DATA_DIR`) — required, see §5 |
 
 `server.js` is the default Velocity entry and simply imports
 `scripts/serve.mjs`. Leaving the entry at the default avoids the
@@ -49,8 +50,9 @@ Set these in the Cloudways panel (Velocity env values are dashboard-only):
 NODE_ENV=production
 NVOOS_HELPDESK_TRUST_PROXY=1
 NVOOS_HELPDESK_BASE_URL=https://help.example.com
-# Optional:
-NVOOS_HELPDESK_DATA_DIR=/home/master/applications/<app>/data
+# Optional: defaults to <app root>/data. Must stay inside the Velocity
+# persistent storage folder (see §5).
+NVOOS_HELPDESK_DATA_DIR=<path to persistent data folder>
 NVOOS_HELPDESK_DEMO=0
 NVOOS_HELPDESK_SECURE_COOKIES=1
 NVOOS_HELPDESK_WEBHOOK_URL=https://example.com/nvoos-helpdesk
@@ -89,11 +91,20 @@ data/store.json     # users, sessions, tickets, messages, audit, outbox
 data/uploads/       # attachment bytes
 ```
 
-- Data survives deploys because it is inside the application directory.
-- For stronger durability, point `NVOOS_HELPDESK_DATA_DIR` at a mounted volume.
-- Back up the entire directory on a schedule. A consistent backup is the
-  directory after a quiet moment; if you need hot backups, snapshot the
-  filesystem rather than copying files individually.
+- **Velocity deployments now make the app tree match the Git repo exactly and
+  delete every file that is not in the repo.** This includes `data/store.json`
+  and `data/uploads/`. Before the next deployment, set **`data`** (or the
+  folder `NVOOS_HELPDESK_DATA_DIR` points at) as the **persistent storage
+  folder** in the app's Velocity deployment settings.
+- Only one persistent storage folder can be set per application; it covers all
+  subfolders, so keeping both `store.json` and `uploads/` inside `data/` works.
+  Files inside the persistent folder are not updated from code during
+  deployment — never put code there.
+- For stronger durability, point `NVOOS_HELPDESK_DATA_DIR` at a mounted volume
+  or another folder and set that folder as the persistent storage folder.
+- Back up the entire directory on a schedule and before every deployment. A
+  consistent backup is the directory after a quiet moment; if you need hot
+  backups, snapshot the filesystem rather than copying files individually.
 - Restore: stop the app, replace the directory, start the app. The store fails
   closed on corruption instead of resetting.
 
@@ -144,7 +155,7 @@ Monitor at least:
 | `Script not found: …/server.js` | Entry file changed or artifact incomplete | Set Entry to `server.js`; ensure the mirror has `server.js` and `scripts/` |
 | Login says “Security token missing or expired” | Cookies blocked, or app accessed over a different origin than `BASE_URL` | Serve over HTTPS on the configured origin; check proxy settings |
 | Redirected to login after every click | Session cookie not persisting | `TRUST_PROXY=1`, correct `BASE_URL`, no conflicting domain cookie |
-| Data disappears after deploy | Data directory is outside the persisted app root or was cleaned | Set `NVOOS_HELPDESK_DATA_DIR` to a persistent path and restore backup |
+| Data disappears after deploy | Velocity deployment deleted untracked files — the data folder is not set as persistent storage | Set `data` (or the `NVOOS_HELPDESK_DATA_DIR` folder) as the persistent storage folder in Velocity deployment settings, then restore the backup |
 | Attachments 404 | Uploads directory missing or the ticket was merged/moved | Restore `data/uploads/`; check the attachment's ticket access |
 | Build serves an old UI | Build step skipped and `dist/` is stale | Run `npm run build` or remove `dist/`; Velocity build command is `npm run build` |
 | Webhook retries exhaust | Receiver down or signature rejected | Inspect **Audit & outbox**, verify the shared secret and timestamp tolerance |

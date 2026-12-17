@@ -153,7 +153,10 @@ Mirror `media-worker-velocity-setup.md` §1:
    | `WORDPRESS_SITE_URL` / `WORDPRESS_USERNAME` / `WORDPRESS_APP_PASSWORD` | yes | target site + bridge user |
    | `WORDPRESS_AUTH_METHOD` | yes | `app-password` |
 
-4. Deploy; verify:
+4. **Persistent storage folder:** none needed — the gateway is stateless (no
+   disk writes; config is env-only). See
+   [`velocity-persistent-storage.md`](velocity-persistent-storage.md).
+5. Deploy; verify:
 
    ```bash
    curl https://<app-url>/healthz                       # → {"status":"ok",...}  (no auth)

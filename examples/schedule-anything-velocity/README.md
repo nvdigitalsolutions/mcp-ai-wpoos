@@ -100,6 +100,9 @@ app-level `.env`).
    (trailing slash tolerated). Without it the SPA loads but REST/auth calls
    have no backend.
 6. Custom domain + SSL come from Velocity; `PORT` is injected automatically.
+7. **Persistent storage folder:** none needed — static SPA + stateless proxy;
+   the app writes no runtime files (see
+   `docs/operations/deployment/velocity-persistent-storage.md`).
 
 ## Environment variables
 
