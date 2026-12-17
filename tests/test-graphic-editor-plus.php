@@ -682,6 +682,8 @@ class WP_MCP_AI_Graphic_Editor_Plus_Test extends WP_UnitTestCase {
 		$this->assertArrayHasKey( 'logo_duplicate_check', $schema['properties'] );
 		$this->assertArrayHasKey( 'logo_reserved_corners', $schema['properties'] );
 		$this->assertContains( 'top-right', $schema['properties']['logo_reserved_corners']['items']['enum'] );
+		$this->assertArrayHasKey( 'logo_allowed_anchors', $schema['properties'] );
+		$this->assertSame( 'array', $schema['properties']['logo_allowed_anchors']['type'] );
 		$this->assertContains( 'top-center', $schema['properties']['logo_position']['enum'] );
 		$this->assertContains( 'middle-left', $schema['properties']['logo_position']['enum'] );
 		$this->assertContains( 'custom', $schema['properties']['logo_position']['enum'] );
@@ -703,6 +705,7 @@ class WP_MCP_AI_Graphic_Editor_Plus_Test extends WP_UnitTestCase {
 		$this->assertContains( 'logo_anchor', $rules['parameter_constraints']['optional_fields'] );
 		$this->assertContains( 'logo_safe_inset', $rules['parameter_constraints']['optional_fields'] );
 		$this->assertContains( 'logo_reserved_corners', $rules['parameter_constraints']['optional_fields'] );
+		$this->assertContains( 'logo_allowed_anchors', $rules['parameter_constraints']['optional_fields'] );
 		$this->assertContains( 'logo_role', $rules['parameter_constraints']['optional_fields'] );
 		$this->assertContains( 'logo_size_ladder', $rules['parameter_constraints']['optional_fields'] );
 	}
@@ -1124,6 +1127,189 @@ class WP_MCP_AI_Graphic_Editor_Plus_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test the allowed-anchor whitelist parses names and fractional grid keys.
+	 */
+	public function test_normalise_allowed_anchor_list_parses_names_and_fractions() {
+		$tool       = new WP_MCP_AI_Tool_Graphic_Editor_Plus();
+		$reflection = new ReflectionClass( $tool );
+		$method     = $reflection->getMethod( 'normalise_allowed_anchor_list' );
+		$method->setAccessible( true );
+
+		$list = $method->invoke(
+			$tool,
+			array(
+				'upper-right',
+				'0.75,0.00',
+				'0.75, 0',
+				array(
+					'x' => 0.5,
+					'y' => 1,
+				),
+				'not-an-anchor',
+				'top-right',
+			)
+		);
+
+		$keys   = array_column( $list, 'key' );
+		$by_key = array_column( $list, null, 'key' );
+
+		$this->assertSame( array( 'top-right', '0.75,0.00', '0.50,1.00' ), $keys );
+		$this->assertSame( 'top-right', $by_key['top-right']['name'] );
+		$this->assertSame( '', $by_key['0.75,0.00']['name'] );
+		$this->assertSame( 0.75, $by_key['0.75,0.00']['x'] );
+		$this->assertSame( 1.0, $by_key['0.50,1.00']['y'] );
+	}
+
+	/**
+	 * Test a secondary logo tries the bottom perimeter at the 4.5:1 target and
+	 * then at the 3:1 floor before any top-row anchor.
+	 */
+	public function test_secondary_anchor_policy_prefers_bottom_perimeter_even_at_floor() {
+		$tool       = new WP_MCP_AI_Tool_Graphic_Editor_Plus();
+		$reflection = new ReflectionClass( $tool );
+		$method     = $reflection->getMethod( 'choose_logo_anchor_policy_rung' );
+		$method->setAccessible( true );
+
+		$mk   = function ( $key, $x, $y, $contrast, $conflict, $busyness, $cost ) {
+			return array(
+				'name'     => $key,
+				'key'      => $key,
+				'x'        => $x,
+				'y'        => $y,
+				'contrast' => $contrast,
+				'conflict' => $conflict,
+				'busyness' => $busyness,
+				'cost'     => $cost,
+			);
+		};
+		$rung = function ( $scale, $width, $candidates ) {
+			return array(
+				'scale'     => $scale,
+				'width'     => $width,
+				'height'    => (int) round( $width / 2 ),
+				'engine'    => array( 'candidates' => $candidates ),
+				'candidate' => $candidates[0],
+			);
+		};
+
+		$top_target   = $mk( 'top-right', 1.0, 0.0, 5.5, 0.0, 0.4, 1.5 );
+		$bottom_floor = $mk( 'bottom-right', 1.0, 1.0, 3.2, 0.0, 0.4, 3.0 );
+
+		// The top corner reaches 4.5:1, the bottom footer only the 3:1 floor: the
+		// secondary signature still stays on the lower perimeter.
+		$rungs    = array(
+			$rung( 0.20, 160, array( $bottom_floor, $top_target ) ),
+			$rung( 0.1667, 133, array( $bottom_floor, $top_target ) ),
+		);
+		$selected = $method->invoke( $tool, $rungs, array(), '', array(), array(), 'secondary', array() );
+		$this->assertSame( 'bottom-right', $selected['candidate']['key'] );
+		$this->assertSame( 'contrast_floor', $selected['reason'] );
+		$this->assertSame( 'role', $selected['policy'] );
+		$this->assertSame( 0, $selected['index'] );
+
+		// A bottom corner that reaches the preferred 4.5:1 target wins even when
+		// that only happens on a smaller rung, before the larger top target.
+		$bottom_small_target = $mk( 'bottom-left', 0.0, 1.0, 5.0, 0.0, 0.4, 2.5 );
+		$bottom_big_fail     = $mk( 'bottom-right', 1.0, 1.0, 2.2, 0.0, 0.4, 4.0 );
+		$rungs               = array(
+			$rung( 0.20, 160, array( $bottom_big_fail, $top_target ) ),
+			$rung( 0.1667, 133, array( $bottom_small_target, $top_target ) ),
+		);
+		$selected            = $method->invoke( $tool, $rungs, array(), '', array(), array(), 'secondary', array() );
+		$this->assertSame( 'bottom-left', $selected['candidate']['key'] );
+		$this->assertSame( 'gates_met', $selected['reason'] );
+		$this->assertSame( 1, $selected['index'] );
+
+		// When no bottom anchor passes, the top corner is used.
+		$rungs    = array(
+			$rung( 0.20, 160, array( $bottom_big_fail, $top_target ) ),
+		);
+		$selected = $method->invoke( $tool, $rungs, array(), '', array(), array(), 'secondary', array() );
+		$this->assertSame( 'top-right', $selected['candidate']['key'] );
+		$this->assertSame( 'gates_met', $selected['reason'] );
+		$this->assertSame( 'role', $selected['policy'] );
+	}
+
+	/**
+	 * Test the allowed-anchor whitelist pins the search and falls back to the
+	 * lowest-cost rung at the allowed anchors when no rung passes the gates.
+	 */
+	public function test_allowed_anchor_policy_restricts_search_and_falls_back_to_lowest_cost() {
+		$tool       = new WP_MCP_AI_Tool_Graphic_Editor_Plus();
+		$reflection = new ReflectionClass( $tool );
+		$method     = $reflection->getMethod( 'choose_logo_anchor_policy_rung' );
+		$method->setAccessible( true );
+
+		$mk   = function ( $key, $x, $y, $contrast, $conflict, $busyness, $cost ) {
+			return array(
+				'name'     => $key,
+				'key'      => $key,
+				'x'        => $x,
+				'y'        => $y,
+				'contrast' => $contrast,
+				'conflict' => $conflict,
+				'busyness' => $busyness,
+				'cost'     => $cost,
+			);
+		};
+		$rung = function ( $scale, $width, $candidates ) {
+			return array(
+				'scale'     => $scale,
+				'width'     => $width,
+				'height'    => (int) round( $width / 2 ),
+				'engine'    => array( 'candidates' => $candidates ),
+				'candidate' => $candidates[0],
+			);
+		};
+
+		$allowed     = array(
+			array(
+				'key'  => 'top-right',
+				'name' => 'top-right',
+				'x'    => 1.0,
+				'y'    => 0.0,
+			),
+		);
+		$top_busy    = $mk( 'top-right', 1.0, 0.0, 6.0, 0.4, 0.4, 9.0 );
+		$top_clean   = $mk( 'top-right', 1.0, 0.0, 6.0, 0.0, 0.4, 1.5 );
+		$bottom_best = $mk( 'bottom-right', 1.0, 1.0, 6.0, 0.0, 0.4, 0.5 );
+
+		// The whitelist pins the search to top-right and the ladder steps down to
+		// the clean rung even though another anchor scores better.
+		$rungs    = array(
+			$rung( 0.20, 160, array( $top_busy, $bottom_best ) ),
+			$rung( 0.1667, 133, array( $top_clean, $bottom_best ) ),
+		);
+		$selected = $method->invoke( $tool, $rungs, array(), '', array(), array(), 'primary', $allowed );
+		$this->assertSame( 'top-right', $selected['candidate']['key'] );
+		$this->assertSame( 'gates_met', $selected['reason'] );
+		$this->assertSame( 'allowed', $selected['policy'] );
+		$this->assertSame( 1, $selected['index'] );
+
+		// No allowed anchor passes the gates: the lowest-cost allowed rung wins.
+		$allowed_bl = array(
+			array(
+				'key'  => 'bottom-left',
+				'name' => 'bottom-left',
+				'x'    => 0.0,
+				'y'    => 1.0,
+			),
+		);
+		$bl_big     = $mk( 'bottom-left', 0.0, 1.0, 2.0, 0.3, 0.5, 8.0 );
+		$bl_small   = $mk( 'bottom-left', 0.0, 1.0, 2.0, 0.3, 0.5, 5.0 );
+		$rungs      = array(
+			$rung( 0.20, 160, array( $bl_big, $bottom_best ) ),
+			$rung( 0.1667, 133, array( $bl_small, $bottom_best ) ),
+		);
+		$selected   = $method->invoke( $tool, $rungs, array(), '', array(), array(), 'primary', $allowed_bl );
+		$this->assertSame( 'bottom-left', $selected['candidate']['key'] );
+		$this->assertSame( 'lowest_cost', $selected['reason'] );
+		$this->assertFalse( $selected['passed'] );
+		$this->assertSame( 'allowed', $selected['policy'] );
+		$this->assertSame( 1, $selected['index'] );
+	}
+
+	/**
 	 * Test the vision prompt describes the secondary role as a subtle lower mark.
 	 */
 	public function test_vision_prompt_describes_secondary_logo_role() {
@@ -1527,6 +1713,80 @@ class WP_MCP_AI_Graphic_Editor_Plus_Test extends WP_UnitTestCase {
 
 		wp_delete_attachment( $primary['attachment_id'], true );
 		wp_delete_attachment( $secondary['attachment_id'], true );
+		wp_delete_attachment( $image_id, true );
+	}
+
+	/**
+	 * Test logo_allowed_anchors pins auto placement while the size ladder still runs.
+	 */
+	public function test_allowed_anchors_pin_auto_placement_and_keep_the_ladder() {
+		$image_id = $this->create_size_ladder_image( 'allowed-ladder-image.png', 800, 600 );
+		$tool     = new WP_MCP_AI_Tool_Graphic_Editor_Plus();
+
+		$result = $tool->execute(
+			array(
+				'operation'            => 'add_logo',
+				'attachment_id'        => $image_id,
+				'logo_attachment_id'   => $this->test_logo_id,
+				'logo_position'        => 'auto',
+				'logo_scale'           => 0.2,
+				'logo_allowed_anchors' => array( 'bottom-right' ),
+				'logo_vision_analysis' => false,
+			),
+			array( 'user_id' => $this->user_id )
+		);
+
+		$this->assertIsArray( $result );
+		$this->assertSame( 'add_logo', $result['operation'] );
+		$this->assertSame( 'bottom-right', $result['logo_position'] );
+		$this->assertSame( 120, $result['logo_width'] );
+		$this->assertEqualsWithDelta( 0.15, $result['logo_scale'], 0.0001 );
+		$this->assertSame( 'gates_met', $result['placement']['scale_reason'] );
+		$this->assertSame( 'allowed', $result['placement']['anchor_policy'] );
+		$this->assertSame( array( 'bottom-right' ), $result['placement']['allowed_anchors'] );
+
+		wp_delete_attachment( $result['attachment_id'], true );
+		wp_delete_attachment( $image_id, true );
+	}
+
+	/**
+	 * Test a fractional allowed anchor pins a custom 5x5 grid point.
+	 */
+	public function test_allowed_anchor_fraction_pins_grid_point() {
+		$image_id = $this->create_busy_corner_image( 'allowed-grid-image.png', 800, 600 );
+		$tool     = new WP_MCP_AI_Tool_Graphic_Editor_Plus();
+
+		$result = $tool->execute(
+			array(
+				'operation'            => 'add_logo',
+				'attachment_id'        => $image_id,
+				'logo_attachment_id'   => $this->test_logo_id,
+				'logo_position'        => 'auto',
+				'logo_scale'           => 0.2,
+				'logo_allowed_anchors' => array( '0.75,0.00' ),
+				'logo_vision_analysis' => false,
+			),
+			array( 'user_id' => $this->user_id )
+		);
+
+		$this->assertIsArray( $result );
+		$this->assertSame( 'custom', $result['logo_position'] );
+		$this->assertSame( '0.75,0.00', $result['placement']['anchor_key'] );
+		$this->assertSame(
+			array(
+				'x' => 0.75,
+				'y' => 0.0,
+			),
+			$result['logo_anchor']
+		);
+		$this->assertSame( 'allowed', $result['placement']['anchor_policy'] );
+		$this->assertSame( array( '0.75,0.00' ), $result['placement']['allowed_anchors'] );
+		$this->assertSame( 160, $result['logo_width'] );
+		// 800x600 with 60 px insets and a 160x80 logo: travel = 520x400.
+		$this->assertSame( 60 + 390, $result['coordinates']['x'] );
+		$this->assertSame( 60, $result['coordinates']['y'] );
+
+		wp_delete_attachment( $result['attachment_id'], true );
 		wp_delete_attachment( $image_id, true );
 	}
 
