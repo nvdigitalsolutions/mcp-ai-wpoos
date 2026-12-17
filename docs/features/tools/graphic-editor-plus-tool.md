@@ -9,13 +9,20 @@ The Graphic Editor Plus tool is a comprehensive pro-level image editing tool tha
 ### LOCAL OPERATIONS (Fast, No API Cost)
 
 #### 1. Add Logo (`add_logo`)
-Overlay a logo onto an image with intelligent positioning and transparency handling.
+Overlay a logo onto an image with content-aware placement, safe-zone insets, and duplicate-logo detection.
 
 **Parameters:**
 - `logo_attachment_id` or `logo_url`: Logo image source (required)
-- `logo_position`: Position (top-left, top-right, bottom-left, bottom-right, center) - Default: bottom-left
-- `logo_scale`: Scale relative to image width (0.05-0.5) - Default: 0.15
-- `logo_margin`: Margin in pixels from edge - Default: 20
+- `logo_position`: `auto`, `top-left`, `top-right`, `bottom-left`, `bottom-right`, or `center` - Default: `auto`
+  - `auto` picks the calmest corner: AI vision (`analyze_image`) when a vision provider is configured, otherwise a local luminance/edge-density analysis of the four corner regions. Ties prefer `bottom-right`, then `top-left`, `bottom-left`, `top-right`.
+- `logo_scale`: Scale relative to image width (0.05-0.5) - Default: 0.10. 0.05-0.10 matches the common 5-10% watermark sizing guidance.
+- `logo_margin`: Extra margin in pixels from the edge - Default: 20. The effective margin is `max(logo_margin, safe inset)`.
+- `logo_safe_inset`: Minimum clear distance in pixels from every edge. When omitted a safe zone is enforced automatically: **10% of the shorter side** on standard formats, and on vertical 9:16 formats (`height / width >= 1.5`) **12% of the height** top and bottom plus a wider right margin for the platform action stack. Set to `0` to disable the safe zone and use `logo_margin` alone (legacy pixel-accurate placement).
+- `logo_brand_name`: Optional brand name the logo represents (e.g. `Pepe Jeans`). Used by the duplicate-logo check; defaults to the logo attachment title, alt text, and filename.
+- `logo_vision_analysis`: Use AI vision when available to pick placement and detect existing logos - Default: `true`. Falls back silently to local corner analysis when vision is unavailable or fails.
+- `logo_duplicate_check`: Skip the overlay when AI vision detects a matching logo/wordmark already embedded in the source image - Default: `true`. When skipped, the result returns the original attachment with `skipped: true`, `skip_reason: duplicate_logo`, and `duplicate_logo` details. Pass `false` to overlay anyway (the existing logo's corner is still treated as blocked during `auto` placement).
+
+**Result highlights:** `logo_position` (resolved corner), `logo_safe_inset` (per-side insets), `coordinates`, `logo_width`, `logo_height`, and a `placement` object (`mode`, `source`: `vision` | `heuristic` | `explicit`, `vision_used`, `reason`, `corner_scores`, `existing_logos`, `blocked_corners`).
 
 **Example:**
 ```json
@@ -23,16 +30,26 @@ Overlay a logo onto an image with intelligent positioning and transparency handl
   "operation": "add_logo",
   "attachment_id": 123,
   "logo_attachment_id": 456,
-  "logo_position": "bottom-left",
-  "logo_scale": 0.15,
-  "logo_margin": 20
+  "logo_brand_name": "Pepe Jeans",
+  "logo_position": "auto",
+  "logo_scale": 0.1
 }
 ```
 
 **Chat Examples:**
-- "Add logo to bottom-left corner"
+- "Add the brand logo to this product shot" (auto placement, safe inset, duplicate check)
+- "Add logo to bottom-left corner" (explicit corner, still inset from the edge)
 - "Place logo at top-right with 30px margin"
 - "Add watermark to center"
+
+**Logo placement standards applied:**
+These defaults follow widely published social-media design guidance (reviewed December 2026):
+- Keep logos/text inside a safe zone of about **10% of the shorter side**; vertical full-screen formats (Stories/Reels/Shorts) need larger top/bottom margins (~250 px on a 1920 px-tall frame) and space on the right for the action stack ([KRA Digital](https://www.kradigital.com/blog/social-media-image-sizes/)).
+- Corner logos/watermarks should be about **5-10% of the post width** (roughly 55-110 px on a 1080 px post) and stay in a consistent corner ([Barn Images](https://barnimages.com/blog/tips/adding-a-logo-to-social-media-graphics/), [UI Creative](https://uicreative.net/blog/adding-a-logo-to-social-media-pics-best-practices-editing-tips.html)).
+- Prefer the **quietest corner** away from faces, product and existing text; top-left or bottom-right are the conventional attribution corners; clear space is an enforcement rule, not a decorative afterthought ([FindClout](https://findclout.com/blog/logo-placement-guidelines), [EvergreenFeed](https://www.evergreenfeed.com/blog/should-you-put-your-logo-on-social-media-posts-a-practical-guide/)).
+- **Do not add a logo when the creative already carries the brand mark** (product packaging, embossed brand logos, title cards, or a baked-in wordmark); adding a second mark reads as duplication ([EvergreenFeed](https://www.evergreenfeed.com/blog/should-you-put-your-logo-on-social-media-posts-a-practical-guide/)).
+
+The previous 20 px flush-to-edge placement and 15% default scale did not meet these standards, which caused logos to hug the top/bottom edge and duplicate brand marks already present in supplied artwork.
 
 #### 2. Resize Graphic (`resize_graphic`)
 Smart resize with format conversion and quality control.
@@ -237,6 +254,21 @@ composer run test -- --filter=WP_MCP_AI_Graphic_Editor_Plus_Test
 ```
 
 ## Filters
+
+### `wp_mcp_ai_graphic_editor_logo_vision_enabled`
+Enable or disable AI-vision analysis for `add_logo` (defaults to the `logo_vision_analysis` argument, which defaults to `true`).
+
+**Parameters:**
+- `$enabled` (bool): Whether vision analysis may run
+- `$arguments` (array): Tool arguments
+
+### `wp_mcp_ai_graphic_editor_logo_corner_preference`
+Filter the tie-break order used by automatic logo placement when corner busyness scores are equal.
+
+**Parameters:**
+- `$preference` (array): Ordered corner names (default `array( 'bottom-right', 'top-left', 'bottom-left', 'top-right' )`)
+- `$corner_scores` (array): Busyness score per corner (0 = calm, 10 = busy)
+- `$blocked` (array): Corners excluded because a logo, face, product or text already occupies them
 
 ### `wp_mcp_ai_graphic_editor_plus_add_logo_result`
 Filter the add logo operation result.

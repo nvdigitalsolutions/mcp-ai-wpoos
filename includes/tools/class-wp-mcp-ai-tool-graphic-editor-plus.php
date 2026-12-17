@@ -28,7 +28,7 @@ require_once WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-gemini-client.php';
  * Operations supported:
  *
  * LOCAL OPERATIONS (Fast, no API cost):
- * - add_logo: Overlay logo with positioning and transparency
+ * - add_logo: Overlay logo with content-aware placement, safe-zone insets and duplicate-logo detection
  * - resize_graphic: Smart resize with format conversion
  * - expand_scene: Canvas expansion with background color
  *
@@ -38,7 +38,15 @@ require_once WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-gemini-client.php';
  * - ai_background: Remove or change background
  * - ai_retouch: General AI-powered retouching and edits
  */
-class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base implements WP_MCP_AI_Tool_Usage_Guidance_Interface {
+class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base implements WP_MCP_AI_Tool_Usage_Guidance_Interface, WP_MCP_AI_Tool_Rules_Interface {
+
+	/**
+	 * Corner positions considered for automatic logo placement, in tie-break order.
+	 *
+	 * Lower-right and upper-left are the conventional attribution corners; ties
+	 * follow this order so placement stays consistent across a batch.
+	 */
+	const LOGO_CORNERS = array( 'bottom-right', 'top-left', 'bottom-left', 'top-right' );
 
 	/**
 	 * {@inheritdoc}
@@ -58,7 +66,7 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 	 * {@inheritdoc}
 	 */
 	public function get_description() {
-		return __( 'Comprehensive graphic editing tool with both local operations (logo overlay, smart resize, canvas expansion) and AI-powered features (style transfer, background removal, intelligent enhancement). Use local operations for speed and AI operations for intelligent transformations.', 'mcp-ai-wpoos' );
+		return __( 'Comprehensive graphic editing tool with both local operations (content-aware logo overlay with safe-zone placement, smart resize, canvas expansion) and AI-powered features (style transfer, background removal, intelligent enhancement). Use local operations for speed and AI operations for intelligent transformations.', 'mcp-ai-wpoos' );
 	}
 
 	/**
@@ -68,8 +76,60 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 		return array(
 			'when_to_use'     => __( 'Combined local and Gemini-powered edits: logo overlay, smart resize, canvas expansion, style transfer, and background removal.', 'mcp-ai-wpoos' ),
 			'when_not_to_use' => __( 'Simple single-operation edits; use resize_image, crop_image, or convert_image_format for predictable local-only results.', 'mcp-ai-wpoos' ),
-			'related_tools'   => array( 'resize_image', 'crop_image', 'convert_image_format', 'remove_image_background' ),
-			'notes'           => __( 'Local operations run without API cost; AI operations require a Gemini model and may incur provider calls.', 'mcp-ai-wpoos' ),
+			'related_tools'   => array( 'resize_image', 'crop_image', 'convert_image_format', 'remove_image_background', 'analyze_image' ),
+			'notes'           => __( 'For add_logo, leave logo_position=auto so AI vision (analyze_image, when a vision provider is configured) or local corner analysis picks the calmest safe corner, detects logos/wordmarks already baked into the image and skips duplicate overlays. A safe inset (about 10% of the shorter side; larger top/bottom margins on 9:16 formats) keeps logos off the canvas edge. Keep logo_scale within 0.05-0.10 (5-10% of image width). AI operations require a Gemini model and may incur provider calls.', 'mcp-ai-wpoos' ),
+		);
+	}
+
+	/**
+	 * {@inheritdoc}
+	 */
+	public function get_tool_rules() {
+		return array(
+			'parameter_constraints' => array(
+				'required_fields' => array( 'operation' ),
+				'optional_fields' => array(
+					'attachment_id',
+					'file_id',
+					'url',
+					'image_url',
+					'image_data',
+					'operation',
+					'logo_attachment_id',
+					'logo_url',
+					'logo_position',
+					'logo_scale',
+					'logo_margin',
+					'logo_safe_inset',
+					'logo_brand_name',
+					'logo_vision_analysis',
+					'logo_duplicate_check',
+					'target_width',
+					'target_height',
+					'output_format',
+					'maintain_ratio',
+					'quality',
+					'expand_direction',
+					'expand_pixels',
+					'background_color',
+					'prompt',
+					'model',
+					'aspect_ratio',
+				),
+			),
+			'timeout_constraints'   => array(
+				'recommended_timeout' => 60,
+				'max_execution_time'  => 120,
+			),
+			'dependencies'          => array(
+				'required' => array(),
+				'optional' => array( 'analyze_image' ),
+			),
+			'orchestration_hints'   => array(
+				'can_run_parallel' => true,
+				'requires_lock'    => false,
+				'idempotent'       => true,
+			),
 		);
 	}
 
@@ -82,7 +142,7 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 			'properties'           => array_merge(
 				$this->get_source_parameters_schema(),
 				array(
-					'operation'          => array(
+					'operation'            => array(
 						'type'        => 'string',
 						'description' => __( 'Operation to perform. LOCAL: add_logo, resize_graphic, expand_scene. AI-POWERED: ai_enhance, ai_style, ai_background, ai_retouch', 'mcp-ai-wpoos' ),
 						'enum'        => array(
@@ -96,62 +156,82 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 						),
 					),
 					// Logo parameters (for add_logo operation).
-					'logo_attachment_id' => array(
+					'logo_attachment_id'   => array(
 						'type'        => 'integer',
 						'description' => __( 'Attachment ID of logo image. Required for add_logo.', 'mcp-ai-wpoos' ),
 						'minimum'     => 1,
 						'maximum'     => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
 					),
-					'logo_url'           => array(
+					'logo_url'             => array(
 						'type'        => 'string',
 						'description' => __( 'URL of logo image. Alternative to logo_attachment_id.', 'mcp-ai-wpoos' ),
 						'format'      => 'uri',
 					),
-					'logo_position'      => array(
+					'logo_position'        => array(
 						'type'        => 'string',
-						'description' => __( 'Logo position: top-left, top-right, bottom-left, bottom-right, center. Default: bottom-left', 'mcp-ai-wpoos' ),
-						'enum'        => array( 'top-left', 'top-right', 'bottom-left', 'bottom-right', 'center' ),
-						'default'     => 'bottom-left',
+						'description' => __( 'Logo position: auto (pick the calmest safe corner using AI vision when available, otherwise local corner analysis), top-left, top-right, bottom-left, bottom-right, center. Default: auto', 'mcp-ai-wpoos' ),
+						'enum'        => array( 'auto', 'top-left', 'top-right', 'bottom-left', 'bottom-right', 'center' ),
+						'default'     => 'auto',
 					),
-					'logo_scale'         => array(
+					'logo_scale'           => array(
 						'type'        => 'number',
-						'description' => __( 'Logo scale relative to image width (0.05-0.5). Default: 0.15', 'mcp-ai-wpoos' ),
+						'description' => __( 'Logo scale relative to image width (0.05-0.5). 0.05-0.10 matches common social-media watermark sizing (5-10% of the post width). Default: 0.10', 'mcp-ai-wpoos' ),
 						'minimum'     => 0.05,
 						'maximum'     => 0.5,
-						'default'     => 0.15,
+						'default'     => 0.10,
 					),
-					'logo_margin'        => array(
+					'logo_margin'          => array(
 						'type'        => 'integer',
-						'description' => __( 'Margin in pixels from edge. Default: 20', 'mcp-ai-wpoos' ),
+						'description' => __( 'Extra margin in pixels from the edge. The effective margin is max(logo_margin, safe inset) so the logo never sits flush against the canvas edge. Default: 20', 'mcp-ai-wpoos' ),
 						'minimum'     => 0,
 						'maximum'     => 500,
 						'default'     => 20,
 					),
+					'logo_safe_inset'      => array(
+						'type'        => 'integer',
+						'description' => __( 'Minimum clear distance in pixels from every canvas edge. When omitted, a safe zone is enforced automatically: 10% of the shorter side on standard formats, with larger top/bottom margins (12% of height) and a wider right margin on vertical 9:16 formats. Set to 0 to disable the safe zone and use logo_margin only.', 'mcp-ai-wpoos' ),
+						'minimum'     => 0,
+						'maximum'     => 500,
+					),
+					'logo_brand_name'      => array(
+						'type'        => 'string',
+						'description' => __( 'Optional brand name the logo represents (for example "Pepe Jeans"). Used by the duplicate-logo check to detect a matching logo or wordmark already embedded in the source image. Defaults to the logo attachment title, alt text, or filename.', 'mcp-ai-wpoos' ),
+					),
+					'logo_vision_analysis' => array(
+						'type'        => 'boolean',
+						'description' => __( 'Use AI vision (analyze_image tool) when a vision provider is configured to pick the calmest logo placement and detect logos/wordmarks already present in the image. Falls back to local corner analysis when vision is unavailable. Default: true', 'mcp-ai-wpoos' ),
+						'default'     => true,
+					),
+					'logo_duplicate_check' => array(
+						'type'        => 'boolean',
+						'description' => __( 'Before overlaying, check (via AI vision when available) whether the source image already contains a matching brand logo or wordmark. When a match is found the overlay is skipped and the source attachment is returned with skipped=true. Default: true', 'mcp-ai-wpoos' ),
+						'default'     => true,
+					),
 					// Resize parameters (for resize_graphic operation).
-					'target_width'       => array(
+					'target_width'         => array(
 						'type'        => 'integer',
 						'description' => __( 'Target width in pixels for resize_graphic.', 'mcp-ai-wpoos' ),
 						'minimum'     => 1,
 						'maximum'     => 10000,
 					),
-					'target_height'      => array(
+					'target_height'        => array(
 						'type'        => 'integer',
 						'description' => __( 'Target height in pixels for resize_graphic.', 'mcp-ai-wpoos' ),
 						'minimum'     => 1,
 						'maximum'     => 10000,
 					),
-					'output_format'      => array(
+					'output_format'        => array(
 						'type'        => 'string',
 						'description' => __( 'Output format: png, jpg, webp. Default: png', 'mcp-ai-wpoos' ),
 						'enum'        => array( 'png', 'jpg', 'jpeg', 'webp' ),
 						'default'     => 'png',
 					),
-					'maintain_ratio'     => array(
+					'maintain_ratio'       => array(
 						'type'        => 'boolean',
 						'description' => __( 'Maintain aspect ratio when resizing. Default: true', 'mcp-ai-wpoos' ),
 						'default'     => true,
 					),
-					'quality'            => array(
+					'quality'              => array(
 						'type'        => 'integer',
 						'description' => __( 'Output quality for JPG/WebP (1-100). Default: 90', 'mcp-ai-wpoos' ),
 						'minimum'     => 1,
@@ -159,35 +239,35 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 						'default'     => 90,
 					),
 					// Expand scene parameters (for expand_scene operation).
-					'expand_direction'   => array(
+					'expand_direction'     => array(
 						'type'        => 'string',
 						'description' => __( 'Expansion direction: all, top, bottom, left, right, horizontal, vertical. Default: all', 'mcp-ai-wpoos' ),
 						'enum'        => array( 'all', 'top', 'bottom', 'left', 'right', 'horizontal', 'vertical' ),
 						'default'     => 'all',
 					),
-					'expand_pixels'      => array(
+					'expand_pixels'        => array(
 						'type'        => 'integer',
 						'description' => __( 'Pixels to expand. Default: 50', 'mcp-ai-wpoos' ),
 						'minimum'     => 1,
 						'maximum'     => 2000,
 						'default'     => 50,
 					),
-					'background_color'   => array(
+					'background_color'     => array(
 						'type'        => 'string',
 						'description' => __( 'Background color (hex like #FF0000 or "transparent"). Default: transparent', 'mcp-ai-wpoos' ),
 						'default'     => 'transparent',
 					),
 					// AI operation parameters (for AI-powered operations).
-					'prompt'             => array(
+					'prompt'               => array(
 						'type'        => 'string',
 						'description' => __( 'Instruction for AI operations (ai_enhance, ai_style, ai_background, ai_retouch). Examples: "remove background", "convert to watercolor", "enhance brightness"', 'mcp-ai-wpoos' ),
 					),
-					'model'              => array(
+					'model'                => array(
 						'type'        => 'string',
 						'description' => __( 'Gemini model for AI operations. Default: gemini-nano-banana-2.1', 'mcp-ai-wpoos' ),
 						'default'     => 'gemini-nano-banana-2.1',
 					),
-					'aspect_ratio'       => array(
+					'aspect_ratio'         => array(
 						'type'        => 'string',
 						'description' => __( 'Aspect ratio for AI operations: 1:1, 16:9, 4:3, 3:2, 9:16. Default: 1:1', 'mcp-ai-wpoos' ),
 						'enum'        => array( '1:1', '16:9', '4:3', '3:2', '2:3', '9:16', '3:4' ),
@@ -282,7 +362,7 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 		$ai_operations    = array( 'ai_enhance', 'ai_style', 'ai_background', 'ai_retouch' );
 
 		if ( in_array( $operation, $local_operations, true ) ) {
-			return $this->execute_local_operation( $operation, $arguments, $user_id );
+			return $this->execute_local_operation( $operation, $arguments, $user_id, $context );
 		} elseif ( in_array( $operation, $ai_operations, true ) ) {
 			return $this->execute_ai_operation( $operation, $arguments, $user_id, $context );
 		}
@@ -296,12 +376,13 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 	 * @param string $operation Operation name.
 	 * @param array  $arguments Tool arguments.
 	 * @param int    $user_id   User ID.
+	 * @param array  $context   Execution context.
 	 * @return array|WP_Error Tool results or error.
 	 */
-	protected function execute_local_operation( $operation, $arguments, $user_id ) {
+	protected function execute_local_operation( $operation, $arguments, $user_id, $context = array() ) {
 		switch ( $operation ) {
 			case 'add_logo':
-				return $this->execute_add_logo( $arguments, $user_id );
+				return $this->execute_add_logo( $arguments, $user_id, $context );
 			case 'resize_graphic':
 				return $this->execute_resize_graphic( $arguments, $user_id );
 			case 'expand_scene':
@@ -532,13 +613,14 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 	}
 
 	/**
-	 * Execute add logo operation (LOCAL).
+	 * Execute add logo operation (LOCAL, with optional AI-vision placement).
 	 *
 	 * @param array $arguments Tool arguments.
 	 * @param int   $user_id   User ID.
+	 * @param array $context   Execution context.
 	 * @return array|WP_Error Tool results or error.
 	 */
-	protected function execute_add_logo( $arguments, $user_id ) {
+	protected function execute_add_logo( $arguments, $user_id, $context = array() ) {
 		// Load source image.
 		$image_editor = $this->load_source_image( $arguments, $user_id );
 		if ( is_wp_error( $image_editor ) ) {
@@ -567,11 +649,24 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 		}
 
 		// Get parameters.
-		$position = isset( $arguments['logo_position'] ) ? sanitize_text_field( $arguments['logo_position'] ) : 'bottom-left';
-		$scale    = isset( $arguments['logo_scale'] ) ? floatval( $arguments['logo_scale'] ) : 0.15;
-		$margin   = isset( $arguments['logo_margin'] ) ? absint( $arguments['logo_margin'] ) : 20;
+		$requested_position = isset( $arguments['logo_position'] ) ? sanitize_text_field( $arguments['logo_position'] ) : 'auto';
+		if ( ! in_array( $requested_position, array( 'auto', 'top-left', 'top-right', 'bottom-left', 'bottom-right', 'center' ), true ) ) {
+			$requested_position = 'auto';
+		}
 
-		$scale = max( 0.05, min( 0.5, $scale ) );
+		$scale  = isset( $arguments['logo_scale'] ) ? floatval( $arguments['logo_scale'] ) : 0.10;
+		$margin = isset( $arguments['logo_margin'] ) ? absint( $arguments['logo_margin'] ) : 20;
+		$scale  = max( 0.05, min( 0.5, $scale ) );
+
+		$safe_inset_override = null;
+		if ( array_key_exists( 'logo_safe_inset', $arguments ) && null !== $arguments['logo_safe_inset'] && '' !== $arguments['logo_safe_inset'] ) {
+			$safe_inset_override = absint( $arguments['logo_safe_inset'] );
+		}
+
+		$use_vision = ! array_key_exists( 'logo_vision_analysis', $arguments ) || (bool) $arguments['logo_vision_analysis'];
+		$use_vision = (bool) apply_filters( 'wp_mcp_ai_graphic_editor_logo_vision_enabled', $use_vision, $arguments );
+
+		$duplicate_check = ! array_key_exists( 'logo_duplicate_check', $arguments ) || (bool) $arguments['logo_duplicate_check'];
 
 		// Get image dimensions.
 		$image_size = $image_editor->get_size();
@@ -582,6 +677,116 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 		$logo_ratio      = $logo_size['width'] / $logo_size['height'];
 		$new_logo_width  = min( $max_logo_width, $logo_size['width'] );
 		$new_logo_height = (int) round( $new_logo_width / $logo_ratio );
+
+		$target_logo_size = array(
+			'width'  => $new_logo_width,
+			'height' => $new_logo_height,
+		);
+
+		$placement = array(
+			'mode'           => 'auto' === $requested_position ? 'auto' : 'fixed',
+			'source'         => 'auto' === $requested_position ? 'heuristic' : 'explicit',
+			'position'       => $requested_position,
+			'reason'         => '',
+			'vision_used'    => false,
+			'existing_logos' => array(),
+			'corner_scores'  => null,
+		);
+
+		// Optional AI-vision analysis: detects existing logos/wordmarks and scores the corners.
+		$vision = null;
+		if ( $use_vision ) {
+			$vision_result = $this->analyse_logo_placement_with_vision( $arguments, $logo_args, $context );
+			if ( ! is_wp_error( $vision_result ) && is_array( $vision_result ) ) {
+				$vision                      = $vision_result;
+				$placement['vision_used']    = true;
+				$placement['existing_logos'] = isset( $vision['existing_logos'] ) ? $vision['existing_logos'] : array();
+				if ( ! empty( $vision['reason'] ) ) {
+					$placement['reason'] = $vision['reason'];
+				}
+			}
+		}
+
+		// Duplicate-logo guard: skip when the source already carries a matching logo/wordmark.
+		if ( $duplicate_check && is_array( $vision ) ) {
+			$brand_terms = $this->get_logo_identity_terms( $arguments, $logo_args );
+			$duplicate   = $this->find_matching_existing_logo( $vision['existing_logos'], $brand_terms );
+
+			if ( null !== $duplicate ) {
+				if ( isset( $logo_editor->temp_file ) ) {
+					$this->delete_temp_file( $logo_editor->temp_file );
+				}
+				if ( isset( $image_editor->temp_file ) ) {
+					$this->delete_temp_file( $image_editor->temp_file );
+				}
+
+				$source_ref = $this->get_source_reference( $arguments );
+				$message    = sprintf(
+					/* translators: %s: label of the logo already present in the image */
+					__( 'Logo not added: the image already contains a matching logo or wordmark (%s). Pass logo_duplicate_check=false to overlay anyway.', 'mcp-ai-wpoos' ),
+					$duplicate['label']
+				);
+
+				return array(
+					'attachment_id'  => $source_ref['attachment_id'],
+					'url'            => $source_ref['url'],
+					'file_name'      => $source_ref['file_name'],
+					'mime_type'      => $source_ref['mime_type'],
+					'bytes'          => $source_ref['bytes'],
+					'title'          => $source_ref['title'],
+					'operation'      => 'add_logo',
+					'skipped'        => true,
+					'skip_reason'    => 'duplicate_logo',
+					'logo_position'  => $requested_position,
+					'logo_scale'     => $scale,
+					'duplicate_logo' => $duplicate,
+					'analysis'       => array(
+						'existing_logos' => $vision['existing_logos'],
+						'vision_used'    => true,
+					),
+					'text'           => $message,
+					'message'        => $message,
+				);
+			}
+		}
+
+		// Resolve the final position (auto picks the calmest safe corner).
+		if ( 'auto' === $requested_position ) {
+			$used_vision_scores = false;
+			$corner_scores      = null;
+			if ( is_array( $vision ) && ! empty( $vision['corner_scores'] ) ) {
+				$corner_scores      = $vision['corner_scores'];
+				$used_vision_scores = true;
+			}
+			if ( null === $corner_scores ) {
+				$corner_scores = $this->score_corner_busyness( $image_editor, $target_logo_size );
+			}
+
+			$blocked     = is_array( $vision ) && ! empty( $vision['blocked_corners'] ) ? $vision['blocked_corners'] : array();
+			$recommended = is_array( $vision ) && ! empty( $vision['recommended_corner'] ) ? $vision['recommended_corner'] : '';
+
+			$chosen = $this->choose_best_corner( $corner_scores, $blocked, $recommended );
+
+			$position                   = $chosen['corner'];
+			$placement['position']      = $position;
+			$placement['corner_scores'] = $corner_scores;
+			if ( ! empty( $chosen['blocked'] ) ) {
+				$placement['blocked_corners'] = $chosen['blocked'];
+			}
+
+			$vision_picked       = is_array( $vision ) && ( $used_vision_scores || ( '' !== $recommended && $position === $recommended ) );
+			$placement['source'] = $vision_picked ? 'vision' : 'heuristic';
+
+			if ( '' === $placement['reason'] ) {
+				if ( $vision_picked ) {
+					$placement['reason'] = __( 'AI vision selected the calmest corner away from existing logos and focal content.', 'mcp-ai-wpoos' );
+				} else {
+					$placement['reason'] = __( 'Chosen as the calmest corner (lowest visual complexity) while avoiding existing logos.', 'mcp-ai-wpoos' );
+				}
+			}
+		} else {
+			$position = $requested_position;
+		}
 
 		// Resize logo if needed.
 		if ( $new_logo_width !== $logo_size['width'] ) {
@@ -598,8 +803,9 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 			$logo_size = $logo_editor->get_size();
 		}
 
-		// Calculate position.
-		$coords = $this->calculate_position( $image_size, $logo_size, $position, $margin );
+		// Calculate position, honouring the per-side safe inset.
+		$insets = $this->calculate_safe_insets( $image_size, $safe_inset_override );
+		$coords = $this->calculate_safe_position( $image_size, $logo_size, $position, $margin, $insets );
 
 		// Overlay using multi_resize method (WordPress doesn't have a native overlay method).
 		// We'll need to use direct image resource manipulation.
@@ -627,25 +833,849 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 			return $storage;
 		}
 
+		$selection_note = '';
+		if ( 'auto' === $requested_position ) {
+			$selection_note = 'vision' === $placement['source']
+				? __( ' (auto-selected by AI vision)', 'mcp-ai-wpoos' )
+				: __( ' (auto-selected by local corner analysis)', 'mcp-ai-wpoos' );
+		}
+
 		$message = sprintf(
-			/* translators: %s: logo position */
-			__( 'Successfully added logo at %s position.', 'mcp-ai-wpoos' ),
-			$position
+			/* translators: 1: logo position, 2: optional selection note */
+			__( 'Successfully added logo at %1$s position%2$s.', 'mcp-ai-wpoos' ),
+			$position,
+			$selection_note
 		);
 
 		return array(
-			'attachment_id' => $storage['attachment_id'],
-			'url'           => $storage['url'],
-			'file_name'     => $storage['file_name'],
-			'mime_type'     => $storage['mime_type'],
-			'bytes'         => $storage['bytes'],
-			'title'         => $storage['title'],
-			'operation'     => 'add_logo',
-			'logo_position' => $position,
-			'logo_scale'    => $scale,
-			'text'          => $message,
-			'message'       => $message,
+			'attachment_id'   => $storage['attachment_id'],
+			'url'             => $storage['url'],
+			'file_name'       => $storage['file_name'],
+			'mime_type'       => $storage['mime_type'],
+			'bytes'           => $storage['bytes'],
+			'title'           => $storage['title'],
+			'operation'       => 'add_logo',
+			'skipped'         => false,
+			'logo_position'   => $position,
+			'logo_scale'      => $scale,
+			'logo_margin'     => $margin,
+			'logo_safe_inset' => $insets,
+			'logo_width'      => $logo_size['width'],
+			'logo_height'     => $logo_size['height'],
+			'coordinates'     => $coords,
+			'placement'       => $placement,
+			'text'            => $message,
+			'message'         => $message,
 		);
+	}
+
+	/**
+	 * Analyse the source image with the analyze_image vision tool when available.
+	 *
+	 * @param array $arguments Tool arguments (source image reference).
+	 * @param array $logo_args Logo source arguments (attachment_id or url).
+	 * @param array $context   Execution context.
+	 * @return array|WP_Error Normalised analysis or error when vision is unavailable.
+	 */
+	protected function analyse_logo_placement_with_vision( $arguments, $logo_args, $context = array() ) {
+		if ( ! function_exists( 'wp_mcp_ai_get_tool_registry' ) ) {
+			return new WP_Error( 'wp_mcp_ai_no_registry', __( 'Tool registry not available.', 'mcp-ai-wpoos' ) );
+		}
+
+		$registry = wp_mcp_ai_get_tool_registry();
+		if ( ! $registry || ! $registry->is_tool_registered( 'analyze_image' ) ) {
+			return new WP_Error( 'wp_mcp_ai_vision_unavailable', __( 'Image analysis tool not available.', 'mcp-ai-wpoos' ) );
+		}
+
+		$source = $this->get_vision_source_args( $arguments );
+		if ( empty( $source ) ) {
+			return new WP_Error( 'wp_mcp_ai_vision_source_missing', __( 'No vision-compatible image source was provided.', 'mcp-ai-wpoos' ) );
+		}
+
+		$brand_terms = $this->get_logo_identity_terms( $arguments, $logo_args );
+		$result      = $registry->execute_tool(
+			'analyze_image',
+			array_merge(
+				$source,
+				array(
+					'prompt'     => $this->build_logo_analysis_prompt( $brand_terms ),
+					'max_tokens' => 350,
+				)
+			),
+			$context
+		);
+
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+
+		$text = $this->extract_vision_text( $result );
+		if ( '' === $text ) {
+			return new WP_Error( 'wp_mcp_ai_vision_empty', __( 'Vision analysis returned no text.', 'mcp-ai-wpoos' ) );
+		}
+
+		$parsed = $this->parse_vision_json( $text );
+		if ( empty( $parsed ) ) {
+			return new WP_Error( 'wp_mcp_ai_vision_parse_failed', __( 'Vision analysis response could not be parsed.', 'mcp-ai-wpoos' ) );
+		}
+
+		return $this->normalise_logo_analysis( $parsed );
+	}
+
+	/**
+	 * Build the analyze_image source arguments from the tool arguments.
+	 *
+	 * @param array $arguments Tool arguments.
+	 * @return array Source arguments (attachment_id, file_id, url or image_url).
+	 */
+	protected function get_vision_source_args( $arguments ) {
+		$source = array();
+
+		if ( ! empty( $arguments['attachment_id'] ) ) {
+			$source['attachment_id'] = absint( $arguments['attachment_id'] );
+		} elseif ( ! empty( $arguments['file_id'] ) ) {
+			$source['file_id'] = sanitize_text_field( $arguments['file_id'] );
+		} elseif ( ! empty( $arguments['url'] ) ) {
+			$source['url'] = esc_url_raw( $arguments['url'] );
+		} elseif ( ! empty( $arguments['image_url'] ) ) {
+			$source['image_url'] = esc_url_raw( $arguments['image_url'] );
+		}
+
+		return $source;
+	}
+
+	/**
+	 * Extract the text payload from an analyze_image result.
+	 *
+	 * @param mixed $result Tool result.
+	 * @return string
+	 */
+	protected function extract_vision_text( $result ) {
+		if ( is_string( $result ) ) {
+			return trim( $result );
+		}
+
+		if ( ! is_array( $result ) ) {
+			return '';
+		}
+
+		foreach ( array( 'analysis', 'text', 'message' ) as $key ) {
+			if ( isset( $result[ $key ] ) && is_string( $result[ $key ] ) && '' !== trim( $result[ $key ] ) ) {
+				return trim( $result[ $key ] );
+			}
+		}
+
+		if ( isset( $result['data'] ) && is_array( $result['data'] ) ) {
+			foreach ( array( 'analysis', 'text' ) as $key ) {
+				if ( isset( $result['data'][ $key ] ) && is_string( $result['data'][ $key ] ) && '' !== trim( $result['data'][ $key ] ) ) {
+					return trim( $result['data'][ $key ] );
+				}
+			}
+		}
+
+		return '';
+	}
+
+	/**
+	 * Build the vision prompt used for logo placement analysis.
+	 *
+	 * @param array $brand_terms Brand terms derived from the logo attachment.
+	 * @return string
+	 */
+	protected function build_logo_analysis_prompt( $brand_terms = array() ) {
+		$brand_hint = '';
+		if ( ! empty( $brand_terms ) ) {
+			$brand_hint = ' The logo about to be added represents: ' . implode( ', ', array_slice( $brand_terms, 0, 3 ) ) . '.';
+		}
+
+		return 'Audit this image for a logo overlay and return ONLY minified JSON with this exact shape: '
+			. '{"existing_logos":[{"label":"brand or wordmark text","position":"top-left|top-right|bottom-left|bottom-right|center|other","confidence":0.0}],'
+			. '"corner_scores":{"top-left":0,"top-right":0,"bottom-left":0,"bottom-right":0},'
+			. '"blocked_corners":["top-right"],"recommended_corner":"bottom-right","reason":"short reason"}. '
+			. 'corner_scores are 0-10 where 0 = calm, empty area suitable for a logo and 10 = busy with text, faces, product, patterns or an existing logo. '
+			. 'blocked_corners lists corners that already contain a logo or wordmark, important text, a face or the main product. '
+			. 'existing_logos lists every visible brand logo, wordmark, watermark or large text overlay already in the image (use an empty array when none). '
+			. 'recommended_corner is the calmest corner away from the subject and existing marks. reason is one short sentence.'
+			. $brand_hint;
+	}
+
+	/**
+	 * Parse JSON out of a vision model response.
+	 *
+	 * @param string $text Raw model text.
+	 * @return array Decoded array, or empty array when parsing fails.
+	 */
+	protected function parse_vision_json( $text ) {
+		$text = trim( (string) $text );
+		if ( '' === $text ) {
+			return array();
+		}
+
+		// Strip fenced code blocks some providers wrap JSON in.
+		$text = preg_replace( '/^```(?:json)?\s*/i', '', $text );
+		$text = trim( (string) preg_replace( '/\s*```$/', '', (string) $text ) );
+
+		$decoded = json_decode( $text, true );
+		if ( is_array( $decoded ) ) {
+			return $decoded;
+		}
+
+		$start = strpos( $text, '{' );
+		$end   = strrpos( $text, '}' );
+		if ( false !== $start && false !== $end && $end > $start ) {
+			$decoded = json_decode( substr( $text, $start, $end - $start + 1 ), true );
+			if ( is_array( $decoded ) ) {
+				return $decoded;
+			}
+		}
+
+		return array();
+	}
+
+	/**
+	 * Normalise the parsed vision analysis into a predictable structure.
+	 *
+	 * @param array $parsed Decoded JSON from the vision model.
+	 * @return array Normalised analysis.
+	 */
+	protected function normalise_logo_analysis( $parsed ) {
+		$analysis = array(
+			'existing_logos'     => array(),
+			'corner_scores'      => array(),
+			'blocked_corners'    => array(),
+			'recommended_corner' => '',
+			'reason'             => '',
+		);
+
+		// Existing logos / wordmarks.
+		$logos = isset( $parsed['existing_logos'] ) && is_array( $parsed['existing_logos'] ) ? $parsed['existing_logos'] : array();
+		foreach ( array_slice( $logos, 0, 10 ) as $logo ) {
+			$label      = '';
+			$position   = '';
+			$confidence = 0.0;
+
+			if ( is_string( $logo ) ) {
+				$label = sanitize_text_field( $logo );
+			} elseif ( is_array( $logo ) ) {
+				foreach ( array( 'label', 'brand', 'text', 'name' ) as $key ) {
+					if ( isset( $logo[ $key ] ) && is_string( $logo[ $key ] ) && '' !== trim( $logo[ $key ] ) ) {
+						$label = sanitize_text_field( $logo[ $key ] );
+						break;
+					}
+				}
+				if ( isset( $logo['position'] ) && is_string( $logo['position'] ) ) {
+					$position = sanitize_text_field( $logo['position'] );
+				}
+				if ( isset( $logo['confidence'] ) && is_numeric( $logo['confidence'] ) ) {
+					$confidence = max( 0.0, min( 1.0, (float) $logo['confidence'] ) );
+				}
+			}
+
+			$position = $this->normalise_corner_name( $position );
+			if ( '' === $label && '' === $position ) {
+				continue;
+			}
+
+			$analysis['existing_logos'][] = array(
+				'label'      => $label,
+				'position'   => '' !== $position ? $position : 'other',
+				'confidence' => $confidence,
+			);
+
+			// Never place a new logo on top of an existing mark.
+			if ( '' !== $position ) {
+				$analysis['blocked_corners'][] = $position;
+			}
+		}
+
+		// Corner busyness scores.
+		$scores = isset( $parsed['corner_scores'] ) && is_array( $parsed['corner_scores'] ) ? $parsed['corner_scores'] : array();
+		foreach ( self::LOGO_CORNERS as $corner ) {
+			if ( isset( $scores[ $corner ] ) && is_numeric( $scores[ $corner ] ) ) {
+				$analysis['corner_scores'][ $corner ] = round( max( 0.0, min( 10.0, (float) $scores[ $corner ] ) ), 2 );
+			}
+		}
+
+		// Explicit blocked corners from the model.
+		if ( isset( $parsed['blocked_corners'] ) && is_array( $parsed['blocked_corners'] ) ) {
+			foreach ( $parsed['blocked_corners'] as $corner ) {
+				$corner = $this->normalise_corner_name( (string) $corner );
+				if ( '' !== $corner ) {
+					$analysis['blocked_corners'][] = $corner;
+				}
+			}
+		}
+		$analysis['blocked_corners'] = array_values( array_unique( $analysis['blocked_corners'] ) );
+
+		if ( isset( $parsed['recommended_corner'] ) && is_string( $parsed['recommended_corner'] ) ) {
+			$analysis['recommended_corner'] = $this->normalise_corner_name( $parsed['recommended_corner'] );
+		}
+
+		if ( isset( $parsed['reason'] ) && is_string( $parsed['reason'] ) ) {
+			$analysis['reason'] = sanitize_text_field( $parsed['reason'] );
+		}
+
+		return $analysis;
+	}
+
+	/**
+	 * Normalise a corner name returned by a vision model.
+	 *
+	 * @param string $value Raw corner value.
+	 * @return string Corner name, or empty string when not a placement corner.
+	 */
+	protected function normalise_corner_name( $value ) {
+		$value = strtolower( trim( (string) $value ) );
+		$value = (string) preg_replace( '/[\s_]+/', '-', $value );
+
+		$aliases = array(
+			'upper-left'   => 'top-left',
+			'upper-right'  => 'top-right',
+			'lower-left'   => 'bottom-left',
+			'lower-right'  => 'bottom-right',
+			'left-top'     => 'top-left',
+			'right-top'    => 'top-right',
+			'left-bottom'  => 'bottom-left',
+			'right-bottom' => 'bottom-right',
+		);
+
+		if ( isset( $aliases[ $value ] ) ) {
+			$value = $aliases[ $value ];
+		}
+
+		return in_array( $value, self::LOGO_CORNERS, true ) ? $value : '';
+	}
+
+	/**
+	 * Derive brand identity terms for the logo being added.
+	 *
+	 * @param array $arguments Tool arguments.
+	 * @param array $logo_args Logo source arguments.
+	 * @return string[] Lowercase brand terms.
+	 */
+	protected function get_logo_identity_terms( $arguments, $logo_args ) {
+		$sources = array();
+
+		if ( isset( $arguments['logo_brand_name'] ) && is_string( $arguments['logo_brand_name'] ) ) {
+			$sources[] = sanitize_text_field( $arguments['logo_brand_name'] );
+		}
+
+		$attachment_id = isset( $logo_args['attachment_id'] ) ? absint( $logo_args['attachment_id'] ) : 0;
+		if ( $attachment_id ) {
+			$title = get_the_title( $attachment_id );
+			if ( $title ) {
+				$sources[] = $title;
+			}
+			$alt = get_post_meta( $attachment_id, '_wp_attachment_image_alt', true );
+			if ( is_string( $alt ) && '' !== $alt ) {
+				$sources[] = $alt;
+			}
+			$file = get_attached_file( $attachment_id );
+			if ( $file ) {
+				$sources[] = pathinfo( $file, PATHINFO_FILENAME );
+			}
+		} elseif ( ! empty( $logo_args['url'] ) ) {
+			$path = wp_parse_url( $logo_args['url'], PHP_URL_PATH );
+			if ( is_string( $path ) && '' !== $path ) {
+				$sources[] = pathinfo( $path, PATHINFO_FILENAME );
+			}
+		}
+
+		$stopwords = array( 'logo', 'logos', 'image', 'icon', 'icononly', 'png', 'jpg', 'jpeg', 'webp', 'svg', 'pdf', 'the', 'and', 'for', 'with', 'final', 'new', 'copy', 'brand', 'mark', 'transparent', 'version', 'scaled' );
+		$terms     = array();
+
+		foreach ( $sources as $source ) {
+			$normalised = strtolower( remove_accents( (string) $source ) );
+			$parts      = preg_split( '/[^a-z0-9]+/', $normalised );
+			if ( ! is_array( $parts ) ) {
+				continue;
+			}
+			foreach ( $parts as $part ) {
+				if ( strlen( $part ) < 2 || in_array( $part, $stopwords, true ) ) {
+					continue;
+				}
+				$terms[] = $part;
+			}
+		}
+
+		return array_values( array_unique( $terms ) );
+	}
+
+	/**
+	 * Find an existing logo entry whose label matches one of the brand terms.
+	 *
+	 * @param array    $existing_logos Normalised existing logo entries.
+	 * @param string[] $terms          Brand terms derived from the logo attachment.
+	 * @return array|null Matching entry or null.
+	 */
+	protected function find_matching_existing_logo( $existing_logos, $terms ) {
+		if ( empty( $existing_logos ) || empty( $terms ) ) {
+			return null;
+		}
+
+		foreach ( $existing_logos as $logo ) {
+			if ( ! is_array( $logo ) ) {
+				continue;
+			}
+
+			$label = isset( $logo['label'] ) ? (string) $logo['label'] : '';
+			if ( '' === $label ) {
+				continue;
+			}
+
+			$normalised_label = preg_replace( '/[^a-z0-9]+/', '', strtolower( remove_accents( $label ) ) );
+			if ( '' === $normalised_label ) {
+				continue;
+			}
+
+			$label_tokens = preg_split( '/[^a-z0-9]+/', strtolower( remove_accents( $label ) ) );
+
+			foreach ( $terms as $term ) {
+				$term = preg_replace( '/[^a-z0-9]+/', '', strtolower( remove_accents( $term ) ) );
+				if ( '' === $term ) {
+					continue;
+				}
+				if ( strlen( $term ) >= 3 && false !== strpos( $normalised_label, $term ) ) {
+					return $logo;
+				}
+				if ( is_array( $label_tokens ) && in_array( $term, $label_tokens, true ) ) {
+					return $logo;
+				}
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * Build a source reference for results where the image was not modified.
+	 *
+	 * @param array $arguments Tool arguments.
+	 * @return array Source attachment metadata.
+	 */
+	protected function get_source_reference( $arguments ) {
+		$attachment_id = isset( $arguments['attachment_id'] ) ? absint( $arguments['attachment_id'] ) : 0;
+		$reference     = array(
+			'attachment_id' => $attachment_id,
+			'url'           => '',
+			'file_name'     => '',
+			'mime_type'     => '',
+			'bytes'         => 0,
+			'title'         => '',
+		);
+
+		if ( $attachment_id ) {
+			$reference['url']   = (string) wp_get_attachment_url( $attachment_id );
+			$reference['title'] = get_the_title( $attachment_id );
+			$file               = get_attached_file( $attachment_id );
+			if ( $file ) {
+				$reference['file_name'] = basename( $file );
+				$reference['mime_type'] = (string) get_post_mime_type( $attachment_id );
+				$reference['bytes']     = file_exists( $file ) ? (int) filesize( $file ) : 0;
+			}
+		} elseif ( ! empty( $arguments['url'] ) ) {
+			$reference['url'] = esc_url_raw( $arguments['url'] );
+		} elseif ( ! empty( $arguments['image_url'] ) ) {
+			$reference['url'] = esc_url_raw( $arguments['image_url'] );
+		}
+
+		return $reference;
+	}
+
+	/**
+	 * Score visual busyness (0 = calm, 10 = busy) for each corner candidate.
+	 *
+	 * Local fallback used when AI vision is unavailable. Measures brightness
+	 * contrast and edge energy inside the area where the logo would sit.
+	 *
+	 * @param WP_Image_Editor $image_editor Image editor.
+	 * @param array           $logo_size    Target logo width/height.
+	 * @return array<string,float> Busyness score per corner.
+	 */
+	protected function score_corner_busyness( $image_editor, $logo_size ) {
+		$defaults = array_fill_keys( self::LOGO_CORNERS, 5.0 );
+		$resource = $this->get_editor_image_resource( $image_editor );
+		if ( is_wp_error( $resource ) || ! $resource ) {
+			return $defaults;
+		}
+
+		$image_size = $image_editor->get_size();
+		$width      = max( 1, (int) $image_size['width'] );
+		$height     = max( 1, (int) $image_size['height'] );
+		$logo_w     = isset( $logo_size['width'] ) ? (int) $logo_size['width'] : (int) round( $width * 0.1 );
+		$logo_h     = isset( $logo_size['height'] ) ? (int) $logo_size['height'] : (int) round( $height * 0.05 );
+
+		$region_w = max( 16, min( $width, max( $logo_w + 16, (int) round( $width * 0.25 ) ) ) );
+		$region_h = max( 16, min( $height, max( $logo_h + 16, (int) round( $height * 0.18 ) ) ) );
+
+		$regions = array(
+			'top-left'     => array( 0, 0 ),
+			'top-right'    => array( $width - $region_w, 0 ),
+			'bottom-left'  => array( 0, $height - $region_h ),
+			'bottom-right' => array( $width - $region_w, $height - $region_h ),
+		);
+
+		$scores = array();
+		foreach ( $regions as $corner => $offset ) {
+			$stats = $this->get_region_image_stats( $resource, $offset[0], $offset[1], $region_w, $region_h );
+			if ( null === $stats ) {
+				$scores[ $corner ] = 5.0;
+				continue;
+			}
+
+			$contrast          = min( 10.0, $stats['stdev'] / 12.0 );
+			$texture           = min( 10.0, $stats['edge'] / 6.0 );
+			$scores[ $corner ] = round( min( 10.0, ( 0.5 * $contrast ) + ( 0.5 * $texture ) ), 2 );
+		}
+
+		return $scores;
+	}
+
+	/**
+	 * Read a luminance grid from a GD image resource.
+	 *
+	 * @param mixed $gd       GD resource or GdImage instance.
+	 * @param int   $offset_x Left offset.
+	 * @param int   $offset_y Top offset.
+	 * @param int   $region_w Region width.
+	 * @param int   $region_h Region height.
+	 * @return array 2D luminance grid (null entries for transparent pixels).
+	 */
+	protected function read_gd_luminance_grid( $gd, $offset_x, $offset_y, $region_w, $region_h ) {
+		$width  = imagesx( $gd );
+		$height = imagesy( $gd );
+		$step_x = max( 1, (int) floor( max( $region_w, $region_h ) / 64 ) );
+		$step_y = $step_x;
+		$grid   = array();
+
+		for ( $y = 0; $y < $region_h; $y += $step_y ) {
+			$py = $offset_y + $y;
+			if ( $py < 0 || $py >= $height ) {
+				continue;
+			}
+			$row = array();
+			for ( $x = 0; $x < $region_w; $x += $step_x ) {
+				$px = $offset_x + $x;
+				if ( $px < 0 || $px >= $width ) {
+					continue;
+				}
+
+				$color = imagecolorat( $gd, $px, $py );
+				if ( imageistruecolor( $gd ) ) {
+					$alpha = ( $color >> 24 ) & 0x7F;
+					$r     = ( $color >> 16 ) & 0xFF;
+					$g     = ( $color >> 8 ) & 0xFF;
+					$b     = $color & 0xFF;
+				} else {
+					$rgba  = imagecolorsforindex( $gd, $color );
+					$alpha = isset( $rgba['alpha'] ) ? (int) $rgba['alpha'] : 0;
+					$r     = (int) $rgba['red'];
+					$g     = (int) $rgba['green'];
+					$b     = (int) $rgba['blue'];
+				}
+
+				if ( $alpha >= 100 ) {
+					$row[] = null;
+					continue;
+				}
+
+				$row[] = ( 0.2126 * $r ) + ( 0.7152 * $g ) + ( 0.0722 * $b );
+			}
+			$grid[] = $row;
+		}
+
+		return $grid;
+	}
+
+	/**
+	 * Read a luminance grid from an Imagick image resource.
+	 *
+	 * @param Imagick $imagick  Imagick image resource.
+	 * @param int     $offset_x Left offset.
+	 * @param int     $offset_y Top offset.
+	 * @param int     $region_w Region width.
+	 * @param int     $region_h Region height.
+	 * @return array 2D luminance grid.
+	 */
+	protected function read_imagick_luminance_grid( $imagick, $offset_x, $offset_y, $region_w, $region_h ) {
+		try {
+			$region = $imagick->getImageRegion( $region_w, $region_h, $offset_x, $offset_y );
+			if ( ! $region ) {
+				return array();
+			}
+
+			$pixels = $region->exportImagePixels( 0, 0, $region_w, $region_h, 'RGB', Imagick::PIXEL_CHAR );
+			$region->clear();
+			$region->destroy();
+
+			if ( ! is_array( $pixels ) || empty( $pixels ) ) {
+				return array();
+			}
+
+			$step_x = max( 1, (int) floor( max( $region_w, $region_h ) / 64 ) );
+			$step_y = $step_x;
+			$grid   = array();
+
+			for ( $y = 0; $y < $region_h; $y += $step_y ) {
+				$row = array();
+				for ( $x = 0; $x < $region_w; $x += $step_x ) {
+					$index = ( ( $y * $region_w ) + $x ) * 3;
+					if ( ! isset( $pixels[ $index ], $pixels[ $index + 1 ], $pixels[ $index + 2 ] ) ) {
+						continue;
+					}
+					$row[] = ( 0.2126 * $pixels[ $index ] ) + ( 0.7152 * $pixels[ $index + 1 ] ) + ( 0.0722 * $pixels[ $index + 2 ] );
+				}
+				$grid[] = $row;
+			}
+
+			return $grid;
+		} catch ( Exception $e ) {
+			return array();
+		}
+	}
+
+	/**
+	 * Compute luminance contrast and edge energy for a rectangular region.
+	 *
+	 * @param mixed $image_resource GD or Imagick image resource.
+	 * @param int   $offset_x       Left offset.
+	 * @param int   $offset_y       Top offset.
+	 * @param int   $region_w       Region width.
+	 * @param int   $region_h       Region height.
+	 * @return array|null Array with stdev and edge keys, or null on failure.
+	 */
+	protected function get_region_image_stats( $image_resource, $offset_x, $offset_y, $region_w, $region_h ) {
+		if ( $region_w < 1 || $region_h < 1 ) {
+			return null;
+		}
+
+		$grid = null;
+		if ( $image_resource instanceof Imagick ) {
+			$grid = $this->read_imagick_luminance_grid( $image_resource, $offset_x, $offset_y, $region_w, $region_h );
+		} elseif ( is_resource( $image_resource ) || ( is_object( $image_resource ) && 'GdImage' === get_class( $image_resource ) ) ) {
+			$grid = $this->read_gd_luminance_grid( $image_resource, $offset_x, $offset_y, $region_w, $region_h );
+		}
+
+		if ( empty( $grid ) ) {
+			return null;
+		}
+
+		$values = array();
+		$edges  = array();
+		$rows   = count( $grid );
+
+		for ( $y = 0; $y < $rows; $y++ ) {
+			$row  = $grid[ $y ];
+			$cols = count( $row );
+			for ( $x = 0; $x < $cols; $x++ ) {
+				$value = $row[ $x ];
+				if ( null === $value ) {
+					continue;
+				}
+				$values[] = $value;
+
+				if ( $x > 0 && isset( $row[ $x - 1 ] ) && null !== $row[ $x - 1 ] ) {
+					$edges[] = abs( $value - $row[ $x - 1 ] );
+				}
+				if ( $y > 0 && isset( $grid[ $y - 1 ][ $x ] ) && null !== $grid[ $y - 1 ][ $x ] ) {
+					$edges[] = abs( $value - $grid[ $y - 1 ][ $x ] );
+				}
+			}
+		}
+
+		if ( count( $values ) < 4 ) {
+			return null;
+		}
+
+		$count = count( $values );
+		$mean  = array_sum( $values ) / $count;
+		$var   = 0.0;
+		foreach ( $values as $value ) {
+			$var += ( $value - $mean ) * ( $value - $mean );
+		}
+
+		$step = max( 1, (int) floor( max( $region_w, $region_h ) / 64 ) );
+		$edge = ! empty( $edges ) ? ( array_sum( $edges ) / count( $edges ) ) / $step : 0.0;
+
+		return array(
+			'stdev' => sqrt( $var / $count ),
+			'edge'  => $edge,
+		);
+	}
+
+	/**
+	 * Choose the calmest corner from busyness scores.
+	 *
+	 * @param array  $corner_scores Busyness scores keyed by corner (0 = calm).
+	 * @param array  $blocked       Corners that should not be used.
+	 * @param string $recommended   Optional vision-recommended corner.
+	 * @return array Chosen corner data.
+	 */
+	protected function choose_best_corner( $corner_scores, $blocked = array(), $recommended = '' ) {
+		$scores  = is_array( $corner_scores ) ? $corner_scores : array();
+		$blocked = array_values( array_intersect( array_map( 'sanitize_text_field', (array) $blocked ), self::LOGO_CORNERS ) );
+
+		$preference = apply_filters( 'wp_mcp_ai_graphic_editor_logo_corner_preference', self::LOGO_CORNERS, $scores, $blocked );
+		$preference = is_array( $preference ) ? array_values( array_intersect( $preference, self::LOGO_CORNERS ) ) : array();
+		if ( empty( $preference ) ) {
+			$preference = self::LOGO_CORNERS;
+		}
+
+		$recommended = '' !== $recommended ? $this->normalise_corner_name( $recommended ) : '';
+
+		if ( '' !== $recommended && ! in_array( $recommended, $blocked, true ) ) {
+			return array(
+				'corner'  => $recommended,
+				'score'   => isset( $scores[ $recommended ] ) ? (float) $scores[ $recommended ] : null,
+				'blocked' => $blocked,
+				'scores'  => $scores,
+			);
+		}
+
+		$candidates = array_values( array_diff( $preference, $blocked ) );
+		if ( empty( $candidates ) ) {
+			$candidates = $preference;
+		}
+
+		$best       = $candidates[0];
+		$best_score = isset( $scores[ $best ] ) ? (float) $scores[ $best ] : 5.0;
+
+		foreach ( $candidates as $corner ) {
+			$score = isset( $scores[ $corner ] ) ? (float) $scores[ $corner ] : 5.0;
+			if ( $score < $best_score ) {
+				$best       = $corner;
+				$best_score = $score;
+			}
+		}
+
+		return array(
+			'corner'  => $best,
+			'blocked' => $blocked,
+			'scores'  => $scores,
+		);
+	}
+
+	/**
+	 * Calculate per-side safe insets for logo placement.
+	 *
+	 * Industry guidance keeps logos inside a safe zone of roughly 10% of the
+	 * shorter side and reserves larger top/bottom margins for vertical
+	 * full-screen formats (9:16 Stories/Reels) where platform UI overlays the
+	 * frame edges and a right-side action stack.
+	 *
+	 * @param array    $image_size Image size with width and height.
+	 * @param int|null $override   Explicit inset in pixels, or null for automatic.
+	 * @return array<string,int> Insets keyed by top, right, bottom, left.
+	 */
+	protected function calculate_safe_insets( $image_size, $override = null ) {
+		$width  = max( 1, (int) $image_size['width'] );
+		$height = max( 1, (int) $image_size['height'] );
+
+		if ( null !== $override ) {
+			$inset = max( 0, (int) $override );
+			return array(
+				'top'    => min( $inset, $height ),
+				'right'  => min( $inset, $width ),
+				'bottom' => min( $inset, $height ),
+				'left'   => min( $inset, $width ),
+			);
+		}
+
+		$short  = min( $width, $height );
+		$base   = max( 24, (int) round( $short * 0.10 ) );
+		$insets = array(
+			'top'    => $base,
+			'right'  => $base,
+			'bottom' => $base,
+			'left'   => $base,
+		);
+
+		if ( ( $height / $width ) >= 1.5 ) {
+			$vertical         = max( $base, (int) round( $height * 0.12 ) );
+			$insets['top']    = $vertical;
+			$insets['bottom'] = $vertical;
+			$insets['right']  = max( $base, (int) round( $width * 0.08 ) );
+		}
+
+		// Never consume more than 20% of a dimension (tiny canvases).
+		$insets['top']    = min( $insets['top'], (int) floor( $height * 0.2 ) );
+		$insets['bottom'] = min( $insets['bottom'], (int) floor( $height * 0.2 ) );
+		$insets['left']   = min( $insets['left'], (int) floor( $width * 0.2 ) );
+		$insets['right']  = min( $insets['right'], (int) floor( $width * 0.2 ) );
+
+		return $insets;
+	}
+
+	/**
+	 * Calculate logo coordinates honouring per-side safe insets.
+	 *
+	 * @param array  $image_size   Image size.
+	 * @param array  $overlay_size Logo size.
+	 * @param string $position     Position name.
+	 * @param int    $margin       Extra margin in pixels.
+	 * @param array  $insets       Per-side safe insets.
+	 * @return array Coordinates with x and y keys.
+	 */
+	protected function calculate_safe_position( $image_size, $overlay_size, $position, $margin, $insets = array() ) {
+		$margin = max( 0, (int) $margin );
+		$insets = array_merge(
+			array(
+				'top'    => 0,
+				'right'  => 0,
+				'bottom' => 0,
+				'left'   => 0,
+			),
+			is_array( $insets ) ? $insets : array()
+		);
+
+		$left   = max( $margin, (int) $insets['left'] );
+		$right  = max( $margin, (int) $insets['right'] );
+		$top    = max( $margin, (int) $insets['top'] );
+		$bottom = max( $margin, (int) $insets['bottom'] );
+
+		$width  = (int) $image_size['width'];
+		$height = (int) $image_size['height'];
+		$logo_w = (int) $overlay_size['width'];
+		$logo_h = (int) $overlay_size['height'];
+
+		switch ( $position ) {
+			case 'top-left':
+				$coords = array(
+					'x' => $left,
+					'y' => $top,
+				);
+				break;
+			case 'top-right':
+				$coords = array(
+					'x' => $width - $logo_w - $right,
+					'y' => $top,
+				);
+				break;
+			case 'bottom-left':
+				$coords = array(
+					'x' => $left,
+					'y' => $height - $logo_h - $bottom,
+				);
+				break;
+			case 'bottom-right':
+				$coords = array(
+					'x' => $width - $logo_w - $right,
+					'y' => $height - $logo_h - $bottom,
+				);
+				break;
+			case 'center':
+			default:
+				$coords = array(
+					'x' => (int) round( ( $width - $logo_w ) / 2 ),
+					'y' => (int) round( ( $height - $logo_h ) / 2 ),
+				);
+				break;
+		}
+
+		$coords['x'] = max( 0, min( $coords['x'], max( 0, $width - $logo_w ) ) );
+		$coords['y'] = max( 0, min( $coords['y'], max( 0, $height - $logo_h ) ) );
+
+		return $coords;
 	}
 
 	/**
