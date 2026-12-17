@@ -1,6 +1,9 @@
 <?php
 /**
- * Minimal WP_CLI double for FlowHub CLI tests.
+ * Shared minimal WP_CLI double for CLI tests in the shared PHPUnit process.
+ *
+ * Required by the FlowHub Order Ahead CLI tests and the Pro CLI MCP server
+ * command tests so both suites observe the same static capture surface.
  *
  * @package WP_MCP_AI_Pro
  * @since   2.5.0
@@ -111,6 +114,12 @@ if ( ! class_exists( 'WP_CLI' ) ) {
 
 		/**
 		 * No-op hook registration.
+		 *
+		 * Real WooCommerce calls `WP_CLI::add_hook()` from `WC_CLI` when the
+		 * `WP_CLI` constant is set — which this file defines at load time.
+		 * Without this method, any test (or plugin code) that boots WooCommerce
+		 * after this file is loaded fatals with "Call to undefined method
+		 * WP_CLI::add_hook()".
 		 *
 		 * @param string   $when     Hook timing.
 		 * @param callable $callback Callback.

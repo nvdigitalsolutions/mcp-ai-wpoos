@@ -51,74 +51,9 @@ namespace { // phpcs:ignore Universal.Namespaces.DisallowCurlyBraceSyntax,Univer
 	// Bootstrap MCP servers.
 	require_once dirname( __DIR__ ) . '/includes/mcp-servers/mcp-servers-init.php';
 
-	// Define the WP_CLI constant before loading the command file.
-	if ( ! defined( 'WP_CLI' ) ) {
-		define( 'WP_CLI', true );
-	}
-
-	// Stub the WP_CLI class (if not already present from a previous test run).
-	if ( ! class_exists( 'WP_CLI' ) ) {
-		/**
-		 * Minimal WP_CLI stub for unit tests.
-		 *
-		 * Captures all output in static properties instead of printing to STDOUT.
-		 * `::error()` throws a RuntimeException so tests can assert fatal error paths
-		 * without terminating the process.
-		 */
-		class WP_CLI { // phpcs:ignore
-			/**
-			 * Last error message.
-			 *
-			 * @var string
-			 */
-			public static $last_error = '';
-			/**
-			 * Last success message.
-			 *
-			 * @var string
-			 */
-			public static $last_success = '';
-			/**
-			 * Last log message.
-			 *
-			 * @var string
-			 */
-			public static $last_log = '';
-			/**
-			 * Last line message.
-			 *
-			 * @var string
-			 */
-			public static $last_line = '';
-
-			public static function add_command( $name, $class ) {} // phpcs:ignore
-
-			/**
-			 * No-op hook registration.
-			 *
-			 * Real WooCommerce calls `WP_CLI::add_hook()` from `WC_CLI` when the
-			 * `WP_CLI` constant is set — which this file's stub does at load time.
-			 * Without this method, any test (or plugin code) that boots
-			 * WooCommerce after this file is loaded fatals with "Call to
-			 * undefined method WP_CLI::add_hook()".
-			 *
-			 * @param string   $when     Hook timing (e.g. 'after_wp_load').
-			 * @param callable $callback Hooked callback.
-			 */
-			public static function add_hook( $when, $callback ) {} // phpcs:ignore
-
-			public static function error( $msg, $exit = true ) { // phpcs:ignore
-				self::$last_error = $msg;
-				if ( $exit ) {
-					throw new RuntimeException( 'WP_CLI::error: ' . $msg ); // phpcs:ignore
-				}
-			}
-			public static function success( $msg ) { self::$last_success = $msg; } // phpcs:ignore
-			public static function log( $msg )     { self::$last_log     = $msg; } // phpcs:ignore
-			public static function line( $msg )    { self::$last_line    = $msg; } // phpcs:ignore
-			public static function confirm( $msg ) {} // phpcs:ignore
-		}
-	}
+	// Shared WP_CLI double (also used by the FlowHub CLI tests). One
+	// canonical stub keeps every CLI suite in the same process compatible.
+	require_once dirname( __DIR__, 3 ) . '/tests/fixtures/flowhub/wp-cli-stub.php';
 
 	// WP_CLI_Command is the base class used by WP_MCP_AI_CLI_Base_Command.
 	// It is not available in the PHPUnit environment, so stub it here.
@@ -154,6 +89,7 @@ namespace { // phpcs:ignore Universal.Namespaces.DisallowCurlyBraceSyntax,Univer
 			WP_CLI::$last_success = '';
 			WP_CLI::$last_log     = '';
 			WP_CLI::$last_line    = '';
+			WP_CLI::$lines        = array();
 		}
 
 		/** Tear down test.
