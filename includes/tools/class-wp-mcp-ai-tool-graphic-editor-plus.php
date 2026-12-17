@@ -133,6 +133,17 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 	const LOGO_SECONDARY_INTERIOR_PENALTY = 0.2;
 
 	/**
+	 * Lower-perimeter anchor priority for a secondary logo (footer corners first).
+	 *
+	 * A retailer/stockist signature belongs on the footer: the bottom-row anchors
+	 * are tried at the preferred 4.5:1 target and then at the 3:1 floor before any
+	 * top-row or interior anchor is considered, so the supporting mark stays on
+	 * the quiet lower perimeter instead of jumping to the top of the artwork just
+	 * because the top corner is brighter.
+	 */
+	const LOGO_SECONDARY_ANCHORS = array( 'bottom-right', 'bottom-left', 'bottom-center' );
+
+	/**
 	 * {@inheritdoc}
 	 */
 	public function get_slug() {
@@ -161,7 +172,7 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 			'when_to_use'     => __( 'Combined local and Gemini-powered edits: logo overlay, smart resize, canvas expansion, style transfer, and background removal.', 'mcp-ai-wpoos' ),
 			'when_not_to_use' => __( 'Simple single-operation edits; use resize_image, crop_image, or convert_image_format for predictable local-only results.', 'mcp-ai-wpoos' ),
 			'related_tools'   => array( 'resize_image', 'crop_image', 'convert_image_format', 'remove_image_background', 'analyze_image' ),
-			'notes'           => __( 'For add_logo, leave logo_position=auto so the content-aware candidate search scores a 9-anchor + 5x5 grid of logo boxes (corner, edge-midpoint and interior spots) for clutter, logo-box collision and WCAG contrast — biased by AI vision (analyze_image, when a vision provider is configured) which also detects logos/wordmarks already baked into the image and skips duplicate overlays. The chosen anchor is returned in placement.anchor so placement can drift from a preset corner to the calmest spot. In auto placement a busyness-driven size ladder then evaluates the requested logo_scale and two smaller rungs (x0.83 and x0.75, for example 216 -> 180 -> 162 px on a 1080 px canvas) and keeps the largest rung whose best anchor passes the legibility gates: logo-box collision <= 10%, clutter <= 4.5/10, and WCAG contrast >= 4.5:1 preferred (3:1 non-text floor). The rungs tried and why one was chosen are returned in placement.scale_ladder and placement.scale_reason; logo_scale and placement.scale_used report the effective scale. Set logo_size_ladder=false to lock the requested size (explicit positions always keep it). Use logo_position=custom with logo_anchor {"x":0..1,"y":0..1} (fractions of the safe area) or a named anchor (top-left, top-center, top-right, middle-left, center, middle-right, bottom-left, bottom-center, bottom-right) to pin a spot. For co-branded artwork use logo_role: primary for the featured/vendor brand and secondary for a retailer/stockist signature — a secondary logo starts 25% smaller (0.75x the requested scale), prefers the quiet lower perimeter and never takes the mirror-lockup bonus, so the featured brand stays the visual highlight; add the primary logo first and pass its anchor in logo_reserved_corners when adding the secondary mark. Two logos of equal standing can both use the primary role with logo_reserved_corners so they form a balanced, symmetric lockup. A safe inset (about 10% of the shorter side; larger top/bottom margins on 9:16 formats) keeps logos off the canvas edge. Keep logo_scale within 0.05-0.10 (5-10% of image width) for watermarks. AI operations require a Gemini model and may incur provider calls.', 'mcp-ai-wpoos' ),
+			'notes'           => __( 'For add_logo, leave logo_position=auto so the content-aware candidate search scores a 9-anchor + 5x5 grid of logo boxes (corner, edge-midpoint and interior spots) for clutter, logo-box collision and WCAG contrast — biased by AI vision (analyze_image, when a vision provider is configured) which also detects logos/wordmarks already baked into the image and skips duplicate overlays. The chosen anchor is returned in placement.anchor so placement can drift from a preset corner to the calmest spot. In auto placement a busyness-driven size ladder then evaluates the requested logo_scale and two smaller rungs (x0.83 and x0.75, for example 216 -> 180 -> 162 px on a 1080 px canvas) and keeps the largest rung whose best anchor passes the legibility gates: logo-box collision <= 10%, clutter <= 4.5/10, and WCAG contrast >= 4.5:1 preferred (3:1 non-text floor). The rungs tried and why one was chosen are returned in placement.scale_ladder and placement.scale_reason; logo_scale and placement.scale_used report the effective scale. Set logo_size_ladder=false to lock the requested size (explicit positions always keep it). Use logo_position=custom with logo_anchor {"x":0..1,"y":0..1} (fractions of the safe area) or a named anchor (top-left, top-center, top-right, middle-left, center, middle-right, bottom-left, bottom-center, bottom-right) to pin a spot. For co-branded artwork use logo_role: primary for the featured/vendor brand and secondary for a retailer/stockist signature — a secondary logo starts 25% smaller (0.75x the requested scale), tries the bottom-row anchors at the 4.5:1 contrast target and then at the 3:1 non-text floor before any top-row or interior anchor, and never takes the mirror-lockup bonus, so the featured brand stays the visual highlight; add the primary logo first and pass its anchor in logo_reserved_corners when adding the secondary mark. Pass logo_allowed_anchors (named anchors or fractional "x,y" keys such as "0.75,0.00") to restrict the auto search to a whitelist while the busyness size ladder still runs. Two logos of equal standing can both use the primary role with logo_reserved_corners so they form a balanced, symmetric lockup. A safe inset (about 10% of the shorter side; larger top/bottom margins on 9:16 formats) keeps logos off the canvas edge. Keep logo_scale within 0.05-0.10 (5-10% of image width) for watermarks. AI operations require a Gemini model and may incur provider calls.', 'mcp-ai-wpoos' ),
 		);
 	}
 
@@ -192,6 +203,7 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 					'logo_vision_analysis',
 					'logo_duplicate_check',
 					'logo_reserved_corners',
+					'logo_allowed_anchors',
 					'target_width',
 					'target_height',
 					'output_format',
@@ -280,7 +292,7 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 					),
 					'logo_role'             => array(
 						'type'        => 'string',
-						'description' => __( 'Brand-hierarchy role of the logo. primary (default): the featured/vendor brand — keeps the requested size and neutral placement. secondary: a supporting stockist, retailer or attribution mark — starts 25% smaller (0.75x logo_scale; partner-logo guidance keeps secondary marks 25-40% smaller than the primary), prefers the quiet lower perimeter (footer corners) and does not take the mirror-lockup bonus, so the featured brand stays the visual highlight. Add the primary logo first, then pass its anchor in logo_reserved_corners for the secondary mark.', 'mcp-ai-wpoos' ),
+						'description' => __( 'Brand-hierarchy role of the logo. primary (default): the featured/vendor brand — keeps the requested size and neutral placement. secondary: a supporting stockist, retailer or attribution mark — starts 25% smaller (0.75x logo_scale; partner-logo guidance keeps secondary marks 25-40% smaller than the primary), prefers the quiet lower perimeter (bottom-row anchors are tried at the 4.5:1 contrast target and then at the 3:1 non-text floor before any top-row or interior anchor) and does not take the mirror-lockup bonus, so the featured brand stays the visual highlight. Add the primary logo first, then pass its anchor in logo_reserved_corners for the secondary mark.', 'mcp-ai-wpoos' ),
 						'enum'        => array( 'primary', 'secondary' ),
 						'default'     => 'primary',
 					),
@@ -331,6 +343,12 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 							'enum' => array( 'top-left', 'top-center', 'top-right', 'middle-left', 'center', 'middle-right', 'bottom-left', 'bottom-center', 'bottom-right' ),
 						),
 						'maxItems'    => 9,
+					),
+					'logo_allowed_anchors'  => array(
+						'type'        => 'array',
+						'description' => __( 'Auto placement only: restrict the logo search to these anchors while keeping the busyness-driven size ladder and legibility gates. Each entry is a named anchor (top-left, top-center, top-right, middle-left, center, middle-right, bottom-left, bottom-center, bottom-right) or a fractional key "x,y" in 0..1 fractions of the safe travel, matching the 5x5 grid (for example "0.75,0.00" is the top-right grid point). Reserved corners are skipped; when no allowed anchor passes the gates the lowest-cost rung at the allowed anchors is used. Use it for art direction — for example ["top-right"] for the vendor brand lane or ["bottom-right","bottom-left"] for a retailer signature.', 'mcp-ai-wpoos' ),
+						'items'       => array( 'type' => 'string' ),
+						'maxItems'    => 25,
 					),
 					// Resize parameters (for resize_graphic operation).
 					'target_width'          => array(
@@ -824,6 +842,14 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 			$reserved_corners = array_values( array_unique( $reserved_corners ) );
 		}
 
+		// Optional art-direction whitelist: auto placement only searches these
+		// anchors (named anchors or fractional "x,y" grid keys) while the size
+		// ladder and legibility gates still run.
+		$allowed_anchors = array();
+		if ( isset( $arguments['logo_allowed_anchors'] ) && is_array( $arguments['logo_allowed_anchors'] ) ) {
+			$allowed_anchors = $this->normalise_allowed_anchor_list( $arguments['logo_allowed_anchors'] );
+		}
+
 		// Get image dimensions.
 		$image_size = $image_editor->get_size();
 		$logo_size  = $logo_editor->get_size();
@@ -852,6 +878,8 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 			'candidate_scores'     => null,
 			'candidates_evaluated' => 0,
 			'reserved_corners'     => $reserved_corners,
+			'allowed_anchors'      => array_column( $allowed_anchors, 'key' ),
+			'anchor_policy'        => 'grid',
 			'role'                 => $logo_role,
 			'scale_requested'      => $input_scale,
 			'scale_role_factor'    => $role_factor,
@@ -938,6 +966,24 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 				);
 			}
 
+			// Fractional whitelist anchors that are not on the 5x5 grid are scored
+			// as extra candidates (their key is the normalised "x,y" fraction).
+			if ( ! empty( $allowed_anchors ) ) {
+				$known_keys = array_column( $this->get_logo_candidate_anchors(), 'key' );
+				foreach ( $allowed_anchors as $allowed_anchor ) {
+					if ( in_array( $allowed_anchor['key'], $known_keys, true ) ) {
+						continue;
+					}
+					$extra_anchors[] = array(
+						'name'     => $allowed_anchor['name'],
+						'key'      => $allowed_anchor['key'],
+						'x'        => (float) $allowed_anchor['x'],
+						'y'        => (float) $allowed_anchor['y'],
+						'interior' => ( $allowed_anchor['x'] > 0.0 && $allowed_anchor['x'] < 1.0 && $allowed_anchor['y'] > 0.0 && $allowed_anchor['y'] < 1.0 ),
+					);
+				}
+			}
+
 			// Busyness-driven size ladder: evaluate the requested size and the
 			// smaller rungs, then keep the largest rung whose best anchor is legible.
 			$ladder_factors = $use_size_ladder ? self::LOGO_SCALE_LADDER : array( 1.0 );
@@ -956,7 +1002,26 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 				$rung_seen[ $size_key ] = true;
 
 				$rung_engine = $this->score_logo_candidates( $image_editor, $logo_editor, $rung_size, $insets, $margin, $extra_anchors );
-				$rung_chosen = $this->choose_best_anchor( $rung_engine['candidates'], $blocked, $recommended, $reserved_corners, $vision, $logo_role );
+				$rung_pool   = $rung_engine['candidates'];
+
+				// A whitelist restricts every rung's anchor pool to the allowed
+				// anchors; blocked/reserved anchors are still excluded by
+				// choose_best_anchor(), which falls back to the allowed pool when
+				// every anchor in it is unavailable.
+				if ( ! empty( $allowed_anchors ) ) {
+					$allowed_keys = array_column( $allowed_anchors, 'key' );
+					$filtered     = array();
+					foreach ( $rung_pool as $pool_candidate ) {
+						if ( isset( $pool_candidate['key'] ) && in_array( $pool_candidate['key'], $allowed_keys, true ) ) {
+							$filtered[] = $pool_candidate;
+						}
+					}
+					if ( ! empty( $filtered ) ) {
+						$rung_pool = $filtered;
+					}
+				}
+
+				$rung_chosen = $this->choose_best_anchor( $rung_pool, $blocked, $recommended, $reserved_corners, $vision, $logo_role );
 
 				$rungs[] = array(
 					'scale'     => $rung_scale,
@@ -967,7 +1032,24 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 				);
 			}
 
-			$selected        = $this->choose_logo_scale_rung( $rungs );
+			// Secondary marks and whitelisted searches use the anchor policy: a
+			// secondary signature tries the lower perimeter at the 4.5:1 target and
+			// then the 3:1 floor before any top anchor, and a whitelist pins the
+			// search to the allowed anchors. Everything else keeps the default
+			// per-rung best-anchor ladder.
+			$selected      = null;
+			$anchor_policy = 'grid';
+			if ( 'secondary' === $logo_role || ! empty( $allowed_anchors ) ) {
+				$selected = $this->choose_logo_anchor_policy_rung( $rungs, $blocked, $recommended, $reserved_corners, $vision, $logo_role, $allowed_anchors );
+				if ( null !== $selected ) {
+					$anchor_policy = isset( $selected['policy'] ) ? (string) $selected['policy'] : 'role';
+				}
+			}
+			if ( null === $selected ) {
+				$selected      = $this->choose_logo_scale_rung( $rungs );
+				$anchor_policy = 'grid';
+			}
+
 			$engine          = $selected['engine'];
 			$chosen          = $selected['candidate'];
 			$new_logo_width  = (int) $selected['width'];
@@ -994,7 +1076,13 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 
 			$ladder_report = array();
 			foreach ( $rungs as $rung_index => $rung ) {
-				$rung_candidate  = $rung['candidate'];
+				$rung_candidate = $rung['candidate'];
+				if ( isset( $selected['ladder_candidates'][ $rung_index ] ) && is_array( $selected['ladder_candidates'][ $rung_index ] ) ) {
+					$rung_candidate = $selected['ladder_candidates'][ $rung_index ];
+				}
+				if ( (int) $rung_index === (int) $selected['index'] ) {
+					$rung_candidate = $chosen;
+				}
 				$ladder_report[] = array(
 					'scale'    => (float) $rung['scale'],
 					'width'    => (int) $rung['width'],
@@ -1004,14 +1092,15 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 					'contrast' => isset( $rung_candidate['contrast'] ) ? $rung_candidate['contrast'] : null,
 					'conflict' => isset( $rung_candidate['conflict'] ) ? $rung_candidate['conflict'] : null,
 					'busyness' => isset( $rung_candidate['busyness'] ) ? $rung_candidate['busyness'] : null,
-					'passed'   => $this->logo_rung_passes( $rung ),
-					'chosen'   => $rung_index === $selected['index'],
+					'passed'   => $this->logo_rung_passes( array( 'candidate' => $rung_candidate ) ),
+					'chosen'   => (int) $rung_index === (int) $selected['index'],
 				);
 			}
 			$placement['scale_requested'] = $input_scale;
 			$placement['scale_used']      = $effective_scale;
 			$placement['scale_reason']    = $use_size_ladder ? $selected['reason'] : null;
 			$placement['scale_ladder']    = $use_size_ladder ? $ladder_report : null;
+			$placement['anchor_policy']   = $anchor_policy;
 
 			$vision_picked       = is_array( $vision ) && ( 'vision-anchor' === $chosen['key'] || ( '' !== $recommended && $chosen['key'] === $this->normalise_anchor_name( $recommended ) ) );
 			$placement['source'] = $vision_picked ? 'vision' : 'heuristic';
@@ -1019,6 +1108,8 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 			if ( '' === $placement['reason'] ) {
 				if ( $vision_picked ) {
 					$placement['reason'] = __( 'AI vision selected the placement with the best legibility, contrast and balanced symmetry, away from existing logos and focal content.', 'mcp-ai-wpoos' );
+				} elseif ( 'allowed' === $anchor_policy ) {
+					$placement['reason'] = __( 'Chosen within the allowed anchors: the calmest, clearest box with the strongest logo contrast at the pinned anchor set.', 'mcp-ai-wpoos' );
 				} else {
 					$placement['reason'] = __( 'Chosen by the content-aware candidate search: the calmest, clearest box with the strongest logo contrast across a 9-anchor + 5x5 grid inside the safe area.', 'mcp-ai-wpoos' );
 				}
@@ -1495,6 +1586,88 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 	}
 
 	/**
+	 * Normalise a logo_allowed_anchors whitelist.
+	 *
+	 * Accepts canonical anchor names (aliases included) and fractional keys in the
+	 * form "x,y" (0-1 fractions of the safe travel, matching the 5x5 candidate
+	 * grid) or an {x, y} array/object. Invalid entries are dropped and duplicates
+	 * are removed while preserving the supplied order.
+	 *
+	 * @param array $anchors Raw whitelist entries.
+	 * @return array<int,array{key:string,name:string,x:float,y:float}> Normalised anchors.
+	 */
+	protected function normalise_allowed_anchor_list( $anchors ) {
+		$list = array();
+		$seen = array();
+
+		foreach ( (array) $anchors as $anchor ) {
+			if ( is_object( $anchor ) ) {
+				$anchor = (array) $anchor;
+			}
+
+			if ( is_array( $anchor ) && isset( $anchor['x'], $anchor['y'] ) ) {
+				$fraction = $this->normalise_anchor_fraction( $anchor );
+				if ( null === $fraction ) {
+					continue;
+				}
+				$key = sprintf( '%.2f,%.2f', $fraction['x'], $fraction['y'] );
+				if ( isset( $seen[ $key ] ) ) {
+					continue;
+				}
+				$seen[ $key ] = true;
+				$list[]       = array(
+					'key'  => $key,
+					'name' => '',
+					'x'    => $fraction['x'],
+					'y'    => $fraction['y'],
+				);
+				continue;
+			}
+
+			$raw  = strtolower( trim( (string) $anchor ) );
+			$name = $this->normalise_anchor_name( $raw );
+			if ( '' !== $name ) {
+				if ( isset( $seen[ $name ] ) ) {
+					continue;
+				}
+				$seen[ $name ] = true;
+				$list[]        = array(
+					'key'  => $name,
+					'name' => $name,
+					'x'    => (float) self::LOGO_ANCHORS[ $name ][0],
+					'y'    => (float) self::LOGO_ANCHORS[ $name ][1],
+				);
+				continue;
+			}
+
+			if ( preg_match( '/^\s*([0-9]*\.?[0-9]+)\s*,\s*([0-9]*\.?[0-9]+)\s*$/', $raw, $matches ) ) {
+				$fraction = $this->normalise_anchor_fraction(
+					array(
+						'x' => (float) $matches[1],
+						'y' => (float) $matches[2],
+					)
+				);
+				if ( null === $fraction ) {
+					continue;
+				}
+				$key = sprintf( '%.2f,%.2f', $fraction['x'], $fraction['y'] );
+				if ( isset( $seen[ $key ] ) ) {
+					continue;
+				}
+				$seen[ $key ] = true;
+				$list[]       = array(
+					'key'  => $key,
+					'name' => '',
+					'x'    => $fraction['x'],
+					'y'    => $fraction['y'],
+				);
+			}
+		}
+
+		return $list;
+	}
+
+	/**
 	 * Normalise a fractional anchor ({x, y} within the safe rectangle, 0-1).
 	 *
 	 * Used for explicit custom anchors (logo_anchor) and for the vision model's
@@ -1937,40 +2110,22 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 	}
 
 	/**
-	 * Choose the best candidate anchor from the scored candidate list.
+	 * Build the shared anchor-selection context for a scored candidate list.
 	 *
-	 * Applies the layout priors on top of the local scores: blocked anchors
-	 * (vision) and reserved anchors (another logo already placed) are excluded,
-	 * the mirror of a reserved anchor gets a symmetry bonus so a lockup stays
-	 * balanced, a vision recommendation nudges its anchor, vision corner scores
-	 * tune the corner anchors and a vision-supplied fractional anchor gets a
-	 * stronger bonus. Ties keep the candidate order (house corners first).
-	 *
-	 * @param array  $candidates  Scored candidates from score_logo_candidates().
+	 * @param array  $candidates  Scored candidates (used for the corner costs filter).
 	 * @param array  $blocked     Anchors that must not be used (vision blocked_corners).
 	 * @param string $recommended Vision-recommended anchor or corner name.
 	 * @param array  $reserved    Anchors reserved by another logo overlay.
 	 * @param array  $vision      Normalised vision analysis (optional).
 	 * @param string $role        Logo role: primary (default) or secondary.
-	 * @return array Chosen candidate with the adjusted cost, blocked list and adjusted scores.
+	 * @return array<string,mixed> Anchor selection context.
 	 */
-	protected function choose_best_anchor( $candidates, $blocked = array(), $recommended = '', $reserved = array(), $vision = array(), $role = 'primary' ) {
+	protected function get_logo_anchor_context( $candidates, $blocked = array(), $recommended = '', $reserved = array(), $vision = array(), $role = 'primary' ) {
 		$role        = $this->normalise_logo_role( $role );
 		$blocked     = $this->normalise_anchor_list( $blocked );
 		$reserved    = $this->normalise_anchor_list( $reserved );
 		$unavailable = array_values( array_unique( array_merge( $blocked, $reserved ) ) );
 		$recommended = $this->normalise_anchor_name( $recommended );
-
-		if ( empty( $candidates ) ) {
-			return array(
-				'name'    => 'bottom-right',
-				'key'     => 'bottom-right',
-				'x'       => 1.0,
-				'y'       => 1.0,
-				'cost'    => null,
-				'blocked' => $unavailable,
-			);
-		}
 
 		$mirrors = array();
 		foreach ( $reserved as $anchor ) {
@@ -1991,7 +2146,84 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 		}
 		$preference = apply_filters( 'wp_mcp_ai_graphic_editor_logo_corner_preference', self::LOGO_CORNERS, $corner_costs, $unavailable );
 		$preference = is_array( $preference ) ? array_values( array_intersect( $preference, self::LOGO_CORNERS ) ) : array();
-		$pref_count = count( $preference );
+
+		return array(
+			'role'          => $role,
+			'blocked'       => $blocked,
+			'reserved'      => $reserved,
+			'unavailable'   => $unavailable,
+			'recommended'   => $recommended,
+			'mirrors'       => $mirrors,
+			'corner_scores' => $corner_scores,
+			'preference'    => $preference,
+			'pref_count'    => count( $preference ),
+		);
+	}
+
+	/**
+	 * Adjusted cost of a candidate anchor under the role, vision and lockup priors.
+	 *
+	 * @param array<string,mixed> $candidate Scored candidate anchor.
+	 * @param array<string,mixed> $context   Anchor context from get_logo_anchor_context().
+	 * @return float Adjusted cost (lower is better).
+	 */
+	protected function get_logo_candidate_adjusted_cost( $candidate, $context ) {
+		$key  = isset( $candidate['key'] ) ? (string) $candidate['key'] : '';
+		$cost = isset( $candidate['cost'] ) ? (float) $candidate['cost'] : 5.0;
+
+		if ( '' !== $context['recommended'] && $key === $context['recommended'] ) {
+			$cost -= 0.8;
+		}
+		if ( isset( $context['corner_scores'][ $key ] ) && is_numeric( $context['corner_scores'][ $key ] ) ) {
+			$cost -= 0.06 * ( 5.0 - max( 0.0, min( 10.0, (float) $context['corner_scores'][ $key ] ) ) );
+		}
+		if ( 'secondary' !== $context['role'] && isset( $context['mirrors'][ $key ] ) ) {
+			$cost -= 0.5;
+		}
+		$pref_index = array_search( $key, $context['preference'], true );
+		if ( false !== $pref_index ) {
+			$cost -= 0.001 * ( $context['pref_count'] - (int) $pref_index );
+		}
+		if ( 'vision-anchor' === $key ) {
+			$cost -= 1.2;
+		}
+		$cost += $this->logo_role_cost_adjustment( $candidate, $context['role'] );
+
+		return round( $cost, 3 );
+	}
+
+	/**
+	 * Choose the best candidate anchor from the scored candidate list.
+	 *
+	 * Applies the layout priors on top of the local scores: blocked anchors
+	 * (vision) and reserved anchors (another logo already placed) are excluded,
+	 * the mirror of a reserved anchor gets a symmetry bonus so a lockup stays
+	 * balanced, a vision recommendation nudges its anchor, vision corner scores
+	 * tune the corner anchors and a vision-supplied fractional anchor gets a
+	 * stronger bonus. Ties keep the candidate order (house corners first).
+	 *
+	 * @param array  $candidates  Scored candidates from score_logo_candidates().
+	 * @param array  $blocked     Anchors that must not be used (vision blocked_corners).
+	 * @param string $recommended Vision-recommended anchor or corner name.
+	 * @param array  $reserved    Anchors reserved by another logo overlay.
+	 * @param array  $vision      Normalised vision analysis (optional).
+	 * @param string $role        Logo role: primary (default) or secondary.
+	 * @return array Chosen candidate with the adjusted cost, blocked list and adjusted scores.
+	 */
+	protected function choose_best_anchor( $candidates, $blocked = array(), $recommended = '', $reserved = array(), $vision = array(), $role = 'primary' ) {
+		$context     = $this->get_logo_anchor_context( $candidates, $blocked, $recommended, $reserved, $vision, $role );
+		$unavailable = $context['unavailable'];
+
+		if ( empty( $candidates ) ) {
+			return array(
+				'name'    => 'bottom-right',
+				'key'     => 'bottom-right',
+				'x'       => 1.0,
+				'y'       => 1.0,
+				'cost'    => null,
+				'blocked' => $unavailable,
+			);
+		}
 
 		$available = array();
 		foreach ( (array) $candidates as $candidate ) {
@@ -2012,28 +2244,8 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 		$adjusted  = array();
 
 		foreach ( $available as $candidate ) {
-			$key  = (string) $candidate['key'];
-			$cost = isset( $candidate['cost'] ) ? (float) $candidate['cost'] : 5.0;
-
-			if ( '' !== $recommended && $key === $recommended ) {
-				$cost -= 0.8;
-			}
-			if ( isset( $corner_scores[ $key ] ) && is_numeric( $corner_scores[ $key ] ) ) {
-				$cost -= 0.06 * ( 5.0 - max( 0.0, min( 10.0, (float) $corner_scores[ $key ] ) ) );
-			}
-			if ( 'secondary' !== $role && isset( $mirrors[ $key ] ) ) {
-				$cost -= 0.5;
-			}
-			$pref_index = array_search( $key, $preference, true );
-			if ( false !== $pref_index ) {
-				$cost -= 0.001 * ( $pref_count - (int) $pref_index );
-			}
-			if ( 'vision-anchor' === $key ) {
-				$cost -= 1.2;
-			}
-			$cost += $this->logo_role_cost_adjustment( $candidate, $role );
-
-			$cost             = round( $cost, 3 );
+			$key              = (string) $candidate['key'];
+			$cost             = $this->get_logo_candidate_adjusted_cost( $candidate, $context );
 			$adjusted[ $key ] = $cost;
 
 			if ( null === $best_cost || $cost < $best_cost ) {
@@ -2051,6 +2263,383 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 		$best['blocked']         = $unavailable;
 
 		return $best;
+	}
+
+	/**
+	 * Anchor priority order for a secondary logo: lower perimeter first, then
+	 * the remaining corners in the house preference order, then the edge
+	 * midpoints and centre.
+	 *
+	 * @param array<string,mixed> $context Anchor context from get_logo_anchor_context().
+	 * @return string[] Anchor keys in priority order.
+	 */
+	protected function get_logo_secondary_anchor_order( $context ) {
+		$order = self::LOGO_SECONDARY_ANCHORS;
+		foreach ( $context['preference'] as $corner ) {
+			if ( ! in_array( $corner, $order, true ) ) {
+				$order[] = $corner;
+			}
+		}
+		foreach ( array_keys( self::LOGO_ANCHORS ) as $name ) {
+			if ( ! in_array( $name, $order, true ) ) {
+				$order[] = $name;
+			}
+		}
+
+		return $order;
+	}
+
+	/**
+	 * Pick the lowest-cost candidate among an anchor order at one rung.
+	 *
+	 * @param array<string,array<string,mixed>> $map     Scored candidates keyed by anchor key.
+	 * @param string[]                          $order   Anchor keys in priority order.
+	 * @param array<string,mixed>               $context Anchor context.
+	 * @return array<string,mixed>|null Candidate with adjusted cost, or null when none exist.
+	 */
+	protected function pick_logo_candidate_in_order( $map, $order, $context ) {
+		$best      = null;
+		$best_cost = null;
+		foreach ( $order as $key ) {
+			if ( ! isset( $map[ $key ] ) ) {
+				continue;
+			}
+			$candidate = $map[ $key ];
+			$cost      = $this->get_logo_candidate_adjusted_cost( $candidate, $context );
+			if ( null === $best_cost || $cost < $best_cost ) {
+				$best_cost    = $cost;
+				$best         = $candidate;
+				$best['cost'] = $cost;
+			}
+		}
+
+		return $best;
+	}
+
+	/**
+	 * Pick the lowest-cost candidate among an anchor order that passes the gates.
+	 *
+	 * @param array<string,array<string,mixed>> $map       Scored candidates keyed by anchor key.
+	 * @param string[]                          $order     Anchor keys in priority order.
+	 * @param array<string,mixed>               $context   Anchor context.
+	 * @param bool                              $use_floor True for the 3:1 floor instead of the 4.5:1 target.
+	 * @return array<string,mixed>|null Passing candidate with adjusted cost, or null when none pass.
+	 */
+	protected function pick_logo_passing_candidate( $map, $order, $context, $use_floor = false ) {
+		$best      = null;
+		$best_cost = null;
+		foreach ( $order as $key ) {
+			if ( ! isset( $map[ $key ] ) ) {
+				continue;
+			}
+			$candidate = $map[ $key ];
+			if ( ! $this->logo_rung_passes( array( 'candidate' => $candidate ), $use_floor ) ) {
+				continue;
+			}
+			$cost = $this->get_logo_candidate_adjusted_cost( $candidate, $context );
+			if ( null === $best_cost || $cost < $best_cost ) {
+				$best_cost    = $cost;
+				$best         = $candidate;
+				$best['cost'] = $cost;
+			}
+		}
+
+		return $best;
+	}
+
+	/**
+	 * Assemble a rung selection entry from a rung and its chosen candidate.
+	 *
+	 * @param int   $index     Rung index (0 = largest).
+	 * @param array $rung      Rung evaluation (scale, width, height, engine).
+	 * @param array $candidate Chosen candidate with adjusted cost.
+	 * @return array<string,mixed> Rung selection.
+	 */
+	protected function build_logo_rung_selection( $index, $rung, $candidate ) {
+		return array(
+			'index'     => (int) $index,
+			'scale'     => $rung['scale'],
+			'width'     => $rung['width'],
+			'height'    => $rung['height'],
+			'engine'    => isset( $rung['engine'] ) ? $rung['engine'] : array(),
+			'candidate' => $candidate,
+		);
+	}
+
+	/**
+	 * Largest rung (rungs are largest first) with a candidate in the anchor
+	 * order passing every gate including the 4.5:1 contrast target.
+	 *
+	 * @param array $rungs   Rung evaluations, largest first.
+	 * @param array $maps    Scored candidates keyed by rung index then anchor key.
+	 * @param array $anchors Anchor keys in priority order.
+	 * @param array $context Anchor context.
+	 * @return array<string,mixed>|null Rung selection, or null when no rung passes.
+	 */
+	protected function select_logo_target_rung( $rungs, $maps, $anchors, $context ) {
+		foreach ( $rungs as $index => $rung ) {
+			$candidate = $this->pick_logo_passing_candidate( isset( $maps[ $index ] ) ? $maps[ $index ] : array(), $anchors, $context, false );
+			if ( null !== $candidate ) {
+				return $this->build_logo_rung_selection( $index, $rung, $candidate );
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * Rung with the lowest-cost floor-passing candidate at the first anchor in
+	 * priority order that has any passing rung.
+	 *
+	 * @param array $rungs     Rung evaluations, largest first.
+	 * @param array $maps      Scored candidates keyed by rung index then anchor key.
+	 * @param array $anchors   Anchor keys in priority order.
+	 * @param array $context   Anchor context.
+	 * @param bool  $use_floor True for the 3:1 floor (false tests the 4.5:1 target).
+	 * @return array<string,mixed>|null Rung selection, or null when no anchor passes.
+	 */
+	protected function select_logo_floor_rung( $rungs, $maps, $anchors, $context, $use_floor = true ) {
+		foreach ( $anchors as $anchor ) {
+			$best      = null;
+			$best_cost = null;
+			foreach ( $rungs as $index => $rung ) {
+				if ( ! isset( $maps[ $index ][ $anchor ] ) ) {
+					continue;
+				}
+				$candidate = $maps[ $index ][ $anchor ];
+				if ( ! $this->logo_rung_passes( array( 'candidate' => $candidate ), $use_floor ) ) {
+					continue;
+				}
+				$cost = $this->get_logo_candidate_adjusted_cost( $candidate, $context );
+				if ( null === $best_cost || $cost < $best_cost - 0.0001 ) {
+					$best_cost         = $cost;
+					$candidate['cost'] = $cost;
+					$best              = $this->build_logo_rung_selection( $index, $rung, $candidate );
+				}
+			}
+			if ( null !== $best ) {
+				return $best;
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * Lowest-cost rung among an anchor order, ignoring the gates (fixed-anchor fallback).
+	 *
+	 * @param array $rungs   Rung evaluations, largest first.
+	 * @param array $maps    Scored candidates keyed by rung index then anchor key.
+	 * @param array $anchors Anchor keys in priority order.
+	 * @param array $context Anchor context.
+	 * @return array<string,mixed>|null Rung selection, or null when no candidate exists.
+	 */
+	protected function select_logo_lowest_cost_rung( $rungs, $maps, $anchors, $context ) {
+		$best      = null;
+		$best_cost = null;
+		foreach ( $rungs as $index => $rung ) {
+			$candidate = $this->pick_logo_candidate_in_order( isset( $maps[ $index ] ) ? $maps[ $index ] : array(), $anchors, $context );
+			if ( null === $candidate ) {
+				continue;
+			}
+			$cost = (float) $candidate['cost'];
+			if ( null === $best_cost || $cost < $best_cost - 0.05 ) {
+				$best_cost = $cost;
+				$best      = $this->build_logo_rung_selection( $index, $rung, $candidate );
+			}
+		}
+
+		return $best;
+	}
+
+	/**
+	 * Per-rung candidate under the anchor policy, used for the ladder report.
+	 *
+	 * @param array  $map          Scored candidates keyed by anchor key.
+	 * @param array  $bottom_order Bottom-row anchors in priority order.
+	 * @param array  $other_order  Remaining anchors in priority order.
+	 * @param string $role         Normalised logo role.
+	 * @param array  $context      Anchor context.
+	 * @return array<string,mixed>|null Candidate with adjusted cost.
+	 */
+	protected function pick_logo_policy_candidate_for_rung( $map, $bottom_order, $other_order, $role, $context ) {
+		$tiers = array();
+		if ( 'secondary' === $role ) {
+			$tiers = array(
+				array( $bottom_order, false ),
+				array( $bottom_order, true ),
+				array( $other_order, false ),
+				array( $other_order, true ),
+			);
+		} else {
+			$order = array_merge( $bottom_order, $other_order );
+			$tiers = array(
+				array( $order, false ),
+				array( $order, true ),
+			);
+		}
+
+		foreach ( $tiers as $tier ) {
+			$candidate = $this->pick_logo_passing_candidate( $map, $tier[0], $context, $tier[1] );
+			if ( null !== $candidate ) {
+				return $candidate;
+			}
+		}
+
+		return $this->pick_logo_candidate_in_order( $map, array_merge( $bottom_order, $other_order ), $context );
+	}
+
+	/**
+	 * Select the size-ladder rung under the anchor policy.
+	 *
+	 * - `logo_allowed_anchors` whitelist: search only the allowed anchors (named
+	 *   anchors or fractional "x,y" grid keys); if none passes the gates use the
+	 *   lowest-cost rung at those anchors.
+	 * - Secondary role: try the lower perimeter (bottom-right, bottom-left,
+	 *   bottom-center) at the 4.5:1 target and then at the 3:1 floor before any
+	 *   top-row or interior anchor, so a retailer signature stays on the footer
+	 *   even when only floor contrast is available there; fall back to the full
+	 *   grid ladder when nothing in the role order passes.
+	 *
+	 * @param array  $rungs     Rung evaluations, largest first.
+	 * @param array  $blocked   Anchors blocked by vision.
+	 * @param string $recommended Vision-recommended corner name.
+	 * @param array  $reserved  Anchors reserved by another logo.
+	 * @param array  $vision    Normalised vision analysis.
+	 * @param string $role      Logo role: primary (default) or secondary.
+	 * @param array  $allowed   Normalised allowed anchors from normalise_allowed_anchor_list().
+	 * @return array<string,mixed>|null Rung selection with reason, passed and policy.
+	 */
+	protected function choose_logo_anchor_policy_rung( $rungs, $blocked = array(), $recommended = '', $reserved = array(), $vision = array(), $role = 'primary', $allowed = array() ) {
+		$rungs = array_values( array_filter( is_array( $rungs ) ? $rungs : array(), 'is_array' ) );
+		if ( empty( $rungs ) ) {
+			return null;
+		}
+		$role = $this->normalise_logo_role( $role );
+
+		$maps = array();
+		foreach ( $rungs as $index => $rung ) {
+			$map = array();
+			if ( isset( $rung['engine']['candidates'] ) && is_array( $rung['engine']['candidates'] ) ) {
+				foreach ( $rung['engine']['candidates'] as $candidate ) {
+					if ( isset( $candidate['key'] ) ) {
+						$map[ (string) $candidate['key'] ] = $candidate;
+					}
+				}
+			}
+			$maps[ $index ] = $map;
+		}
+
+		$first_map = reset( $maps );
+		$context   = $this->get_logo_anchor_context( array_values( is_array( $first_map ) ? $first_map : array() ), $blocked, $recommended, $reserved, $vision, $role );
+
+		$allowed_keys = array();
+		foreach ( (array) $allowed as $entry ) {
+			if ( is_array( $entry ) && isset( $entry['key'] ) ) {
+				$allowed_keys[] = (string) $entry['key'];
+			} elseif ( is_string( $entry ) && '' !== $entry ) {
+				$allowed_keys[] = $entry;
+			}
+		}
+		$allowed_keys = array_values( array_unique( $allowed_keys ) );
+
+		if ( ! empty( $allowed_keys ) ) {
+			$order  = $allowed_keys;
+			$policy = 'allowed';
+		} elseif ( 'secondary' === $role ) {
+			$order  = $this->get_logo_secondary_anchor_order( $context );
+			$policy = 'role';
+		} else {
+			return null;
+		}
+
+		// Reserved and vision-blocked anchors are skipped unless the whitelist
+		// consists only of those anchors (an explicit pin still wins).
+		$usable = array_values( array_diff( $order, $context['unavailable'] ) );
+		if ( empty( $usable ) ) {
+			$usable = $order;
+		}
+
+		$bottom_order = array();
+		$other_order  = array();
+		foreach ( $usable as $key ) {
+			$is_bottom = in_array( $key, self::LOGO_SECONDARY_ANCHORS, true );
+			if ( ! $is_bottom ) {
+				foreach ( $maps as $map ) {
+					if ( isset( $map[ $key ]['y'] ) && (float) $map[ $key ]['y'] >= 1.0 ) {
+						$is_bottom = true;
+						break;
+					}
+				}
+			}
+			if ( $is_bottom ) {
+				$bottom_order[] = $key;
+			} else {
+				$other_order[] = $key;
+			}
+		}
+
+		$passes = array();
+		if ( 'secondary' === $role ) {
+			$passes = array(
+				array( $bottom_order, false, true ),  // Bottom row at 4.5:1, largest rung first.
+				array( $bottom_order, true, false ),  // Bottom row at 3:1 floor, lowest cost.
+				array( $other_order, false, true ),   // Remaining anchors at 4.5:1.
+				array( $other_order, true, false ),   // Remaining anchors at 3:1 floor.
+			);
+		} else {
+			$passes = array(
+				array( $usable, false, true ),
+				array( $usable, true, false ),
+			);
+		}
+
+		$ladder_candidates = array();
+		foreach ( $rungs as $index => $rung ) {
+			$ladder_candidates[ $index ] = $this->pick_logo_policy_candidate_for_rung( $maps[ $index ], $bottom_order, $other_order, $role, $context );
+		}
+
+		foreach ( $passes as $pass ) {
+			$anchors        = $pass[0];
+			$use_floor      = (bool) $pass[1];
+			$prefer_largest = (bool) $pass[2];
+			if ( empty( $anchors ) ) {
+				continue;
+			}
+
+			$selected = $prefer_largest
+				? $this->select_logo_target_rung( $rungs, $maps, $anchors, $context )
+				: $this->select_logo_floor_rung( $rungs, $maps, $anchors, $context, $use_floor );
+
+			if ( null !== $selected ) {
+				$selected['reason']            = $use_floor ? 'contrast_floor' : 'gates_met';
+				$selected['passed']            = true;
+				$selected['policy']            = $policy;
+				$selected['ladder_candidates'] = $ladder_candidates;
+
+				return $selected;
+			}
+		}
+
+		if ( 'allowed' === $policy ) {
+			$selected = $this->select_logo_lowest_cost_rung( $rungs, $maps, $usable, $context );
+			if ( null !== $selected ) {
+				$selected['reason']            = 'lowest_cost';
+				$selected['passed']            = false;
+				$selected['policy']            = 'allowed';
+				$selected['ladder_candidates'] = $ladder_candidates;
+
+				return $selected;
+			}
+		}
+
+		// Nothing in the role order passed the gates: fall back to the full grid ladder.
+		$fallback = $this->choose_logo_scale_rung( $rungs );
+		if ( null !== $fallback ) {
+			$fallback['policy'] = 'grid';
+		}
+
+		return $fallback;
 	}
 
 	/**
