@@ -530,6 +530,11 @@ class NV_oOS_Docs_Hub_Rebuild_Pipeline {
 		$cache   = new NV_oOS_Docs_Hub_Cache();
 		$cache->use_staging( true );
 
+		$staged_manifest = $cache->get_manifest();
+		$staged_map      = is_array( $staged_manifest ) && isset( $staged_manifest['slug_map'] ) && is_array( $staged_manifest['slug_map'] )
+			? $staged_manifest['slug_map']
+			: array();
+
 		$chunk_size = $this->chunk_size();
 		$cursor     = (int) $state['cursor'];
 		$end        = min( $cursor + $chunk_size, count( $slugs ) );
@@ -538,6 +543,9 @@ class NV_oOS_Docs_Hub_Rebuild_Pipeline {
 			$slug    = $slugs[ $i ];
 			$payload = $indexer->build_page_payload( $slug );
 			if ( is_array( $payload ) ) {
+				if ( class_exists( 'NV_oOS_Docs_Hub_Rebuild_Job' ) && method_exists( 'NV_oOS_Docs_Hub_Rebuild_Job', 'maybe_attach_content_html' ) ) {
+					$payload = NV_oOS_Docs_Hub_Rebuild_Job::maybe_attach_content_html( $payload, $staged_map );
+				}
 				$cache->set_page( $slug, $payload );
 			}
 		}
@@ -656,6 +664,13 @@ class NV_oOS_Docs_Hub_Rebuild_Pipeline {
 		$existing = $cache->get_search_index();
 		$index    = is_array( $existing ) ? $existing : array();
 
+		// Manifest metadata (status/audience/tags/boost/…) lives in the staged
+		// manifest slug_map; pass it through to the shared entry builder.
+		$manifest = $cache->get_manifest();
+		$slug_map = is_array( $manifest ) && isset( $manifest['slug_map'] ) && is_array( $manifest['slug_map'] )
+			? $manifest['slug_map']
+			: array();
+
 		$chunk_size = $this->chunk_size();
 		$cursor     = (int) $state['cursor'];
 		$end        = min( $cursor + $chunk_size, count( $slugs ) );
@@ -667,20 +682,29 @@ class NV_oOS_Docs_Hub_Rebuild_Pipeline {
 				continue;
 			}
 
-			$plain = preg_replace( '/[#*`\[\]_~>]/', '', (string) ( $payload['content'] ?? '' ) );
-			$plain = preg_replace( '/\s+/', ' ', $plain );
-			$plain = trim( $plain );
-
-			$index[] = array(
-				'slug'        => $slug,
-				'title'       => $payload['title'] ?? '',
-				'excerpt'     => substr( $plain, 0, 500 ),
-				'plugin_name' => $payload['plugin_name'] ?? '',
-				'source'      => $payload['source'] ?? '',
-			);
+			$entry = isset( $slug_map[ $slug ] ) && is_array( $slug_map[ $slug ] ) ? $slug_map[ $slug ] : array();
+			$row   = NV_oOS_Docs_Hub_Rebuild_Job::build_search_index_entry( $slug, $payload, $entry );
+			if ( null !== $row ) {
+				$index[] = $row;
+			}
 		}
 
 		$cache->set_search_index( $index );
+
+		// Mirror the accumulating rows into the schema v2 bundle skeleton; the
+		// finalize phase computes doc_freq and enforces the size budget.
+		if ( class_exists( 'NV_oOS_Docs_Hub_Rebuild_Job' ) ) {
+			NV_oOS_Docs_Hub_Rebuild_Job::ensure_search_indexer();
+		}
+		if ( class_exists( 'NV_oOS_Docs_Hub_Search_Indexer' ) && method_exists( $cache, 'set_search_bundle' ) ) {
+			$cache->set_search_bundle(
+				array(
+					'schema' => NV_oOS_Docs_Hub_Search_Indexer::SCHEMA,
+					'docs'   => $index,
+				)
+			);
+		}
+
 		$cache->use_staging( false );
 
 		$state['cursor'] = $end;
@@ -705,7 +729,31 @@ class NV_oOS_Docs_Hub_Rebuild_Pipeline {
 	 */
 	public function run_finalize_phase() {
 		$cache = new NV_oOS_Docs_Hub_Cache();
-		$ok    = $cache->promote_staging();
+
+		// Capture the previous live manifest for redirect history before promotion.
+		$previous_manifest = ( new NV_oOS_Docs_Hub_Cache() )->get_manifest();
+
+		// Compute lint over the staged manifest and attach lint_summary before
+		// the atomic swap so the promoted manifest already carries it.
+		$cache->use_staging( true );
+		$staged_manifest = $cache->get_manifest();
+		$staged_slug_map = is_array( $staged_manifest ) && isset( $staged_manifest['slug_map'] ) && is_array( $staged_manifest['slug_map'] )
+			? $staged_manifest['slug_map']
+			: array();
+		if ( class_exists( 'NV_oOS_Docs_Hub_Rebuild_Job' ) ) {
+			NV_oOS_Docs_Hub_Rebuild_Job::attach_lint_summary( $cache, $staged_slug_map );
+			NV_oOS_Docs_Hub_Rebuild_Job::ensure_search_indexer();
+		}
+		if ( class_exists( 'NV_oOS_Docs_Hub_Search_Indexer' ) ) {
+			NV_oOS_Docs_Hub_Search_Indexer::finalize_staged( $cache );
+		}
+		$cache->use_staging( false );
+
+		$ok = $cache->promote_staging();
+
+		if ( $ok && class_exists( 'NV_oOS_Docs_Hub_Redirects' ) && is_array( $staged_manifest ) ) {
+			NV_oOS_Docs_Hub_Redirects::record_history( $previous_manifest, $staged_manifest );
+		}
 
 		$state = NV_oOS_Docs_Hub_Rebuild_State::get();
 		if ( ! $ok ) {
@@ -715,8 +763,11 @@ class NV_oOS_Docs_Hub_Rebuild_Pipeline {
 
 		// Pull final counts out of the now-live manifest for the summary.
 		$manifest = $cache->get_manifest();
-		$pages    = is_array( $manifest ) ? (int) ( $manifest['total_pages'] ?? 0 ) : 0;
-		$broken   = is_array( $manifest ) && isset( $manifest['broken_links'] ) ? count( (array) $manifest['broken_links'] ) : 0;
+		if ( class_exists( 'NV_oOS_Docs_Hub_Audit' ) ) {
+			NV_oOS_Docs_Hub_Audit::refresh( $manifest );
+		}
+		$pages  = is_array( $manifest ) ? (int) ( $manifest['total_pages'] ?? 0 ) : 0;
+		$broken = is_array( $manifest ) && isset( $manifest['broken_links'] ) ? count( (array) $manifest['broken_links'] ) : 0;
 
 		$started_at  = (int) $state['started_at'];
 		$duration_ms = $started_at > 0 ? (int) ( ( time() - $started_at ) * 1000 ) : 0;

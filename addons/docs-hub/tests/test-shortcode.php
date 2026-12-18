@@ -147,6 +147,189 @@ class Test_Docs_Hub_Shortcode extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test that get_strings() returns the English-keyed UI map and is filterable.
+	 *
+	 * @return void
+	 */
+	public function test_get_strings_returns_ui_map() {
+		$strings = NV_oOS_Docs_Hub_Shortcode::get_strings();
+
+		$this->assertIsArray( $strings );
+		foreach ( array(
+			'Loading documentation…',
+			'Search docs…',
+			'No results found.',
+			'Copy code',
+			'Page Not Found',
+			'Verification status: %s',
+			'%d min read',
+		) as $key ) {
+			$this->assertArrayHasKey( $key, $strings, "Missing UI string key: {$key}" );
+			$this->assertSame( $key, $strings[ $key ], "English source should be returned by default: {$key}" );
+		}
+
+		$filter = static function ( $map ) {
+			$map['Copy code'] = 'Copier le code';
+			return $map;
+		};
+		add_filter( 'nvoos_docs_hub_ui_strings', $filter );
+		$filtered = NV_oOS_Docs_Hub_Shortcode::get_strings();
+		remove_filter( 'nvoos_docs_hub_ui_strings', $filter );
+
+		$this->assertSame( 'Copier le code', $filtered['Copy code'] );
+	}
+
+	/**
+	 * Test that the per-instance data-config carries the UI string map so the
+	 * SPA can localize even when the wp_localize_script global is unavailable.
+	 *
+	 * @return void
+	 */
+	public function test_shortcode_data_config_contains_ui_strings() {
+		$output = NV_oOS_Docs_Hub_Shortcode::render( array() );
+
+		preg_match( '/data-config="([^"]+)"/', $output, $matches );
+		$this->assertNotEmpty( $matches[1], 'data-config attribute should be present' );
+
+		$config = json_decode( html_entity_decode( $matches[1] ), true );
+		$this->assertIsArray( $config );
+		$this->assertArrayHasKey( 'strings', $config );
+		$this->assertArrayHasKey( 'Loading documentation…', $config['strings'] );
+	}
+
+	/**
+	 * Extract and decode the data-config JSON from a shortcode/block render.
+	 *
+	 * @param string $output Rendered HTML.
+	 * @return array
+	 */
+	private function decode_config( $output ) {
+		preg_match( '/data-config="([^"]+)"/', $output, $matches );
+		$this->assertNotEmpty( $matches[1] ?? '', 'data-config attribute should be present' );
+		$config = json_decode( html_entity_decode( $matches[1] ), true );
+		$this->assertIsArray( $config );
+		return $config;
+	}
+
+	/**
+	 * Test that the shortcode defaults to the locked layout and emits data-layout.
+	 *
+	 * @return void
+	 */
+	public function test_shortcode_layout_defaults_to_locked() {
+		$output = NV_oOS_Docs_Hub_Shortcode::render( array() );
+		$this->assertStringContainsString( 'data-layout="locked"', $output );
+		$config = $this->decode_config( $output );
+		$this->assertSame( 'locked', $config['layout'] );
+	}
+
+	/**
+	 * Test bounded layout, height, top offset filter and fullscreen flag.
+	 *
+	 * @return void
+	 */
+	public function test_shortcode_bounded_layout_height_offset_and_fullscreen() {
+		$filter = static function () {
+			return '64px';
+		};
+		add_filter( 'nvoos_docs_hub_layout_top_offset', $filter );
+		$output = NV_oOS_Docs_Hub_Shortcode::render(
+			array(
+				'layout'     => 'bounded',
+				'height'     => '640px',
+				'fullscreen' => '1',
+			)
+		);
+		remove_filter( 'nvoos_docs_hub_layout_top_offset', $filter );
+
+		$this->assertStringContainsString( 'data-layout="bounded"', $output );
+		$this->assertStringContainsString( '--dh-bounded-height:640px', $output );
+		$this->assertStringContainsString( '--dh-top-offset:64px', $output );
+
+		$config = $this->decode_config( $output );
+		$this->assertSame( 'bounded', $config['layout'] );
+		$this->assertSame( '640px', $config['layout_height'] );
+		$this->assertSame( '64px', $config['top_offset'] );
+		$this->assertSame( 'true', $config['fullscreen'] );
+	}
+
+	/**
+	 * Test that invalid layout/height attributes are discarded safely.
+	 *
+	 * @return void
+	 */
+	public function test_shortcode_sanitizes_layout_and_height() {
+		$output = NV_oOS_Docs_Hub_Shortcode::render(
+			array(
+				'layout' => 'evil',
+				'height' => '10px" onclick="alert(1)',
+			)
+		);
+
+		$this->assertStringContainsString( 'data-layout="locked"', $output );
+		$this->assertStringNotContainsString( 'onclick', $output );
+		$this->assertStringNotContainsString( '--dh-bounded-height', $output );
+		$config = $this->decode_config( $output );
+		$this->assertSame( 'locked', $config['layout'] );
+		$this->assertSame( '', $config['layout_height'] );
+	}
+
+	/**
+	 * Test the legacy auto layout attribute.
+	 *
+	 * @return void
+	 */
+	public function test_shortcode_auto_layout() {
+		$output = NV_oOS_Docs_Hub_Shortcode::render( array( 'layout' => 'auto' ) );
+		$this->assertStringContainsString( 'data-layout="auto"', $output );
+		$config = $this->decode_config( $output );
+		$this->assertSame( 'auto', $config['layout'] );
+	}
+
+	/**
+	 * Test the CSS length whitelist helpers.
+	 *
+	 * @return void
+	 */
+	public function test_sanitize_height_and_offset_whitelist() {
+		$this->assertSame( '640px', NV_oOS_Docs_Hub_Shortcode::sanitize_height( '640px' ) );
+		$this->assertSame( '80vh', NV_oOS_Docs_Hub_Shortcode::sanitize_height( '80vh' ) );
+		$this->assertSame( '50rem', NV_oOS_Docs_Hub_Shortcode::sanitize_height( '50rem' ) );
+		$this->assertSame( '', NV_oOS_Docs_Hub_Shortcode::sanitize_height( '100px' ), 'Below the readable minimum.' );
+		$this->assertSame( '', NV_oOS_Docs_Hub_Shortcode::sanitize_height( '101vh' ) );
+		$this->assertSame( '', NV_oOS_Docs_Hub_Shortcode::sanitize_height( '640' ) );
+		$this->assertSame( '', NV_oOS_Docs_Hub_Shortcode::sanitize_height( '640px; color:red' ) );
+
+		$this->assertSame( '64px', NV_oOS_Docs_Hub_Shortcode::sanitize_offset( '64px' ) );
+		$this->assertSame( '3rem', NV_oOS_Docs_Hub_Shortcode::sanitize_offset( '3rem' ) );
+		$this->assertSame( '', NV_oOS_Docs_Hub_Shortcode::sanitize_offset( '2000px' ) );
+		$this->assertSame( '', NV_oOS_Docs_Hub_Shortcode::sanitize_offset( 'auto' ) );
+	}
+
+	/**
+	 * Test that the block passes the layout attributes through to the shortcode.
+	 *
+	 * @return void
+	 */
+	public function test_block_passes_layout_attributes() {
+		require_once NVOOS_DOCS_HUB_PATH . 'includes/block/class-nvoos-docs-hub-block.php';
+
+		$output = NV_oOS_Docs_Hub_Block::render(
+			array(
+				'layout'     => 'bounded',
+				'height'     => '50vh',
+				'fullscreen' => 'true',
+			)
+		);
+
+		$this->assertStringContainsString( 'data-layout="bounded"', $output );
+		$config = $this->decode_config( $output );
+		$this->assertSame( 'bounded', $config['layout'] );
+		$this->assertSame( '50vh', $config['layout_height'] );
+		$this->assertSame( 'true', $config['fullscreen'] );
+	}
+
+	/**
 	 * Test that the shortcode renders the mount div for a guest when public
 	 * access is enabled (the default).
 	 *
@@ -218,5 +401,53 @@ class Test_Docs_Hub_Shortcode extends WP_UnitTestCase {
 		);
 
 		remove_filter( 'nvoos_docs_hub_can_render', '__return_false' );
+	}
+
+	/**
+	 * Test that the Docs Editor link config is gated to editable users (0.12.0).
+	 *
+	 * @return void
+	 */
+	public function test_build_config_gates_editor_link_config_to_editable_users() {
+		require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-edit-log.php';
+		require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-writer.php';
+		NV_oOS_Docs_Hub_Writer::register();
+
+		update_option(
+			NV_oOS_Docs_Hub_Plugin::OPTION_KEY,
+			array_merge( NV_oOS_Docs_Hub_Plugin::get_settings(), array( 'editor_enabled' => true ) )
+		);
+
+		wp_set_current_user( 0 );
+		$guest = NV_oOS_Docs_Hub_Shortcode::build_config();
+		$this->assertTrue( $guest['editor_enabled'] );
+		$this->assertFalse( $guest['can_edit'] );
+		$this->assertSame( '', $guest['editor_url_template'] );
+
+		$admin = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		wp_set_current_user( $admin );
+		$editor = NV_oOS_Docs_Hub_Shortcode::build_config();
+		$this->assertTrue( $editor['can_edit'] );
+		$this->assertStringContainsString( 'options-general.php?page=nvoos-docs-hub-editor', $editor['editor_url_template'] );
+		$this->assertStringContainsString( '{slug}', $editor['editor_url_template'] );
+
+		$subscriber = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		wp_set_current_user( $subscriber );
+		$sub = NV_oOS_Docs_Hub_Shortcode::build_config();
+		$this->assertFalse( $sub['can_edit'] );
+		$this->assertSame( '', $sub['editor_url_template'] );
+
+		update_option(
+			NV_oOS_Docs_Hub_Plugin::OPTION_KEY,
+			array_merge( NV_oOS_Docs_Hub_Plugin::get_settings(), array( 'editor_enabled' => false ) )
+		);
+		wp_set_current_user( $admin );
+		$disabled = NV_oOS_Docs_Hub_Shortcode::build_config();
+		$this->assertFalse( $disabled['editor_enabled'] );
+		$this->assertFalse( $disabled['can_edit'] );
+		$this->assertSame( '', $disabled['editor_url_template'] );
+
+		wp_set_current_user( 0 );
+		delete_option( NV_oOS_Docs_Hub_Plugin::OPTION_KEY );
 	}
 }

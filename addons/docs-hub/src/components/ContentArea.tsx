@@ -27,6 +27,7 @@ import rehypeHighlight from 'rehype-highlight';
 import { visit } from 'unist-util-visit';
 import CodeBlock from './CodeBlock';
 import Callout from './Callout';
+import Feedback, { hashCode, isFeedbackEnabled } from './Feedback';
 import { useDocRouterMode } from '../navigation';
 import type { Components } from 'react-markdown';
 import type { Element } from 'hast';
@@ -45,6 +46,14 @@ interface ContentAreaProps {
 	 * used as the base for resolving relative link targets.
 	 */
 	pagePath?: string;
+	/**
+	 * Optional page metadata block (description, verification badge, reading
+	 * time). Rendered immediately after the leading H1 when present, or before
+	 * the article when the content has no H1.
+	 */
+	meta?: React.ReactNode;
+	/** Current page slug, used to attach section/code feedback widgets. */
+	slug?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -198,6 +207,74 @@ function resolveLocalHref( href: string, pagePath: string, slugSet: Set<string> 
 // ---------------------------------------------------------------------------
 
 /**
+ * Strip the docs route base URL from the injected config (right-trimmed).
+ */
+function routeBaseUrl(): string {
+	const cfg = ( window.NVOOS_DOCS_HUB?.config ?? {} ) as { route_base_url?: string };
+	return typeof cfg.route_base_url === 'string' ? cfg.route_base_url.replace( /\/+$/, '' ) : '';
+}
+
+/**
+ * Strip trailing slashes from the asset base URL from the injected config.
+ */
+function assetBaseUrl(): string {
+	const cfg = ( window.NVOOS_DOCS_HUB?.config ?? {} ) as { asset_base_url?: string };
+	return typeof cfg.asset_base_url === 'string' ? cfg.asset_base_url.replace( /\/+$/, '' ) : '';
+}
+
+/**
+ * Resolve a content-relative image/asset URL on a local page to the public
+ * asset route (`{asset_base_url}/{relative_path}`).
+ *
+ * Absolute URLs, protocol-relative URLs, site-root paths and non-asset
+ * extensions are returned unchanged. Mirrors the PHP renderer's
+ * NV_oOS_Docs_Hub_Renderer::resolve_asset_url() so pre-rendered HTML and
+ * the hydrated SPA point at the same URL.
+ */
+export function resolveLocalAssetSrc( src: string, pagePath: string, assetBase: string ): string {
+	if ( ! src || ! assetBase ) {
+		return src;
+	}
+	if ( src.startsWith( '#' ) || src.startsWith( '/' ) || /^\/\//.test( src ) || /^[a-z][a-z0-9+.-]*:/i.test( src ) ) {
+		return src;
+	}
+	if ( ! /\.(png|jpe?g|webp|gif|avif)([?#].*)?$/i.test( src ) ) {
+		return src;
+	}
+	const qIdx = src.search( /[?#]/ );
+	const suffix = qIdx >= 0 ? src.slice( qIdx ) : '';
+	const pathPart = qIdx >= 0 ? src.slice( 0, qIdx ) : src;
+	const sourceDir = pagePath.includes( '/' ) ? pagePath.replace( /\/[^/]*$/, '' ) : '';
+	const trimmed = pathPart.replace( /^\.\//, '' );
+	const combined = sourceDir ? sourceDir + '/' + trimmed : trimmed;
+	const normalized = normalizeLinkPath( combined );
+	if ( ! normalized ) {
+		return src;
+	}
+	const encoded = normalized
+		.split( '/' )
+		.map( ( segment ) => encodeURIComponent( segment ) )
+		.join( '/' );
+	return assetBase.replace( /\/+$/, '' ) + '/' + encoded + suffix;
+}
+
+/**
+ * Convert an internal SPA hash route (`#/slug#anchor`) to a route-mode URL
+ * (`{base}/slug#anchor`) when BrowserRouter is active.
+ */
+function spaHashToRouteHref( hashHref: string ): string {
+	const base = routeBaseUrl();
+	if ( ! base || ! hashHref.startsWith( '#/' ) ) {
+		return hashHref;
+	}
+	const rest = hashHref.slice( 2 );
+	const hashIdx = rest.indexOf( '#' );
+	const slug = hashIdx >= 0 ? rest.slice( 0, hashIdx ) : rest;
+	const fragment = hashIdx >= 0 ? rest.slice( hashIdx ) : '';
+	return `${ base }/${ slug }${ fragment }`;
+}
+
+/**
  * Scroll to the element with the given id without changing window.location.hash.
  * Used for in-page section anchors so they don't corrupt the HashRouter state.
  */
@@ -221,45 +298,63 @@ function isInPageAnchor( href: string ): boolean {
 // Custom component map
 // ---------------------------------------------------------------------------
 
-const components: Components = {
-	// Fenced code blocks.
-	// rehype-highlight transforms code children to hljs span tokens before this
-	// renderer is called, so `children` may be React nodes rather than a plain
-	// string.  We extract the raw text from the hast node's original value (set
-	// before highlighting) for the copy button.
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	code( props: any ) {
-		const { node, inline, className, children, ...rest } = props;
-		void rest;
+/**
+ * Render a fenced code block (with optional code-feedback footer).
+ *
+ * rehype-highlight transforms code children to hljs span tokens before this
+ * renderer is called, so `children` may be React nodes rather than a plain
+ * string. We extract the raw text from the hast node's original value (set
+ * before highlighting) for the copy button and feedback hash.
+ *
+ * @param props        react-markdown component props.
+ * @param feedbackSlug When set, append a compact code-feedback widget.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function renderCode( props: any, feedbackSlug?: string ) {
+	const { node, inline, className, children, ...rest } = props;
+	void rest;
 
-		if ( inline ) {
-			return <code className={ className }>{ children }</code>;
+	if ( inline ) {
+		return <code className={ className }>{ children }</code>;
+	}
+
+	const match = /language-(\w+)/.exec( className ?? '' );
+	const lang = match ? match[ 1 ] : undefined;
+
+	// Extract raw text from hast node for the copy button.
+	// rehype-highlight replaces text children with span elements but the
+	// original text content is still accessible by walking hast children.
+	function extractText( nodeArg: { type: string; value?: string; children?: unknown[] } ): string {
+		if ( nodeArg.type === 'text' ) {
+			return nodeArg.value ?? '';
 		}
-
-		const match = /language-(\w+)/.exec( className ?? '' );
-		const lang = match ? match[ 1 ] : undefined;
-
-		// Extract raw text from hast node for the copy button.
-		// rehype-highlight replaces text children with span elements but the
-		// original text content is still accessible by walking hast children.
-		function extractText( nodeArg: { type: string; value?: string; children?: unknown[] } ): string {
-			if ( nodeArg.type === 'text' ) {
-				return nodeArg.value ?? '';
-			}
-			if ( Array.isArray( nodeArg.children ) ) {
-				return ( nodeArg.children as Array<{ type: string; value?: string; children?: unknown[] }> )
-					.map( extractText )
-					.join( '' );
-			}
-			return '';
+		if ( Array.isArray( nodeArg.children ) ) {
+			return ( nodeArg.children as Array<{ type: string; value?: string; children?: unknown[] }> )
+				.map( extractText )
+				.join( '' );
 		}
-		const rawCode = node ? extractText( node as { type: string; value?: string; children?: unknown[] } ) : String( children );
+		return '';
+	}
+	const rawCode = node ? extractText( node as { type: string; value?: string; children?: unknown[] } ) : String( children );
+	const code = rawCode.replace( /\n$/, '' );
 
-		return (
-			<CodeBlock language={ lang } rawCode={ rawCode.replace( /\n$/, '' ) }>
+	return (
+		<>
+			<CodeBlock language={ lang } rawCode={ code }>
 				{ children }
 			</CodeBlock>
-		);
+			{ feedbackSlug ? (
+				<Feedback compact kind="code" slug={ feedbackSlug } codeHash={ hashCode( code ) } />
+			) : null }
+		</>
+	);
+}
+
+const components: Components = {
+	// Fenced code blocks.
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	code( props: any ) {
+		return renderCode( props );
 	},
 
 	// Container directives become callouts.
@@ -343,10 +438,64 @@ function remarkDirectiveCallouts() {
 // Component
 // ---------------------------------------------------------------------------
 
-export default function ContentArea( { content, remoteUrl, slugSet, pagePath }: ContentAreaProps ) {
+export default function ContentArea( { content, remoteUrl, slugSet, pagePath, meta, slug }: ContentAreaProps ) {
 	const navigate = useNavigate();
 	const routerMode = useDocRouterMode();
 	const extraComponents: Components = {};
+
+	// Insert the page metadata block right after the first H1 (so the
+	// description reads as a subtitle under the title), or before the
+	// article when the document has no H1.
+	const bodyWithoutFrontmatter = content.replace( /^-{3}[ \t]*\r?\n[\s\S]*?\r?\n-{3}[ \t]*(?:\r?\n|$)/, '' );
+	const contentHasH1 = /^#\s+/m.test( bodyWithoutFrontmatter );
+	let metaInjected = false;
+	if ( meta && contentHasH1 ) {
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any
+		extraComponents.h1 = ( props: any ) => {
+			const { node, children, ...rest } = props;
+			void node;
+			const showMeta = ! metaInjected;
+			metaInjected = true;
+			return (
+				<>
+					<h1 { ...rest }>{ children }</h1>
+					{ showMeta ? meta : null }
+				</>
+			);
+		};
+	}
+
+	// Section feedback: compact widget after each H2 when enabled.
+	if ( slug && isFeedbackEnabled( 'section' ) ) {
+		const feedbackSlug = slug;
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any
+		extraComponents.h2 = ( props: any ) => {
+			const { node, children, ...rest } = props;
+			const id =
+				typeof rest.id === 'string' && rest.id
+					? rest.id
+					: typeof node?.properties?.id === 'string'
+						? node.properties.id
+						: '';
+			return (
+				<>
+					<h2 { ...rest } id={ id || undefined }>
+						{ children }
+					</h2>
+					{ id ? (
+						<Feedback compact kind="section" slug={ feedbackSlug } sectionAnchor={ id } />
+					) : null }
+				</>
+			);
+		};
+	}
+
+	// Code feedback: compact widget under each fenced code block when enabled.
+	if ( slug && isFeedbackEnabled( 'code' ) ) {
+		const feedbackSlug = slug;
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any
+		extraComponents.code = ( props: any ) => renderCode( props, feedbackSlug );
+	}
 
 	if ( ! remoteUrl && slugSet && pagePath ) {
 		// Local page: rewrite internal `.md` links to `#/slug` hash routes.
@@ -366,6 +515,20 @@ export default function ContentArea( { content, remoteUrl, slugSet, pagePath }: 
 					return (
 						<a
 							href={ hrefStr }
+							{ ...rest }
+							onClick={ ( e: React.MouseEvent<HTMLAnchorElement> ) => {
+								e.preventDefault();
+								navigate( hrefStr.slice( 1 ) );
+							} }
+						>
+							{ children }
+						</a>
+					);
+				}
+				if ( routerMode === 'browser' ) {
+					return (
+						<a
+							href={ spaHashToRouteHref( hrefStr ) }
 							{ ...rest }
 							onClick={ ( e: React.MouseEvent<HTMLAnchorElement> ) => {
 								e.preventDefault();
@@ -412,6 +575,22 @@ export default function ContentArea( { content, remoteUrl, slugSet, pagePath }: 
 							</a>
 						);
 					}
+					// BrowserRouter route pages: rewrite hash routes to /{base}/slug
+					// and perform client-side navigation.
+					if ( routerMode === 'browser' && resolved.startsWith( '#/' ) ) {
+						return (
+							<a
+								href={ spaHashToRouteHref( resolved ) }
+								{ ...rest }
+								onClick={ ( e: React.MouseEvent<HTMLAnchorElement> ) => {
+									e.preventDefault();
+									navigate( resolved.slice( 1 ) );
+								} }
+							>
+								{ children }
+							</a>
+						);
+					}
 					return <a href={ resolved } { ...rest }>{ children }</a>;
 				}
 			}
@@ -419,6 +598,17 @@ export default function ContentArea( { content, remoteUrl, slugSet, pagePath }: 
 			return <a href={ hrefStr || undefined } { ...rest }>{ children }</a>;
 		};
 	}
+
+	// Images: rewrite content-relative image sources to the public asset route
+	// for local pages (0.12.0) and lazy-load every image.
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	extraComponents.img = function ContentImage( props: any ) {
+		const { node, src, alt, ...rest } = props;
+		void node;
+		const srcStr = src ? String( src ) : '';
+		const resolved = ! remoteUrl && pagePath ? resolveLocalAssetSrc( srcStr, pagePath, assetBaseUrl() ) : srcStr;
+		return <img { ...rest } src={ resolved || undefined } alt={ alt ?? '' } loading="lazy" decoding="async" />;
+	};
 
 	if ( remoteUrl ) {
 		const capturedUrl = remoteUrl;
@@ -436,6 +626,23 @@ export default function ContentArea( { content, remoteUrl, slugSet, pagePath }: 
 						onClick={ ( e: React.MouseEvent<HTMLAnchorElement> ) =>
 							scrollToAnchor( e, resolvedHref.slice( 1 ) )
 						}
+					>
+						{ children }
+					</a>
+				);
+			}
+
+			// SPA hash route (e.g. #/slug from a same-repo .md link) → navigate
+			// normally; BrowserRouter route pages rewrite to /{base}/slug.
+			if ( resolvedHref && resolvedHref.startsWith( '#/' ) && routerMode === 'browser' ) {
+				return (
+					<a
+						href={ spaHashToRouteHref( resolvedHref ) }
+						{ ...rest }
+						onClick={ ( e: React.MouseEvent<HTMLAnchorElement> ) => {
+							e.preventDefault();
+							navigate( resolvedHref.slice( 1 ) );
+						} }
 					>
 						{ children }
 					</a>
@@ -473,7 +680,9 @@ export default function ContentArea( { content, remoteUrl, slugSet, pagePath }: 
 	}
 
 	return (
-		<article className="dh-content">
+		<>
+			{ meta && ! contentHasH1 ? meta : null }
+			<article className="dh-content">
 			<ReactMarkdown
 				remarkPlugins={ [
 					remarkGfm,
@@ -507,6 +716,7 @@ export default function ContentArea( { content, remoteUrl, slugSet, pagePath }: 
 			>
 				{ content }
 			</ReactMarkdown>
-		</article>
+			</article>
+		</>
 	);
 }

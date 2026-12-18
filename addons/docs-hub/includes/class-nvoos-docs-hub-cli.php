@@ -458,6 +458,78 @@ class NV_oOS_Docs_Hub_CLI extends WP_CLI_Command {
 	}
 
 	/**
+	 * Lint documentation content and metadata.
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--format=<format>]
+	 * : Output format: table (default) or json.
+	 *
+	 * [--strict]
+	 * : Exit non-zero on warnings as well as errors.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *   wp nvoos-docs lint
+	 *
+	 *   wp nvoos-docs lint --format=json
+	 *
+	 *   wp nvoos-docs lint --strict
+	 *
+	 * @subcommand lint
+	 * @since 0.6.0
+	 *
+	 * @param array $args       Positional arguments.
+	 * @param array $assoc_args Named arguments.
+	 * @return void
+	 */
+	public function lint( $args, $assoc_args ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundBeforeLastUsed
+		if ( ! class_exists( 'NV_oOS_Docs_Hub_Lint' ) ) {
+			require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-lint.php';
+		}
+
+		$result = NV_oOS_Docs_Hub_Lint::run();
+		$format = isset( $assoc_args['format'] ) ? strtolower( (string) $assoc_args['format'] ) : 'table';
+
+		if ( 'json' === $format ) {
+			WP_CLI::line( wp_json_encode( $result ) );
+		} else {
+			WP_CLI::log(
+				sprintf(
+					'Lint complete: %d error(s), %d warning(s).',
+					(int) $result['counts']['errors'],
+					(int) $result['counts']['warnings']
+				)
+			);
+
+			if ( ! empty( $result['items'] ) ) {
+				WP_CLI\Utils\format_items(
+					'table',
+					$result['items'],
+					array( 'level', 'code', 'slug', 'message' )
+				);
+			}
+		}
+
+		$strict = ! empty( $assoc_args['strict'] );
+		if ( 0 !== NV_oOS_Docs_Hub_Lint::exit_code( $result, $strict ) ) {
+			WP_CLI::error(
+				sprintf(
+					'Lint failed: %d error(s), %d warning(s)%s.',
+					(int) $result['counts']['errors'],
+					(int) $result['counts']['warnings'],
+					$strict ? ' (strict)' : ''
+				)
+			);
+			return;
+		}
+
+		if ( 'json' !== $format ) {
+			WP_CLI::success( 'Lint passed.' );
+		}
+	}
+
+	/**
 	 * Clear the documentation cache.
 	 *
 	 * ## EXAMPLES
@@ -532,6 +604,260 @@ class NV_oOS_Docs_Hub_CLI extends WP_CLI_Command {
 			),
 			array( 'Key', 'Value' )
 		);
+	}
+
+	/**
+	 * Audit documentation content health.
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--format=<format>]
+	 * : Output format: table or json. Default: table.
+	 *
+	 * [--strict]
+	 * : Exit non-zero when content-health issues are found.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *   wp nvoos-docs audit
+	 *   wp nvoos-docs audit --format=json
+	 *
+	 * @subcommand audit
+	 * @since 0.8.0
+	 *
+	 * @param array $args       Positional arguments.
+	 * @param array $assoc_args Named arguments.
+	 * @return void
+	 */
+	public function audit( $args, $assoc_args ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundBeforeLastUsed
+		$summary = NV_oOS_Docs_Hub_Audit::refresh();
+		$format  = isset( $assoc_args['format'] ) ? strtolower( (string) $assoc_args['format'] ) : 'table';
+
+		if ( 'json' === $format ) {
+			WP_CLI::line( wp_json_encode( $summary ) );
+		} else {
+			WP_CLI::log(
+				sprintf(
+					'Audit complete: %d page(s), %d expired, %d stale, %d unowned, %d broken link(s), %d lint error(s), %d lint warning(s).',
+					(int) $summary['total_pages'],
+					(int) $summary['expired'],
+					(int) $summary['stale'],
+					(int) $summary['unowned'],
+					(int) $summary['broken_links'],
+					(int) $summary['lint']['errors'],
+					(int) $summary['lint']['warnings']
+				)
+			);
+			if ( ! empty( $summary['expired_pages'] ) ) {
+				WP_CLI::log( 'Expired pages:' );
+				WP_CLI\Utils\format_items( 'table', $summary['expired_pages'], array( 'slug', 'title', 'expiresAt' ) );
+			}
+			if ( ! empty( $summary['stale_pages'] ) ) {
+				WP_CLI::log( 'Stale pages:' );
+				WP_CLI\Utils\format_items( 'table', $summary['stale_pages'], array( 'slug', 'title', 'age_days' ) );
+			}
+		}
+
+		$has_issues = (int) $summary['expired'] > 0 || (int) $summary['stale'] > 0 || (int) $summary['broken_links'] > 0 || (int) $summary['lint']['errors'] > 0;
+		if ( ! empty( $assoc_args['strict'] ) && $has_issues ) {
+			WP_CLI::error( 'Audit failed: content-health issues were found (strict).' );
+			return;
+		}
+
+		if ( 'json' !== $format ) {
+			WP_CLI::success( 'Audit complete.' );
+		}
+	}
+
+	/**
+	 * Update a page's verification frontmatter.
+	 *
+	 * ## OPTIONS
+	 *
+	 * <slug>
+	 * : Page slug to verify.
+	 *
+	 * [--days=<days>]
+	 * : Days until verification expires. Default: 90.
+	 *
+	 * [--status=<status>]
+	 * : Verification status: verified, outdated or not_verified.
+	 *
+	 * [--no-verify]
+	 * : Mark the page as not_verified.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *   wp nvoos-docs verify guide --days=180
+	 *   wp nvoos-docs verify guide --status=outdated
+	 *
+	 * @subcommand verify
+	 * @since 0.8.0
+	 *
+	 * @param array $args       Positional arguments.
+	 * @param array $assoc_args Named arguments.
+	 * @return void
+	 */
+	public function verify( $args, $assoc_args ) {
+		$slug = isset( $args[0] ) ? (string) $args[0] : '';
+		if ( '' === $slug ) {
+			WP_CLI::error( 'Please provide a page slug.' );
+			return;
+		}
+		$verify_args = array(
+			'days'      => isset( $assoc_args['days'] ) ? (int) $assoc_args['days'] : 90,
+			'status'    => isset( $assoc_args['status'] ) ? (string) $assoc_args['status'] : 'verified',
+			'no_verify' => ! empty( $assoc_args['no-verify'] ),
+		);
+		$result      = NV_oOS_Docs_Hub_Audit::verify( $slug, $verify_args );
+		if ( is_wp_error( $result ) ) {
+			WP_CLI::error( $result->get_error_message() );
+			return;
+		}
+		if ( class_exists( 'NV_oOS_Docs_Hub_Rebuild_Job' ) ) {
+			NV_oOS_Docs_Hub_Rebuild_Job::enqueue_async();
+		}
+		WP_CLI::success(
+			sprintf(
+				'Updated %s verification: %s%s.',
+				$result['slug'],
+				$result['status'],
+				'' !== $result['expiresAt'] ? ' (expires ' . $result['expiresAt'] . ')' : ''
+			)
+		);
+	}
+
+	/**
+	 * Show analytics stats for a date range.
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--days=<days>]
+	 * : Number of days to include. Default: 30.
+	 *
+	 * [--format=<format>]
+	 * : Output format: table or json. Default: table.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *   wp nvoos-docs stats --days=7
+	 *   wp nvoos-docs stats --days=30 --format=json
+	 *
+	 * @subcommand stats
+	 * @since 0.8.0
+	 *
+	 * @param array $args       Positional arguments.
+	 * @param array $assoc_args Named arguments.
+	 * @return void
+	 */
+	public function stats( $args, $assoc_args ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found
+		$days    = isset( $assoc_args['days'] ) ? max( 1, min( 365, (int) $assoc_args['days'] ) ) : 30;
+		$from    = gmdate( 'Y-m-d', time() - ( ( $days - 1 ) * DAY_IN_SECONDS ) );
+		$to      = gmdate( 'Y-m-d' );
+		$summary = NV_oOS_Docs_Hub_Analytics::summary( $from, $to );
+		$format  = isset( $assoc_args['format'] ) ? strtolower( (string) $assoc_args['format'] ) : 'table';
+
+		if ( 'json' === $format ) {
+			WP_CLI::line( wp_json_encode( $summary ) );
+			return;
+		}
+
+		$rows = array(
+			array(
+				'Metric' => 'Views',
+				'Value'  => $summary['views']['total'],
+			),
+			array(
+				'Metric' => 'Views (human)',
+				'Value'  => $summary['views']['human'],
+			),
+			array(
+				'Metric' => 'Views (agent)',
+				'Value'  => $summary['views']['agent'],
+			),
+			array(
+				'Metric' => 'Views (crawler)',
+				'Value'  => $summary['views']['crawler'],
+			),
+			array(
+				'Metric' => 'Pages viewed',
+				'Value'  => $summary['pages_viewed'],
+			),
+			array(
+				'Metric' => 'Searches',
+				'Value'  => $summary['search']['total'],
+			),
+			array(
+				'Metric' => 'Search clicks',
+				'Value'  => $summary['search']['clicks'],
+			),
+			array(
+				'Metric' => 'Zero-result searches',
+				'Value'  => $summary['search']['zero_results'],
+			),
+			array(
+				'Metric' => 'Search CTR (%)',
+				'Value'  => $summary['search']['ctr'],
+			),
+			array(
+				'Metric' => 'Feedback up',
+				'Value'  => $summary['feedback']['up'],
+			),
+			array(
+				'Metric' => 'Feedback down',
+				'Value'  => $summary['feedback']['down'],
+			),
+		);
+		WP_CLI\Utils\format_items( 'table', $rows, array( 'Metric', 'Value' ) );
+	}
+
+	/**
+	 * List active redirects (frontmatter aliases + recorded slug renames).
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--format=<format>]
+	 * : Output format: table or json. Default: table.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *   wp nvoos-docs redirects
+	 *   wp nvoos-docs redirects --format=json
+	 *
+	 * @subcommand redirects
+	 * @since 0.10.0
+	 *
+	 * @param array $args       Positional arguments.
+	 * @param array $assoc_args Named arguments.
+	 * @return void
+	 */
+	public function redirects( $args, $assoc_args ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found
+		if ( ! class_exists( 'NV_oOS_Docs_Hub_Redirects' ) ) {
+			WP_CLI::error( 'Redirects class not loaded.' );
+			return;
+		}
+
+		$map  = NV_oOS_Docs_Hub_Redirects::build_map();
+		$base = NV_oOS_Docs_Hub_Llms::route_base();
+		if ( empty( $map ) ) {
+			WP_CLI::log( 'No redirects configured.' );
+			return;
+		}
+
+		$format = isset( $assoc_args['format'] ) ? strtolower( (string) $assoc_args['format'] ) : 'table';
+		$rows   = array();
+		foreach ( $map as $from => $to ) {
+			$rows[] = array(
+				'from' => '/' . $base . '/' . $from,
+				'to'   => '/' . $base . '/' . $to,
+			);
+		}
+
+		if ( 'json' === $format ) {
+			WP_CLI::line( wp_json_encode( $rows ) );
+			return;
+		}
+		WP_CLI\Utils\format_items( 'table', $rows, array( 'from', 'to' ) );
 	}
 }
 

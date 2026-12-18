@@ -11,6 +11,7 @@
  */
 
 import { useState } from 'react';
+import { __ } from '../i18n';
 
 interface CodeBlockProps {
 	/** Language identifier extracted from the fenced code block. */
@@ -44,9 +45,9 @@ export default function CodeBlock( { language, rawCode, children }: CodeBlockPro
 						type="button"
 						className={ `dh-code-copy-btn${ copied ? ' dh-copied' : '' }` }
 						onClick={ handleCopy }
-						aria-label={ copied ? 'Copied!' : 'Copy code' }
+						aria-label={ copied ? __( 'Copied!' ) : __( 'Copy code' ) }
 					>
-						{ copied ? '✓ Copied' : 'Copy' }
+						{ copied ? __( '✓ Copied' ) : __( 'Copy' ) }
 					</button>
 				</div>
 			) }

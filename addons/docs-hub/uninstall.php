@@ -34,9 +34,45 @@ function nvoos_docs_hub_uninstall() {
 	// Remove the legacy content-folder migration flag.
 	delete_option( 'nvoos_docs_hub_content_migrated' );
 
-	// Clear known transients.
+	// Remove schema/rewrite version flags and the audit snapshot (Docs Phase 1/2).
+	delete_option( 'nvoos_docs_hub_db_version' );
+	delete_option( 'nvoos_docs_hub_rewrite_version' );
+	delete_option( 'nvoos_docs_hub_audit_summary' );
+
+	// Remove the AI assistant API key (stored separately, non-autoloaded; 0.11.0).
+	delete_option( 'nvoos_docs_hub_assistant_key' );
+
+	// Remove the GitHub PR authoring write token (stored separately, non-autoloaded; 0.13.0).
+	delete_option( 'nvoos_docs_hub_github_write_token' );
+
+	// Remove the Docs Editor audit log (0.12.0). Editor settings live inside
+	// nvoos_docs_hub_settings, which is deleted above.
+	delete_option( 'nvoos_docs_hub_edit_log' );
+
+	// Remove stored Docs Editor revisions (0.12.0). The cache-tree cleanup below
+	// also removes uploads/nvoos-docs-hub/ (revisions live beneath it); this
+	// call is a defensive, symlink-safe fallback when the tree was already partial.
+	$nvoos_docs_hub_revisions_file = __DIR__ . '/includes/class-nvoos-docs-hub-revisions.php';
+	if ( is_readable( $nvoos_docs_hub_revisions_file ) ) {
+		require_once $nvoos_docs_hub_revisions_file;
+		if ( class_exists( 'NV_oOS_Docs_Hub_Revisions' ) ) {
+			NV_oOS_Docs_Hub_Revisions::delete_all();
+		}
+	}
+
+	// Drop the Phase 2 tables (feedback, events, daily) when present.
+	global $wpdb;
+	if ( ! class_exists( 'NV_oOS_Docs_Hub_Events_Installer' ) ) {
+		require_once __DIR__ . '/includes/class-nvoos-docs-hub-events-installer.php';
+	}
+	NV_oOS_Docs_Hub_Events_Installer::drop_tables();
+
+	// Clear known transients (including per-visibility-signature variants
+	// such as nvoos_dh_manifest_auth / nvoos_dh_search_g_<hash>).
 	delete_transient( 'nvoos_dh_manifest' );
 	delete_transient( 'nvoos_dh_search' );
+	delete_transient( 'nvoos_dh_llms_full_available' );
+	delete_transient( 'nvoos_docs_hub_sitemap_page_url' );
 
 	// Clear picker cache transients (keyed by md5 hash — use wildcard cleanup).
 	global $wpdb;
@@ -65,9 +101,40 @@ function nvoos_docs_hub_uninstall() {
 		)
 	);
 
-	// Unschedule all rebuild-related cron events.
+	// Clear manifest/search transients — all visibility-signature variants
+	// (public keeps the canonical key; auth/groups add a suffix).
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	$wpdb->query(
+		$wpdb->prepare(
+			"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s",
+			$wpdb->esc_like( '_transient_nvoos_dh_manifest' ) . '%',
+			$wpdb->esc_like( '_transient_timeout_nvoos_dh_manifest' ) . '%',
+			$wpdb->esc_like( '_transient_nvoos_dh_search' ) . '%',
+			$wpdb->esc_like( '_transient_timeout_nvoos_dh_search' ) . '%',
+			$wpdb->esc_like( '_transient_nvoos_dh_llms' ) . '%',
+			$wpdb->esc_like( '_transient_timeout_nvoos_dh_llms' ) . '%',
+			$wpdb->esc_like( '_transient_nvoos_dh_rl_' ) . '%',
+			$wpdb->esc_like( '_transient_timeout_nvoos_dh_rl_' ) . '%',
+			$wpdb->esc_like( '_transient_nvoos_dh_analytics_' ) . '%',
+			$wpdb->esc_like( '_transient_timeout_nvoos_dh_analytics_' ) . '%'
+		)
+	);
+
+	// Clear AI assistant daily-cap transients (keyed by UTC day; 0.11.0).
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	$wpdb->query(
+		$wpdb->prepare(
+			"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
+			$wpdb->esc_like( '_transient_nvoos_dh_ai_daily_' ) . '%',
+			$wpdb->esc_like( '_transient_timeout_nvoos_dh_ai_daily_' ) . '%'
+		)
+	);
+
+	// Unschedule all rebuild-related and Phase 2 cron events.
 	wp_clear_scheduled_hook( 'nvoos_docs_hub_rebuild_cron' );
 	wp_clear_scheduled_hook( 'nvoos_docs_hub_rebuild_tick' );
+	wp_clear_scheduled_hook( 'nvoos_docs_hub_audit_cron' );
+	wp_clear_scheduled_hook( 'nvoos_docs_hub_prune_events' );
 
 	// Delete cached JSON files from the upload directory.
 	$nvoos_docs_hub_upload_info = wp_upload_dir();

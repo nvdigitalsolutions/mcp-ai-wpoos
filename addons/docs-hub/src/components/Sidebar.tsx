@@ -11,6 +11,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { Manifest } from '../api/manifest-client';
+import { __ } from '../i18n';
 
 interface SidebarProps {
 	manifest: Manifest;
@@ -29,7 +30,7 @@ export default function Sidebar( { manifest, onNavClose }: SidebarProps ) {
 	}
 
 	return (
-		<nav className="dh-sidebar" aria-label="Documentation navigation">
+		<nav className="dh-sidebar" aria-label={ __( 'Documentation navigation' ) }>
 			{ manifest.tree.map( ( group ) => {
 				const groupKey = `${ group.source }-${ group.plugin_name }`;
 				const isCollapsed = !! collapsed[ groupKey ];
@@ -65,7 +66,14 @@ export default function Sidebar( { manifest, onNavClose }: SidebarProps ) {
 												aria-current={ isActive ? 'page' : undefined }
 												onClick={ onNavClose }
 											>
-												{ page.title }
+												{ page.icon && (
+													<span className="dh-sidebar-icon" aria-hidden="true">
+														{ page.icon }
+													</span>
+												) }
+												<span className="dh-sidebar-title">
+													{ page.sidebarTitle || page.title }
+												</span>
 											</Link>
 										</li>
 									);
@@ -78,7 +86,7 @@ export default function Sidebar( { manifest, onNavClose }: SidebarProps ) {
 
 			{ manifest.tree.length === 0 && (
 				<p style={ { padding: '1rem', color: 'var(--dh-text-muted)', fontSize: 'var(--dh-font-size-sm)' } }>
-					No documents indexed yet.
+					{ __( 'No documents indexed yet.' ) }
 				</p>
 			) }
 		</nav>

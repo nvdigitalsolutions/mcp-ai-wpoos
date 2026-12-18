@@ -45,9 +45,20 @@ async function ensureIndex( entries: ManifestEntry[] ): Promise<void> {
 					{ field: 'title', tokenize: 'forward', resolution: 9 },
 					{ field: 'description', tokenize: 'forward', resolution: 5 },
 					{ field: 'tags', tokenize: 'forward', resolution: 3 },
+					{ field: 'keywords', tokenize: 'forward', resolution: 3 },
 					{ field: 'plugin_name', tokenize: 'forward', resolution: 2 },
 				],
-				store: [ 'slug', 'title', 'description', 'plugin_name', 'tags' ],
+				store: [
+					'slug',
+					'title',
+					'description',
+					'excerpt',
+					'plugin_name',
+					'tags',
+					'keywords',
+					'type',
+					'boost',
+				],
 			},
 		} );
 
@@ -72,7 +83,11 @@ async function ensureIndex( entries: ManifestEntry[] ): Promise<void> {
 export interface LocalSearchResult {
 	slug: string;
 	title: string;
+	/** Legacy alias of `snippet`, kept for shape parity with the server. */
 	excerpt: string;
+	description: string;
+	snippet: string;
+	anchor: string;
 	score: number;
 }
 
@@ -118,10 +133,16 @@ export async function localSearch( query: string, limit = 10 ): Promise<LocalSea
 			const fieldIndex = raw.indexOf( fieldResult );
 			const score = Math.max( 1, 10 - fieldIndex * 2 );
 
+			const description = doc?.description ?? '';
+			const excerpt = doc?.excerpt || description || '';
+
 			results.push( {
 				slug,
 				title: doc?.title ?? slug,
-				excerpt: doc?.description ?? '',
+				excerpt,
+				description,
+				snippet: excerpt,
+				anchor: '',
 				score,
 			} );
 		}

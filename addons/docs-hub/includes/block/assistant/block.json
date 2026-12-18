@@ -1,0 +1,14 @@
+{
+  "apiVersion": 3,
+  "name": "nvoos/docs-assistant",
+  "title": "NV oOS Docs Assistant",
+  "category": "widgets",
+  "icon": "format-chat",
+  "description": "Embeds the NV oOS Docs Hub AI assistant.",
+  "textdomain": "nvoos-docs-hub",
+  "attributes": {
+    "theme": { "type": "string", "default": "auto" },
+    "show_starters": { "type": "string", "default": "true" }
+  },
+  "supports": { "html": false }
+}
