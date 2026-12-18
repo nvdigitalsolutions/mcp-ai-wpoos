@@ -57,10 +57,11 @@
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "jsdom": "^29.1.1",
     "typescript": "5.8.3",
-    "vite": "^8.3.4",
+    "vite": ">=8.3.7 <8.4",
     "vitest": "^4.1.11"
   },
   "overrides": {
+    "semver@^7": ">=7.8.6 <8",
     "minimatch@^11": ">=11.0.10 <12",
     "minimatch@^10": ">=11.0.10 <12",
     "minimatch@^9": ">=11.0.10 <12",
