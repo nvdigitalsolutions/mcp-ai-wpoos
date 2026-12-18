@@ -33,6 +33,7 @@ use Nvoos\Core\Infrastructure\Provider\NvCloudClient;
 use Nvoos\Core\Infrastructure\Provider\OllamaClient;
 use Nvoos\Core\Infrastructure\Provider\OpenAiClient;
 use Nvoos\Core\Infrastructure\Provider\OpenRouterClient;
+use Nvoos\Core\Infrastructure\Provider\UnslothClient;
 use Nvoos\Core\Infrastructure\Token\TokenBudgetManager;
 
 class ProviderRegistrar {
@@ -67,6 +68,7 @@ class ProviderRegistrar {
 			new KimiClient( $settings, $http, $errors ),
 			new OllamaClient( $settings, $http, $errors ),
 			new LmStudioClient( $settings, $http, $errors ),
+			new UnslothClient( $settings, $http, $errors ),
 			new DigitalOceanClient( $settings, $http, $errors ),
 			new NvidiaNimClient( $settings, $http, $errors ),
 			new CloudflareClient( $settings, $http, $errors ),

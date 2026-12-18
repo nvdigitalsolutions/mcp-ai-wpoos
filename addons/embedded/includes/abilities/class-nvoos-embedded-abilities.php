@@ -326,6 +326,20 @@ class NV_oOS_Embedded_Abilities {
 
 					$collect_models = function ( $backend, $backend_slug, $model_type ) use ( &$all_models ) {
 						foreach ( $backend->get_available_models() as $slug => $def ) {
+							if ( ! is_array( $def ) ) {
+								continue;
+							}
+
+							// Backends may return definitions keyed by slug or as a
+							// numeric list carrying `slug` inside each definition.
+							$model_slug = is_string( $slug ) && '' !== $slug ? $slug : '';
+							if ( '' === $model_slug && isset( $def['slug'] ) && is_string( $def['slug'] ) ) {
+								$model_slug = $def['slug'];
+							}
+							if ( '' === $model_slug ) {
+								continue;
+							}
+
 							$model_type_value = isset( $def['type'] ) ? $def['type'] : 'llm';
 
 							if ( ! empty( $model_type ) && $model_type !== $model_type_value ) {
@@ -335,7 +349,7 @@ class NV_oOS_Embedded_Abilities {
 							$all_models[] = array_merge(
 								$def,
 								array(
-									'slug'    => $slug,
+									'slug'    => $model_slug,
 									'backend' => $backend_slug,
 									'type'    => $model_type_value,
 								)

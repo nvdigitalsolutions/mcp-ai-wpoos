@@ -232,6 +232,12 @@ class NV_oOS_Embedded {
 		$registry->register_llm_backend( new NV_oOS_Embedded_Client_Backend() );
 		$registry->register_llm_backend( new NV_oOS_Embedded_Server_Backend() );
 
+		// Register the Unsloth Local API backend when the base client is available.
+		// Unsloth is a network backend (no binaries or model files on this host).
+		if ( class_exists( 'WP_MCP_AI_Unsloth_Client' ) && class_exists( 'NV_oOS_Embedded_Unsloth_Backend' ) ) {
+			$registry->register_llm_backend( new NV_oOS_Embedded_Unsloth_Backend() );
+		}
+
 		// Register self-hosted OCR backends if client class is available.
 		if ( class_exists( 'WP_MCP_AI_Self_Hosted_OCR_Client' ) ) {
 			require_once NVOOS_EMBEDDED_PATH . 'includes/embedded/class-nvoos-embedded-self-hosted-ocr-backend.php';
@@ -360,13 +366,95 @@ class NV_oOS_Embedded {
 	 *
 	 * @param bool   $is_server Current server model status.
 	 * @param string $model     Model slug to check.
-	 * @return bool True if model is a server-side GGUF model.
+	 * @return bool True if model is a server-side model (llama.cpp or Unsloth).
 	 */
 	public static function is_embedded_server_model( $is_server, $model ) {
 		if ( class_exists( 'WP_MCP_AI_Embedded_Client' ) ) {
-			return WP_MCP_AI_Embedded_Client::is_server_model_slug( $model );
+			return self::is_server_side_embedded_model( $model );
 		}
 		return $is_server;
+	}
+
+	/**
+	 * Classify a model id as server-side for the embedded provider.
+	 *
+	 * Server-side means llama.cpp GGUF catalogue ids AND Unsloth Local API
+	 * model ids when the Unsloth backend is registered, available, and either
+	 * active or enabled via `enable_unsloth`. Unsloth ids are compared
+	 * exactly — they may contain `/` and `:` and `default` is valid.
+	 *
+	 * @since 0.2.0
+	 *
+	 * @param string $model Model slug to check.
+	 * @return bool True when the model should run server-side.
+	 */
+	public static function is_server_side_embedded_model( $model ) {
+		$model = is_string( $model ) ? trim( $model ) : '';
+
+		if ( '' === $model ) {
+			return false;
+		}
+
+		if ( class_exists( 'WP_MCP_AI_Embedded_Client' ) && WP_MCP_AI_Embedded_Client::is_server_model_slug( $model ) ) {
+			return true;
+		}
+
+		if ( ! class_exists( 'NV_oOS_Embedded_Backend_Registry' ) ) {
+			return false;
+		}
+
+		$registry = NV_oOS_Embedded_Backend_Registry::get_instance();
+
+		if ( ! $registry->has_llm_backend( 'unsloth' ) ) {
+			return false;
+		}
+
+		$backend = $registry->get_llm_backend( 'unsloth' );
+		if ( ! $backend || ! $backend->is_available() ) {
+			return false;
+		}
+
+		$settings   = get_option( 'wp_mcp_ai_settings', array() );
+		$settings   = is_array( $settings ) ? $settings : array();
+		$configured = isset( $settings['unsloth_model'] ) ? trim( (string) $settings['unsloth_model'] ) : '';
+
+		$is_unsloth_model = ( '' !== $configured && $model === $configured ) || 'default' === $model;
+
+		if ( ! $is_unsloth_model ) {
+			$cached = get_transient( 'wp_mcp_ai_unsloth_models' );
+			$ids    = array();
+
+			if ( is_array( $cached ) ) {
+				if ( isset( $cached['models'] ) && is_array( $cached['models'] ) ) {
+					$entries = $cached['models'];
+				} elseif ( array_values( $cached ) === $cached ) {
+					$entries = $cached;
+				} else {
+					$entries = array();
+				}
+
+				foreach ( $entries as $entry ) {
+					if ( is_string( $entry ) && '' !== $entry ) {
+						$ids[] = $entry;
+					} elseif ( is_array( $entry ) && isset( $entry['id'] ) && is_string( $entry['id'] ) ) {
+						$ids[] = $entry['id'];
+					}
+				}
+			}
+
+			$is_unsloth_model = in_array( $model, $ids, true );
+		}
+
+		if ( ! $is_unsloth_model ) {
+			return false;
+		}
+
+		$active = $registry->get_active_llm_backend();
+		if ( $active && 'unsloth' === $active->get_slug() ) {
+			return true;
+		}
+
+		return ! empty( $settings['enable_unsloth'] );
 	}
 
 	/**

@@ -166,6 +166,13 @@ if ( ! class_exists( 'WP_MCP_AI_Section_Custom_Filters' ) ) {
 					'default'     => '',
 					'placeholder' => 'http://localhost:1234',
 				),
+				'filter_default_unsloth_endpoint_url'   => array(
+					'type'        => 'url',
+					'label'       => __( 'Default Unsloth Endpoint URL', 'mcp-ai-wpoos' ),
+					'description' => __( 'Default endpoint URL for Unsloth local AI. Overrides the wp_mcp_ai_default_unsloth_endpoint_url filter. Placeholder: http://127.0.0.1:8888', 'mcp-ai-wpoos' ),
+					'default'     => '',
+					'placeholder' => 'http://127.0.0.1:8888',
+				),
 				'filter_lm_studio_fallback_model'       => array(
 					'type'        => 'text',
 					'label'       => __( 'LM Studio Fallback Model', 'mcp-ai-wpoos' ),
@@ -202,7 +209,7 @@ if ( ! class_exists( 'WP_MCP_AI_Section_Custom_Filters' ) ) {
 				),
 				'endpoint_urls'       => array(
 					'title'  => __( 'Local AI Endpoint URLs', 'mcp-ai-wpoos' ),
-					'fields' => array( 'filter_default_ollama_endpoint_url', 'filter_default_lm_studio_endpoint_url', 'filter_lm_studio_fallback_model' ),
+					'fields' => array( 'filter_default_ollama_endpoint_url', 'filter_default_lm_studio_endpoint_url', 'filter_default_unsloth_endpoint_url', 'filter_lm_studio_fallback_model' ),
 				),
 			);
 
@@ -368,6 +375,13 @@ if ( ! class_exists( 'WP_MCP_AI_Section_Custom_Filters' ) ) {
 				$url = filter_var( $input['filter_default_lm_studio_endpoint_url'], FILTER_VALIDATE_URL );
 				if ( false === $url ) {
 					$errors[] = __( 'Default LM Studio Endpoint URL must be a valid URL.', 'mcp-ai-wpoos' );
+				}
+			}
+
+			if ( isset( $input['filter_default_unsloth_endpoint_url'] ) && '' !== $input['filter_default_unsloth_endpoint_url'] ) {
+				$url = filter_var( $input['filter_default_unsloth_endpoint_url'], FILTER_VALIDATE_URL );
+				if ( false === $url ) {
+					$errors[] = __( 'Default Unsloth Endpoint URL must be a valid URL.', 'mcp-ai-wpoos' );
 				}
 			}
 

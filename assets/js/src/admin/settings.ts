@@ -162,6 +162,131 @@ export function initLMStudioHandlers(): void {
 	initModelFetcher( 'wp-mcp-ai-fetch-lm-studio-models', 'wp-mcp-ai-lm-studio-models-list', 'lm_studio_endpoint_url', 'wp_mcp_ai_fetch_lm_studio_models', 'wp-mcp-ai-select-lm-studio-model', 'lm_studio_model', 'id' );
 }
 
+export function initUnslothHandlers(): void {
+	const MASKED_SECRET = '**************';
+
+	const getEndpointUrl = (): string => $( 'input[name="wp_mcp_ai_settings[unsloth_endpoint_url]"]' ).val() || '';
+
+	const collectData = ( action: string ): Record< string, unknown > => {
+		const data: Record< string, unknown > = {
+			action,
+			nonce: wpMcpAiAdmin.nonce,
+		};
+		data.endpoint_url = getEndpointUrl();
+		const apiKey = $( 'input[name="wp_mcp_ai_settings[unsloth_api_key]"]' ).val() || '';
+		if ( apiKey && apiKey !== MASKED_SECRET ) { data.api_key = apiKey; }
+		const model = $( 'input[name="wp_mcp_ai_settings[unsloth_model]"]' ).val() || '';
+		if ( model ) { data.model = model; }
+		return data;
+	};
+
+	const setResult = ( resultId: string, message: string, isError: boolean ): void => {
+		const $result = $( '#' + resultId );
+		$result.empty();
+		const span = document.createElement( 'span' );
+		span.style.color = isError ? '#d63638' : '#00a32a';
+		span.textContent = message;
+		if ( $result.length ) { $result[ 0 ].appendChild( span ); }
+	};
+
+	$( '#wp-mcp-ai-test-unsloth-connection' ).on( 'click', ( e: Event ) => {
+		e.preventDefault();
+		const $btn = $( '#wp-mcp-ai-test-unsloth-connection' );
+		if ( ! getEndpointUrl() ) {
+			setResult( 'wp-mcp-ai-unsloth-test-result', 'Please enter an endpoint URL first.', true );
+			return;
+		}
+		const data = collectData( 'wp_mcp_ai_test_unsloth_connection' );
+
+		$btn.prop( 'disabled', true ).text( 'Testing...' );
+		setResult( 'wp-mcp-ai-unsloth-test-result', 'Connecting...', false );
+
+		$.wpMcpAiAjax( { url: wpMcpAiAdmin.ajaxUrl, type: 'POST', data }, {
+			success( r: { success: boolean; data?: Record< string, unknown > } ) {
+				if ( r.success ) {
+					let msg = typeof r.data?.message === 'string' ? r.data.message : 'Connected';
+					const modelCount = r.data?.model_count;
+					if ( typeof modelCount === 'number' ) { msg += ' (' + modelCount + ' model' + ( modelCount === 1 ? '' : 's' ) + ' available)'; }
+					setResult( 'wp-mcp-ai-unsloth-test-result', '\u2713 ' + msg, false );
+				} else {
+					setResult( 'wp-mcp-ai-unsloth-test-result', '\u2717 ' + ( typeof r.data?.message === 'string' ? r.data.message : 'Connection failed' ), true );
+				}
+			},
+			error( err: { userMessage?: string } ) { setResult( 'wp-mcp-ai-unsloth-test-result', '\u2717 ' + ( err.userMessage || 'Connection failed' ), true ); },
+			complete() { $btn.prop( 'disabled', false ).text( 'Test Connection' ); },
+		} );
+	} );
+
+	$( '#wp-mcp-ai-fetch-unsloth-models' ).on( 'click', ( e: Event ) => {
+		e.preventDefault();
+		const $btn = $( '#wp-mcp-ai-fetch-unsloth-models' );
+		const $list = $( '#wp-mcp-ai-unsloth-models-list' );
+		if ( ! getEndpointUrl() ) {
+			$list.empty().text( 'Please enter an endpoint URL first.' );
+			return;
+		}
+		const data = collectData( 'wp_mcp_ai_fetch_unsloth_models' );
+
+		$btn.prop( 'disabled', true ).text( 'Fetching...' );
+		$list.text( 'Loading models...' );
+
+		$.wpMcpAiAjax( { url: wpMcpAiAdmin.ajaxUrl, type: 'POST', data }, {
+			success( r: { success: boolean; data?: { message?: string; models?: Array< string | { id?: string } > } } ) {
+				if ( r.success && r.data?.models?.length ) {
+					$list.empty();
+					const heading = document.createElement( 'p' );
+					const strong = document.createElement( 'strong' );
+					strong.textContent = 'Available models:';
+					heading.appendChild( strong );
+					if ( $list.length ) { $list[ 0 ].appendChild( heading ); }
+
+					const ul = document.createElement( 'ul' );
+					ul.setAttribute( 'style', 'list-style:disc;margin-left:20px;' );
+					for ( const entry of r.data.models ) {
+						const id = typeof entry === 'string' ? entry : ( entry && entry.id ? entry.id : '' );
+						if ( ! id ) { continue; }
+						const li = document.createElement( 'li' );
+						li.setAttribute( 'style', 'margin-bottom:5px;' );
+						const a = document.createElement( 'a' );
+						a.href = '#';
+						a.className = 'wp-mcp-ai-select-unsloth-model';
+						a.setAttribute( 'data-model', id );
+						a.textContent = id;
+						li.appendChild( a );
+						li.appendChild( document.createTextNode( ' ' ) );
+						const useBtn = document.createElement( 'button' );
+						useBtn.type = 'button';
+						useBtn.className = 'button button-small wp-mcp-ai-use-unsloth-model';
+						useBtn.setAttribute( 'data-model', id );
+						useBtn.textContent = 'Use model';
+						li.appendChild( useBtn );
+						ul.appendChild( li );
+					}
+					if ( $list.length ) { $list[ 0 ].appendChild( ul ); }
+				} else if ( r.success ) {
+					$list.empty().text( 'No models found. Make sure Unsloth is running and a model is loaded.' );
+				} else {
+					$list.empty().text( r.data?.message || 'Failed to fetch models' );
+				}
+			},
+			error( err: { userMessage?: string } ) { $list.empty().text( err.userMessage || 'Failed to fetch models' ); },
+			complete() { $btn.prop( 'disabled', false ).text( 'Fetch Models' ); },
+		} );
+	} );
+
+	$( document ).on( 'click', '.wp-mcp-ai-select-unsloth-model, .wp-mcp-ai-use-unsloth-model', function ( this: HTMLElement, e: Event ) {
+		e.preventDefault();
+		const modelId = String( $( this ).data( 'model' ) || '' );
+		if ( ! modelId ) { return; }
+		$( 'input[name="wp_mcp_ai_settings[unsloth_model]"]' ).val( modelId );
+		const $list = $( '#wp-mcp-ai-unsloth-models-list' );
+		const notice = document.createElement( 'p' );
+		notice.setAttribute( 'style', 'color:#00a32a;font-weight:bold;' );
+		notice.textContent = 'Selected: ' + modelId;
+		if ( $list.length ) { $list[ 0 ].insertBefore( notice, $list[ 0 ].firstChild ); }
+	} );
+}
+
 export function initCloudwaysHandlers(): void {
 	const $btn = $( '#wp-mcp-ai-fetch-cloudways-data' );
 	if ( ! $btn.length ) { return; }
@@ -317,6 +442,7 @@ export function initAdminSettings(): void {
 	initAccordion();
 	initOllamaHandlers();
 	initLMStudioHandlers();
+	initUnslothHandlers();
 	initCloudwaysHandlers();
 	initCloudflareHandlers();
 	initBraveSearchHandlers();

@@ -613,6 +613,7 @@ class WP_MCP_AI_Tool_Token_Limits {
 				'google'      => __( 'Google Gemini & Gemma', 'mcp-ai-wpoos' ),
 				'ollama'      => __( 'Ollama (Local)', 'mcp-ai-wpoos' ),
 				'lm_studio'   => __( 'LM Studio (Local)', 'mcp-ai-wpoos' ),
+				'unsloth'     => __( 'Unsloth (Local)', 'mcp-ai-wpoos' ),
 				'huggingface' => __( 'Hugging Face', 'mcp-ai-wpoos' ),
 				'cloudflare'  => __( 'Cloudflare Workers AI', 'mcp-ai-wpoos' ),
 				'webllm'      => __( 'WebLLM (Browser)', 'mcp-ai-wpoos' ),

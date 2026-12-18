@@ -893,6 +893,7 @@ class ProviderRouter
             'nvidia'  => 'nvidia_nim',
             'cloudflare_ai', 'workers_ai' => 'cloudflare',
             'lmstudio' => 'lm_studio',
+            'unsloth_studio', 'unsloth-studio', 'unsloth_api', 'unsloth-api' => 'unsloth',
             'hugging_face', 'hf' => 'huggingface',
             'open_router' => 'openrouter',
             'digital_ocean', 'do' => 'digitalocean',

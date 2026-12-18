@@ -54,6 +54,8 @@ if ( ! class_exists( 'WP_MCP_AI_Settings_Dashboard' ) ) {
 			add_action( 'wp_ajax_wp_mcp_ai_fetch_ollama_models', array( $this->ajax_handlers, 'safe_ajax_handler' ) );
 			add_action( 'wp_ajax_wp_mcp_ai_test_lm_studio_connection', array( $this->ajax_handlers, 'safe_ajax_handler' ) );
 			add_action( 'wp_ajax_wp_mcp_ai_fetch_lm_studio_models', array( $this->ajax_handlers, 'safe_ajax_handler' ) );
+			add_action( 'wp_ajax_wp_mcp_ai_test_unsloth_connection', array( $this->ajax_handlers, 'safe_ajax_handler' ) );
+			add_action( 'wp_ajax_wp_mcp_ai_fetch_unsloth_models', array( $this->ajax_handlers, 'safe_ajax_handler' ) );
 			add_action( 'wp_ajax_wp_mcp_ai_fetch_cloudways_data', array( $this->ajax_handlers, 'safe_ajax_handler' ) );
 			add_action( 'wp_ajax_wp_mcp_ai_test_cloudflare_connection', array( $this->ajax_handlers, 'safe_ajax_handler' ) );
 			add_action( 'wp_ajax_wp_mcp_ai_test_brave_search_connection', array( $this->ajax_handlers, 'safe_ajax_handler' ) );
@@ -690,7 +692,7 @@ if ( ! class_exists( 'WP_MCP_AI_Settings_Dashboard' ) ) {
 
 				// Log critical provider keys BEFORE merge to help diagnose data loss issues.
 				if ( $enable_logging ) {
-					$provider_keys       = array( 'openai_api_key', 'gemini_api_key', 'ollama_endpoint_url', 'lm_studio_endpoint_url' );
+					$provider_keys       = array( 'openai_api_key', 'gemini_api_key', 'ollama_endpoint_url', 'lm_studio_endpoint_url', 'unsloth_endpoint_url' );
 					$existing_providers  = array();
 					$sanitized_providers = array();
 					foreach ( $provider_keys as $pkey ) {
@@ -736,6 +738,7 @@ if ( ! class_exists( 'WP_MCP_AI_Settings_Dashboard' ) ) {
 				$extra_sensitive_keys = array(
 					'ollama_endpoint_url',
 					'lm_studio_endpoint_url',
+					'unsloth_endpoint_url',
 					'cloudflare_account_id',
 					'removebg_api_key',
 					'rabbitmq_password',
@@ -1637,7 +1640,7 @@ if ( ! class_exists( 'WP_MCP_AI_Settings_Dashboard' ) ) {
 			}
 
 			// Check 6: Validate URL format for endpoint settings.
-			$url_keys = array( 'ollama_endpoint_url', 'lm_studio_endpoint_url', 'crawl4ai_base_url', 'playwright_service_url' );
+			$url_keys = array( 'ollama_endpoint_url', 'lm_studio_endpoint_url', 'unsloth_endpoint_url', 'crawl4ai_base_url', 'playwright_service_url' );
 			foreach ( $url_keys as $key ) {
 				if ( ! empty( $merged_settings[ $key ] ) && false === filter_var( $merged_settings[ $key ], FILTER_VALIDATE_URL ) ) {
 					$errors[] = sprintf( 'Setting "%s" must be a valid URL: %s', $key, esc_html( $merged_settings[ $key ] ) );

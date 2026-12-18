@@ -255,6 +255,15 @@ final class ExtractorTest extends TestCase
         $this->assertTrue((new HuggingFaceLogprobExtractor())->supports('HF'));
     }
 
+    public function test_openai_extractor_supports_unsloth(): void
+    {
+        $extractor = new OpenAiLogprobExtractor();
+
+        $this->assertTrue($extractor->supports('unsloth'));
+        $this->assertTrue($extractor->supports('unsloth_studio'));
+        $this->assertTrue($extractor->supports('unsloth-studio'));
+    }
+
     public function test_chain_delegates_to_the_first_supporting_extractor(): void
     {
         $chain = new ConfidenceExtractorChain(

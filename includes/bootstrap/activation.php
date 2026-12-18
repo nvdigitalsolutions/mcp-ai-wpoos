@@ -323,6 +323,7 @@ if ( ! function_exists( 'wp_mcp_ai_auto_detect_env_keys' ) ) {
 			'tavily_api_key'       => array( 'TAVILY_API_KEY' ),
 			'perplexity_api_key'   => array( 'PERPLEXITY_API_KEY' ),
 			'lm_studio_api_key'    => array( 'LM_STUDIO_API_KEY' ),
+			'unsloth_api_key'      => array( 'UNSLOTH_API_KEY' ),
 			'nvidia_api_key'       => array( 'NVIDIA_API_KEY' ),
 			'huggingface_api_key'  => array( 'HUGGINGFACE_API_KEY', 'HF_API_KEY' ),
 			'cloudflare_api_token' => array( 'CLOUDFLARE_API_TOKEN' ),

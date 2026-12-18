@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Provides a pluggable registry for LLM and STT inference backends. One backend does one form of inference — client-side browser or server-side CPU — and the registry picks the active one at runtime.
+Provides a pluggable registry for LLM and STT inference backends. One backend does one form of inference — client-side browser, server-side CPU, or an external local server — and the registry picks the active one at runtime.
 
 ## Tier
 
@@ -11,7 +11,7 @@ Provides a pluggable registry for LLM and STT inference backends. One backend do
 | **Distribution** | Pro addon (`addons/embedded/`) |
 | **PHP target** | 7.4+ |
 | **Loaded by** | `addons/embedded/nvoos-embedded.php` → `NV_oOS_Embedded::on_plugins_loaded()` |
-| **Optional dependencies** | None (client-side always available; server-side needs `shell_exec` + `llama.cpp` binary) |
+| **Optional dependencies** | None (client-side always available; server-side needs `shell_exec` + `llama.cpp` binary; Unsloth backend reuses `WP_MCP_AI_Unsloth_Client` from the base plugin) |
 
 ## Public Surface
 
@@ -25,6 +25,15 @@ Provides a pluggable registry for LLM and STT inference backends. One backend do
 | `WP_MCP_AI_Embedded_Transcribe` | `class-wp-mcp-ai-embedded-transcribe.php` | `NV_oOS_Embedded::handle_transcribe_request()` |
 | `WP_MCP_AI_WebLLM_Enqueue` | `class-nvoos-embedded-webllm-enqueue.php` | Base plugin shortcode/Elementor widget |
 | `NV_oOS_Embedded_Self_Hosted_OCR_Backend` | `class-nvoos-embedded-self-hosted-ocr-backend.php` | Registry → auto-registered when `WP_MCP_AI_Self_Hosted_OCR_Client` is available |
+| `NV_oOS_Embedded_Unsloth_Backend` | `class-nvoos-embedded-unsloth-backend.php` | Registry → auto-registered on `nvoos_embedded_backends_init` when `WP_MCP_AI_Unsloth_Client` is loaded; delegates all inference to the base Unsloth client (endpoint/key/model configured under Providers → Unsloth (Local AI)) |
+
+## Active backend selection
+
+- `NV_oOS_Embedded_Backend_Registry::get_active_llm_backend()` resolves the canonical `nvoos_embedded_settings['inference_backend']` value (`auto`, `unsloth`, `server_side`, `client_side`).
+- `auto` ordering: **Unsloth** (only when `enable_unsloth` is on, the endpoint/key are configured, and the backend is available) → `server_side` (llama.cpp) → `client_side` (WebLLM). Explicit `unsloth` selection also requires the backend to be available; an unavailable explicit backend falls back defensively so existing sites never break.
+- `NV_oOS_Embedded::is_server_side_embedded_model( $model )` (exposed through the `is_embedded_server_model` filter) classifies Unsloth model ids as server-side — configured `unsloth_model`, `default`, or ids in the cached Unsloth model list — when Unsloth is the selected/active backend. REST guards and the shortcode use the filter so Unsloth ids are not rejected and never trigger a WebLLM enqueue.
+- The Unsloth backend is **cache-only** for `is_available()` / `get_available_models()` (reads `wp_mcp_ai_unsloth_models`); live refresh requires the `nvoos_embedded_unsloth_live_model_refresh` filter (default `false`).
+- See `docs/features/ai-providers/unsloth/unsloth-integration.md` for setup and `docs/features/ai-providers/unsloth/unsloth-troubleshooting.md` for diagnostics.
 
 ## Inputs / Outputs / Neighbors
 
@@ -52,6 +61,9 @@ vendor/bin/phpunit tests/php/test-embedded-server-backend.php
 vendor/bin/phpunit tests/php/test-embedded-client-shared-libs.php
 vendor/bin/phpunit tests/php/test-embedded-model-service.php
 vendor/bin/phpunit tests/php/test-embedded-model-slug-sanitization.php
+vendor/bin/phpunit tests/php/test-embedded-unsloth-backend.php
+vendor/bin/phpunit tests/php/test-embedded-unsloth-routing.php
+vendor/bin/phpunit tests/php/test-embedded-abilities-unsloth.php
 ```
 
 ## Also Load

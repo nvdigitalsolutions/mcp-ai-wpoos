@@ -67,9 +67,11 @@ class WP_MCP_AI_Embedded_Provider_Subtab_Integration_Test extends WP_UnitTestCas
 		// Verify the embedded subtab ID.
 		$this->assertEquals( 'embedded', $subtab_groups['embedded']['id'] );
 
-		// Verify the embedded subtab has expected fields (client-side + server-side after Pro move).
+		// Verify the embedded subtab has expected fields (backend selector + Unsloth status + client-side + server-side).
 		$expected_fields = array(
 			'enable_embedded',
+			'embedded_inference_backend',
+			'embedded_unsloth_status',
 			'embedded_model',
 			'embedded_model_management',
 			'embedded_server_model',
@@ -121,11 +123,18 @@ class WP_MCP_AI_Embedded_Provider_Subtab_Integration_Test extends WP_UnitTestCas
 
 		// Verify that the Pro section has embedded provider fields (both client-side and server-side).
 		$this->assertArrayHasKey( 'enable_embedded', $pro_fields );
+		$this->assertArrayHasKey( 'embedded_inference_backend', $pro_fields );
+		$this->assertArrayHasKey( 'embedded_unsloth_status', $pro_fields );
 		$this->assertArrayHasKey( 'embedded_model', $pro_fields );
 		$this->assertArrayHasKey( 'embedded_model_management', $pro_fields );
 		// Server-side GGUF model management fields (moved to Pro addon).
 		$this->assertArrayHasKey( 'embedded_server_model', $pro_fields );
 		$this->assertArrayHasKey( 'server_model_management', $pro_fields );
+
+		// Backend selector offers auto/unsloth/server_side/client_side.
+		$this->assertSame( 'select', $pro_fields['embedded_inference_backend']['type'] );
+		$this->assertArrayHasKey( 'unsloth', $pro_fields['embedded_inference_backend']['options'] );
+		$this->assertSame( 'custom', $pro_fields['embedded_unsloth_status']['type'] );
 	}
 
 	/**

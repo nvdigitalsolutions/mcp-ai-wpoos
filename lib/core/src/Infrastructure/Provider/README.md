@@ -21,7 +21,7 @@ AI provider client implementations — one class per AI service. Each handles me
 | `AbstractProviderClient` | `AbstractProviderClient.php` | Constructor injection + common helpers (getApiKey, getBaseUrl, buildAuthHeaders) |
 | `OpenAiCompatibleClient` | `OpenAiCompatibleClient.php` | Shared implementation for providers with `/v1/chat/completions` APIs |
 
-### Concrete Providers (12)
+### Concrete Providers (13)
 
 | Provider | Client | API Type |
 |---|---|---|
@@ -33,6 +33,7 @@ AI provider client implementations — one class per AI service. Each handles me
 | Kimi (Moonshot) | `KimiClient.php` | OpenAI-compatible |
 | Ollama | `OllamaClient.php` | OpenAI-compatible (local, optional auth) |
 | LM Studio | `LmStudioClient.php` | OpenAI-compatible (local, optional auth) |
+| Unsloth | `UnslothClient.php` | OpenAI-compatible (local, **API key required**, default `http://localhost:8888/v1`, `enable_tools: false` by default) |
 | DigitalOcean | `DigitalOceanClient.php` | OpenAI-compatible |
 | NVIDIA NIM | `NvidiaNimClient.php` | OpenAI-compatible |
 | Cloudflare | `CloudflareClient.php` | OpenAI-compatible |
@@ -44,6 +45,7 @@ AI provider client implementations — one class per AI service. Each handles me
 - API keys are resolved from settings by provider slug (e.g., `$settings->getApiKey('openai')`).
 - All responses are normalized to the OpenAI-compatible shape: `{ choices: [{ message: { role, content } }], usage, model }`.
 - Local providers (Ollama, LM Studio) omit auth headers when no API key is configured.
+- Unsloth is local but **requires** an API key (`Authorization: Bearer <key>` on every request); its payload sets `enable_tools: false` unless `enable_server_tools` is explicitly opted in.
 
 ## Tests
 
