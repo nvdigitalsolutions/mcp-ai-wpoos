@@ -56,6 +56,13 @@ if ( ! class_exists( 'WP_MCP_AI_Language_Model_Router' ) ) {
 		protected $lm_studio_client;
 
 		/**
+		 * Unsloth client instance.
+		 *
+		 * @var WP_MCP_AI_Unsloth_Client
+		 */
+		protected $unsloth_client;
+
+		/**
 		 * Hugging Face client instance.
 		 *
 		 * @var WP_MCP_AI_Huggingface_Client
@@ -174,8 +181,9 @@ if ( ! class_exists( 'WP_MCP_AI_Language_Model_Router' ) ) {
 		 * @param WP_MCP_AI_Kimi_Client         $kimi_client         Kimi client instance (optional).
 		 * @param WP_MCP_AI_Baseten_Client      $baseten_client      Baseten client instance (optional).
 		 * @param WP_MCP_AI_ZAI_Client          $zai_client          Z.AI client instance (optional).
+		 * @param WP_MCP_AI_Unsloth_Client      $unsloth_client      Unsloth client instance (optional).
 		 */
-		public function __construct( WP_MCP_AI_OpenAI_Client $openai_client, WP_MCP_AI_Gemini_Client $gemini_client, WP_MCP_AI_Ollama_Client $ollama_client = null, WP_MCP_AI_LM_Studio_Client $lm_studio_client = null, WP_MCP_AI_Anthropic_Client $anthropic_client = null, WP_MCP_AI_Huggingface_Client $huggingface_client = null, WP_MCP_AI_Cloudflare_Client $cloudflare_client = null, $embedded_client = null, WP_MCP_AI_Nvidia_Client $nvidia_client = null, WP_MCP_AI_DeepSeek_Client $deepseek_client = null, WP_MCP_AI_OpenRouter_Client $openrouter_client = null, WP_MCP_AI_DigitalOcean_Client $digitalocean_client = null, WP_MCP_AI_Kimi_Client $kimi_client = null, WP_MCP_AI_Baseten_Client $baseten_client = null, WP_MCP_AI_ZAI_Client $zai_client = null ) {
+		public function __construct( WP_MCP_AI_OpenAI_Client $openai_client, WP_MCP_AI_Gemini_Client $gemini_client, WP_MCP_AI_Ollama_Client $ollama_client = null, WP_MCP_AI_LM_Studio_Client $lm_studio_client = null, WP_MCP_AI_Anthropic_Client $anthropic_client = null, WP_MCP_AI_Huggingface_Client $huggingface_client = null, WP_MCP_AI_Cloudflare_Client $cloudflare_client = null, $embedded_client = null, WP_MCP_AI_Nvidia_Client $nvidia_client = null, WP_MCP_AI_DeepSeek_Client $deepseek_client = null, WP_MCP_AI_OpenRouter_Client $openrouter_client = null, WP_MCP_AI_DigitalOcean_Client $digitalocean_client = null, WP_MCP_AI_Kimi_Client $kimi_client = null, WP_MCP_AI_Baseten_Client $baseten_client = null, WP_MCP_AI_ZAI_Client $zai_client = null, WP_MCP_AI_Unsloth_Client $unsloth_client = null ) {
 			$this->openai_client       = $openai_client;
 			$this->gemini_client       = $gemini_client;
 			$this->ollama_client       = $ollama_client ? $ollama_client : new WP_MCP_AI_Ollama_Client();
@@ -190,6 +198,7 @@ if ( ! class_exists( 'WP_MCP_AI_Language_Model_Router' ) ) {
 			$this->kimi_client         = $kimi_client ? $kimi_client : ( class_exists( 'WP_MCP_AI_Kimi_Client' ) ? new WP_MCP_AI_Kimi_Client() : null );
 			$this->baseten_client      = $baseten_client ? $baseten_client : new WP_MCP_AI_Baseten_Client();
 			$this->zai_client          = $zai_client ? $zai_client : ( class_exists( 'WP_MCP_AI_ZAI_Client' ) ? new WP_MCP_AI_ZAI_Client() : null );
+			$this->unsloth_client      = $unsloth_client ? $unsloth_client : new WP_MCP_AI_Unsloth_Client();
 			// Embedded client is Pro-only; only instantiate when the class is available.
 			$this->embedded_client = $embedded_client ?? ( class_exists( 'WP_MCP_AI_Embedded_Client' ) ? new WP_MCP_AI_Embedded_Client() : null );
 		}
@@ -247,7 +256,7 @@ if ( ! class_exists( 'WP_MCP_AI_Language_Model_Router' ) ) {
 			$settings      = WP_MCP_AI_Admin_Settings::get_settings();
 			$priority_list = isset( $settings['provider_priority_list'] ) && is_array( $settings['provider_priority_list'] )
 				? $settings['provider_priority_list']
-				: array( 'openai', 'anthropic', 'gemini', 'huggingface', 'nvidia', 'deepseek', 'openrouter', 'baseten', 'digitalocean', 'ollama', 'lm_studio', 'cloudflare', 'embedded' );
+				: array( 'openai', 'anthropic', 'gemini', 'huggingface', 'nvidia', 'deepseek', 'openrouter', 'baseten', 'digitalocean', 'ollama', 'lm_studio', 'unsloth', 'cloudflare', 'embedded' );
 
 			$last_error = null;
 
@@ -379,6 +388,9 @@ if ( ! class_exists( 'WP_MCP_AI_Language_Model_Router' ) ) {
 				case 'lm_studio':
 					return $this->lm_studio_client->create_chat_completion( $messages, $options );
 
+				case 'unsloth':
+					return $this->unsloth_client->create_chat_completion( $messages, $options );
+
 				case 'cloudflare':
 					return $this->cloudflare_client->create_chat_completion( $messages, $options );
 
@@ -483,7 +495,7 @@ if ( ! class_exists( 'WP_MCP_AI_Language_Model_Router' ) ) {
 				$settings      = WP_MCP_AI_Admin_Settings::get_settings();
 				$priority_list = isset( $settings['provider_priority_list'] ) && is_array( $settings['provider_priority_list'] )
 					? $settings['provider_priority_list']
-					: array( 'openai', 'anthropic', 'gemini', 'huggingface', 'nvidia', 'deepseek', 'openrouter', 'baseten', 'digitalocean', 'ollama', 'lm_studio', 'cloudflare', 'embedded' );
+					: array( 'openai', 'anthropic', 'gemini', 'huggingface', 'nvidia', 'deepseek', 'openrouter', 'baseten', 'digitalocean', 'ollama', 'lm_studio', 'unsloth', 'cloudflare', 'embedded' );
 				$provider      = isset( $priority_list[0] ) ? sanitize_key( $priority_list[0] ) : 'openai';
 			}
 
@@ -550,6 +562,7 @@ if ( ! class_exists( 'WP_MCP_AI_Language_Model_Router' ) ) {
 				'huggingface'  => 'microsoft/phi-4-mini-instruct',
 				'nvidia'       => 'nvidia/llama-3.2-nv-qa-1b',
 				'lm_studio'    => 'llama-3.2-3b-instruct',
+				'unsloth'      => 'default',
 				'cloudflare'   => '@cf/meta/llama-3.2-3b-instruct',
 				'baseten'      => 'llama-3.2-3b-instruct',
 				'digitalocean' => 'llama-3.2-3b-instruct',
@@ -603,6 +616,7 @@ if ( ! class_exists( 'WP_MCP_AI_Language_Model_Router' ) ) {
 				'huggingface'  => 'meta-llama/Llama-3.3-70B-Instruct',
 				'nvidia'       => 'nvidia/llama-3.3-nemotron-70b-instruct',
 				'lm_studio'    => 'qwen2.5-72b-instruct',
+				'unsloth'      => 'default',
 				'cloudflare'   => '@cf/meta/llama-3.3-70b-instruct',
 				'baseten'      => 'llama-3.3-70b-instruct',
 				'digitalocean' => 'llama-3.3-70b-instruct',

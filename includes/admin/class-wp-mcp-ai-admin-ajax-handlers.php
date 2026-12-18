@@ -64,6 +64,8 @@ if ( ! class_exists( 'WP_MCP_AI_Admin_AJAX_Handlers' ) ) {
 				'wp_ajax_wp_mcp_ai_fetch_ollama_models'    => 'handle_fetch_ollama_models',
 				'wp_ajax_wp_mcp_ai_test_lm_studio_connection' => 'handle_test_lm_studio_connection',
 				'wp_ajax_wp_mcp_ai_fetch_lm_studio_models' => 'handle_fetch_lm_studio_models',
+				'wp_ajax_wp_mcp_ai_test_unsloth_connection' => 'handle_test_unsloth_connection',
+				'wp_ajax_wp_mcp_ai_fetch_unsloth_models'   => 'handle_fetch_unsloth_models',
 				'wp_ajax_wp_mcp_ai_fetch_cloudways_data'   => 'handle_fetch_cloudways_data_v2',
 				'wp_ajax_wp_mcp_ai_test_cloudways_connection' => 'handle_test_cloudways_connection_v2',
 				'wp_ajax_wp_mcp_ai_test_cloudflare_connection' => 'handle_test_cloudflare_connection',
@@ -571,6 +573,164 @@ if ( ! class_exists( 'WP_MCP_AI_Admin_AJAX_Handlers' ) ) {
 			}
 
 			wp_send_json_success( array( 'models' => $models ) );
+		}
+
+		/**
+		 * Handle AJAX request to test Unsloth connection.
+		 *
+		 * Sends the bearer token (posted or stored) on GET /v1/models. Never echoes
+		 * the API key — only a `has_key` boolean.
+		 */
+		public function handle_test_unsloth_connection() {
+			check_ajax_referer( 'wp-mcp-ai-settings', 'nonce' );
+
+			if ( ! current_user_can( 'manage_options' ) ) {
+				wp_send_json_error( array( 'message' => __( 'Insufficient permissions.', 'mcp-ai-wpoos' ) ) );
+				return;
+			}
+
+			$endpoint_url = isset( $_POST['endpoint_url'] ) ? esc_url_raw( wp_unslash( $_POST['endpoint_url'] ) ) : '';
+			$posted_key   = isset( $_POST['api_key'] ) ? sanitize_text_field( wp_unslash( $_POST['api_key'] ) ) : '';
+
+			$result = $this->unsloth_request_models( $endpoint_url, $posted_key );
+
+			if ( is_wp_error( $result ) ) {
+				wp_send_json_error( $this->unsloth_ajax_error_payload( $result ) );
+				return;
+			}
+
+			wp_send_json_success(
+				array(
+					'message'       => __( 'Successfully connected to Unsloth!', 'mcp-ai-wpoos' ),
+					'models'        => $result['models'],
+					'model_count'   => count( $result['models'] ),
+					'loaded_models' => $result['loaded_models'],
+					'has_key'       => true,
+				)
+			);
+		}
+
+		/**
+		 * Handle AJAX request to fetch Unsloth models.
+		 */
+		public function handle_fetch_unsloth_models() {
+			check_ajax_referer( 'wp-mcp-ai-settings', 'nonce' );
+
+			if ( ! current_user_can( 'manage_options' ) ) {
+				wp_send_json_error( array( 'message' => __( 'Insufficient permissions.', 'mcp-ai-wpoos' ) ) );
+				return;
+			}
+
+			$endpoint_url = isset( $_POST['endpoint_url'] ) ? esc_url_raw( wp_unslash( $_POST['endpoint_url'] ) ) : '';
+			$posted_key   = isset( $_POST['api_key'] ) ? sanitize_text_field( wp_unslash( $_POST['api_key'] ) ) : '';
+
+			$result = $this->unsloth_request_models( $endpoint_url, $posted_key );
+
+			if ( is_wp_error( $result ) ) {
+				wp_send_json_error( $this->unsloth_ajax_error_payload( $result ) );
+				return;
+			}
+
+			wp_send_json_success(
+				array(
+					'models'        => $result['models'],
+					'loaded_models' => $result['loaded_models'],
+					'has_key'       => true,
+				)
+			);
+		}
+
+		/**
+		 * Build the sanitised AJAX error payload for an Unsloth request failure.
+		 *
+		 * @param WP_Error $error Error instance.
+		 * @return array
+		 */
+		private function unsloth_ajax_error_payload( WP_Error $error ) {
+			$payload = array(
+				'message' => $error->get_error_message(),
+				'code'    => $error->get_error_code(),
+			);
+
+			$data = $error->get_error_data();
+
+			if ( is_array( $data ) && ! empty( $data['needs_key'] ) ) {
+				$payload['needs_key'] = true;
+			}
+
+			return $payload;
+		}
+
+		/**
+		 * Fetch the Unsloth model list with SSRF validation, bearer auth and
+		 * timeout handling. Delegates the HTTP request to the client so the
+		 * model cache and connectivity transients are refreshed consistently.
+		 *
+		 * @param string $endpoint_url Posted endpoint URL (falls back to saved setting).
+		 * @param string $posted_key   Posted API key (falls back to saved setting / resolver).
+		 * @return array|WP_Error Array with models/loaded_models or WP_Error.
+		 */
+		private function unsloth_request_models( $endpoint_url, $posted_key = '' ) {
+			$settings = WP_MCP_AI_Admin_Settings::get_settings();
+
+			$endpoint_url = trim( (string) $endpoint_url );
+
+			if ( '' === $endpoint_url ) {
+				$endpoint_url = isset( $settings['unsloth_endpoint_url'] ) ? trim( (string) $settings['unsloth_endpoint_url'] ) : '';
+			}
+
+			if ( '' === $endpoint_url ) {
+				return new WP_Error(
+					'missing_endpoint',
+					__( 'Please provide an Unsloth endpoint URL (e.g. http://127.0.0.1:8888).', 'mcp-ai-wpoos' )
+				);
+			}
+
+			if ( ! class_exists( 'WP_MCP_AI_Unsloth_Client' ) ) {
+				require_once WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-unsloth-client.php';
+			}
+
+			$client = new WP_MCP_AI_Unsloth_Client();
+			$client->set_endpoint_url( $endpoint_url );
+
+			if ( '' !== $posted_key ) {
+				$client->set_api_key( $posted_key );
+			}
+
+			$base = $client->get_openai_base();
+
+			if ( '' === $base ) {
+				return new WP_Error(
+					'invalid_endpoint',
+					__( 'The Unsloth endpoint URL is invalid. Use a full http:// or https:// URL (e.g. http://127.0.0.1:8888).', 'mcp-ai-wpoos' )
+				);
+			}
+
+			if ( '' === $client->get_api_key() ) {
+				return new WP_Error(
+					'needs_key',
+					__( 'Unsloth requires an API key. Create or copy a key in Unsloth → Settings → API (sk-unsloth-…), paste it here, and retry.', 'mcp-ai-wpoos' ),
+					array( 'needs_key' => true )
+				);
+			}
+
+			// Validate the target host to prevent SSRF to internal services.
+			$host_check = wp_mcp_ai_validate_ai_provider_url( $base . '/models' );
+
+			if ( is_wp_error( $host_check ) ) {
+				return $host_check;
+			}
+
+			$result = $client->test_connection();
+
+			if ( is_wp_error( $result ) ) {
+				return $result;
+			}
+
+			return array(
+				'models'        => isset( $result['models'] ) && is_array( $result['models'] ) ? $result['models'] : array(),
+				'loaded_models' => isset( $result['loaded_models'] ) && is_array( $result['loaded_models'] ) ? $result['loaded_models'] : array(),
+			);
 		}
 
 		/**
@@ -4686,7 +4846,7 @@ if ( ! class_exists( 'WP_MCP_AI_Admin_AJAX_Handlers' ) ) {
 			}
 
 			// Validate provider.
-			$allowed_providers = apply_filters( 'wp_mcp_ai_allowed_providers', array( 'openai', 'anthropic', 'gemini', 'huggingface', 'ollama', 'lm_studio', 'cloudflare', 'nvidia', 'deepseek', 'openrouter', 'digitalocean', 'kimi', 'baseten', 'embedded' ) );
+			$allowed_providers = apply_filters( 'wp_mcp_ai_allowed_providers', array( 'openai', 'anthropic', 'gemini', 'huggingface', 'ollama', 'lm_studio', 'unsloth', 'cloudflare', 'nvidia', 'deepseek', 'openrouter', 'digitalocean', 'kimi', 'baseten', 'embedded' ) );
 			if ( ! in_array( $provider, $allowed_providers, true ) ) {
 				wp_send_json_error(
 					array(

@@ -1,0 +1,19 @@
+{
+  "object": "list",
+  "data": [
+    {
+      "id": "unsloth/gemma-3-27b-it-GGUF",
+      "object": "model",
+      "owned_by": "local",
+      "loaded": true
+    },
+    {
+      "id": "gemma-4-26B-A4B-it-GGUF",
+      "object": "model",
+      "loaded": false
+    },
+    {
+      "id": "Qwen4-35B-A3B-GGUF"
+    }
+  ]
+}

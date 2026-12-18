@@ -1,0 +1,7 @@
+{
+  "error": {
+    "message": "Unauthorized: invalid or missing API key",
+    "type": "authentication_error",
+    "code": 401
+  }
+}

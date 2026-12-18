@@ -141,7 +141,7 @@ class WP_MCP_AI_Model_Config_Renderer {
 				. '.wp-mcp-ai-model-provider-badge.kimi{background-color:#8b5cf6;}'
 				. '.wp-mcp-ai-model-provider-badge.digitalocean{background-color:#0080ff;}'
 				. '.wp-mcp-ai-model-provider-badge.huggingface{background-color:#ff9d00;}'
-				. '.wp-mcp-ai-model-provider-badge.ollama,.wp-mcp-ai-model-provider-badge.lm_studio{background-color:#666;}'
+				. '.wp-mcp-ai-model-provider-badge.ollama,.wp-mcp-ai-model-provider-badge.lm_studio,.wp-mcp-ai-model-provider-badge.unsloth{background-color:#666;}'
 				. '.wp-mcp-ai-model-provider-badge.cloudflare{background-color:#f38020;}'
 				. '.wp-mcp-ai-model-provider-badge.nvidia{background-color:#76b900;}'
 				. '.wp-mcp-ai-model-provider-badge.embedded,.wp-mcp-ai-model-provider-badge.webllm{background-color:#9b59b6;}'
@@ -674,9 +674,9 @@ class WP_MCP_AI_Model_Config_Renderer {
 			return $capability_flags;
 		}
 
-		// Ollama and LM Studio models — detect capabilities from model name patterns.
+		// Ollama, LM Studio and Unsloth models — detect capabilities from model name patterns.
 		// Cloud-hosted Ollama models (:cloud suffix) may be multimodal.
-		if ( 'ollama' === $provider || 'lm_studio' === $provider ) {
+		if ( 'ollama' === $provider || 'lm_studio' === $provider || 'unsloth' === $provider ) {
 			// Vision-capable local model families.
 			$local_vision_patterns = array(
 				'llava',
@@ -825,6 +825,10 @@ class WP_MCP_AI_Model_Config_Renderer {
 				'lm_studio' => array(
 					'label' => __( 'LM Studio (Local)', 'mcp-ai-wpoos' ),
 					'check' => ! empty( $settings['lm_studio_endpoint_url'] ) && ! empty( $settings['lm_studio_model'] ),
+				),
+				'unsloth'   => array(
+					'label' => __( 'Unsloth (Local)', 'mcp-ai-wpoos' ),
+					'check' => ! empty( $settings['unsloth_endpoint_url'] ) && ! empty( $settings['unsloth_model'] ),
 				),
 			);
 

@@ -88,7 +88,7 @@ final class ServiceProviderTest extends TestCase {
 	public function test_provider_router_registers_core_providers(): void {
 		$slugs = $this->app->make( ProviderRouter::class )->getRegisteredSlugs();
 
-		foreach ( array( 'openai', 'gemini', 'anthropic', 'ollama', 'lm_studio' ) as $slug ) {
+		foreach ( array( 'openai', 'gemini', 'anthropic', 'ollama', 'lm_studio', 'unsloth' ) as $slug ) {
 			$this->assertContains( $slug, $slugs );
 		}
 	}

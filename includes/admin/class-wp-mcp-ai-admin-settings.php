@@ -141,6 +141,8 @@ if ( ! class_exists( 'WP_MCP_AI_Admin_Settings' ) ) {
 			add_action( 'wp_ajax_wp_mcp_ai_fetch_ollama_models', array( $this->ajax_handlers, 'safe_ajax_handler' ) );
 			add_action( 'wp_ajax_wp_mcp_ai_test_lm_studio_connection', array( $this->ajax_handlers, 'safe_ajax_handler' ) );
 			add_action( 'wp_ajax_wp_mcp_ai_fetch_lm_studio_models', array( $this->ajax_handlers, 'safe_ajax_handler' ) );
+			add_action( 'wp_ajax_wp_mcp_ai_test_unsloth_connection', array( $this->ajax_handlers, 'safe_ajax_handler' ) );
+			add_action( 'wp_ajax_wp_mcp_ai_fetch_unsloth_models', array( $this->ajax_handlers, 'safe_ajax_handler' ) );
 			add_action( 'wp_ajax_wp_mcp_ai_test_unlimited_ocr_connection', array( $this->ajax_handlers, 'safe_ajax_handler' ) );
 			add_action( 'wp_ajax_wp_mcp_ai_test_deepseek_ocr_connection', array( $this->ajax_handlers, 'safe_ajax_handler' ) );
 			add_action( 'wp_ajax_wp_mcp_ai_fetch_cloudways_data', array( $this->ajax_handlers, 'safe_ajax_handler' ) );
@@ -293,6 +295,17 @@ if ( ! class_exists( 'WP_MCP_AI_Admin_Settings' ) ) {
 					),
 					'description'      => __( 'Connects to a local LM Studio server with OpenAI-compatible API for privacy-focused, cost-free AI processing.', 'mcp-ai-wpoos' ),
 					'usage'            => __( 'Enter the endpoint URL (e.g., http://127.0.0.1:1234) and select a model from your LM Studio server.', 'mcp-ai-wpoos' ),
+				),
+				'unsloth'          => array(
+					'label'            => __( 'Unsloth (Local AI)', 'mcp-ai-wpoos' ),
+					'required_options' => array( 'unsloth_endpoint_url', 'unsloth_api_key' ),
+					'fields'           => array(
+						'unsloth_endpoint_url' => __( 'Endpoint URL', 'mcp-ai-wpoos' ),
+						'unsloth_api_key'      => __( 'API Key', 'mcp-ai-wpoos' ),
+						'unsloth_model'        => __( 'Model', 'mcp-ai-wpoos' ),
+					),
+					'description'      => __( 'Connects to a local Unsloth Studio or `unsloth run` server with an OpenAI-compatible API. Requires an API key created in Unsloth → Settings → API.', 'mcp-ai-wpoos' ),
+					'usage'            => __( 'Enter the endpoint URL and sk-unsloth-… key printed by Unsloth Studio or `unsloth run` (e.g., http://127.0.0.1:8888), then fetch or select a model. Use --disable-tools when Unsloth is reachable beyond localhost.', 'mcp-ai-wpoos' ),
 				),
 				'brave'            => array(
 					'label'            => __( 'Brave Search', 'mcp-ai-wpoos' ),
@@ -1194,6 +1207,7 @@ if ( ! class_exists( 'WP_MCP_AI_Admin_Settings' ) ) {
 				'kimi'         => __( 'Kimi (Moonshot AI)', 'mcp-ai-wpoos' ),
 				'ollama'       => __( 'Ollama', 'mcp-ai-wpoos' ),
 				'lm_studio'    => __( 'LM Studio (Local)', 'mcp-ai-wpoos' ),
+				'unsloth'      => __( 'Unsloth (Local)', 'mcp-ai-wpoos' ),
 				'cloudflare'   => __( 'Cloudflare Workers AI', 'mcp-ai-wpoos' ),
 				'huggingface'  => __( 'Hugging Face', 'mcp-ai-wpoos' ),
 				'baseten'      => __( 'Baseten', 'mcp-ai-wpoos' ),
@@ -1218,6 +1232,8 @@ if ( ! class_exists( 'WP_MCP_AI_Admin_Settings' ) ) {
 				$settings = get_option( self::OPTION_NAME, array() );
 			}
 
+			$settings = is_array( $settings ) ? $settings : array();
+
 			// Check if Pro addon is active and properly initialized.
 			$pro_active = defined( 'WP_MCP_AI_PRO_VERSION' ) && ! empty( WP_MCP_AI_PRO_VERSION );
 
@@ -1225,12 +1241,41 @@ if ( ! class_exists( 'WP_MCP_AI_Admin_Settings' ) ) {
 			// (always on) so a stale false in the database must not override this.
 			$enabled = $pro_active ? true : ( isset( $settings['enable_embedded'] ) ? (bool) $settings['enable_embedded'] : false );
 
-			// Use default model when not explicitly set (distinguish between unset and empty string).
-			$model = isset( $settings['embedded_model'] ) ? $settings['embedded_model'] : self::DEFAULT_EMBEDDED_MODEL;
+			// Resolve the active embedded backend: registry when available, otherwise
+			// the canonical `nvoos_embedded_settings` value, then the mirrored Pro
+			// field `embedded_inference_backend`, then 'auto'.
+			$embedded_settings  = get_option( 'nvoos_embedded_settings', array() );
+			$embedded_settings  = is_array( $embedded_settings ) ? $embedded_settings : array();
+			$configured_backend = isset( $embedded_settings['inference_backend'] ) ? (string) $embedded_settings['inference_backend'] : '';
+
+			if ( '' === $configured_backend || 'auto' === $configured_backend ) {
+				if ( ! empty( $settings['embedded_inference_backend'] ) ) {
+					$configured_backend = (string) $settings['embedded_inference_backend'];
+				}
+			}
+
+			$backend_slug = '' !== $configured_backend ? $configured_backend : 'auto';
+
+			if ( class_exists( 'NV_oOS_Embedded_Backend_Registry' ) ) {
+				$registry = NV_oOS_Embedded_Backend_Registry::get_instance();
+				$active   = $registry->get_active_llm_backend();
+				if ( $active && method_exists( $active, 'get_slug' ) ) {
+					$backend_slug = (string) $active->get_slug();
+				}
+			}
+
+			if ( 'unsloth' === $backend_slug ) {
+				$unsloth_model = isset( $settings['unsloth_model'] ) ? trim( (string) $settings['unsloth_model'] ) : '';
+				$model         = '' !== $unsloth_model ? $unsloth_model : 'default';
+			} else {
+				// Use default model when not explicitly set (distinguish between unset and empty string).
+				$model = isset( $settings['embedded_model'] ) ? $settings['embedded_model'] : self::DEFAULT_EMBEDDED_MODEL;
+			}
 
 			return array(
 				'enabled' => $enabled,
 				'model'   => $model,
+				'backend' => $backend_slug,
 			);
 		}
 
@@ -1803,6 +1848,53 @@ if ( ! class_exists( 'WP_MCP_AI_Admin_Settings' ) ) {
 				array( $this, 'render_lm_studio_use_native_api_field' ),
 				self::PAGE_SLUG,
 				'wp_mcp_ai_lm_studio_section'
+			);
+
+			add_settings_section(
+				'wp_mcp_ai_unsloth_section',
+				__( 'Unsloth Configuration (Local AI)', 'mcp-ai-wpoos' ),
+				array( $this, 'render_unsloth_section_description' ),
+				self::PAGE_SLUG
+			);
+
+			add_settings_field(
+				'enable_unsloth',
+				__( 'Enable Unsloth Provider', 'mcp-ai-wpoos' ),
+				array( $this, 'render_unsloth_enable_field' ),
+				self::PAGE_SLUG,
+				'wp_mcp_ai_unsloth_section'
+			);
+
+			add_settings_field(
+				'unsloth_endpoint_url',
+				__( 'Unsloth Endpoint URL', 'mcp-ai-wpoos' ),
+				array( $this, 'render_unsloth_endpoint_url_field' ),
+				self::PAGE_SLUG,
+				'wp_mcp_ai_unsloth_section'
+			);
+
+			add_settings_field(
+				'unsloth_model',
+				__( 'Unsloth Model', 'mcp-ai-wpoos' ),
+				array( $this, 'render_unsloth_model_field' ),
+				self::PAGE_SLUG,
+				'wp_mcp_ai_unsloth_section'
+			);
+
+			add_settings_field(
+				'unsloth_api_key',
+				__( 'Unsloth API Key (Required)', 'mcp-ai-wpoos' ),
+				array( $this, 'render_unsloth_api_key_field' ),
+				self::PAGE_SLUG,
+				'wp_mcp_ai_unsloth_section'
+			);
+
+			add_settings_field(
+				'unsloth_thinking_mode',
+				__( 'Thinking Mode', 'mcp-ai-wpoos' ),
+				array( $this, 'render_unsloth_thinking_mode_field' ),
+				self::PAGE_SLUG,
+				'wp_mcp_ai_unsloth_section'
 			);
 
 			add_settings_section(
@@ -2597,6 +2689,26 @@ if ( ! class_exists( 'WP_MCP_AI_Admin_Settings' ) ) {
 
 			$clean['lm_studio_use_native_api'] = ! empty( $settings['lm_studio_use_native_api'] );
 
+			if ( isset( $settings['unsloth_endpoint_url'] ) ) {
+				$url                           = trim( $settings['unsloth_endpoint_url'] );
+				$clean['unsloth_endpoint_url'] = $url ? esc_url_raw( $url ) : '';
+			}
+
+			if ( isset( $settings['unsloth_model'] ) ) {
+				$clean['unsloth_model'] = trim( sanitize_text_field( $settings['unsloth_model'] ) );
+			}
+
+			if ( isset( $settings['unsloth_api_key'] ) ) {
+				$this->sanitize_sensitive_setting( $clean, $settings, $current, 'unsloth_api_key' );
+			}
+
+			if ( isset( $settings['unsloth_thinking_mode'] ) ) {
+				$unsloth_thinking_mode          = sanitize_key( $settings['unsloth_thinking_mode'] );
+				$clean['unsloth_thinking_mode'] = in_array( $unsloth_thinking_mode, array( 'auto', 'on', 'off' ), true ) ? $unsloth_thinking_mode : 'auto';
+			}
+
+			$clean['enable_unsloth'] = ! empty( $settings['enable_unsloth'] );
+
 			if ( isset( $settings['default_assistant'] ) ) {
 				$clean['default_assistant'] = absint( $settings['default_assistant'] );
 			}
@@ -2613,10 +2725,10 @@ if ( ! class_exists( 'WP_MCP_AI_Admin_Settings' ) ) {
 
 			if ( isset( $settings['default_provider'] ) ) {
 				$provider = sanitize_key( $settings['default_provider'] );
-				$allowed  = apply_filters( 'wp_mcp_ai_allowed_providers', array( 'openai', 'anthropic', 'gemini', 'huggingface', 'nvidia', 'ollama', 'lm_studio', 'cloudflare', 'deepseek', 'openrouter', 'digitalocean', 'kimi', 'baseten', 'embedded' ) );
+				$allowed  = apply_filters( 'wp_mcp_ai_allowed_providers', array( 'openai', 'anthropic', 'gemini', 'huggingface', 'nvidia', 'ollama', 'lm_studio', 'unsloth', 'cloudflare', 'deepseek', 'openrouter', 'digitalocean', 'kimi', 'baseten', 'embedded' ) );
 
 				if ( ! is_array( $allowed ) ) {
-					$allowed = array( 'openai', 'anthropic', 'gemini', 'huggingface', 'nvidia', 'ollama', 'lm_studio', 'cloudflare', 'deepseek', 'openrouter', 'digitalocean', 'kimi', 'baseten', 'embedded' );
+					$allowed = array( 'openai', 'anthropic', 'gemini', 'huggingface', 'nvidia', 'ollama', 'lm_studio', 'unsloth', 'cloudflare', 'deepseek', 'openrouter', 'digitalocean', 'kimi', 'baseten', 'embedded' );
 				}
 
 				if ( in_array( $provider, $allowed, true ) ) {
@@ -3181,6 +3293,12 @@ if ( ! class_exists( 'WP_MCP_AI_Admin_Settings' ) ) {
 					'icon'     => '💻',
 					'title'    => __( 'LM Studio (Local AI)', 'mcp-ai-wpoos' ),
 					'subtitle' => __( 'Connect to LM Studio server', 'mcp-ai-wpoos' ),
+					'category' => 'ai',
+				),
+				'wp_mcp_ai_unsloth_section'        => array(
+					'icon'     => '🦥',
+					'title'    => __( 'Unsloth (Local AI)', 'mcp-ai-wpoos' ),
+					'subtitle' => __( 'Connect to a Unsloth Studio or unsloth run server', 'mcp-ai-wpoos' ),
 					'category' => 'ai',
 				),
 				'wp_mcp_ai_authentication_section' => array(
@@ -4230,6 +4348,95 @@ if ( ! class_exists( 'WP_MCP_AI_Admin_Settings' ) ) {
 		}
 
 		/**
+		 * Render the Unsloth section description.
+		 */
+		public function render_unsloth_section_description() {
+			?>
+		<p><?php esc_html_e( 'Connect to a local Unsloth Studio or `unsloth run` server (OpenAI-compatible API). Starting Unsloth prints your endpoint URL and an API key (sk-unsloth-…). Use --disable-tools whenever Unsloth is reachable beyond localhost. Never paste your key into logs or screenshots.', 'mcp-ai-wpoos' ); ?></p>
+			<?php
+		}
+
+		/**
+		 * Render the Unsloth enable checkbox.
+		 */
+		public function render_unsloth_enable_field() {
+			$settings = self::get_settings();
+			$checked  = ! empty( $settings['enable_unsloth'] );
+			?>
+		<label>
+			<input type="checkbox" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[enable_unsloth]" value="1" <?php checked( $checked ); ?> />
+			<?php esc_html_e( 'Enable Unsloth (Local AI) as an available provider', 'mcp-ai-wpoos' ); ?>
+		</label>
+		<p class="description"><?php esc_html_e( 'Disabled by default. Enable after configuring the endpoint URL and API key.', 'mcp-ai-wpoos' ); ?></p>
+			<?php
+		}
+
+		/**
+		 * Render the Unsloth endpoint URL field.
+		 */
+		public function render_unsloth_endpoint_url_field() {
+			$settings = self::get_settings();
+			$value    = isset( $settings['unsloth_endpoint_url'] ) ? $settings['unsloth_endpoint_url'] : '';
+			?>
+		<input type="url" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[unsloth_endpoint_url]" value="<?php echo esc_attr( $value ); ?>" class="regular-text" placeholder="http://127.0.0.1:8888" />
+		<p class="description">
+			<?php esc_html_e( 'Enter the URL where your Unsloth server is running (e.g., http://127.0.0.1:8888). Both root and /v1 URLs are accepted. In Docker/WSL use host.docker.internal; LAN IPs require the wp_mcp_ai_allowed_ai_provider_hosts filter.', 'mcp-ai-wpoos' ); ?>
+			<button type="button" id="wp-mcp-ai-test-unsloth-connection" class="button button-secondary" style="margin-left: 10px;"><?php esc_html_e( 'Test Connection', 'mcp-ai-wpoos' ); ?></button>
+			<span id="wp-mcp-ai-unsloth-test-result" style="margin-left: 10px;"></span>
+		</p>
+			<?php
+		}
+
+		/**
+		 * Render the Unsloth model field.
+		 */
+		public function render_unsloth_model_field() {
+			$settings = self::get_settings();
+			$value    = isset( $settings['unsloth_model'] ) ? $settings['unsloth_model'] : '';
+			?>
+		<input type="text" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[unsloth_model]" id="wp-mcp-ai-unsloth-model" value="<?php echo esc_attr( $value ); ?>" class="regular-text" placeholder="default" />
+		<button type="button" id="wp-mcp-ai-fetch-unsloth-models" class="button button-secondary" style="margin-left: 10px;"><?php esc_html_e( 'Fetch Models', 'mcp-ai-wpoos' ); ?></button>
+		<p class="description"><?php esc_html_e( 'Enter the exact model id from GET /v1/models (ids may include / and :) or click "Fetch Models". Leave blank to use the server default model.', 'mcp-ai-wpoos' ); ?></p>
+		<div id="wp-mcp-ai-unsloth-models-list" style="margin-top: 10px;"></div>
+			<?php
+		}
+
+		/**
+		 * Render the Unsloth API key field.
+		 */
+		public function render_unsloth_api_key_field() {
+			$settings = self::get_settings();
+			?>
+		<input type="password" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[unsloth_api_key]" value="<?php echo esc_attr( $this->get_masked_sensitive_setting_value( $settings, 'unsloth_api_key' ) ); ?>" class="regular-text" autocomplete="off" placeholder="sk-unsloth-…" />
+		<p class="description">
+			<?php esc_html_e( 'Required: enter the sk-unsloth-… key created in Unsloth → Settings → API. Stored encrypted and never returned by AJAX responses; can also be supplied via the UNSLOTH_API_KEY environment variable or constant.', 'mcp-ai-wpoos' ); ?>
+			<?php $this->render_credential_source_note( 'unsloth' ); ?>
+		</p>
+			<?php
+		}
+
+		/**
+		 * Render the Unsloth thinking mode select.
+		 */
+		public function render_unsloth_thinking_mode_field() {
+			$settings = self::get_settings();
+			$current  = isset( $settings['unsloth_thinking_mode'] ) ? $settings['unsloth_thinking_mode'] : 'auto';
+			$options  = array(
+				'auto' => __( 'Auto — leave model/server default', 'mcp-ai-wpoos' ),
+				'on'   => __( 'On — send enable_thinking: true', 'mcp-ai-wpoos' ),
+				'off'  => __( 'Off — send enable_thinking: false', 'mcp-ai-wpoos' ),
+			);
+			?>
+		<select name="<?php echo esc_attr( self::OPTION_NAME ); ?>[unsloth_thinking_mode]">
+			<?php foreach ( $options as $value => $label ) : ?>
+				<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $current, $value ); ?>><?php echo esc_html( $label ); ?></option>
+			<?php endforeach; ?>
+		</select>
+		<p class="description"><?php esc_html_e( 'Auto leaves the request untouched so the Unsloth server default applies. On/Off send the enable_thinking boolean.', 'mcp-ai-wpoos' ); ?></p>
+			<?php
+		}
+
+		/**
 		 * Render the Crawl4AI base URL field.
 		 */
 		public function render_crawl4ai_base_url_field() {
@@ -5119,6 +5326,8 @@ if ( ! class_exists( 'WP_MCP_AI_Admin_Settings' ) ) {
 					$label = __( 'Ollama (Local AI)', 'mcp-ai-wpoos' );
 				} elseif ( 'lm_studio' === $choice ) {
 					$label = __( 'LM Studio (Local AI)', 'mcp-ai-wpoos' );
+				} elseif ( 'unsloth' === $choice ) {
+					$label = __( 'Unsloth (Local AI)', 'mcp-ai-wpoos' );
 				} else {
 					$label = ucfirst( $choice );
 				}
@@ -5140,7 +5349,7 @@ if ( ! class_exists( 'WP_MCP_AI_Admin_Settings' ) ) {
 			$saved_list   = isset( $settings['provider_priority_list'] ) && is_array( $settings['provider_priority_list'] )
 				? $settings['provider_priority_list']
 				: array();
-			$default_list = array( 'openai', 'anthropic', 'gemini', 'huggingface', 'nvidia', 'deepseek', 'openrouter', 'digitalocean', 'kimi', 'baseten', 'ollama', 'lm_studio', 'cloudflare', 'embedded' );
+			$default_list = array( 'openai', 'anthropic', 'gemini', 'huggingface', 'nvidia', 'deepseek', 'openrouter', 'digitalocean', 'kimi', 'baseten', 'ollama', 'lm_studio', 'unsloth', 'cloudflare', 'embedded' );
 
 			// Merge saved value with defaults to ensure all providers are included.
 			// Existing users may have old lists without 'huggingface'.
@@ -5161,6 +5370,7 @@ if ( ! class_exists( 'WP_MCP_AI_Admin_Settings' ) ) {
 				'nvidia'      => __( 'NVIDIA NIM', 'mcp-ai-wpoos' ),
 				'ollama'      => __( 'Ollama (Local AI)', 'mcp-ai-wpoos' ),
 				'lm_studio'   => __( 'LM Studio (Local AI)', 'mcp-ai-wpoos' ),
+				'unsloth'     => __( 'Unsloth (Local AI)', 'mcp-ai-wpoos' ),
 			);
 			?>
 		<div id="wp-mcp-ai-provider-priority-list" class="wp-mcp-ai-sortable-list">

@@ -109,35 +109,53 @@ if ( ! class_exists( 'WP_MCP_AI_Section_Pro_Providers' ) ) {
 
 			return array(
 				// Embedded LLM Settings (Pro version only).
-				'enable_embedded'           => array(
+				'enable_embedded'            => array(
 					'type'           => 'checkbox',
 					'label'          => __( 'Enable Embedded LLM Provider', 'mcp-ai-wpoos' ),
-					'checkbox_label' => __( 'Auto-enabled with Pro - client-side embedded language models', 'mcp-ai-wpoos' ),
-					'description'    => __( 'Run language models directly in the user\'s browser using WebGPU/WebAssembly. Fully private, no server resources required, no API keys needed. Models are downloaded on-demand to browser cache.', 'mcp-ai-wpoos' ),
+					'checkbox_label' => __( 'Auto-enabled with Pro - embedded language models', 'mcp-ai-wpoos' ),
+					'description'    => __( 'Run language models through the selected embedded backend. When the Unsloth backend is selected, the model comes from Providers → Unsloth (Local AI) (unsloth_model or default); the dropdown below applies to WebLLM/server-side backends.', 'mcp-ai-wpoos' ),
 					'default'        => true,
 					'disabled'       => true,
 				),
-				'embedded_model'            => array(
+				'embedded_inference_backend' => array(
+					'type'        => 'select',
+					'label'       => __( 'Inference Backend', 'mcp-ai-wpoos' ),
+					'description' => __( 'Choose which local backend the Embedded LLM provider uses. Auto prefers Unsloth when enabled and configured, then server-side llama.cpp, then client-side WebLLM. Unsloth is configured under Providers → Unsloth (Local AI).', 'mcp-ai-wpoos' ),
+					'options'     => array(
+						'auto'        => __( 'Auto (recommended)', 'mcp-ai-wpoos' ),
+						'unsloth'     => __( 'Unsloth Local API (requires Unsloth server + API key)', 'mcp-ai-wpoos' ),
+						'server_side' => __( 'Server-side llama.cpp (VPS/dedicated)', 'mcp-ai-wpoos' ),
+						'client_side' => __( 'Client-side WebLLM (browser)', 'mcp-ai-wpoos' ),
+					),
+					'default'     => 'auto',
+				),
+				'embedded_unsloth_status'    => array(
+					'type'        => 'custom',
+					'label'       => __( 'Unsloth Backend Status', 'mcp-ai-wpoos' ),
+					'description' => __( 'Read-only summary of the Unsloth endpoint, model, API key availability and last connection test. Configure these under Providers → Unsloth (Local AI).', 'mcp-ai-wpoos' ),
+					'callback'    => array( $this, 'render_embedded_unsloth_status' ),
+				),
+				'embedded_model'             => array(
 					'type'        => 'select',
 					'label'       => __( 'Default Embedded Model', 'mcp-ai-wpoos' ),
-					'description' => __( 'Select a model for client-side inference. Models are downloaded on-demand to the user\'s browser cache when first used. Models marked with * support tool/function calling. Recommended: Hermes 2 Pro for best function calling accuracy.', 'mcp-ai-wpoos' ),
+					'description' => __( 'Select a model for client-side inference. Models are downloaded on-demand to the user\'s browser cache when first used. Models marked with * support tool/function calling. Recommended: Hermes 2 Pro for best function calling accuracy. When the Unsloth backend is selected, the model comes from Providers → Unsloth (Local AI) (unsloth_model or default) instead of this dropdown.', 'mcp-ai-wpoos' ),
 					'options'     => $embedded_models,
 					'default'     => WP_MCP_AI_Admin_Settings::DEFAULT_EMBEDDED_MODEL,
 				),
-				'embedded_model_management' => array(
+				'embedded_model_management'  => array(
 					'type'        => 'custom',
 					'label'       => __( 'Available Models', 'mcp-ai-wpoos' ),
 					'description' => __( 'Models available for client-side inference. Models are automatically downloaded to the user\'s browser cache when first used. No server-side storage required.', 'mcp-ai-wpoos' ),
 					'callback'    => array( $this, 'render_embedded_model_management' ),
 				),
-				'embedded_server_model'     => array(
+				'embedded_server_model'      => array(
 					'type'        => 'select',
 					'label'       => __( 'Active Server Model', 'mcp-ai-wpoos' ),
 					'description' => __( 'Select which downloaded GGUF model to use for server-side inference. Download models using the management panel below.', 'mcp-ai-wpoos' ),
 					'options'     => $server_model_options,
 					'default'     => '',
 				),
-				'server_model_management'   => array(
+				'server_model_management'    => array(
 					'type'        => 'custom',
 					'label'       => __( 'Server Model Management', 'mcp-ai-wpoos' ),
 					'description' => __( 'Download GGUF models to the server for server-side inference. Models are stored in wp-content/uploads/mcp-ai-wpoos/models/.', 'mcp-ai-wpoos' ),
@@ -157,9 +175,152 @@ if ( ! class_exists( 'WP_MCP_AI_Section_Pro_Providers' ) ) {
 					'id'     => 'embedded',
 					'label'  => __( 'Embedded LLM', 'mcp-ai-wpoos' ),
 					'icon'   => 'dashicons-smartphone',
-					'fields' => array( 'enable_embedded', 'embedded_model', 'embedded_model_management', 'embedded_server_model', 'server_model_management' ),
+					'fields' => array( 'enable_embedded', 'embedded_inference_backend', 'embedded_unsloth_status', 'embedded_model', 'embedded_model_management', 'embedded_server_model', 'server_model_management' ),
 				),
 			);
+		}
+
+		/**
+		 * Sanitize the section and mirror the selected inference backend.
+		 *
+		 * `embedded_inference_backend` lives in wp_mcp_ai_settings like every
+		 * other Pro field, but the embedded addon registry reads the canonical
+		 * `nvoos_embedded_settings['inference_backend']` option. This bridge
+		 * validates the value and mirrors it without touching any other
+		 * embedded setting.
+		 *
+		 * @param array $input Raw input from form.
+		 * @return array Sanitized input.
+		 */
+		public function sanitize( $input ) {
+			$sanitized = parent::sanitize( $input );
+
+			if ( ! is_array( $input ) || ! array_key_exists( 'embedded_inference_backend', $input ) ) {
+				return $sanitized;
+			}
+
+			$allowed = array( 'auto', 'unsloth', 'server_side', 'client_side' );
+			$raw     = isset( $input['embedded_inference_backend'] ) && is_string( $input['embedded_inference_backend'] )
+				? trim( $input['embedded_inference_backend'] )
+				: '';
+			$backend = in_array( $raw, $allowed, true ) ? $raw : 'auto';
+
+			if ( is_array( $sanitized ) ) {
+				$sanitized['embedded_inference_backend'] = $backend;
+			}
+
+			$embedded_settings = get_option( 'nvoos_embedded_settings', array() );
+			$embedded_settings = is_array( $embedded_settings ) ? $embedded_settings : array();
+
+			if ( class_exists( 'NV_oOS_Embedded' ) ) {
+				$embedded_settings = array_merge( NV_oOS_Embedded::get_default_settings(), $embedded_settings );
+			}
+
+			$embedded_settings['inference_backend'] = $backend;
+			update_option( 'nvoos_embedded_settings', $embedded_settings );
+
+			return $sanitized;
+		}
+
+		/**
+		 * Render the Unsloth backend status card (read-only).
+		 *
+		 * Never prints the API key value — only whether one resolves.
+		 *
+		 * @param array $field_data Field configuration data.
+		 * @return void
+		 */
+		public function render_embedded_unsloth_status( $field_data ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- Renderer callback signature.
+			$settings         = get_option( 'wp_mcp_ai_settings', array() );
+			$settings         = is_array( $settings ) ? $settings : array();
+			$client_available = class_exists( 'WP_MCP_AI_Unsloth_Client' );
+			$enabled          = ! empty( $settings['enable_unsloth'] );
+			$endpoint         = isset( $settings['unsloth_endpoint_url'] ) ? trim( (string) $settings['unsloth_endpoint_url'] ) : '';
+			$model            = isset( $settings['unsloth_model'] ) ? trim( (string) $settings['unsloth_model'] ) : '';
+			$has_key          = false;
+
+			if ( $client_available ) {
+				$client  = new WP_MCP_AI_Unsloth_Client();
+				$has_key = '' !== trim( (string) $client->get_api_key() );
+			} elseif ( class_exists( 'WP_MCP_AI_Credential_Resolver' ) ) {
+				$resolved = WP_MCP_AI_Credential_Resolver::get_api_key( 'unsloth' );
+				$has_key  = is_string( $resolved ) && '' !== $resolved;
+			}
+
+			$configured   = $enabled && '' !== $endpoint && $has_key;
+			$subtab_url   = admin_url( 'admin.php?page=wp-mcp-ai-dashboard&tab=providers&subtab=unsloth' );
+			$connectivity = get_transient( 'wp_mcp_ai_unsloth_connectivity' );
+			?>
+			<div class="wp-mcp-ai-unsloth-backend-status" style="max-width: 760px;">
+				<?php if ( ! $client_available ) : ?>
+					<div class="notice notice-warning inline"><p><?php esc_html_e( 'Enable the base plugin Unsloth provider (class not found).', 'mcp-ai-wpoos' ); ?></p></div>
+				<?php endif; ?>
+				<p>
+					<strong><?php esc_html_e( 'Unsloth Local API Backend', 'mcp-ai-wpoos' ); ?></strong>
+					<span class="wp-mcp-ai-unsloth-status-badge" style="margin-left: 8px; font-weight: 600; color: <?php echo $configured ? '#00a32a' : '#d63638'; ?>;">
+						<?php echo $configured ? esc_html__( 'Configured', 'mcp-ai-wpoos' ) : esc_html__( 'Not configured', 'mcp-ai-wpoos' ); ?>
+					</span>
+				</p>
+				<table class="widefat striped" style="max-width: 760px;">
+					<tbody>
+						<tr>
+							<th scope="row"><?php esc_html_e( 'Provider enabled', 'mcp-ai-wpoos' ); ?></th>
+							<td><?php echo $enabled ? esc_html__( 'Yes', 'mcp-ai-wpoos' ) : esc_html__( 'No', 'mcp-ai-wpoos' ); ?></td>
+						</tr>
+						<tr>
+							<th scope="row"><?php esc_html_e( 'Endpoint URL', 'mcp-ai-wpoos' ); ?></th>
+							<td><?php echo '' !== $endpoint ? '<code>' . esc_html( $endpoint ) . '</code>' : esc_html__( 'Not set', 'mcp-ai-wpoos' ); ?></td>
+						</tr>
+						<tr>
+							<th scope="row"><?php esc_html_e( 'Model', 'mcp-ai-wpoos' ); ?></th>
+							<td><?php echo '' !== $model ? '<code>' . esc_html( $model ) . '</code>' : esc_html__( 'default', 'mcp-ai-wpoos' ); ?></td>
+						</tr>
+						<tr>
+							<th scope="row"><?php esc_html_e( 'API key', 'mcp-ai-wpoos' ); ?></th>
+							<td><?php echo $has_key ? esc_html__( 'Configured', 'mcp-ai-wpoos' ) : esc_html__( 'Missing', 'mcp-ai-wpoos' ); ?></td>
+						</tr>
+						<tr>
+							<th scope="row"><?php esc_html_e( 'Last connection test', 'mcp-ai-wpoos' ); ?></th>
+							<td>
+								<?php
+								if ( is_array( $connectivity ) ) {
+									$checked_at = isset( $connectivity['checked_at'] ) ? (int) $connectivity['checked_at'] : 0;
+									$when       = $checked_at > 0 ? wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $checked_at ) : '';
+
+									if ( ! empty( $connectivity['ok'] ) ) {
+										if ( '' !== $when ) {
+											/* translators: %s: date and time of the last successful connection test. */
+											echo esc_html( sprintf( __( 'OK — %s', 'mcp-ai-wpoos' ), $when ) );
+										} else {
+											esc_html_e( 'OK', 'mcp-ai-wpoos' );
+										}
+									} else {
+										$error_code = isset( $connectivity['error_code'] ) ? (string) $connectivity['error_code'] : '';
+										$error_code = '' !== $error_code ? $error_code : __( 'unknown', 'mcp-ai-wpoos' );
+										if ( '' !== $when ) {
+											/* translators: 1: error code, 2: date and time of the last connection test. */
+											echo esc_html( sprintf( __( 'Failed (%1$s) — %2$s', 'mcp-ai-wpoos' ), $error_code, $when ) );
+										} else {
+											/* translators: %s: error code from the last connection test. */
+											echo esc_html( sprintf( __( 'Failed (%s)', 'mcp-ai-wpoos' ), $error_code ) );
+										}
+									}
+								} else {
+									esc_html_e( 'Not tested yet', 'mcp-ai-wpoos' );
+								}
+								?>
+							</td>
+						</tr>
+					</tbody>
+				</table>
+				<p>
+					<a href="<?php echo esc_url( $subtab_url ); ?>"><?php esc_html_e( 'Configure Unsloth (Local AI) settings', 'mcp-ai-wpoos' ); ?></a>
+				</p>
+				<p class="description">
+					<?php esc_html_e( 'Unsloth endpoint, API key and model are configured in Providers → Unsloth (Local AI); models are managed in the Unsloth app. Live reachability is verified there with Test Connection. Start Unsloth with --disable-tools when it is reachable beyond localhost.', 'mcp-ai-wpoos' ); ?>
+				</p>
+			</div>
+			<?php
 		}
 
 		/**

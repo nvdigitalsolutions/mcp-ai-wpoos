@@ -154,6 +154,7 @@ if ( ! function_exists( 'wp_mcp_ai_autoload_side_effect_files' ) ) {
 			'includes/infrastructure/providers/class-wp-mcp-ai-cloudflare-provider-client.php' => true,
 			'includes/infrastructure/providers/class-wp-mcp-ai-nvidia-provider-client.php' => true,
 			'includes/infrastructure/providers/class-wp-mcp-ai-lm-studio-provider-client.php' => true,
+			'includes/infrastructure/providers/class-wp-mcp-ai-unsloth-provider-client.php' => true,
 			'includes/infrastructure/providers/class-wp-mcp-ai-openrouter-provider-client.php' => true,
 			'includes/infrastructure/providers/class-wp-mcp-ai-digitalocean-provider-client.php' => true,
 			'includes/infrastructure/providers/class-wp-mcp-ai-baseten-provider-client.php' => true,
@@ -857,6 +858,9 @@ if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/class-wp-
 if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-lm-studio-client.php' ) ) {
 	require_once WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-lm-studio-client.php';
 }
+if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-unsloth-client.php' ) ) {
+	require_once WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-unsloth-client.php';
+}
 if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-anthropic-client.php' ) ) {
 	require_once WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-anthropic-client.php';
 }
@@ -931,6 +935,9 @@ if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/infrastru
 }
 if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/infrastructure/providers/class-wp-mcp-ai-lm-studio-provider-client.php' ) ) {
 	require_once WP_MCP_AI_PATH . 'includes/infrastructure/providers/class-wp-mcp-ai-lm-studio-provider-client.php';
+}
+if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/infrastructure/providers/class-wp-mcp-ai-unsloth-provider-client.php' ) ) {
+	require_once WP_MCP_AI_PATH . 'includes/infrastructure/providers/class-wp-mcp-ai-unsloth-provider-client.php';
 }
 if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/infrastructure/providers/class-wp-mcp-ai-openrouter-provider-client.php' ) ) {
 	require_once WP_MCP_AI_PATH . 'includes/infrastructure/providers/class-wp-mcp-ai-openrouter-provider-client.php';

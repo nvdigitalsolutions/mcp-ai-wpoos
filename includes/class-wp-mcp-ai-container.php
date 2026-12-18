@@ -286,6 +286,13 @@ class WP_MCP_AI_Container {
 		);
 
 		$this->singleton(
+			'client.unsloth',
+			function () {
+				return new WP_MCP_AI_Unsloth_Client();
+			}
+		);
+
+		$this->singleton(
 			'client.huggingface',
 			function () {
 				return new WP_MCP_AI_Huggingface_Client();
@@ -381,7 +388,8 @@ class WP_MCP_AI_Container {
 					$container->get( 'client.digitalocean' ),
 					$container->get( 'client.kimi' ),
 					$container->get( 'client.baseten' ),
-					$container->get( 'client.zai' )
+					$container->get( 'client.zai' ),
+					$container->get( 'client.unsloth' )
 				);
 			}
 		);
@@ -950,6 +958,13 @@ class WP_MCP_AI_Container {
 			'provider.lm_studio',
 			function () {
 				return new WP_MCP_AI_LM_Studio_Provider_Client();
+			}
+		);
+
+		$this->singleton(
+			'provider.unsloth',
+			function () {
+				return new WP_MCP_AI_Unsloth_Provider_Client();
 			}
 		);
 

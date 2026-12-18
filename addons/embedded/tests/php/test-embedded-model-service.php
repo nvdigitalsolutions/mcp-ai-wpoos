@@ -120,6 +120,14 @@ class Test_Embedded_Model_Service extends WP_UnitTestCase {
 	 * Test that no models are returned when provider is disabled.
 	 */
 	public function test_no_models_returned_when_disabled() {
+		// While Pro is active the embedded provider is always enabled
+		// (WP_MCP_AI_Admin_Settings::get_embedded_provider_effective_settings()),
+		// so a stale enable_embedded=false is intentionally ignored and the
+		// disabled state cannot be simulated in this environment.
+		if ( defined( 'WP_MCP_AI_PRO_VERSION' ) && WP_MCP_AI_PRO_VERSION ) {
+			$this->markTestSkipped( 'Embedded LLM is force-enabled while Pro is active; the disabled state only exists without Pro.' );
+		}
+
 		// Set up embedded settings with provider disabled.
 		$settings = array(
 			'enable_embedded' => false,
@@ -142,6 +150,13 @@ class Test_Embedded_Model_Service extends WP_UnitTestCase {
 	 * Test that no models are returned in base version.
 	 */
 	public function test_no_models_returned_in_base_version() {
+		// Cannot simulate a base-version process while the Pro addon is active
+		// here: get_embedded_models() checks WP_MCP_AI_PRO_VERSION, and
+		// defining constants mid-process would leak into later tests.
+		if ( defined( 'WP_MCP_AI_PRO_VERSION' ) && WP_MCP_AI_PRO_VERSION ) {
+			$this->markTestSkipped( 'Base-version behaviour cannot be simulated while the Pro addon is active in this process.' );
+		}
+
 		// Enable the provider.
 		$settings = array(
 			'enable_embedded' => true,

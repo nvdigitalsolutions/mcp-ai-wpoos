@@ -140,6 +140,7 @@ Core plugin configuration and global defaults.
   - Google Gemini
   - Ollama (local)
   - LM Studio (local)
+  - Unsloth (local)
   - Anthropic Claude
   - Hugging Face
 - **Purpose:** Default provider for new assistants
@@ -258,6 +259,23 @@ Configure API keys and settings for each AI provider.
 **Fetch Models**
 - **Button:** Gets models from LM Studio
 - **Note:** Requires LM Studio server running
+
+### Unsloth (Local AI)
+
+**Unsloth Endpoint URL**
+- **Field:** URL input
+- **Placeholder/example:** `http://127.0.0.1:8888`
+- **Purpose:** Unsloth Desktop, Unsloth Studio, or `unsloth run` OpenAI-compatible server endpoint (root or `/v1` form accepted)
+- **Test Connection:** Sends an authenticated `GET /v1/models` (requires an API key)
+
+**Unsloth API Key**
+- **Field:** Password input (`sk-unsloth-…`, created in Unsloth → Settings → API)
+- **Note:** Required on every request; stored encrypted and never echoed by AJAX. Can also come from the `UNSLOTH_API_KEY` env var/constant
+
+**Unsloth Model / Thinking Mode**
+- **Fetch Models:** Populates the model dropdown (`default` when blank)
+- **Thinking Mode:** `auto` (omit `enable_thinking`), `on`, or `off`
+- **Safety:** NV oOS always sends `enable_tools: false`; use `unsloth run --disable-tools` when Unsloth is reachable beyond localhost. See `docs/features/ai-providers/unsloth/`
 
 ### Anthropic Claude (Pro Feature)
 

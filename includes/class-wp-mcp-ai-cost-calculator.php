@@ -438,6 +438,12 @@ class WP_MCP_AI_Cost_Calculator {
 				'output' => 0.00,
 			),
 		),
+		'unsloth'      => array(
+			'default' => array(
+				'input'  => 0.00,
+				'output' => 0.00,
+			),
+		),
 		'deepseek'     => array(
 			// DeepSeek-V4.1-Flash — current flagship (cache-miss, off-peak pricing).
 			// Off-peak: $0.15/$0.60 per 1M; peak 2× (window in PEAK_WINDOWS).
@@ -683,7 +689,7 @@ class WP_MCP_AI_Cost_Calculator {
 
 		// For ollama, lm_studio, huggingface, openrouter, nvidia, cloudflare,
 		// digitalocean, baseten, and nv_hosted, return default pricing if available.
-		if ( in_array( $provider, array( 'ollama', 'lm_studio', 'huggingface', 'openrouter', 'nvidia', 'cloudflare', 'digitalocean', 'baseten', 'nv_hosted' ), true ) ) {
+		if ( in_array( $provider, array( 'ollama', 'lm_studio', 'unsloth', 'huggingface', 'openrouter', 'nvidia', 'cloudflare', 'digitalocean', 'baseten', 'nv_hosted' ), true ) ) {
 			if ( isset( $provider_pricing['default'] ) ) {
 				return $provider_pricing['default'];
 			}

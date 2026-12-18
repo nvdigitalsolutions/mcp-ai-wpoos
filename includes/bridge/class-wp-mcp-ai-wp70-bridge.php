@@ -132,6 +132,14 @@ if ( ! class_exists( 'WP_MCP_AI_WP70_Bridge' ) ) :
 					'method' => 'none',
 				),
 			),
+			'unsloth'      => array(
+				'name'           => 'Unsloth (Local AI)',
+				'description'    => 'Local AI inference via Unsloth Studio / unsloth run — requires an API key (NV oOS).',
+				'authentication' => array(
+					'method'          => 'api_key',
+					'credentials_url' => 'https://unsloth.ai/docs/basics/api',
+				),
+			),
 			'embedded'     => array(
 				'name'           => 'Embedded LLM',
 				'description'    => 'In-browser GGUF inference (NV oOS Pro).',

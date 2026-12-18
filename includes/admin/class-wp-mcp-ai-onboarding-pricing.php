@@ -123,6 +123,14 @@ if ( ! class_exists( 'WP_MCP_AI_Onboarding_Pricing' ) ) {
 						'image_each'               => 0.00,
 						'speech_per_million_chars' => 0.00,
 					),
+					'unsloth'     => array(
+						'label'                    => 'Unsloth (local)',
+						'chat_input_per_million'   => 0.00,
+						'chat_output_per_million'  => 0.00,
+						'embedding_per_million'    => 0.00,
+						'image_each'               => 0.00,
+						'speech_per_million_chars' => 0.00,
+					),
 					'default'     => array(
 						'label'                    => 'Your provider',
 						'chat_input_per_million'   => 2.50,

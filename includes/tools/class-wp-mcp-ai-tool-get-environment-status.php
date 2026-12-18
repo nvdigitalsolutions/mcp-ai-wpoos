@@ -218,6 +218,7 @@ class WP_MCP_AI_Tool_Get_Environment_Status implements WP_MCP_AI_Tool_Interface,
 			'deepseek'     => 'deepseek_model',
 			'ollama'       => 'ollama_model',
 			'lm_studio'    => 'lm_studio_model',
+			'unsloth'      => 'unsloth_model',
 			'cloudflare'   => 'cloudflare_model',
 			'huggingface'  => 'huggingface_model',
 			'nvidia'       => 'nvidia_model',
@@ -326,6 +327,7 @@ class WP_MCP_AI_Tool_Get_Environment_Status implements WP_MCP_AI_Tool_Interface,
 		$provider_endpoint_map = array(
 			'ollama'    => 'ollama_endpoint_url',
 			'lm_studio' => 'lm_studio_endpoint_url',
+			'unsloth'   => 'unsloth_endpoint_url',
 		);
 
 		$provider_labels = array(
@@ -338,6 +340,7 @@ class WP_MCP_AI_Tool_Get_Environment_Status implements WP_MCP_AI_Tool_Interface,
 			'cloudflare'  => 'Cloudflare',
 			'ollama'      => 'Ollama',
 			'lm_studio'   => 'LM Studio',
+			'unsloth'     => 'Unsloth',
 		);
 
 		if ( isset( $provider_key_map[ $default_provider ] ) && empty( $settings[ $provider_key_map[ $default_provider ] ] ) ) {

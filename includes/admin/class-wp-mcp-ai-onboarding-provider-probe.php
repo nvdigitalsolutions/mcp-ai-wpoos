@@ -172,6 +172,12 @@ if ( ! class_exists( 'WP_MCP_AI_Onboarding_Provider_Probe' ) ) {
 					'base'       => ! empty( $settings['lm_studio_endpoint_url'] ) ? $settings['lm_studio_endpoint_url'] : 'http://localhost:1234/v1',
 					'model'      => ! empty( $settings['lm_studio_model'] ) ? $settings['lm_studio_model'] : '',
 				),
+				'unsloth'     => array(
+					'kind'       => 'openai_compatible',
+					'key_option' => 'unsloth_api_key',
+					'base'       => ! empty( $settings['unsloth_endpoint_url'] ) ? $settings['unsloth_endpoint_url'] : '',
+					'model'      => ! empty( $settings['unsloth_model'] ) ? $settings['unsloth_model'] : '',
+				),
 				'cloudflare'  => array(
 					'kind'       => 'cloudflare',
 					'key_option' => 'cloudflare_api_token',
@@ -201,7 +207,11 @@ if ( ! class_exists( 'WP_MCP_AI_Onboarding_Provider_Probe' ) ) {
 			$config['provider'] = $provider;
 			$config['base']     = untrailingslashit( (string) $config['base'] );
 
-			if ( 'lm_studio' === $provider && '/v1' !== substr( $config['base'], -3 ) ) {
+			if ( 'unsloth' === $provider && '' === $config['base'] ) {
+				return new WP_Error( 'missing_endpoint', __( 'Configure the Unsloth endpoint URL before testing.', 'mcp-ai-wpoos' ) );
+			}
+
+			if ( in_array( $provider, array( 'lm_studio', 'unsloth' ), true ) && '/v1' !== substr( $config['base'], -3 ) ) {
 				$config['base'] .= '/v1';
 			}
 
@@ -214,6 +224,9 @@ if ( ! class_exists( 'WP_MCP_AI_Onboarding_Provider_Probe' ) ) {
 
 			$is_local = in_array( $provider, array( 'ollama', 'lm_studio' ), true );
 			if ( ! $is_local && '' === $config['key'] ) {
+				if ( 'unsloth' === $provider ) {
+					return new WP_Error( 'auth_failed', __( 'Unsloth requires an API key. Create or copy one in Unsloth → Settings → API and add it under Providers → Unsloth (Local AI).', 'mcp-ai-wpoos' ) );
+				}
 				return new WP_Error( 'missing_credentials', __( 'Add an API key before testing.', 'mcp-ai-wpoos' ) );
 			}
 
@@ -248,6 +261,9 @@ if ( ! class_exists( 'WP_MCP_AI_Onboarding_Provider_Probe' ) ) {
 			if ( '' === $model && ! empty( $models ) ) {
 				$model = $models[0];
 			}
+			if ( '' === $model && 'unsloth' === $provider ) {
+				$model = 'default';
+			}
 
 			$capabilities = array(
 				'chat'             => true,
@@ -264,7 +280,7 @@ if ( ! class_exists( 'WP_MCP_AI_Onboarding_Provider_Probe' ) ) {
 				return self::result( $provider, 'warning', $capabilities, $models, '', __( 'Authentication succeeded, but no model is available to test.', 'mcp-ai-wpoos' ) );
 			}
 
-			$chat = self::probe_chat( $config['base'], $headers, $model );
+			$chat = self::probe_chat( $config['base'], $headers, $model, $provider );
 			if ( is_wp_error( $chat ) ) {
 				$capabilities['chat'] = false;
 				$message              = $chat->get_error_message();
@@ -274,7 +290,7 @@ if ( ! class_exists( 'WP_MCP_AI_Onboarding_Provider_Probe' ) ) {
 			}
 
 			if ( ! empty( $capabilities['chat'] ) ) {
-				$tools                        = self::probe_tools( $config['base'], $headers, $model );
+				$tools                        = self::probe_tools( $config['base'], $headers, $model, $provider );
 				$capabilities['tool_calling'] = ( true === $tools );
 				if ( true !== $tools ) {
 					$message .= ' ' . __( 'Tool calling was not confirmed for this model.', 'mcp-ai-wpoos' );
@@ -466,29 +482,34 @@ if ( ! class_exists( 'WP_MCP_AI_Onboarding_Provider_Probe' ) ) {
 		/**
 		 * Minimal chat completion probe.
 		 *
-		 * @param string $base    Provider base URL.
-		 * @param array  $headers Request headers.
-		 * @param string $model   Model id.
+		 * @param string $base     Provider base URL.
+		 * @param array  $headers  Request headers.
+		 * @param string $model    Model id.
+		 * @param string $provider Provider slug.
 		 * @return true|WP_Error
 		 */
-		private static function probe_chat( $base, $headers, $model ) {
+		private static function probe_chat( $base, $headers, $model, $provider = '' ) {
+			$body = array(
+				'model'      => $model,
+				'messages'   => array(
+					array(
+						'role'    => 'user',
+						'content' => 'ping',
+					),
+				),
+				'max_tokens' => 1,
+			);
+
+			if ( 'unsloth' === $provider ) {
+				$body['enable_tools'] = false;
+			}
+
 			$response = self::json_request(
 				'POST',
 				$base . '/chat/completions',
 				array(
 					'headers' => $headers,
-					'body'    => wp_json_encode(
-						array(
-							'model'      => $model,
-							'messages'   => array(
-								array(
-									'role'    => 'user',
-									'content' => 'ping',
-								),
-							),
-							'max_tokens' => 1,
-						)
-					),
+					'body'    => wp_json_encode( $body ),
 				)
 			);
 
@@ -510,43 +531,48 @@ if ( ! class_exists( 'WP_MCP_AI_Onboarding_Provider_Probe' ) ) {
 		/**
 		 * Minimal tool-calling probe.
 		 *
-		 * @param string $base    Provider base URL.
-		 * @param array  $headers Request headers.
-		 * @param string $model   Model id.
+		 * @param string $base     Provider base URL.
+		 * @param array  $headers  Request headers.
+		 * @param string $model    Model id.
+		 * @param string $provider Provider slug.
 		 * @return true|WP_Error
 		 */
-		private static function probe_tools( $base, $headers, $model ) {
+		private static function probe_tools( $base, $headers, $model, $provider = '' ) {
+			$body = array(
+				'model'       => $model,
+				'messages'    => array(
+					array(
+						'role'    => 'user',
+						'content' => 'Call the ping tool.',
+					),
+				),
+				'max_tokens'  => 1,
+				'tool_choice' => 'auto',
+				'tools'       => array(
+					array(
+						'type'     => 'function',
+						'function' => array(
+							'name'        => 'ping',
+							'description' => 'Return pong.',
+							'parameters'  => array(
+								'type'       => 'object',
+								'properties' => new stdClass(),
+							),
+						),
+					),
+				),
+			);
+
+			if ( 'unsloth' === $provider ) {
+				$body['enable_tools'] = false;
+			}
+
 			$response = self::json_request(
 				'POST',
 				$base . '/chat/completions',
 				array(
 					'headers' => $headers,
-					'body'    => wp_json_encode(
-						array(
-							'model'       => $model,
-							'messages'    => array(
-								array(
-									'role'    => 'user',
-									'content' => 'Call the ping tool.',
-								),
-							),
-							'max_tokens'  => 1,
-							'tool_choice' => 'auto',
-							'tools'       => array(
-								array(
-									'type'     => 'function',
-									'function' => array(
-										'name'        => 'ping',
-										'description' => 'Return pong.',
-										'parameters'  => array(
-											'type'       => 'object',
-											'properties' => new stdClass(),
-										),
-									),
-								),
-							),
-						)
-					),
+					'body'    => wp_json_encode( $body ),
 				)
 			);
 

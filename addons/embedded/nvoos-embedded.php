@@ -53,6 +53,7 @@ require_once NVOOS_EMBEDDED_PATH . 'includes/embedded/interface-nvoos-embedded-l
 require_once NVOOS_EMBEDDED_PATH . 'includes/embedded/class-nvoos-embedded-backend-registry.php';
 require_once NVOOS_EMBEDDED_PATH . 'includes/embedded/class-nvoos-embedded-client-backend.php';
 require_once NVOOS_EMBEDDED_PATH . 'includes/embedded/class-nvoos-embedded-server-backend.php';
+require_once NVOOS_EMBEDDED_PATH . 'includes/embedded/class-nvoos-embedded-unsloth-backend.php';
 
 // Load embedded LLM classes.
 require_once NVOOS_EMBEDDED_PATH . 'includes/embedded/class-wp-mcp-ai-embedded-client.php';

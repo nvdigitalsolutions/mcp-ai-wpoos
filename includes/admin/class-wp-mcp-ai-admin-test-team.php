@@ -191,6 +191,7 @@ if ( ! class_exists( 'WP_MCP_AI_Admin_Test_Team' ) ) {
 									'anthropic' => 'Claude',
 									'ollama'    => 'Ollama',
 									'lm_studio' => 'LM Studio',
+									'unsloth'   => 'Unsloth',
 								);
 
 								$provider_display = $default_provider && isset( $provider_labels[ $default_provider ] ) ? $provider_labels[ $default_provider ] : __( 'Default', 'mcp-ai-wpoos' );

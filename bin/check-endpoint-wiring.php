@@ -301,6 +301,7 @@ echo "\nNon-provider endpoint consumers\n";
 $non_provider_consumers = array(
 	'filter_default_ollama_endpoint_url'    => '/includes/admin/class-wp-mcp-ai-custom-filters-applicator.php',
 	'filter_default_lm_studio_endpoint_url' => '/includes/admin/class-wp-mcp-ai-custom-filters-applicator.php',
+	'filter_default_unsloth_endpoint_url'   => '/includes/admin/class-wp-mcp-ai-custom-filters-applicator.php',
 	'wordpress_gravatar_userinfo_endpoint'  => '/includes/integrations/class-wp-mcp-ai-integration-wordpress-gravatar.php',
 	'otel_endpoint'                         => '/includes/services/class-wp-mcp-ai-otel-span-exporter.php',
 );
