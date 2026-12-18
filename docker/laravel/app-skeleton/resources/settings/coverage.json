@@ -28,8 +28,8 @@
     },
     {
       "key": "max_tokens",
-      "bucket": "wordpress",
-      "reason": "A WordPress setting. The plugin reads it from wp_options; this admin writes nvoos_tenant_settings, which the plugin never reads, so changing it here has no effect on either runtime.",
+      "bucket": "enforced",
+      "reason": "Read by runtime code that changes behaviour.",
       "storage": "max_tokens"
     },
     {
@@ -484,8 +484,8 @@
     },
     {
       "key": "default_assistant",
-      "bucket": "wordpress",
-      "reason": "A WordPress setting. The plugin reads it from wp_options; this admin writes nvoos_tenant_settings, which the plugin never reads, so changing it here has no effect on either runtime.",
+      "bucket": "enforced",
+      "reason": "Read by runtime code that changes behaviour.",
       "storage": "default_assistant"
     },
     {
@@ -661,6 +661,12 @@
       "bucket": "wordpress",
       "reason": "A WordPress setting. The plugin reads it from wp_options; this admin writes nvoos_tenant_settings, which the plugin never reads, so changing it here has no effect on either runtime.",
       "storage": "filter_default_lm_studio_endpoint_url"
+    },
+    {
+      "key": "filter_default_unsloth_endpoint_url",
+      "bucket": "wordpress",
+      "reason": "A WordPress setting. The plugin reads it from wp_options; this admin writes nvoos_tenant_settings, which the plugin never reads, so changing it here has no effect on either runtime.",
+      "storage": "filter_default_unsloth_endpoint_url"
     },
     {
       "key": "enable_provider_failover",
@@ -1119,6 +1125,36 @@
       "storage": "lm_studio_use_native_api"
     },
     {
+      "key": "enable_unsloth",
+      "bucket": "wordpress",
+      "reason": "A WordPress setting. The plugin reads it from wp_options; this admin writes nvoos_tenant_settings, which the plugin never reads, so changing it here has no effect on either runtime.",
+      "storage": "enable_unsloth"
+    },
+    {
+      "key": "unsloth_endpoint_url",
+      "bucket": "enforced",
+      "reason": "Read by runtime code that changes behaviour.",
+      "storage": "unsloth_endpoint_url"
+    },
+    {
+      "key": "unsloth_model",
+      "bucket": "enforced",
+      "reason": "Read by runtime code that changes behaviour.",
+      "storage": "unsloth_model"
+    },
+    {
+      "key": "unsloth_api_key",
+      "bucket": "wordpress",
+      "reason": "A WordPress setting. The plugin reads it from wp_options; this admin writes nvoos_tenant_settings, which the plugin never reads, so changing it here has no effect on either runtime.",
+      "storage": "unsloth_api_key"
+    },
+    {
+      "key": "unsloth_thinking_mode",
+      "bucket": "wordpress",
+      "reason": "A WordPress setting. The plugin reads it from wp_options; this admin writes nvoos_tenant_settings, which the plugin never reads, so changing it here has no effect on either runtime.",
+      "storage": "unsloth_thinking_mode"
+    },
+    {
       "key": "enable_huggingface",
       "bucket": "wordpress",
       "reason": "A WordPress setting. The plugin reads it from wp_options; this admin writes nvoos_tenant_settings, which the plugin never reads, so changing it here has no effect on either runtime.",
@@ -1321,6 +1357,30 @@
       "bucket": "wordpress",
       "reason": "A WordPress setting. The plugin reads it from wp_options; this admin writes nvoos_tenant_settings, which the plugin never reads, so changing it here has no effect on either runtime.",
       "storage": "openrouter_app_title"
+    },
+    {
+      "key": "nvcloud_api_key",
+      "bucket": "enforced",
+      "reason": "Read by runtime code that changes behaviour.",
+      "storage": "nvcloud_api_key"
+    },
+    {
+      "key": "nvcloud_site_url",
+      "bucket": "enforced",
+      "reason": "Read by runtime code that changes behaviour.",
+      "storage": "nvcloud_site_url"
+    },
+    {
+      "key": "nvcloud_model",
+      "bucket": "enforced",
+      "reason": "Read by runtime code that changes behaviour.",
+      "storage": "nvcloud_model"
+    },
+    {
+      "key": "nvcloud_base_url",
+      "bucket": "enforced",
+      "reason": "Read by runtime code that changes behaviour.",
+      "storage": "nvcloud_base_url"
     },
     {
       "key": "enable_typesafe",
@@ -1600,20 +1660,20 @@
     },
     {
       "key": "rest_enable_assistant_list",
-      "bucket": "enforced",
-      "reason": "Read by runtime code that changes behaviour.",
+      "bucket": "wordpress",
+      "reason": "A WordPress setting. The plugin reads it from wp_options; this admin writes nvoos_tenant_settings, which the plugin never reads, so changing it here has no effect on either runtime.",
       "storage": "rest_enable_assistant_list"
     },
     {
       "key": "rest_enable_assistant_create",
-      "bucket": "enforced",
-      "reason": "Read by runtime code that changes behaviour.",
+      "bucket": "wordpress",
+      "reason": "A WordPress setting. The plugin reads it from wp_options; this admin writes nvoos_tenant_settings, which the plugin never reads, so changing it here has no effect on either runtime.",
       "storage": "rest_enable_assistant_create"
     },
     {
       "key": "rest_enable_assistant_delete",
-      "bucket": "enforced",
-      "reason": "Read by runtime code that changes behaviour.",
+      "bucket": "wordpress",
+      "reason": "A WordPress setting. The plugin reads it from wp_options; this admin writes nvoos_tenant_settings, which the plugin never reads, so changing it here has no effect on either runtime.",
       "storage": "rest_enable_assistant_delete"
     },
     {
@@ -2596,8 +2656,8 @@
     },
     {
       "key": "enable_chat_memory",
-      "bucket": "enforced",
-      "reason": "Read by runtime code that changes behaviour.",
+      "bucket": "wordpress",
+      "reason": "A WordPress setting. The plugin reads it from wp_options; this admin writes nvoos_tenant_settings, which the plugin never reads, so changing it here has no effect on either runtime.",
       "storage": "enable_chat_memory"
     },
     {
@@ -2663,7 +2723,7 @@
     {
       "key": "acp_require_approval",
       "bucket": "enforced",
-      "reason": "Read by the ACP prompt stream controller to wire the interactive approval broker onto the tool registry for each turn (Proposal 208).",
+      "reason": "Read by runtime code that changes behaviour.",
       "storage": "acp_require_approval"
     },
     {
@@ -3514,8 +3574,8 @@
     },
     {
       "key": "enable_a2a_server",
-      "bucket": "enforced",
-      "reason": "Read by runtime code that changes behaviour.",
+      "bucket": "wordpress",
+      "reason": "A WordPress setting. The plugin reads it from wp_options; this admin writes nvoos_tenant_settings, which the plugin never reads, so changing it here has no effect on either runtime.",
       "storage": "enable_a2a_server"
     },
     {
@@ -3619,30 +3679,6 @@
       "bucket": "wordpress-dynamic",
       "reason": "A WordPress setting the plugin builds by interpolation (`$slug . '_safety_buffer'`), so the literal key never appears in the plugin source. Same store boundary as the other WordPress settings: it configures the plugin, which reads wp_options.",
       "storage": "shopify_sync_rate_limit_per_minute"
-    },
-    {
-      "key": "nvcloud_api_key",
-      "bucket": "enforced",
-      "reason": "Read by runtime code that changes behaviour.",
-      "storage": "nvcloud_api_key"
-    },
-    {
-      "key": "nvcloud_site_url",
-      "bucket": "enforced",
-      "reason": "Read by runtime code that changes behaviour.",
-      "storage": "nvcloud_site_url"
-    },
-    {
-      "key": "nvcloud_model",
-      "bucket": "enforced",
-      "reason": "Read by runtime code that changes behaviour.",
-      "storage": "nvcloud_model"
-    },
-    {
-      "key": "nvcloud_base_url",
-      "bucket": "enforced",
-      "reason": "Read by runtime code that changes behaviour.",
-      "storage": "nvcloud_base_url"
     }
   ]
 }
