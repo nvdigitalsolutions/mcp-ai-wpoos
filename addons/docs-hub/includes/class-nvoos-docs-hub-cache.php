@@ -53,6 +53,13 @@ class NV_oOS_Docs_Hub_Cache {
 	const STAGING_DIR = '_staging';
 
 	/**
+	 * Slug rename-history file (persists across staging promotions).
+	 *
+	 * @var string
+	 */
+	const SLUG_HISTORY_FILE = 'slug-history.json';
+
+	/**
 	 * Cached upload directory path.
 	 *
 	 * @var string|null
@@ -86,25 +93,32 @@ class NV_oOS_Docs_Hub_Cache {
 	/**
 	 * Get the manifest from cache.
 	 *
-	 * @since 1.0.0
+	 * Public keeps the historic `manifest.json` file and transient key;
+	 * non-public signatures read suffixed artifacts (`manifest-{sig}.json`).
 	 *
+	 * @since 1.0.0
+	 * @since 0.6.0 Accepts a visibility signature.
+	 *
+	 * @param string $signature Visibility signature (default 'public').
 	 * @return array|false
 	 */
-	public function get_manifest() {
+	public function get_manifest( $signature = 'public' ) {
+		$suffix        = $this->signature_suffix( $signature );
+		$transient_key = self::TRANSIENT_PREFIX . 'manifest' . str_replace( '-', '_', $suffix );
+
 		// In staging mode, never hit the live transient — always read
 		// directly from the staging filesystem so the async rebuild
 		// pipeline operates on its own copy.
 		if ( ! $this->staging ) {
-			$transient_key = self::TRANSIENT_PREFIX . 'manifest';
-			$cached        = get_transient( $transient_key );
+			$cached = get_transient( $transient_key );
 			if ( false !== $cached ) {
 				return $cached;
 			}
 		}
 
-		$data = $this->read_json( 'manifest.json' );
+		$data = $this->read_json( 'manifest' . $suffix . '.json' );
 		if ( false !== $data && ! $this->staging ) {
-			set_transient( self::TRANSIENT_PREFIX . 'manifest', $data, self::TRANSIENT_TTL );
+			set_transient( $transient_key, $data, self::TRANSIENT_TTL );
 		}
 		return $data;
 	}
@@ -113,17 +127,21 @@ class NV_oOS_Docs_Hub_Cache {
 	 * Store the manifest in cache.
 	 *
 	 * @since 1.0.0
+	 * @since 0.6.0 Accepts a visibility signature.
 	 *
-	 * @param array $manifest Manifest data.
+	 * @param array  $manifest  Manifest data.
+	 * @param string $signature Visibility signature (default 'public').
 	 * @return bool
 	 */
-	public function set_manifest( $manifest ) {
-		$result = $this->write_json( 'manifest.json', $manifest );
+	public function set_manifest( $manifest, $signature = 'public' ) {
+		$suffix        = $this->signature_suffix( $signature );
+		$transient_key = self::TRANSIENT_PREFIX . 'manifest' . str_replace( '-', '_', $suffix );
+		$result        = $this->write_json( 'manifest' . $suffix . '.json', $manifest );
 		// Only set the live transient when writing to the live cache.
 		// Staging writes must not pollute the live transient, otherwise
 		// get_manifest() in live mode would see partial staged data.
 		if ( $result && ! $this->staging ) {
-			set_transient( self::TRANSIENT_PREFIX . 'manifest', $manifest, self::TRANSIENT_TTL );
+			set_transient( $transient_key, $manifest, self::TRANSIENT_TTL );
 		}
 		return $result;
 	}
@@ -184,22 +202,26 @@ class NV_oOS_Docs_Hub_Cache {
 	 * Get the search index from cache.
 	 *
 	 * @since 1.0.0
+	 * @since 0.6.0 Accepts a visibility signature.
 	 *
+	 * @param string $signature Visibility signature (default 'public').
 	 * @return array|false
 	 */
-	public function get_search_index() {
+	public function get_search_index( $signature = 'public' ) {
+		$suffix        = $this->signature_suffix( $signature );
+		$transient_key = self::TRANSIENT_PREFIX . 'search' . str_replace( '-', '_', $suffix );
+
 		// In staging mode, never hit the live transient.
 		if ( ! $this->staging ) {
-			$transient_key = self::TRANSIENT_PREFIX . 'search';
-			$cached        = get_transient( $transient_key );
+			$cached = get_transient( $transient_key );
 			if ( false !== $cached ) {
 				return $cached;
 			}
 		}
 
-		$data = $this->read_json( 'search-index.json' );
+		$data = $this->read_json( 'search-index' . $suffix . '.json' );
 		if ( false !== $data && ! $this->staging ) {
-			set_transient( self::TRANSIENT_PREFIX . 'search', $data, self::TRANSIENT_TTL );
+			set_transient( $transient_key, $data, self::TRANSIENT_TTL );
 		}
 		return $data;
 	}
@@ -208,16 +230,94 @@ class NV_oOS_Docs_Hub_Cache {
 	 * Store the search index in cache.
 	 *
 	 * @since 1.0.0
+	 * @since 0.6.0 Accepts a visibility signature.
 	 *
-	 * @param array $index Search index data.
+	 * @param array  $index     Search index data.
+	 * @param string $signature Visibility signature (default 'public').
 	 * @return bool
 	 */
-	public function set_search_index( $index ) {
-		$result = $this->write_json( 'search-index.json', $index );
+	public function set_search_index( $index, $signature = 'public' ) {
+		$suffix        = $this->signature_suffix( $signature );
+		$transient_key = self::TRANSIENT_PREFIX . 'search' . str_replace( '-', '_', $suffix );
+		$result        = $this->write_json( 'search-index' . $suffix . '.json', $index );
 		if ( $result && ! $this->staging ) {
-			set_transient( self::TRANSIENT_PREFIX . 'search', $index, self::TRANSIENT_TTL );
+			set_transient( $transient_key, $index, self::TRANSIENT_TTL );
+		}
+		// The schema v2 bundle is derived from the legacy rows at finalize
+		// time. Writing a fresh legacy index invalidates any previously built
+		// bundle so callers fall back to the rows until finalize rebuilds it.
+		if ( $result ) {
+			$this->invalidate_search_bundle( $signature );
 		}
 		return $result;
+	}
+
+	/**
+	 * Get the schema v2 search bundle from cache.
+	 *
+	 * @since 0.9.0
+	 *
+	 * @param string $signature Visibility signature (default 'public').
+	 * @return array|false
+	 */
+	public function get_search_bundle( $signature = 'public' ) {
+		$suffix        = $this->signature_suffix( $signature );
+		$transient_key = self::TRANSIENT_PREFIX . 'search_bundle' . str_replace( '-', '_', $suffix );
+
+		if ( ! $this->staging ) {
+			$cached = get_transient( $transient_key );
+			if ( false !== $cached ) {
+				return $cached;
+			}
+		}
+
+		$data = $this->read_json( 'search-bundle' . $suffix . '.json' );
+		if ( false !== $data && ! $this->staging ) {
+			set_transient( $transient_key, $data, self::TRANSIENT_TTL );
+		}
+		return $data;
+	}
+
+	/**
+	 * Store the schema v2 search bundle in cache.
+	 *
+	 * @since 0.9.0
+	 *
+	 * @param array  $bundle    Search bundle.
+	 * @param string $signature Visibility signature (default 'public').
+	 * @return bool
+	 */
+	public function set_search_bundle( $bundle, $signature = 'public' ) {
+		$suffix        = $this->signature_suffix( $signature );
+		$transient_key = self::TRANSIENT_PREFIX . 'search_bundle' . str_replace( '-', '_', $suffix );
+		$result        = $this->write_json( 'search-bundle' . $suffix . '.json', $bundle );
+		if ( $result && ! $this->staging ) {
+			set_transient( $transient_key, $bundle, self::TRANSIENT_TTL );
+		}
+		return $result;
+	}
+
+	/**
+	 * Remove a cached search bundle so the next read rebuilds it.
+	 *
+	 * @since 0.9.0
+	 *
+	 * @param string $signature Visibility signature.
+	 * @return void
+	 */
+	private function invalidate_search_bundle( $signature ) {
+		$suffix        = $this->signature_suffix( $signature );
+		$transient_key = self::TRANSIENT_PREFIX . 'search_bundle' . str_replace( '-', '_', $suffix );
+		if ( ! $this->staging ) {
+			delete_transient( $transient_key );
+		}
+		$dir = $this->get_upload_dir();
+		if ( $dir ) {
+			$file = $dir . DIRECTORY_SEPARATOR . 'search-bundle' . $suffix . '.json';
+			if ( file_exists( $file ) ) {
+				wp_delete_file( $file );
+			}
+		}
 	}
 
 	/**
@@ -244,6 +344,14 @@ class NV_oOS_Docs_Hub_Cache {
 		$root_jsons = glob( $dir . '/*.json' );
 		if ( ! empty( $root_jsons ) ) {
 			foreach ( $root_jsons as $file ) {
+				wp_delete_file( $file );
+			}
+		}
+
+		// Delete any cached llms.txt / llms-full.txt variants.
+		$llms_txts = glob( $dir . '/llms*.txt' );
+		if ( ! empty( $llms_txts ) ) {
+			foreach ( $llms_txts as $file ) {
 				wp_delete_file( $file );
 			}
 		}
@@ -275,6 +383,8 @@ class NV_oOS_Docs_Hub_Cache {
 		// Clear transients.
 		delete_transient( self::TRANSIENT_PREFIX . 'manifest' );
 		delete_transient( self::TRANSIENT_PREFIX . 'search' );
+		delete_transient( self::TRANSIENT_PREFIX . 'search_bundle' );
+		delete_transient( 'nvoos_dh_llms_full_available' );
 
 		// Page transients are md5-keyed and cannot be enumerated with
 		// delete_transient() — wildcard-clean them via the options table so
@@ -284,11 +394,51 @@ class NV_oOS_Docs_Hub_Cache {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$wpdb->query(
 			$wpdb->prepare(
-				"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
+				"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s",
 				$wpdb->esc_like( '_transient_' . self::TRANSIENT_PREFIX . 'p_' ) . '%',
-				$wpdb->esc_like( '_transient_timeout_' . self::TRANSIENT_PREFIX . 'p_' ) . '%'
+				$wpdb->esc_like( '_transient_timeout_' . self::TRANSIENT_PREFIX . 'p_' ) . '%',
+				$wpdb->esc_like( '_transient_' . self::TRANSIENT_PREFIX . 'manifest' ) . '%',
+				$wpdb->esc_like( '_transient_timeout_' . self::TRANSIENT_PREFIX . 'manifest' ) . '%',
+				$wpdb->esc_like( '_transient_' . self::TRANSIENT_PREFIX . 'search' ) . '%',
+				$wpdb->esc_like( '_transient_timeout_' . self::TRANSIENT_PREFIX . 'search' ) . '%',
+				$wpdb->esc_like( '_transient_' . self::TRANSIENT_PREFIX . 'llms' ) . '%',
+				$wpdb->esc_like( '_transient_timeout_' . self::TRANSIENT_PREFIX . 'llms' ) . '%',
+				$wpdb->esc_like( '_transient_' . self::TRANSIENT_PREFIX . 'rl_' ) . '%',
+				$wpdb->esc_like( '_transient_timeout_' . self::TRANSIENT_PREFIX . 'rl_' ) . '%'
 			)
 		);
+	}
+
+	/**
+	 * Get the persisted slug rename history (old slug → current slug).
+	 *
+	 * @since 0.10.0
+	 *
+	 * @return array<string,string>
+	 */
+	public function get_slug_history() {
+		$data = $this->read_json( self::SLUG_HISTORY_FILE );
+		return is_array( $data ) ? $data : array();
+	}
+
+	/**
+	 * Persist the slug rename history.
+	 *
+	 * @since 0.10.0
+	 *
+	 * @param array<string,string> $map Old slug → current slug.
+	 * @return bool
+	 */
+	public function set_slug_history( $map ) {
+		$clean = array();
+		foreach ( (array) $map as $from => $to ) {
+			$from = (string) $from;
+			$to   = (string) $to;
+			if ( '' !== $from && '' !== $to && $from !== $to ) {
+				$clean[ $from ] = $to;
+			}
+		}
+		return $this->write_json( self::SLUG_HISTORY_FILE, $clean );
 	}
 
 	/**
@@ -489,9 +639,10 @@ class NV_oOS_Docs_Hub_Cache {
 			return false;
 		}
 
-		// 1. Read staged manifest + search index.
-		$manifest     = $this->read_path( $staging . DIRECTORY_SEPARATOR . 'manifest.json' );
-		$search_index = $this->read_path( $staging . DIRECTORY_SEPARATOR . 'search-index.json' );
+		// 1. Read staged manifest + search index + v2 bundle.
+		$manifest      = $this->read_path( $staging . DIRECTORY_SEPARATOR . 'manifest.json' );
+		$search_index  = $this->read_path( $staging . DIRECTORY_SEPARATOR . 'search-index.json' );
+		$search_bundle = $this->read_path( $staging . DIRECTORY_SEPARATOR . 'search-bundle.json' );
 
 		if ( ! is_array( $manifest ) ) {
 			return false;
@@ -566,10 +717,53 @@ class NV_oOS_Docs_Hub_Cache {
 			set_transient( self::TRANSIENT_PREFIX . 'search', $search_index, self::TRANSIENT_TTL );
 		}
 
+		if ( is_array( $search_bundle ) ) {
+			$this->write_json( 'search-bundle.json', $search_bundle );
+			set_transient( self::TRANSIENT_PREFIX . 'search_bundle', $search_bundle, self::TRANSIENT_TTL );
+		} else {
+			delete_transient( self::TRANSIENT_PREFIX . 'search_bundle' );
+			$stale_bundle = $live . DIRECTORY_SEPARATOR . 'search-bundle.json';
+			if ( file_exists( $stale_bundle ) ) {
+				wp_delete_file( $stale_bundle );
+			}
+		}
+
+		// 5b. Remove stale llms.txt variants so the next request regenerates
+		// them for the new cache_version.
+		$stale_llms = glob( $live . '/llms*.txt' );
+		if ( ! empty( $stale_llms ) ) {
+			foreach ( $stale_llms as $stale_file ) {
+				wp_delete_file( $stale_file );
+			}
+		}
+
 		// 6. Tear down staging.
 		$this->rm_rf( $staging );
 
 		return true;
+	}
+
+	/**
+	 * Filesystem-safe cache suffix for a visibility signature.
+	 *
+	 * Public returns an empty suffix so the historic filenames and transient
+	 * keys remain byte-for-byte compatible.
+	 *
+	 * @since 0.6.0
+	 *
+	 * @param string $signature Visibility signature.
+	 * @return string
+	 */
+	private function signature_suffix( $signature ) {
+		if ( class_exists( 'NV_oOS_Docs_Hub_Visibility' ) ) {
+			return NV_oOS_Docs_Hub_Visibility::cache_suffix( $signature );
+		}
+		$signature = (string) $signature;
+		if ( '' === $signature || 'public' === $signature ) {
+			return '';
+		}
+		$safe = trim( (string) preg_replace( '/[^A-Za-z0-9-]+/', '-', str_replace( ':', '-', $signature ) ), '-' );
+		return '' === $safe ? '-private' : '-' . $safe;
 	}
 
 	/**

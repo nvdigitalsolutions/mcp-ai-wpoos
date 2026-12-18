@@ -60,6 +60,10 @@ class NV_oOS_Docs_Hub_Sitemap_Provider extends WP_Sitemaps_Provider {
 	 * @return array Array of sitemap entries for this batch.
 	 */
 	public function get_url_list( $page_num, $object_subtype = '' ) {
+		if ( ! $this->route_mode_enabled() ) {
+			return array();
+		}
+
 		$entries = $this->get_all_doc_entries();
 
 		if ( empty( $entries ) ) {
@@ -70,12 +74,7 @@ class NV_oOS_Docs_Hub_Sitemap_Provider extends WP_Sitemaps_Provider {
 		$offset    = ( $page_num - 1 ) * $page_size;
 		$batch     = array_slice( $entries, $offset, $page_size );
 
-		$urls          = array();
-		$shortcode_url = $this->get_docs_page_url();
-
-		if ( ! $shortcode_url ) {
-			return array();
-		}
+		$urls = array();
 
 		foreach ( $batch as $entry ) {
 			$slug = isset( $entry['slug'] ) ? (string) $entry['slug'] : '';
@@ -83,7 +82,8 @@ class NV_oOS_Docs_Hub_Sitemap_Provider extends WP_Sitemaps_Provider {
 				continue;
 			}
 
-			$url = trailingslashit( $shortcode_url ) . '#/' . $slug;
+			// Canonical route-mode URL (/docs/{slug}) — never hash fragments.
+			$url = NV_oOS_Docs_Hub_Router::page_url( $slug );
 
 			$item = array( 'loc' => $url );
 
@@ -107,6 +107,10 @@ class NV_oOS_Docs_Hub_Sitemap_Provider extends WP_Sitemaps_Provider {
 	 * @return int Number of sitemap pages.
 	 */
 	public function get_max_num_pages( $object_subtype = '' ) {
+		if ( ! $this->route_mode_enabled() ) {
+			return 0;
+		}
+
 		$entries = $this->get_all_doc_entries();
 		if ( empty( $entries ) ) {
 			return 0;
@@ -114,6 +118,24 @@ class NV_oOS_Docs_Hub_Sitemap_Provider extends WP_Sitemaps_Provider {
 
 		$per_page = wp_sitemaps_get_max_urls( 'docs_page' );
 		return (int) ceil( count( $entries ) / max( 1, $per_page ) );
+	}
+
+	/**
+	 * Whether route mode is enabled (canonical page URLs exist).
+	 *
+	 * @since 0.10.0
+	 *
+	 * @return bool
+	 */
+	private function route_mode_enabled() {
+		if ( class_exists( 'NV_oOS_Docs_Hub_Router' ) ) {
+			return NV_oOS_Docs_Hub_Router::is_route_mode_enabled();
+		}
+		if ( ! class_exists( 'NV_oOS_Docs_Hub_Plugin' ) ) {
+			return false;
+		}
+		$settings = NV_oOS_Docs_Hub_Plugin::get_settings();
+		return ! empty( $settings['route_mode_enabled'] );
 	}
 
 	// -------------------------------------------------------------------------
@@ -138,82 +160,14 @@ class NV_oOS_Docs_Hub_Sitemap_Provider extends WP_Sitemaps_Provider {
 			return array();
 		}
 
-		$entries = array();
-		foreach ( (array) $manifest['tree'] as $group ) {
-			if ( ! is_array( $group ) || empty( $group['pages'] ) ) {
-				continue;
-			}
-			foreach ( (array) $group['pages'] as $page ) {
-				if ( is_array( $page ) && ! empty( $page['slug'] ) ) {
-					// Context-source pages are admin-only (never served to
-					// non-admin visitors) — keep their slugs out of the
-					// public sitemap.
-					if ( 'context' === ( $page['source'] ?? '' ) ) {
-						continue;
-					}
-					$entries[] = $page;
-				}
-			}
+		// Shared visibility rules: public + indexable only (excludes
+		// .context admin-only pages, drafts, hidden, noindex and
+		// audience-restricted pages, matching the REST surfaces).
+		if ( ! class_exists( 'NV_oOS_Docs_Hub_Visibility' ) ) {
+			require_once __DIR__ . '/class-nvoos-docs-hub-visibility.php';
 		}
 
-		return $entries;
-	}
-
-	/**
-	 * Find the URL of the WordPress page (or post) that displays the
-	 * Docs Hub shortcode / block.
-	 *
-	 * Looks up the `docs_hub_page_id` option first (set by the installer / user).
-	 * Falls back to scanning all published `page` posts for the `[nvoos_docs]`
-	 * or `[nvoos_docs_hub]` shortcode.  The result is cached in a transient for
-	 * 1 hour so this scan doesn't run on every sitemap request.
-	 *
-	 * @since 0.3.8
-	 *
-	 * @return string|null Absolute URL, or null if no page was found.
-	 */
-	private function get_docs_page_url() {
-		// Check the explicitly configured page ID first.
-		$settings = NV_oOS_Docs_Hub_Plugin::get_settings();
-		if ( ! empty( $settings['docs_page_id'] ) ) {
-			$page_url = get_permalink( (int) $settings['docs_page_id'] );
-			if ( $page_url ) {
-				return $page_url;
-			}
-		}
-
-		// Cached scan result.
-		$cached = get_transient( 'nvoos_docs_hub_sitemap_page_url' );
-		if ( false !== $cached ) {
-			return $cached ? $cached : null;
-		}
-
-		// Scan published pages for the shortcode.
-		$pages = get_posts(
-			array(
-				'post_type'      => 'page',
-				'post_status'    => 'publish',
-				'posts_per_page' => -1,
-				'fields'         => 'ids',
-			)
-		);
-
-		$found_url = null;
-		foreach ( (array) $pages as $page_id ) {
-			$content = get_post_field( 'post_content', (int) $page_id );
-			if (
-				false !== strpos( $content, '[nvoos_docs]' ) ||
-				false !== strpos( $content, '[nvoos_docs_hub]' )
-			) {
-				$found_url = get_permalink( (int) $page_id );
-				break;
-			}
-		}
-
-		// Cache for 1 hour; store an empty string to represent "not found".
-		set_transient( 'nvoos_docs_hub_sitemap_page_url', $found_url ? $found_url : '', HOUR_IN_SECONDS );
-
-		return $found_url;
+		return NV_oOS_Docs_Hub_Visibility::sitemap_entries( $manifest );
 	}
 }
 

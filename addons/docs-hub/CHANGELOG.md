@@ -1,5 +1,555 @@
 # NV oOS Docs Hub — Changelog
 
+## 0.13.0 — 2026-12-18
+
+Knowledge-base parity — Phase 6.5: optional GitHub PR authoring mode (P6-10).
+
+- **GitHub PR authoring service (`includes/class-nvoos-docs-hub-github-pr.php`).**
+  New `NV_oOS_Docs_Hub_GitHub_PR`: opt-in setting `github_pr_mode_enabled`
+  (default off) and a write-scoped GitHub token stored separately in the
+  non-autoloaded option `nvoos_docs_hub_github_write_token` or the
+  `NVOOS_DOCS_HUB_GITHUB_WRITE_TOKEN` constant (constant wins). The token is
+  masked to the last 4 characters in the settings, never localized to JS,
+  never returned in settings arrays or errors, any echoed token is redacted
+  from provider messages, and it is deleted on uninstall.
+- **Propose flow.** `propose( $slug, $content, $frontmatter, $args )` composes
+  the Markdown document (1 MB cap), resolves the base branch — the configured
+  remote-repo ref when it names an existing branch, otherwise the repository
+  default branch — creates branch `nvoos-docs-{slug}-{UTC timestamp}`, reads
+  the file SHA on the new branch, commits the updated file through the GitHub
+  Contents API and opens a pull request (never merged). Titles, change
+  summaries and PR bodies are sanitized; repository paths (`sanitize_repo_path`)
+  and branch names (`sanitize_branch_name`) are validated; return payload
+  includes `owner`, `repo`, `path`, `base`, `branch`, `title`, `pr_number`,
+  `pr_url`, `commit` and `message`.
+- **Transport hardening.** Fixed `https://api.github.com` host allowlist
+  (`validate_api_url` rejects other hosts, non-HTTPS, credentials and
+  non-443 ports), `wp_safe_remote_request()` with no cookies, redirects
+  disabled, 20 s timeout, 1 MB response cap and `X-GitHub-Api-Version:
+  2022-11-28`. Sanitized error mapping: `github_auth` (401), `github_forbidden`
+  (403), `github_rate_limited` (403 with zero remaining quota or 429; HTTP 429
+  + `retry_after`), `github_not_found` (404), `file_not_found`,
+  `branch_exists` (422 “already exists”), `github_conflict` (409),
+  `github_unprocessable` (422), `github_unavailable` (5xx), `github_timeout`,
+  `github_unreachable`, `github_malformed`, `github_response_too_large` and
+  pre-flight `pr_disabled`, `pr_token_missing`, `not_remote`, `too_large`.
+- **Remote metadata plumbing.** `NV_oOS_Docs_Hub_Remote_Repo` entries now
+  include `repo_path` (full repo-relative path) and the indexer carries
+  `repo_owner`, `repo_name`, `repo_ref` and `repo_path` into the manifest
+  slug map for remote pages (with a `remote_url` parsing fallback for older
+  cached manifests). `list_pages()`, `read_for_edit()` and `remote_meta()`
+  expose cached remote pages without making GitHub requests.
+- **Editor REST.** New route `POST /editor/propose` (permission: editor
+  enabled + `nvoos_docs_edit` + `wp_rest` nonce; additionally requires PR
+  authoring enabled with a token and an explicit `confirm` flag →
+  `confirmation_required` otherwise; `Cache-Control: no-store`). `GET
+  /editor/pages` appends remote pages (`propose: true`, `editable: false`,
+  `remote` metadata) and a `github_pr: { enabled, available }` block when PR
+  authoring is available; local pages gain `editable: true`, `propose: false`.
+  `GET /editor/page?slug=` returns remote pages read-only for proposing. The
+  shared `prepare_frontmatter()` helper now backs both save and propose.
+- **Docs Editor UI (`includes/admin/class-nvoos-docs-hub-editor.php`,
+  `assets/admin/docs-hub-editor.js`).** Remote pages show a **GitHub PR**
+  badge in the page list and a remote-page notice; **Publish**, **Save draft**,
+  **Insert media** and **Rename** are hidden/disabled for them while **Propose
+  change** is shown. Clicking it opens an explicit confirmation dialog, calls
+  `POST /editor/propose` with `confirm: true`, and displays a result notice
+  linking to the opened pull request (`pr_number`, `branch`, `pr_url`). New
+  localized strings via `NVOOS_DH_EDITOR` (no inline scripts).
+- **Settings UI (`includes/admin/class-nvoos-docs-hub-settings.php`).** New
+  **GitHub PR Authoring** section with `github_pr_mode_enabled` and a masked
+  write-token field (empty keeps the saved token; clear checkbox removes it;
+  constant-defined notice when `NVOOS_DOCS_HUB_GITHUB_WRITE_TOKEN` is set).
+- **Audit, privacy and uninstall.** `NV_oOS_Docs_Hub_Edit_Log` accepts the
+  `propose` action and stores sanitized `branch` and `pr_url` metadata (never
+  page content); the privacy exporter adds the `Proposed change` label plus
+  **Branch** and **Pull request** fields; `uninstall.php` deletes
+  `nvoos_docs_hub_github_write_token`.
+- **Tests & docs:** new `tests/test-github-pr.php` (17 tests, mocked HTTP via
+  `pre_http_request`); extended `test-editor-rest.php`, `test-editor-admin.php`,
+  `test-edit-log.php` and `test-privacy.php`; `docs/editor.md` documents GitHub
+  PR authoring (was “deferred”); readme Features, FAQ, Privacy, External
+  Services, Changelog and Upgrade Notice updated; version 0.13.0.
+
+## 0.12.0 — 2026-12-18
+
+Knowledge-base parity — Phase 6: authoring & contribution workflow (Docs Editor).
+
+- **Capability, settings & safe writer
+  (`includes/class-nvoos-docs-hub-writer.php`).** New opt-in **Docs Editor**
+  (`editor_enabled`, default off) with `editor_editable_sources`
+  (`['uploads']`, always intersected with the writable allowlist) and
+  `revisions_max` (1–100, default 20). Capability `nvoos_docs_edit` is mapped
+  through `map_meta_cap` to `manage_options` (filters
+  `nvoos_docs_hub_edit_capability` and `nvoos_docs_hub_editable_sources`).
+  `NV_oOS_Docs_Hub_Writer` is the only class that mutates content files:
+  lowercase relative `.md` paths, no leading slash/`..`/`//`, depth ≤ 6 and
+  length ≤ 200, `is_link()` checks on every existing segment, realpath
+  containment inside the uploads content root, atomic temp-file + `rename()`
+  writes, 1 MB cap, deterministic YAML frontmatter serialization preserving
+  unknown keys, no-op detection, and `WP_Error` codes (`invalid_path`,
+  `not_editable`, `too_large`, `already_exists`, `write_failed`, `not_found`,
+  `invalid_slug`, `invalid_content`, `invalid_root`, `read_failed`). Helpers:
+  `create()`, `update()`, `rename()` (adds the old slug to `aliases`),
+  `read_for_edit()`, `move_slug()`, `list_pages()`, `allowed_root()`.
+- **Revisions store (`includes/class-nvoos-docs-hub-revisions.php`).**
+  `snapshot()` before every update/rename/restore into
+  `uploads/nvoos-docs-hub/revisions/{slug-with-__}-{md5-8}/{id}.md` plus a
+  `{id}.json` sidecar (`slug`, `user_id`, `message`, `created_at`,
+  `timestamp`, `bytes` — never page content). Revision ID format
+  `Ymd\THis\Z-u{user_id}-{6hex}`; newest-first `list_for()`; bounded
+  line-based LCS `diff()` (1200 lines / 250,000 cells / 2000 changes);
+  `restore()` snapshots the current file first and writes atomically;
+  retention prunes to `revisions_max` (filter `nvoos_docs_hub_revisions_max`);
+  `move_slug()` and `delete_all()` for rename and uninstall.
+- **Editor REST controller (`includes/rest/class-nvoos-docs-hub-editor-rest.php`).**
+  Nine routes under `nvoos-docs/v1`: `GET /editor/pages`, `GET /editor/page`,
+  `POST /editor/save` (create with `new_path` or update with `slug`, optional
+  `status` and `message`; returns `unchanged`, `revision_id`, `lint`,
+  `status`, `saved_at`, `rebuild`), `POST /editor/preview` (sanitized HTML via
+  `NV_oOS_Docs_Hub_Renderer`), `GET /editor/revisions`, `GET /editor/diff`,
+  `POST /editor/restore`, `POST /editor/rename` and `POST /editor/media`.
+  Permission order: `editor_disabled` → `forbidden` → `invalid_nonce` (all
+  403); every response carries `Cache-Control: no-store`; submitted
+  frontmatter is recursively sanitized (depth ≤ 4, keys `[A-Za-z0-9_-]`
+  ≤ 64 chars) and enum-validated (`status`, `type`, `verification.status`);
+  lint runs on save through new `NV_oOS_Docs_Hub_Lint::lint_one()`
+  (`includes/class-nvoos-docs-hub-lint.php`); save/restore/rename enqueue the
+  async rebuild.
+- **Admin Docs Editor screen (`includes/admin/class-nvoos-docs-hub-editor.php`,
+  `assets/admin/docs-hub-editor.js`, `assets/admin/docs-hub-editor.css`).**
+  New **Settings → Docs Editor** page
+  (`options-general.php?page=nvoos-docs-hub-editor`) gated by
+  `NV_oOS_Docs_Hub_Writer::CAPABILITY`; searchable page list + **New page**,
+  Markdown textarea with labelled frontmatter fields, live lint panel,
+  server-sanitized preview toggle, draft/publish buttons with pending state,
+  revisions list with diff and restore, rename, `wp.media` insert-media,
+  rebuild status polling `GET /rebuild/status` every 1.5 s (max 20 attempts)
+  and the 20 most recent edit-log entries. Assets are enqueued only on this
+  screen (settings-page assets skipped there); `wp_enqueue_media()` only when
+  the user has `upload_files`; no inline scripts; localized strings via
+  `window.NVOOS_DH_EDITOR`; beforeunload dirty guard.
+- **Media uploads & relative assets (`includes/class-nvoos-docs-hub-media.php`).**
+  `NV_oOS_Docs_Hub_Media` accepts `png`, `jpg`, `jpeg`, `webp`, `gif`, `avif`
+  up to 5 MB (`nvoos_docs_hub_media_max_bytes`), rejects SVG/executables
+  (`unsupported_type` 415, `too_large` 413, `missing_file` 400), verifies the
+  detected MIME with `wp_check_filetype_and_ext()`, sanitizes directory
+  segments (depth ≤ 6), writes atomically and names uniquely (`-2`, `-3`…).
+  `NV_oOS_Docs_Hub_Routes` adds query var `nvoos_docs_asset` and a `_assets`
+  rewrite rule before the page/Markdown rules; assets are served via
+  `serve_request()` (200/304/404, `Cache-Control: public, max-age=86400`,
+  `X-Content-Type-Options: nosniff`, weak ETag, `Last-Modified`,
+  `If-None-Match`), skip the rate limiter and never enter the page index.
+  `NV_oOS_Docs_Hub_Renderer` gains an `asset_base_url` argument and rewrites
+  relative image sources in Markdown images and links; the SPA
+  (`src/components/ContentArea.tsx`) exports `resolveLocalAssetSrc()` and
+  overrides `img` (`loading="lazy"`, `decoding="async"`, `alt` always set).
+  New lint codes `unsupported_asset`, `missing_asset`, `oversized_asset`
+  (disk checks limited to uploads pages and unsaved editor content).
+- **Rebuild-on-publish.** Successful save/restore/rename enqueues
+  `NV_oOS_Docs_Hub_Rebuild_Job::enqueue_async()`; unchanged saves skip the
+  rebuild; the editor polls `GET /rebuild/status` and shows
+  Queued → Building → Published (or failure) with a link to the settings
+  rebuild panel.
+- **"Edit this page" link (`src/components/PageFooter.tsx`,
+  `src/routes/DocPage.tsx`, shortcode config).** `build_config()` adds
+  `editor_enabled`, `can_edit` (true only when the editor is enabled and the
+  user has `nvoos_docs_edit`) and `editor_url_template`
+  (`wp-admin/options-general.php?page=nvoos-docs-hub-editor&slug={slug}`);
+  editors see **✏ Edit this page** (added to `get_strings()`), everyone else
+  keeps the existing GitHub edit link and never receives an editor URL.
+- **Edit audit log, privacy & uninstall (`includes/class-nvoos-docs-hub-edit-log.php`).**
+  `NV_oOS_Docs_Hub_Edit_Log` keeps a 200-entry ring buffer in the
+  non-autoloaded option `nvoos_docs_hub_edit_log` (`time`, `user_id`, `slug`,
+  `action` create/update/rename/restore, optional `meta`; never page content)
+  with `record()`, `recent()`, `entries_for_user()`, `anonymise_user()` and
+  `clear()`. Privacy policy content explains the log; `export_personal_data()`
+  adds the matching user's entries (`group_id: nvoos-docs-hub-edits`); the
+  eraser anonymises the user link and reports the count; `uninstall.php`
+  deletes the edit-log option and the revisions tree via
+  `Revisions::delete_all()`.
+- **Filters:** `nvoos_docs_hub_edit_capability`,
+  `nvoos_docs_hub_editable_sources`, `nvoos_docs_hub_revisions_max`,
+  `nvoos_docs_hub_media_max_bytes`, `nvoos_docs_hub_media_extensions`,
+  `nvoos_docs_hub_asset_base_url`.
+- **Tests & docs:** new PHPUnit suites `test-writer.php`,
+  `test-revisions.php`, `test-editor-rest.php`, `test-editor-admin.php`,
+  `test-media.php`, `test-edit-log.php`, plus updated `test-frontmatter.php`,
+  `test-privacy.php` and `test-shortcode.php`; new Vitest files
+  `src/__tests__/assets.test.tsx` and `src/__tests__/footer.test.tsx`; docs
+  at `docs/editor.md`; readme FAQs, Privacy, Changelog and Upgrade Notice
+  updated; version 0.12.0.
+- **Deferred:** optional GitHub PR authoring mode (P6-10) is documented in
+  `docs/editor.md` and not included in this release; `External Services` is
+  unchanged (no new outbound HTTP calls).
+
+## 0.11.0 — 2026-12-18
+
+Knowledge-base parity — Phase 5: opt-in AI documentation assistant with citations.
+
+- **Assistant settings & secret storage (`includes/assistant/class-nvoos-docs-hub-assistant-settings.php`).**
+  New **AI Assistant** settings section: mode (`off` | `nvoos` | `byok`,
+  default `off`), provider (`openai_compat` | `anthropic` | `gemini` |
+  `ollama`), model, base URL, API key, starter questions (max 6 × 160
+  chars), support email/URL, max tokens (100–2000, default 700), daily
+  request cap (0 = unlimited), timeout (5–120 s, default 30) and an
+  admin **Test connection** button. The API key lives in the non-autoloaded
+  option `nvoos_docs_hub_assistant_key` or the
+  `NVOOS_DOCS_HUB_ASSISTANT_KEY` constant (constant wins), is masked to the
+  last 4 characters in the UI, is never localized to JS, never returned in
+  settings arrays or error messages, and is deleted on uninstall.
+  `nvoos` mode is only selectable when the NV oOS base plugin is active; an
+  unavailable mode is forced back to `off` with a scoped settings error.
+- **Provider interface & HTTP base (`includes/assistant/interface-nvoos-docs-hub-assistant-provider.php`,
+  `abstract-nvoos-docs-hub-assistant-provider.php`).** Shared transport for
+  the BYO adapters: endpoint validation (HTTPS required except loopback
+  hosts), `wp_safe_remote_post` (or `wp_remote_post` for loopback),
+  no cookies, redirects disabled, 256 KB response cap, site + plugin
+  User-Agent, and `WP_Error` mapping for auth, rate-limit (status 429),
+  bad request, unavailable, timeout, unreachable, oversized and malformed
+  responses without echoing the API key.
+- **BYO provider adapters.** `openai_compat` (`POST {base}/chat/completions`,
+  default `https://api.openai.com/v1`), `anthropic` (`POST
+  https://api.anthropic.com/v1/messages`, `anthropic-version: 2023-06-01`),
+  `gemini` (`POST {base}/models/{model}:generateContent`, key in the
+  `x-goog-api-key` header — never in the URL) and `ollama` (`POST
+  {base}/api/chat`, `stream: false`, default `http://127.0.0.1:11434`).
+- **NV oOS provider adapter (`class-nvoos-docs-hub-assistant-provider-nvoos.php`).**
+  Uses the base plugin's documented `wp_mcp_ai_get_language_model_router()`
+  → `create_chat_completion()` path when active (isolated in this adapter,
+  with `nvoos_docs_hub_assistant_nvoos_router` and
+  `nvoos_docs_hub_assistant_nvoos_options` filters); maps router `WP_Error`s
+  to the shared assistant error codes.
+- **Orchestrator (`class-nvoos-docs-hub-assistant.php`).** Retrieval via
+  `NV_oOS_Docs_Hub_Search::search_chunks()` limited to pages the visitor can
+  read (max 8 excerpts, max 2 per page, dedupe by slug + anchor, fallback to
+  the current page's chunks), prompt builder with a filtered system prompt
+  and `<doc index slug title url>` excerpt delimiters (excerpt text is
+  neutralized against delimiter injection), citation extraction limited to
+  the `[n]` references present in the answer, refusal handling with support
+  routing when no excerpt matches, history capped at 6 turns × 1,200 chars,
+  per-IP/per-site rate limiting (`assistant` bucket) plus an optional daily
+  request cap, and `ai_answer` / `ai_feedback` event recording (question text
+  stored only when the opt-in `analytics_store_questions` setting is on).
+- **REST endpoints (`includes/rest/class-nvoos-docs-hub-rest.php`).**
+  `POST /assistant/ask` (public, 404 when disabled, validation, 32 KB body
+  cap, `Cache-Control: no-store`, 429 with `Retry-After`),
+  `POST /assistant/test` (admin + nonce) and `POST /assistant/feedback`
+  (thumbs up/down → `ai_feedback` event + feedback kind `ai`).
+  `POST /feedback` now accepts `kind=ai`.
+- **Frontend UI.** Header **Ask AI** button (only when enabled), accessible
+  right-side drawer (`role="dialog"`, focus in, Tab trap, Escape close,
+  focus return, `aria-live` message log), starter question chips,
+  **Ask about this page** with selected-text context, `[n]` citation links,
+  Sources list, support links on refusals, thumbs feedback, typing state,
+  plain-text (React-escaped) answers, localized strings, mobile full-width
+  drawer and reduced-motion support; new
+  `[nvoos_docs_assistant theme="auto" show_starters="1"]` shortcode and
+  `nvoos/docs-assistant` block for standalone inline embedding.
+- **Analytics & Insights.** New `ai_tokens` and `ai_cited` metrics,
+  `ai_answer` / `ai_refusal` / `ai_feedback` events, **Assistant** tab in
+  Docs Hub Insights (answers, refusals, tokens, feedback up/down,
+  satisfaction, top cited pages, recent refusals, recent feedback) and
+  `dataset=assistant` CSV export.
+- **Filters.** `nvoos_docs_hub_assistant_system_prompt`,
+  `nvoos_docs_hub_assistant_provider`,
+  `nvoos_docs_hub_assistant_rate_limit`,
+  `nvoos_docs_hub_assistant_nvoos_available`,
+  `nvoos_docs_hub_assistant_nvoos_router`,
+  `nvoos_docs_hub_assistant_nvoos_options`.
+- **Docs.** New `docs/assistant.md`; `readme.txt` External Services and
+  Privacy sections disclose the optional provider hosts, data sent and key
+  storage; `README.md` and this changelog updated.
+
+## 0.10.0 — 2026-12-18
+
+Knowledge-base parity — Phase 4: real URLs, SEO/GEO and structured data.
+
+- **Route mode (`class-nvoos-docs-hub-router.php`).** New `route_mode_enabled`
+  setting (on for fresh installs, off for upgrades) serves every public page at
+  `/{base}/{slug}` (base = `route_base`, default `docs`) as a self-contained
+  HTML5 document: `<title>`, meta description, canonical, robots, Open Graph /
+  Twitter cards, keywords, prev/next, schema.org JSON-LD, stylesheet/script
+  tags for the docs-hub bundle, and a pre-rendered `<article
+  class="dh-prerender">` inside the SPA mount so crawlers and no-JS visitors
+  see the full content. The SPA hydrates on top in BrowserRouter mode; hash,
+  shortcode, block and island modes are unchanged. Rewrite rules are ordered
+  search → page after the `.md` rules and the soft-flush version seed now
+  includes the route-mode flag.
+- **Server-side renderer (`class-nvoos-docs-hub-renderer.php`).** Hand-rolled
+  Markdown→HTML renderer (decision D2: no new dependency) covering headings
+  (github-slugger-compatible ids with duplicate suffixes matching the indexer
+  TOC), paragraphs, bold/italic/strikethrough, inline code, fenced code blocks
+  with language class, nested ordered/unordered and task lists, GFM tables,
+  blockquotes, horizontal rules, links/images with a protocol allowlist,
+  `:::note|tip|warning|danger` callouts, and internal `.md` link rewriting to
+  route URLs (route mode) or hash routes. Raw HTML is escaped and the output is
+  filtered through an explicit `wp_kses()` allowlist. Rebuilds attach
+  `content_html` (capped at 1 MB, filter `nvoos_docs_hub_rendered_html_max_bytes`)
+  plus mode/base metadata to page payloads; the router falls back to rendering
+  on the fly when stored HTML is missing or stale.
+- **SEO head (`class-nvoos-docs-hub-seo.php`).** Title with separator filter,
+  description (frontmatter or content excerpt ≤ 155 chars), canonical
+  (frontmatter override supported), robots (`noindex, follow` for
+  hidden/noindex/draft/audience/context; `index, follow, max-image-preview:large`
+  otherwise), OG/Twitter (default or frontmatter `og_image`), keywords from
+  keywords + tags, prev/next links and site icon.
+- **JSON-LD `@graph`.** Organization, WebSite, WebPage, BreadcrumbList and
+  TechArticle with stable `@id`s, ISO 8601 `dateModified`/`datePublished`,
+  author/publisher references, image, `inLanguage` and appended frontmatter
+  `structuredData` entities (must include `@type`). Omitted entirely for
+  noindex pages. Encoded with `JSON_HEX_TAG` so `</script>` cannot break out.
+- **Canonical sitemap.** The WordPress sitemap provider now emits route URLs
+  with `lastmod` and excludes hidden/noindex/audience-restricted pages; when
+  route mode is off it returns no entries (never `#/` fragments).
+- **Redirects (`class-nvoos-docs-hub-redirects.php`).** Frontmatter `aliases`
+  (and legacy `redirect_from`) plus rename history (`slug-history.json`, last
+  200 entries, recorded during sync and chunked rebuilds by matching source +
+  relative path) return 301 to the current page or `.md` URL with loop
+  protection (max 2 hops) and visibility checks. New CLI command
+  `wp nvoos-docs redirects [--format=table|json]`.
+- **Caching & negotiation.** Weak ETags + `If-None-Match` → 304 on HTML pages
+  and the search route, `Vary: Accept`, `Link` headers, and `Accept:
+  text/markdown` on page URLs serves the Markdown export (recorded as an agent
+  read).
+- **Search route.** `/{base}/search` serves a noindex HTML shell (title
+  "Search — {site}", `<noscript>` form) that boots the SPA results page;
+  excluded from sitemaps and JSON-LD.
+- **Settings & docs.** New **Routing & SEO** section (`route_mode_enabled`,
+  `og_image_default`, `org_name`, `org_logo_url`); reference at
+  `docs/routing-and-seo.md`; `docs/agent-ready.md` updated with route URLs and
+  Accept negotiation; readme Features/FAQ/Changelog/Upgrade Notice updated.
+- **SPA.** `router: 'browser'` support (BrowserRouter with the route base as
+  basename), `initial_route` for MemoryRouter fallbacks, internal `.md` links
+  rewritten to route URLs, and `.dh-prerender` styling.
+
+## 0.9.0 — 2026-12-18
+
+Knowledge-base parity — Phase 3: Search 2.0.
+
+- **Index v2 (`class-nvoos-docs-hub-search-indexer.php`).** New schema v2 search
+  bundle stored as `search-bundle.json` alongside the legacy `search-index.json`
+  rows (both carry the same docs). Markdown is chunked at `##`/`###` headings
+  with github-slugger-compatible anchors (duplicate headings get `-1`, `-2`
+  suffixes), fenced code blocks stay atomic, chunks are capped at 600 chars
+  (filter `nvoos_docs_hub_search_chunk_max_chars`), merged at 80 chars, and
+  capped at 200 per page (filter `nvoos_docs_hub_search_chunks_per_page`).
+  Inline Markdown is stripped while keeping code tokens; `searchable: false`
+  and hidden pages are excluded. The bundle stores `doc_freq` + `total_docs`
+  for IDF, `schema` and `cache_version`. An 8 MB size budget (filter
+  `nvoos_docs_hub_search_index_max_bytes`) trims trailing chunks, then chunks,
+  then whole documents in deterministic low-boost order, sets `truncated`, fires
+  `nvoos_docs_hub_search_index_truncated` and records a
+  `search_index_truncated` lint warning. Sync rebuild, the chunked pipeline and
+  cache staging promotion all produce the v2 bundle.
+- **Search engine (`class-nvoos-docs-hub-search.php`).** Query normalisation,
+  stopword filtering (~65 words, filter `nvoos_docs_hub_search_stopwords`),
+  quoted phrases, exact/prefix matching, bounded Damerau–Levenshtein typo
+  tolerance (terms ≥ 4 chars, distance 1–2, candidate vocabulary capped at 500,
+  filter `nvoos_docs_hub_search_fuzzy` + `search_fuzzy_enabled` setting),
+  synonym expansion at 0.7× weight (filter `nvoos_docs_hub_search_synonyms` +
+  `search_synonyms` setting). Field weights title 10 / keywords 6 /
+  description 5 / headings 4 / body 1 (filter `nvoos_docs_hub_search_weights`)
+  with `1 + log(tf)` × IDF × clamped boost (0.1–10). Results rank by group
+  (title 4 > heading/phrase 3 > body 2), then score, then title, then slug.
+  Best-chunk snippets (240 chars, ±80 context) carry character-offset
+  `highlights`. Result shape: `slug,title,description,snippet,highlights,anchor,
+  score,match_type,url,md_url,source,plugin_name,type,excerpt`. Supports
+  `limit` 1–50, `offset`, `source`, `tag`, `type`. `search_chunks()` returns
+  `{slug,title,anchor,text,url,score}` for retrieval use in Phase 5. Legacy v1
+  index rows (no chunks) search via their excerpt.
+- **REST `/search`.** Delegates to the engine, adds `offset`, `source`, `tag`
+  and `type` (invalid type → 400 `invalid_type`), returns
+  `{results,total,query,limit,offset,fallback?}`, defaults `limit` to the
+  `search_max_results` setting (max 50), adds a weak ETag per cache version +
+  query hash with `If-None-Match` → 304 on public responses and keeps the
+  existing `Cache-Control` policy and search logging.
+- **MCP `search`.** Delegates to the same engine for parity with REST, accepts
+  optional `offset`, and preserves visibility and `source`/`tag` filters.
+- **Results page & combobox (SPA).** New `/search` route (`HashRouter`
+  `#/search?q=…` and island `MemoryRouter`) renders a heading, result count,
+  source/type/tag filters from the manifest, result cards with highlighted
+  snippets rendered as React marks (never `dangerouslySetInnerHTML`), anchor
+  deep links, 10-per-page pagination, empty/error/loading states and a retry.
+  `SearchBox` adopts WAI-ARIA combobox attributes (`role="combobox"`,
+  `aria-expanded`, `aria-controls`, `aria-activedescendant`,
+  `aria-autocomplete="list"`) and a “See all N results” footer. FlexSearch
+  fallback results now carry `snippet` and `anchor` for shape parity.
+- **Settings & docs.** New **Search** settings section (maximum results 1–50,
+  typo tolerance, results page toggle, synonym rules `term => a, b`), full
+  reference at `docs/search.md`, readme/README updated.
+
+## 0.8.0 — 2026-12-18
+
+Knowledge-base parity — Phase 2: feedback, privacy-first analytics & knowledge health.
+
+- **Schema (`class-nvoos-docs-hub-events-installer.php`).** `dbDelta` installs
+  or upgrades `{prefix}nvoos_docs_feedback` (adds `dismissed_at`,
+  `section_anchor`, `code_hash`, `page_url`, `source_class`, `status`),
+  `{prefix}nvoos_docs_events` and `{prefix}nvoos_docs_daily`; schema version
+  recorded in `nvoos_docs_hub_db_version` and upgraded on `admin_init` and
+  activation. `uninstall.php` drops all three tables, options and transients.
+- **Privacy-first events (`class-nvoos-docs-hub-events.php`).** Traffic
+  classification (`human` / `agent` / `crawler` / `unknown`) from `Accept`,
+  user-agent regexes (filter `nvoos_docs_hub_agent_user_agents`) and request
+  URI; `POST /events` batch ingestion (max 25, ≤ 16 KB, 60/min per IP,
+  `Sec-GPC`/`DNT` respected); write-time daily upserts for page views, pages
+  viewed, searches, zero-result searches, clicks, feedback and AI answer
+  metrics; retention pruning (`analytics_retention_days`, 1–365, default 90)
+  via daily `nvoos_docs_hub_prune_events`. No IP addresses or user agents are
+  stored.
+- **Feedback API & UI.** `POST /feedback` (kinds page/section/code/suggestion,
+  rating and/or comment, optional anchor/hash/URL/reason/email, honeypot,
+  origin check, 20/min per IP), admin `GET /feedback` with filters and
+  pagination, `POST /feedback/dismiss` (nonce + dismissal column). New React
+  `Feedback` widget: page prompt + comment form, compact section widgets after
+  `##` headings and code widgets under fenced blocks (per `feedback_types`),
+  sessionStorage dedupe, accessible live regions and localized strings.
+- **Insights & CSV (`class-nvoos-docs-hub-analytics.php`,
+  `admin/class-nvoos-docs-hub-insights.php`).** Settings → Docs Hub Insights
+  with Traffic, Search, Feedback and Content health tabs, 7/30/90-day presets
+  plus custom dates, CSS bars, dismiss actions and 5-minute transient cache
+  (filterable TTL). `GET /insights/export` streams CSV for events, feedback and
+  searches with spreadsheet formula-injection escaping. Capability is
+  filterable (`nvoos_docs_hub_insights_capability`, default `manage_options`).
+- **Search/click/agent logging.** `record_search()` on the REST search
+  endpoint and MCP `search` tool; client `page_view` and `search_click` events
+  from the SPA; `page_read` events for Markdown export, `llms.txt`/`llms-full.txt`
+  and MCP `read_page`, all classified as `agent`.
+- **Content health (`class-nvoos-docs-hub-audit.php`).** Audit snapshot
+  combining expired verification, stale pages (per-page `review_interval_days`
+  or the global setting), unowned pages, broken links and lint counts; refreshed
+  during rebuild finalization and daily `nvoos_docs_hub_audit_cron`; scoped
+  expired-verification admin notice with dismissal. `Audit::verify()` writes
+  the frontmatter `verification` block (`status`, `expiresAt`, `verifiedAt`,
+  `verifiedBy`, preserving `owner`) atomically with symlink/path containment and
+  source allowlist (uploads by default; filters `nvoos_docs_hub_verify_sources`,
+  `nvoos_docs_hub_verify_base_dir`).
+- **CLI.** `wp nvoos-docs audit [--format=json|table] [--strict]`,
+  `verify <slug> [--days=N] [--status=verified|outdated|not_verified] [--no-verify]`,
+  and `stats [--days=N] [--format=json|table]`.
+- **Privacy (`class-nvoos-docs-hub-privacy.php`).** Suggested privacy policy
+  content, personal-data exporter (200/page, group "Docs Hub feedback") and
+  eraser (anonymises comment/email/meta, keeps aggregate counts).
+- **Settings.** New **Analytics & Feedback** section: `analytics_enabled`,
+  `analytics_retention_days`, `feedback_enabled`, `feedback_types`,
+  `feedback_collect_email` — all off by default except page kind.
+- **Docs.** New `docs/analytics-privacy.md`; readme Privacy section, FAQ,
+  External Services, changelog and upgrade notice; this changelog and README.
+- **Fixes.** `Feedback::query()` now defaults `per_page` to 20 when passed 0;
+  `Analytics::clear_cache()` and `Rate_Limiter::reset_all()` delete transients
+  through the WordPress API so persistent object caches stay consistent.
+
+## 0.7.0 — 2026-12-18
+
+Knowledge-base parity — Phase 1: agent-ready surface.
+
+- **`llms.txt` / `llms-full.txt` (`class-nvoos-docs-hub-llms.php`).**
+  Visibility-filtered directory and full-text endpoints with ETag/304,
+  `text/markdown`, `X-Content-Type-Options: nosniff`, signature-aware
+  caching, a 2 MB configurable size guard for `llms-full.txt` (413 when
+  exceeded), and pretty (`/llms.txt`, `/docs/llms.txt`) and REST fallbacks.
+- **Markdown export (`class-nvoos-docs-hub-markdown.php`).** Per-page
+  Markdown at `/docs/{slug}.md` and `/wp-json/nvoos-docs/v1/pages/{slug}.md`
+  with frontmatter stripped by default (`?frontmatter=1` includes it), `Link`
+  headers (`alternate` + `describedby`), ETag/304 and 404 for unknown or
+  unauthorized pages.
+- **Docs MCP server (`includes/mcp/`).** Stateless JSON-RPC 2.0 over HTTP at
+  `POST /mcp` (and `/wp-json/nvoos-docs/v1/mcp`): `initialize` with protocol
+  version negotiation, `notifications/initialized`, `ping`, `tools/list` and
+  `tools/call`. Tools: `search`, `read_page` (slug/path, section anchor,
+  truncation), `list_pages` and `submit_feedback`. Includes `-32700`/`-32600`/
+  `-32601`/`-32602` error semantics, `isError` tool results, 64 KB body cap
+  (413) and 429 rate limiting with `Retry-After`.
+- **Discovery and `skill.md`.** `/.well-known/mcp`, `mcp.json`,
+  `server-card.json` and `server-cards.json` documents (plus REST fallbacks),
+  and `skill.md` generated from settings/manifest with an optional explicit
+  ≤ 64 KB override file (filter `nvoos_docs_hub_skill_file`).
+- **Feedback store (`class-nvoos-docs-hub-feedback.php`).** Dedicated
+  `{prefix}nvoos_docs_feedback` table installed on activation/upgrade,
+  target normalization (slug, path, `.md` URL, full URL) and validated
+  inserts (rating clamp, comment cap, sanitized anchor/hash/email).
+- **Rate limiter (`class-nvoos-docs-hub-rate-limiter.php`).** Transient
+  fixed-window buckets (`mcp`, `feedback`, `events`, `routes`) keyed by a
+  salted IP hash and site counter; filter `nvoos_docs_hub_rate_limits`.
+- **Pretty routes (`class-nvoos-docs-hub-routes.php`).** Rewrite rules for
+  the agent-ready files, a configurable `route_base` with page/reserved-slug
+  collision detection, query vars, `template_redirect` dispatch and a
+  versioned soft flush (flush runs only when the rule set changes).
+- **Connect AI menu (`src/components/ConnectMenu.tsx`).** Header menu with
+  Copy MCP server URL, Copy install command, View llms.txt and View this page
+  as Markdown; accessible menu-button keyboard contract, clipboard fallback,
+  localized labels and per-surface config gating.
+- **Settings.** New `site_title`, `route_base`, `llms_txt_enabled`,
+  `llms_full_enabled`, `llms_full_max_bytes`, `skill_md_enabled` and
+  `mcp_enabled` settings.
+- **Docs.** New `docs/agent-ready.md` endpoint/tool/client reference.
+- **Tests.** New PHPUnit suites `test-llms.php`, `test-markdown-export.php`,
+  `test-routes.php`, `test-mcp.php`, `test-mcp-tools.php`,
+  `test-feedback-store.php`, `test-discovery.php`, `test-skill.php`; new
+  Vitest suite `connect-menu.test.tsx`.
+
+## 0.6.0 — 2026-12-18
+
+Knowledge-base parity — Phase 0: structured metadata, visibility, content
+linting, a viewport-locked app shell, localized UI and the design-system
+token bridge.
+
+- **Frontmatter v2 (`class-nvoos-docs-hub-frontmatter.php`).** New fields —
+  `description`, `tags`, `keywords`, `type`, `status`, `audience`, `owner`,
+  `verification`, `sidebarTitle`, `icon`, `aliases`, `related`, `canonical`,
+  `metadata`, `structuredData`, `review_interval_days` and `boost` — are
+  parsed into a normalized shape (with bounded, line-numbered parse errors)
+  and flow into the manifest, page payloads and the search index. Invalid
+  values fall back safely (unknown status → draft, invalid type → empty,
+  boost clamped to 0.5–3.0). The SPA renders page descriptions,
+  verification badges (Verified / Expired / Outdated / Not verified),
+  reading time, sidebar titles and icons.
+- **Read-access visibility (`class-nvoos-docs-hub-visibility.php`).** Per-page
+  `audience` groups, draft status, `hidden`/`noindex`, `searchable:false` and
+  `.context` files are enforced on `/manifest`, `/pages/{slug}`, `/search` and
+  the sitemap. Cache variants are keyed by user-visibility signature
+  (`public`, `auth`, `g:<hash>`), public responses stay cacheable and
+  authenticated responses send `private, no-store` with `ETag`.
+- **Content quality linter (`class-nvoos-docs-hub-lint.php`).** Rules cover
+  frontmatter parse errors, missing title/description, invalid type/status,
+  duplicate titles, multiple H1s, heading skips, unlabeled code fences, image
+  alt text, broken anchors, expired verification, missing owner, stale pages
+  and overly long pages. Surfaces via `wp nvoos-docs lint [--format=json]
+  [--strict]`, admin-only `GET /wp-json/nvoos-docs/v1/lint` and a Content
+  Quality card on the settings page (manifest `lint_summary`).
+- **Viewport-locked app shell.** New `layout` (`locked` default, `bounded`,
+  `auto`), `height` (bounded CSS length whitelist) and `fullscreen` (Focus
+  mode toggle) shortcode and block attributes, plus the `layout_mode`
+  setting. In `locked` the shell fills the viewport (minus the WordPress
+  admin bar and `nvoos_docs_hub_layout_top_offset`), header/sidebar/content/
+  TOC scroll independently with `overscroll-behavior: contain`, mobile uses
+  `100dvh` + safe-area padding, and print resets to a flow layout.
+  `layout="auto"` reproduces the 0.5.x sticky page-scrolling behaviour.
+- **Localized SPA UI.** Every hardcoded UI string goes through a tiny `__()`
+  helper backed by a PHP-built string map (`NVOOS_DOCS_HUB.strings`,
+  filterable via `nvoos_docs_hub_ui_strings`) carried in both the localized
+  global and the mount `data-config`. A Vitest guard fails if new hardcoded
+  UI text is added to `src/**/*.tsx`.
+- **Design-system token bridge.** Verified NV Design System custom properties
+  (`--nds-color-accent`, `--nds-color-surface`, `--nds-color-border`,
+  `--nds-color-text-primary`, `--nds-font-family`, `--nds-space-sm/md`,
+  `--nds-transition-fast`, …) map into `--dh-*` tokens with the plugin
+  palette as fallbacks. New `theme_source` setting (`auto`, `nds`, `plugin`)
+  and `nvoos_docs_hub_theme_source` filter; the dark palette is untouched and
+  keeps explicit literals.
+- **Tests.** New PHPUnit suites `test-frontmatter.php`, `test-visibility.php`,
+  `test-lint.php`, `test-search-index.php`; extended indexer, rebuild,
+  REST/manifest and shortcode suites. New Vitest suites
+  `metadata.test.tsx`, `i18n.test.tsx`, `layout.test.tsx`,
+  `tokens.test.tsx`.
+- **React loaded from WordPress.** The frontend bundle no longer inlines
+  React/ReactDOM; the shortcode enqueues WordPress's registered `react` and
+  `react-dom` script handles and the esbuild config maps those imports to the
+  provided globals. This clears the Plugin Check `inlined_react_dom` error,
+  keeps the SPA compatible with WordPress's React upgrades, and shrinks the
+  gzipped bundle from ~215 KB to ~155 KB.
+
 ## 0.5.3 — 2026-10-09
 
 - **Settings saves and plugin updates no longer wipe the docs index.**
