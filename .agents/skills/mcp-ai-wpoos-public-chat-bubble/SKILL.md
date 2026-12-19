@@ -60,18 +60,25 @@ mesh configuration, use `design-ai-assistant-admin`.
 
 Three rows above are **defects, not permanent behaviour**, and two of them were
 fixed in **1.2.35** (#8958): the `{session_id}` stream endpoint survives
-escaping, and `chat_theme` reaches `initDarkMode()`. Ask the site first:
+escaping, and `chat_theme` reaches `initDarkMode()`. Ask the site first (use
+the installed plugin slug — the fleet's Complete build is
+`nvdigital-open-operator-system-oos-complete`, not `mcp-ai-wpoos`):
 
 ```bash
-wp plugin get mcp-ai-wpoos --field=version --skip-plugins
+wp plugin get <installed-slug> --field=version --skip-plugins
 ```
 
-- **1.2.35 or later** — skip the `sessionStreamEndpoint` deletion (§3) and the
+- **1.2.35 or later** — use `reference/public-bubble-1.2.35plus.php`, which
+  skips the `sessionStreamEndpoint` deletion (§3) and the
   `localStorage['wp_mcp_ai_dark_mode']` pin (Phase 3). Everything else still
   applies: the Jobs/tasks/task-drawer removal, the palette dequeue, and colour
   overrides on `.wp-mcp-ai-chat-bubble .wp-mcp-ai-chat`. Simple mode, the
   welcome message and the capability gate are unchanged.
-- **Older** — apply every workaround in order.
+- **Older** — apply every workaround in order with
+  `reference/public-bubble.php`.
+
+Verified on **1.2.38** (2026-12-19): the 1.2.35 fixes hold there and no
+`chat_bubble_simple_mode` setting exists yet.
 
 ## Phase 0 — Choose and lock the public assistant
 
@@ -124,6 +131,9 @@ show_capability_flags              false
 
 Useful facts:
 
+- Verified on 1.2.38 (2026-12-19): `chat_bubble_save_transcript=false`,
+  `show_usage_costs=false` and `show_capability_flags=false` are honoured by
+  the bubble; `chat_theme='light'` is honoured from 1.2.35+.
 - The admin `chat_enable_*` checkboxes do **not** control the bubble. The
   shortcode computes `canUploadAttachments = current_user_can('upload_files') || $allow_guests`,
   which is always true for guests. CSS/JS must hide the controls.
@@ -531,8 +541,33 @@ plus the trusted filter is more predictable in CLI. Never put this CSS in a
 mu-plugin if the app user cannot write to `wp-content/mu-plugins` — Customizer
 Additional CSS is user-editable and works.
 
+For the CSS snippet:
+
+- `post_type = wpcode`, `post_status = publish`, code in `post_content`
+- terms: `wpcode_type = css`, `wpcode_location = site_wide_header`
+- meta: `_wpcode_auto_insert = 1`, `_wpcode_priority = 10`,
+  `_wpcode_load_as_file = ''`
+
+When scripting both snippets with `wp eval-file` (upload the installer and
+payload files to `$HOME`, then run from the webroot): authorize with
+`wp_set_current_user( 1 )` + the trusted filter, remove
+`content_save_pre` filters, match existing snippets by title so re-runs
+update instead of duplicating, and store PHP bodies **without** the opening
+`<?php` tag. Set the `_wpcode_*` meta explicitly (auto_insert,
+auto_insert_number, priority, device_type, location_extra,
+conditional_logic, schedule, shortcode_attributes, note; CSS also
+`_wpcode_load_as_file`), rebuild with
+`wpcode()->cache->cache_all_loaded_snippets()`, then confirm both ids and
+code lengths in `get_option( 'wpcode_snippets' )`. Compare the raw saved
+`post_content` length with the source file to catch slash/kses drift. On
+noisy NV oOS sites wrap WP-CLI in `timeout` and silence stderr; then verify
+the served HTML (cache-buster) shows the `stripJobs` marker,
+`panel-titlewrap` markup and the brand hex, with `slash-commands.js` and
+`command-autocomplete.js` absent for guests.
+
 Copy-ready files:
-- `reference/public-bubble.php` — WPCode PHP snippet
+- `reference/public-bubble-1.2.35plus.php` — WPCode PHP snippet for 1.2.35+
+- `reference/public-bubble.php` — pre-1.2.35 variant with all workarounds
 - `reference/public-bubble.css` — scoped CSS
 - `reference/verification.md` — commands and expected output
 
@@ -559,6 +594,7 @@ plugin when possible:
    or document it as unsupported.
 6. **A `chat_bubble_simple_mode` setting** would replace most of Phase 2–4 with
    one checkbox: hide tools/jobs/attachments, force light, disable streams.
+   Still absent in 1.2.38 (verified 2026-12-19).
 7. ~~**AI-safety settings are decorative on WordPress**~~ — **fixed in 1.2.35**
    by `WP_MCP_AI_AI_Safety_Guard`. Kept here because any build before it still
    inflates the posture score at OWASP A03 / SOC 2 CC6.6 without screening.
