@@ -1,6 +1,6 @@
 NV oOS Developer - Professional Knowledge Base
 
-Spec current as of v1.2.37 (2026-12-17). Facts are version-tagged; the CI
+Spec current as of v1.2.38 (2026-12-19). Facts are version-tagged; the CI
 test tests/test-knowledge-base-facts-sync.php fails when this file drifts
 from the plugin header. Refresh this document on every release.
 
@@ -10,7 +10,7 @@ Website: https://nvdigitalsolutions.com
 
 === OVERVIEW ===
 
-NV oOS — NV Digital Open Operator System (oOS) — is an enterprise-grade WordPress plugin that provides a comprehensive AI Assistant framework. It integrates 18 AI providers (OpenAI, Gemini, Anthropic, DeepSeek, OpenRouter, Baseten, Kimi, Z.AI, DigitalOcean, NVIDIA NIM, Cloudflare, Hugging Face, LM Studio, Ollama, Azure, TypeSafe Jev, WebLLM & embedded engines) through the Model Context Protocol (MCP), offering ~1,866 built-in tools (~413 base + ~1,453 Pro; live registry authoritative) for content management, media generation, e-commerce, forms, and system automation. DeepSeek is the default provider on NV oOS cloud installs.
+NV oOS — NV Digital Open Operator System (oOS) — is an enterprise-grade WordPress plugin that provides a comprehensive AI Assistant framework. It integrates 19 AI providers (OpenAI, Gemini, Anthropic, DeepSeek, OpenRouter, Baseten, Kimi, Z.AI, DigitalOcean, NVIDIA NIM, Cloudflare, Hugging Face, LM Studio, Ollama, Unsloth, Azure, TypeSafe Jev, WebLLM & embedded engines) through the Model Context Protocol (MCP), offering ~1,866 built-in tools (~413 base + ~1,453 Pro; live registry authoritative) for content management, media generation, e-commerce, forms, and system automation. DeepSeek is the default provider on NV oOS cloud installs.
 
 === ARCHITECTURE ===
 
@@ -23,7 +23,7 @@ Core Components:
    
 2. Assistant System (Custom Post Type)
    - Links to professions for configuration inheritance
-   - Configures AI provider (18 supported; DeepSeek is the cloud default)
+   - Configures AI provider (19 supported; DeepSeek is the cloud default)
    - Sets model parameters (temperature, max_tokens, streaming)
    - Manages authentication credentials (bearer tokens)
    
@@ -41,7 +41,7 @@ Core Components:
 
 === AI PROVIDERS ===
 
-18 providers are supported. The model catalog (Settings → NV oOS → Models) is
+19 providers are supported. The model catalog (Settings → NV oOS → Models) is
 the single source of truth for model IDs and is refreshed monthly — treat any
 model name in this document as an example, never a closed list.
 
@@ -50,7 +50,9 @@ Google Gemini (gemini-3.5-flash), Anthropic Claude, DeepSeek
 (deepseek-v4-pro — the default provider on NV oOS cloud installs), OpenRouter,
 Baseten, Kimi, Z.AI, DigitalOcean, NVIDIA NIM, Cloudflare, Hugging Face,
 LM Studio, Ollama (local AI — llama3, mistral, codellama and other open
-models, no external API costs), Azure, TypeSafe Jev (decision-only provider
+models, no external API costs), Unsloth (local AI — Unsloth Desktop /
+Studio / `unsloth run` OpenAI-compatible server, requires an API key, tools
+disabled by default), Azure, TypeSafe Jev (decision-only provider
 powering typesafe_decide), WebLLM, and embedded engines.
 
 Media-generation capabilities (provider-specific): OpenAI DALL-E / Sora /
@@ -195,7 +197,7 @@ Creation Methods:
 Key Settings:
 - name: Assistant display name
 - profession_id: Link to profession (inherits tools, playbooks, knowledge)
-- provider: openai | gemini | anthropic | deepseek | openrouter | ... (18 supported; deepseek is the cloud default)
+- provider: openai | gemini | anthropic | deepseek | openrouter | ... (19 supported; deepseek is the cloud default)
 - model: Provider-specific model name
 - temperature: 0.1 (factual) to 2.0 (creative), default 0.7
 - max_tokens: Response length limit (1000-128000)
@@ -529,6 +531,8 @@ Optional Plugin Dependencies:
 - WPCode: Code snippet management (1 tool)
 
 === CHANGELOG ===
+
+2026-12-19: Refreshed for v1.2.38 — tool count unchanged at ~413 base + ~1,453 Pro = ~1,866 (live registry authoritative): the window registers no tools on either side; graphic_editor_plus only gains add_logo parameters and placement-engine fields (content-aware 25-box candidate grid, busyness-driven size ladder, brand-hierarchy logo_role, anchor policy + logo_allowed_anchors, solid-patch rescue + logo_avoid_boxes). Unsloth joins as the 19th chat provider (Proposal 213 — local, runtime-discovered OpenAI-compatible server, required API key stored encrypted and never echoed, enable_tools: false by default, streaming, thinking mode, vision; router, model config provider slugs, admin settings/AJAX, embedded backend registry, Pro inference-backend selector, lib/core UnslothClient and the Laravel/Craft/WordPress SettingsStore maps). Docs Hub moves 0.5.3 -> 0.13.0 (Proposal 212 knowledge-base parity: app-shell routing/SEO, llms.txt + Docs MCP + Markdown export, privacy-first analytics/feedback, opt-in Ask AI assistant, wp-admin docs editor, opt-in GitHub PR authoring); Media Studio moves 1.0.1 -> 1.0.2 (wp.org review fixes); Vite and semver advisories are patched (three glob alerts stay open in #8866); Flowhub test isolation and the shared WP_CLI stub are fixed. Skills 100; addons 34 (Docs Hub 0.13.0, Media Studio 1.0.2); packages 28; security classes 13; base REST controllers 37. Product name and the model catalog (2026.12.07, 262 models) are unchanged; the chat provider list gains Unsloth (19 providers). Mirrors (byte-identical) refreshed with this entry.
 
 2026-12-17: Refreshed for v1.2.37 — tool count moves to ~413 base + ~1,453 Pro = ~1,866 (live registry authoritative): Pro gains 24 robotics_* tools (Proposal 210 — Robotics Training toolkit: Team Academy + off-robot read-only Robot Companion, gated by enable_robotics_training_toolkit / enable_robot_companion) and 5 flowhub_* Order Ahead tools (Proposal 211 — flowhub_orders, flowhub_order_status, flowhub_order_create, flowhub_customer_lookup, flowhub_customer_sync with OAuth2/Auth0 client, signed postback receiver and WP-CLI); the base registry is unchanged (graphic_editor_plus only gains parameters and vision-aware logo placement). ACP sessions become durable on both hosts (mcp_ai_acp_sessions table, transcript projection, hourly reconciliation; Laravel DatabaseAcpSessionStore and transcript projector), MCP Gateway moves 0.4.0 -> 0.5.1 (per-user OAuth site binding, GATEWAY_OAUTH_PUBLIC_SITES, tool titles, OAuth-first landing page), Claude Gateway Plugin moves 0.1.3 -> 0.1.4 (directory text-scan scrub), nvoos-acp moves 0.1.0 -> 0.1.3 with OIDC trusted publishing, proprietary licensing is documented as source-available with Complete Console third-party notices, Media Studio rebuilds its clean wp.org ZIP behind the PCP matrix, and Content Graph moves 1.0.12 -> 1.0.13 (Related Content fixes). Skills 100 (new flowhub-order-ahead); addons 34; packages 28; security classes 13; base REST controllers 37. Product name, the 18-provider list and the model catalog (2026.12.07, 262 models) are unchanged. Mirrors (byte-identical) refreshed with this entry.
 

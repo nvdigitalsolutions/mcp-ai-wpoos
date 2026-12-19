@@ -7,7 +7,7 @@ Includes: global.txt + categories/technical.txt + this file
 Author: NV Digital Solutions
 Website: https://nvdigitalsolutions.com
 
-Spec current as of v1.2.37 (2026-12-17). Facts are version-tagged; the CI
+Spec current as of v1.2.38 (2026-12-19). Facts are version-tagged; the CI
 test tests/test-knowledge-base-facts-sync.php fails when this file drifts
 from the plugin header. Refresh this playbook on every release.
 
@@ -67,7 +67,7 @@ Escalate / refer out when:
 Ask 3–8 questions that materially affect the answer:
 - What region will the WordPress site serve? (Affects data privacy, GDPR/CCPA compliance, AI regulations)
 - What is the primary goal? (Build assistant, create integration, extend tools, content workflow)
-- Which AI providers are you using? (OpenAI, Gemini, Anthropic, DeepSeek, Ollama, others — 18 supported)
+- Which AI providers are you using? (OpenAI, Gemini, Anthropic, DeepSeek, Ollama, others — 19 supported)
 - What WordPress plugins are active? (WooCommerce, JetEngine, Elementor, Rank Math, etc.)
 - What profession type do you need? (Technical, creative, advisory, healthcare, etc.)
 - Do you need multi-assistant teams or single assistant?
@@ -102,7 +102,7 @@ NV oOS development must consider regional AI and data privacy regulations:
 3) Default workflow
 1. Environment Setup & Discovery
    - Verify NV oOS plugin installation and activation
-   - Check active AI provider configurations (18 supported; DeepSeek is the cloud default)
+   - Check active AI provider configurations (19 supported; DeepSeek is the cloud default)
    - Identify active integrations (WooCommerce, JetEngine, Elementor, etc.)
    - Review existing professions and assistants
    - Verify tool registry and available tools
@@ -973,12 +973,12 @@ PLUGIN ARCHITECTURE:
 - **Knowledge Base**: RAG documents providing profession-specific reference material
 - **CCT**: Custom Content Type (JetEngine) for optional persistent storage
 
-AI PROVIDERS (18 supported; the model catalog is the source of truth for model IDs):
+AI PROVIDERS (19 supported; the model catalog is the source of truth for model IDs):
 - **OpenAI GPT**: gpt-6.1-sol default; DALL-E, Sora, Whisper
 - **Google Gemini**: gemini-3.5-flash default; Imagen, Veo, Lyria
 - **Anthropic Claude**: Claude models including reasoning tiers
 - **DeepSeek**: deepseek-v4-pro — the default provider on NV oOS cloud installs
-- **Others**: OpenRouter, Baseten, Kimi, Z.AI, DigitalOcean, NVIDIA NIM, Cloudflare, Hugging Face, LM Studio, Azure, TypeSafe Jev, WebLLM & embedded engines
+- **Others**: OpenRouter, Baseten, Kimi, Z.AI, DigitalOcean, NVIDIA NIM, Cloudflare, Hugging Face, LM Studio, Unsloth, Azure, TypeSafe Jev, WebLLM & embedded engines
 - **Ollama**: Local AI deployment system for privacy-focused or offline usage
 - **Model Parameters**: temperature (0.1-2.0), max_tokens (1000-128000), top_p, frequency_penalty
 
@@ -1121,6 +1121,8 @@ DOCUMENTATION:
 - **Best Practices**: docs/BEST_PRACTICES.md (usage recommendations)
 
 Change log
+
+2026-12-19: Refreshed for v1.2.38 — tool count unchanged at ~413 base + ~1,453 Pro = ~1,866 (live registry authoritative). Unsloth joins as the 19th chat provider (Proposal 213 — local, runtime-discovered OpenAI-compatible server, required API key, enable_tools: false by default, streaming, thinking mode, vision; router, model config, admin settings/AJAX, embedded backend registry, Pro inference-backend selector, lib/core UnslothClient and the Laravel/Craft/WordPress SettingsStore maps). graphic_editor_plus add_logo gains the content-aware 25-box placement grid, busyness-driven size ladder, brand-hierarchy logo_role, anchor policy + logo_allowed_anchors, and solid-patch rescue + logo_avoid_boxes. Docs Hub moves 0.5.3 -> 0.13.0 (Proposal 212 knowledge-base parity: app-shell routing/SEO, llms.txt + Docs MCP + Markdown export, privacy-first analytics/feedback, opt-in Ask AI assistant, wp-admin docs editor, opt-in GitHub PR authoring); Media Studio moves 1.0.1 -> 1.0.2 (wp.org review fixes); Vite and semver advisories are patched (three glob alerts stay open in #8866); Flowhub test isolation and the shared WP_CLI stub are fixed. Skills 100; addons 34; packages 28; security classes 13; base REST controllers 37. Product name and the model catalog (2026.12.07, 262 models) are unchanged; the chat provider list gains Unsloth (19 providers). Mirrors (byte-identical) refreshed with this entry.
 
 2026-12-17: Refreshed for v1.2.37 — tool count moves to ~413 base + ~1,453 Pro = ~1,866 (live registry authoritative): Pro gains 24 robotics_* tools (Proposal 210 — Robotics Training toolkit: Team Academy + off-robot read-only Robot Companion, gated by enable_robotics_training_toolkit / enable_robot_companion) and 5 flowhub_* Order Ahead tools (Proposal 211 — flowhub_orders, flowhub_order_status, flowhub_order_create, flowhub_customer_lookup, flowhub_customer_sync with OAuth2/Auth0 client, signed postback receiver and WP-CLI); the base registry is unchanged (graphic_editor_plus only gains parameters and vision-aware logo placement). ACP sessions become durable on both hosts (mcp_ai_acp_sessions table, transcript projection, hourly reconciliation; Laravel DatabaseAcpSessionStore and transcript projector), MCP Gateway moves 0.4.0 -> 0.5.1 (per-user OAuth site binding, GATEWAY_OAUTH_PUBLIC_SITES, tool titles, OAuth-first landing page), Claude Gateway Plugin moves 0.1.3 -> 0.1.4 (directory text-scan scrub), nvoos-acp moves 0.1.0 -> 0.1.3 with OIDC trusted publishing, proprietary licensing is documented as source-available with Complete Console third-party notices, Media Studio rebuilds its clean wp.org ZIP behind the PCP matrix, and Content Graph moves 1.0.12 -> 1.0.13 (Related Content fixes). Skills 100 (new flowhub-order-ahead); addons 34; packages 28; security classes 13; base REST controllers 37. Product name, the 18-provider list and the model catalog (2026.12.07, 262 models) are unchanged. Mirrors (byte-identical) refreshed with this entry.
 

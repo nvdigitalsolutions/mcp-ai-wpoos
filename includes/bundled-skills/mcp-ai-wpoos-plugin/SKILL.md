@@ -5,13 +5,13 @@ description: Operational guide for the NV oOS (Open Operator System) WordPress p
 license: Proprietary. See LICENSE.txt
 metadata:
   plugin: mcp-ai-wpoos
-  plugin-version: "1.2.37"
-  plugin-version-tested: "1.2.37"
-  last-updated: "2026-12-17"
+  plugin-version: "1.2.38"
+  plugin-version-tested: "1.2.38"
+  last-updated: "2026-12-19"
 ---
 # NV oOS Plugin — Docker/WSL2 Setup & Operational Guide
 
-> **Spec current as of v1.2.37** (last verified 2026-12-17). The console
+> **Spec current as of v1.2.38** (last verified 2026-12-19). The console
 > install at console.nvoos.cloud runs v1.2.15 with DeepSeek as the default
 > provider. Version-tagged facts are CI-enforced by
 > `tests/test-knowledge-base-facts-sync.php` for the shipped knowledge base.
@@ -1192,6 +1192,26 @@ refreshes defaults (`gemini-3.8-flash`, `gemini-3.8-live`, `gpt-realtime-2.1`).
 - `acp_require_approval` prompts for policy-`ask` tool calls and fails closed on
   timeout (120 s), cancellation or disconnect. See `docs/features/acp-server.md`
   and `docs/developer/acp-bridge-contract.md`.
+
+### v1.2.38 — Unsloth local AI, Docs Hub 0.13.0, add_logo placement engine
+
+- **Unsloth local AI provider (Proposal 213, #9037)** — the 19th chat
+  provider (local, runtime-discovered OpenAI-compatible server; required API
+  key never echoed, `enable_tools: false`, default
+  `http://localhost:8888/v1`, thinking mode `auto|on|off`, vision):
+  `WP_MCP_AI_Unsloth_Client`, settings `enable_unsloth`,
+  `unsloth_endpoint_url`, `unsloth_model`, `unsloth_api_key`,
+  `unsloth_thinking_mode`; embedded backend order Unsloth → server-side
+  llama.cpp → WebLLM; `Providers → Unsloth (Local)`.
+- **Docs Hub 0.13.0 (Proposal 212, #9039)** — routing/SEO, `llms.txt` +
+  Docs MCP + Markdown export, analytics/feedback, opt-in Ask AI, wp-admin
+  docs editor (`nvoos_docs_edit`), opt-in GitHub PR authoring.
+- **`graphic_editor_plus` `add_logo`** — 25-box placement grid, size ladder,
+  `logo_role`, `logo_allowed_anchors`, `logo_avoid_boxes`.
+- **Media Studio 1.0.2** (#9036) and **Vite/semver** advisory bumps (#9038).
+- Counts: ~413 base + ~1,453 Pro (~1,866); chat providers 19 (Unsloth);
+  addons 34 (Docs Hub 0.13.0, Media Studio 1.0.2); skills 100; catalog
+  2026.12.07. Detail: `RELEASE-NOTES.md`.
 
 ### v1.2.37 — Robotics Training, Flowhub Order Ahead, durable ACP sessions
 
