@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Brand identity helpers (0.17.0).
+ * @fileoverview Brand identity helpers (0.17.0).
  *
  * Reads the server-resolved brand object from `window.NVOOS_DOCS_HUB.config.brand`
  * (see `NV_oOS_Docs_Hub_Brand` on the PHP side) and exposes small helpers for
