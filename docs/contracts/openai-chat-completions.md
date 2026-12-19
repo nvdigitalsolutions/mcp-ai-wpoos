@@ -778,5 +778,5 @@ controller.
   <https://docs.pact.io/getting_started/how_to_write_pact_tests>
 - Proposal 190: `docs/project/proposals/190-frappe-flow-provider.md`
 - Implementation plan: `docs/project/proposals/190-frappe-flow-provider-implementation-plan.md`
-- Flow provider guide: `docs/frappe-flow-provider.md`
+- Flow provider guide: `docs/features/integrations/frappe-flow-provider.md`
 - Facade README: `lib/core/src/Application/OpenAi/README.md`

@@ -810,7 +810,7 @@ applicants: 2 Applied, 1 Approved, 1 Rejected, 0 Admitted.
 Frappe Cloud and Press are operational control planes, not conversational
 data. They stay **out of the toolkits**: no chat tool can read sites, plans,
 backups or billing. The integration is an operator runbook:
-[Frappe Cloud and Press runbook](frappe-cloud-press-runbook.md).
+[Frappe Cloud and Press runbook](../../operations/deployment/frappe-cloud-press-runbook.md).
 
 Books is **declined**: `frappe/books` is archived upstream, and it is a desktop
 application rather than a bench-installable HTTP site, so the proposed

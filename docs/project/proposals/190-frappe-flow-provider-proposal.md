@@ -3,7 +3,7 @@
 **Date:** 2026-12-05
 **Status:** 📝 Proposed — research complete, no code started.
 **Targets:** `lib/core` (shared OpenAI mapping), `includes/` (WordPress REST), `docker/laravel/app-skeleton` + `lib/laravel-adapter` (Laravel routes), `examples/nvoos-frappe-flow` (Frappe app).
-**Companions:** [Proposal 189 — Frappe product suite](./189-frappe-product-suite-integration.md) · [189 implementation plan](./189-frappe-product-suite-integration-plan.md) · [Frappe MCP runbook](../frappe-mcp-connect.md) · skills `mcp-ai-wpoos-laravel-runtime`, `mcp-ai-wpoos-spa-rest-contract`, `wp-rest-api`.
+**Companions:** [Proposal 189 — Frappe product suite](./189-frappe-product-suite-integration.md) · [189 implementation plan](./189-frappe-product-suite-integration-plan.md) · [Frappe MCP runbook](../features/integrations/frappe-mcp-connect.md) · skills `mcp-ai-wpoos-laravel-runtime`, `mcp-ai-wpoos-spa-rest-contract`, `wp-rest-api`.
 
 ---
 
@@ -394,7 +394,7 @@ and the setup guide say so explicitly.
 | **F2** | `nvoos_flow` app: custom provider, raw-model seeds, commands, bench E2E | `examples/nvoos-frappe-flow/**` | A real Flow Tool is invoked by Flow; text streams; `nvoos-flow verify` green; provider validation passes |
 | **F3** | Assistant mode (`nvoos/assistant/<id>`, NV oOS tools) | facade dispatch + assistant-mode tests | An NV oOS assistant's tool runs; `tools` ignored with the header; docs updated |
 | **F4** | Embeddings + Knowledge | `POST /embeddings` on both hosts; Flow embedding model | Dimension probe and a 96-text batch succeed; Knowledge query returns a hit |
-| **F5** | Hardening + docs | rate/budget/audit/redaction tests, `docs/frappe-flow-provider.md` | Load test at the SSE cap; no secret in logs; operator runbook reviewed |
+| **F5** | Hardening + docs | rate/budget/audit/redaction tests, `docs/features/integrations/frappe-flow-provider.md` | Load test at the SSE cap; no secret in logs; operator runbook reviewed |
 
 Detailed work breakdown: [190 implementation plan](./190-frappe-flow-provider-implementation-plan.md).
 

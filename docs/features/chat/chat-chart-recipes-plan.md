@@ -89,7 +89,7 @@ Rules (enforced in code, identical across surfaces):
   and our own `var(--…)` references are.
 - Donut/pie use `labels` + first series; negatives clamp to 0.
 - The full v2 schema (families, caps, per-type shapes) is specified in
-  `docs/chat-chart-recipes-enhancement-plan.md` §3.
+  `docs/features/chat/chat-chart-recipes-enhancement-plan.md` §3.
 
 ## 4. Rendering strategy (per type, all pure HTML/CSS)
 
@@ -110,7 +110,7 @@ Rules (enforced in code, identical across surfaces):
   in **after** DOMPurify — the allowlist is never widened.
 - Every chart auto-includes a collapsed `<details>` data table unless
   `table: false`; animations honour `prefers-reduced-motion`.
-- Per-type construction details live in `docs/chat-chart-recipes-enhancement-plan.md` §3.
+- Per-type construction details live in `docs/features/chat/chat-chart-recipes-enhancement-plan.md` §3.
 
 ## 5. Surface map
 
@@ -177,7 +177,7 @@ mention the `nvoos-chart` fence so models know to emit it, e.g.:
 > containing JSON: `{ "type": "bar|column|line|area|dot|donut|heatmap",
 > "title"?, "labels"?, "values"? | "series": [{ "name"?, "values", "color"? }] }`.
 
-The v2 enhancement plan (`docs/chat-chart-recipes-enhancement-plan.md` §3)
+The v2 enhancement plan (`docs/features/chat/chat-chart-recipes-enhancement-plan.md` §3)
 adds 22 more types plus optional keys (`mode`, `sort`, `direction`, `unit`,
 `animate`, `table`, `target`, `caption`, `data.items`). The `design-chart-recipes`
 skill (`.agents/skills/design-chart-recipes/SKILL.md`) carries the full
@@ -188,7 +188,7 @@ per assistant in the admin UI.
 
 ## 10. v2 enhancement — implementation status
 
-Implemented per `docs/chat-chart-recipes-enhancement-plan.md` (see that file
+Implemented per `docs/features/chat/chat-chart-recipes-enhancement-plan.md` (see that file
 for the schema, roadmap and verification gates):
 
 - [x] All 22 new types (distribution, part-to-whole, ranking, change, special,

@@ -172,7 +172,7 @@ Coding-time/assistant-time guidance that raises schema compliance and quality:
 - worked examples per family (copy-paste JSON templates).
 
 Registered in the Zed skill library; the same text doubles as a system-prompt
-snippet (update the adoption note in `docs/chat-chart-recipes-plan.md` §9 and
+snippet (update the adoption note in `docs/features/chat/chat-chart-recipes-plan.md` §9 and
 the skill covers the per-assistant prompt authors).
 
 ## 8. Diagrams & "infographics" scope decision
@@ -198,7 +198,7 @@ the skill covers the per-assistant prompt authors).
 | 4 | `race` + pause/reduced-motion, `violin`, CSV copy (Pro SPA), mermaid fence spike (bundle-budget gated) | L |
 
 Each phase ships: JS + TS renderers, CSS tokens, fixture tests (shared),
-surface tests, docs table update in `docs/chat-chart-recipes-plan.md` §4.
+surface tests, docs table update in `docs/features/chat/chat-chart-recipes-plan.md` §4.
 
 ## 10. Verification
 

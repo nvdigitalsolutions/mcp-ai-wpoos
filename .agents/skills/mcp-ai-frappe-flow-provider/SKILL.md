@@ -264,5 +264,5 @@ other.
 
 - [Proposal 190 — Frappe Flow provider](../../../docs/project/proposals/190-frappe-flow-provider-proposal.md)
 - [Proposal 190 — Implementation plan](../../../docs/project/proposals/190-frappe-flow-provider-implementation-plan.md)
-- [Frappe MCP runbook](../../../docs/frappe-mcp-connect.md)
+- [Frappe MCP runbook](../../../docs/features/integrations/frappe-mcp-connect.md)
 - LiteLLM custom-provider docs: `https://docs.litellm.ai/docs/providers/custom_llm_server`
