@@ -1249,7 +1249,7 @@ Important notes:
 
 ## Reference
 
-- [REST API](rest-api.md): MCP-REST endpoints and authentication.
+- [REST API](../../reference/api/rest-api.md): MCP-REST endpoints and authentication.
 ```
 
 Excluded from the file: `context` source (never public), drafts, hidden/noindex pages? (hidden pages excluded; noindex pages included only if visible? decide: directory mirrors visibility, not external-index policy; keep hidden/draft/audience-filtered out), `searchable:false` pages remain in directory (they are reachable; searchability is internal-only per D9).

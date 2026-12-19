@@ -2,7 +2,7 @@
 
 **Version:** 1.0.0  
 **Last Updated:** December 23, 2025  
-**Companion To:** [Complete How-To Guide](../guides/features/HUGGINGFACE_DATASETS_HOW_TO.md)
+**Companion To:** [Complete How-To Guide](../features/HUGGINGFACE_DATASETS_HOW_TO.md)
 
 ## Table of Contents
 
@@ -1256,7 +1256,7 @@ This document provides complete, working code examples for:
 ✅ Error handling and best practices
 
 For more information, see:
-- [Complete How-To Guide](../guides/features/HUGGINGFACE_DATASETS_HOW_TO.md)
+- [Complete How-To Guide](../features/HUGGINGFACE_DATASETS_HOW_TO.md)
 - [Quick Start Guide](../features/ai-providers/huggingface/HUGGINGFACE_DATASETS_QUICK_START.md)
 - [Dataset Catalog](../features/ai-providers/huggingface/HUGGINGFACE_TOP_DATASETS.md)
 

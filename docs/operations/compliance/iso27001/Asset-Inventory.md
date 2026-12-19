@@ -403,10 +403,10 @@ This document provides a comprehensive inventory of information assets for the N
 
 ## 13. References
 
-- [ISMS Policy](../ISMS-Policy.md)
+- [ISMS Policy](ISMS-Policy.md)
 - [Statement of Applicability](../Statement-of-Applicability.md)
-- [Access Control Procedure](../procedures/Access-Control.md)
-- [Risk Assessment](../Risk-Assessment.md)
+- [Access Control Procedure](procedures/Access-Control.md)
+- [Risk Assessment](Risk-Assessment.md)
 
 ## 14. Document Control
 

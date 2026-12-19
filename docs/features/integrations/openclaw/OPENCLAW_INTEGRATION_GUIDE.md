@@ -305,7 +305,7 @@ function wp_mcp_ai_notify_multi_channel( $message, $channels = 'all' ) {
    - Continue/restart as needed
 
 3. **Review Enhancement Proposals**
-   - Read [PRO_PLUGIN_ENHANCEMENT_CHECKLIST](../../proposals/PRO_PLUGIN_ENHANCEMENT_CHECKLIST.md)
+   - Read [PRO_PLUGIN_ENHANCEMENT_CHECKLIST](../../../project/proposals/PRO_PLUGIN_ENHANCEMENT_CHECKLIST.md)
    - Understand planned slash commands
    - Anticipate YAML workflow support
 
@@ -331,7 +331,7 @@ function wp_mcp_ai_notify_multi_channel( $message, $channels = 'all' ) {
 - [OpenClaw Features Already Implemented](./OPENCLAW_FEATURES_ALREADY_IMPLEMENTED.md)
 - [Multi-Agent Dashboard Preview](../../MULTI_AGENT_DASHBOARD_PREVIEW.md)
 - [Orchestration Dashboard Summary](../../ORCHESTRATION_DASHBOARD_IMPLEMENTATION_SUMMARY.md)
-- [PRO_PLUGIN_ENHANCEMENT_CHECKLIST](../../proposals/PRO_PLUGIN_ENHANCEMENT_CHECKLIST.md)
+- [PRO_PLUGIN_ENHANCEMENT_CHECKLIST](../../../project/proposals/PRO_PLUGIN_ENHANCEMENT_CHECKLIST.md)
 
 ## External References
 

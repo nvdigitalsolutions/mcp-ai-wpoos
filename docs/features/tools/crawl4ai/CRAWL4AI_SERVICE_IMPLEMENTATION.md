@@ -1144,7 +1144,7 @@ add_filter( 'wp_mcp_ai_crawl4ai_request_timeout', function() {
 
 - [CRAWL4AI_SERVICE_REFERENCE.md](./CRAWL4AI_SERVICE_REFERENCE.md) - API reference and deployment guides
 - [CRAWL4AI-JOB-TRACKING.md](./CRAWL4AI-JOB-TRACKING.md) - Job tracking implementation
-- [REST API Documentation](../../../reference/rest-api.md) - WordPress REST endpoints
+- [REST API Documentation](../../../reference/api/rest-api.md) - WordPress REST endpoints
 
 ---
 

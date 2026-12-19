@@ -407,7 +407,7 @@ NV oOS is available in three distribution formats:
 
 See [FEATURE-MATRIX-CORE-PRO.md](docs/reference/models/FEATURE-MATRIX-CORE-PRO.md) for feature comparison.
 
-**Note:** The terms "base" and "core" are used interchangeably throughout the documentation and refer to the same plugin. See [BUILD-ARTIFACTS-CLARIFICATION.md](docs/troubleshooting/common/BUILD-ARTIFACTS-CLARIFICATION.md) for detailed explanation.
+**Note:** The terms "base" and "core" are used interchangeably throughout the documentation and refer to the same plugin. See [BUILD-ARTIFACTS-CLARIFICATION.md](../../operations/troubleshooting/common/BUILD-ARTIFACTS-CLARIFICATION.md) for detailed explanation.
 
 ### Build Optimizations
 
@@ -438,7 +438,7 @@ The build process automatically optimizes plugin ZIP files for distribution:
 - ✅ License files and WordPress.org readme
 - ✅ Language files and translation support
 
-See [WORDPRESS_ORG_SUBMISSION_GUIDE.md](docs/troubleshooting/deployment/WORDPRESS_ORG_SUBMISSION_GUIDE.md) for WordPress.org submission details.
+See [WORDPRESS_ORG_SUBMISSION_GUIDE.md](../../operations/troubleshooting/deployment/WORDPRESS_ORG_SUBMISSION_GUIDE.md) for WordPress.org submission details.
 
 ### Where to Find ZIP Files
 
@@ -543,7 +543,7 @@ git push origin v1.0.0
 
 The GitHub Actions workflow will automatically build and publish the ZIP files to the release.
 
-See [RELEASE_CHECKLIST.md](docs/troubleshooting/deployment/RELEASE_CHECKLIST.md) for complete release instructions.
+See [RELEASE_CHECKLIST.md](../../operations/troubleshooting/deployment/RELEASE_CHECKLIST.md) for complete release instructions.
 
 ## Troubleshooting
 

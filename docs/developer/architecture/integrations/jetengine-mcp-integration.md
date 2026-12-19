@@ -220,7 +220,7 @@ Tests are located in:
 
 ## Related Documentation
 
-- [JetEngine Integration Guide](../../jetengine-integration-guide.md)
+- [JetEngine Integration Guide](../../../features/integrations/jetengine-integration-guide.md)
 - [JetEngine API Compatibility](./jetengine-api-compatibility.md)
-- [Tool Reference](../../reference/tools/tool-reference.md)
+- [Tool Reference](../../../reference/tools/tool-reference.md)
 - [JetEngine MCP Guide (Crocoblock)](https://crocoblock.com/blog/jetengine-ai-command-center-mcp-guide/)

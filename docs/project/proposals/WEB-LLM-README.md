@@ -271,7 +271,7 @@ await worker.loadModel('Llama-3.2-1B');
 - 📊 **Executive Summary:** [WEB-LLM-ENHANCEMENT-EXECUTIVE-SUMMARY.md](./WEB-LLM-ENHANCEMENT-EXECUTIVE-SUMMARY.md)
 - 🗺️ **Visual Roadmap:** [WEB-LLM-ENHANCEMENT-ROADMAP-VISUAL.md](./WEB-LLM-ENHANCEMENT-ROADMAP-VISUAL.md)
 - 📚 **Current Embedded Docs:** [../features/ai-providers/embedded/README.md](../features/ai-providers/embedded/README.md)
-- 🏗️ **Architecture:** [../architecture/ARCHITECTURE.md](../architecture/ARCHITECTURE.md)
+- 🏗️ **Architecture:** [../architecture/ARCHITECTURE.md](../../developer/architecture/ARCHITECTURE.md)
 
 ---
 

@@ -269,6 +269,6 @@ designed so this filter is the single point of control.
 - [Phase 2 — CCT Schema v2](./cct-schema-v2.md)
 - [Active feature context](../../../.context/active/memory-layer-2026.md)
 - Upstream references documented in
-  [`docs/AGENT-MEMORY-COMPLETE-GUIDE.md`](../../AGENT-MEMORY-COMPLETE-GUIDE.md):
+  [`docs/AGENT-MEMORY-COMPLETE-GUIDE.md`](AGENT-MEMORY-COMPLETE-GUIDE.md):
   hybrid retrieval section + the booster system the legacy path is
   preserved for.

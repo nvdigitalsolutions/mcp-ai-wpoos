@@ -183,7 +183,7 @@ Once configured, you can use the Google Drive connection with AI assistants:
 ## Related Documentation
 
 - [Remote Connection Types](../REMOTE_CONNECTION_TYPES_IMPLEMENTATION.md)
-- [Remote Site Manager](../features/tools/remote-wp-connection.md)
+- [Remote Site Manager](../tools/remote-wp-connection.md)
 - [OAuth Manager](../features/oauth-integrations.md)
 - [Google Drive API Documentation](https://developers.google.com/drive/api/v3/about-sdk)
 

@@ -222,4 +222,4 @@ Potential improvements for consideration:
 
 - [Tools Manager UI](../includes/admin/sections/class-wp-mcp-ai-section-tools.php)
 - [Tool Registry](../includes/class-wp-mcp-ai-tool-registry.php)
-- [Tool Reference](reference/tools/tool-reference.md)
+- [Tool Reference](tool-reference.md)

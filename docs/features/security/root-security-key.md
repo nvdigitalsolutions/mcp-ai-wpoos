@@ -315,5 +315,5 @@ if ( is_wp_error( $result ) ) {
 ## See Also
 
 - *(Nefarious Usage Monitor documentation pending)*
-- [Security Best Practices](../../guides/developer/best-practices/BEST_PRACTICES.md)
+- [Security Best Practices](../../developer/best-practices/BEST_PRACTICES.md)
 - *(Emergency Shutdown documentation pending)*

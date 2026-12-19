@@ -252,8 +252,8 @@ The enhancements implemented in this review provide **defense in depth** against
 2. [OWASP LLM Top 10 - Prompt Injection](https://owasp.org/www-project-top-10-for-large-language-model-applications/)
 3. [WordPress Security Handbook](https://developer.wordpress.org/apis/security/)
 4. [NV oOS Security Policy](SECURITY.md)
-5. [Prompt Injection Protection Analysis](security/PROMPT_INJECTION_PROTECTION.md)
-6. [Prompt Injection Testing Guide](security/PROMPT_INJECTION_TESTING.md)
+5. [Prompt Injection Protection Analysis](PROMPT_INJECTION_PROTECTION.md)
+6. [Prompt Injection Testing Guide](PROMPT_INJECTION_TESTING.md)
 
 ---
 

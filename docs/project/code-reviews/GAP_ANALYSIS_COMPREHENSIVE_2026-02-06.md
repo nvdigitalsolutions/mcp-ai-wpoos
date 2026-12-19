@@ -623,8 +623,8 @@ The NV Digital Open Operator System (oOS) WordPress plugin demonstrates **excell
 
 - **Previous Review:** [CODE_REVIEW_EXECUTIVE_SUMMARY_2026-02-06.md](CODE_REVIEW_EXECUTIVE_SUMMARY_2026-02-06.md)
 - **Security Policy:** [SECURITY.md](SECURITY.md)
-- **Documentation Index:** [DOCUMENTATION_INDEX.md](DOCUMENTATION_INDEX.md)
-- **Roadmap:** [ROADMAP.md](ROADMAP.md)
+- **Documentation Index:** [DOCUMENTATION_INDEX.md](../../DOCUMENTATION_INDEX.md)
+- **Roadmap:** [ROADMAP.md](../../ROADMAP.md)
 
 ---
 

@@ -508,7 +508,7 @@ NV Digital Solutions Security Team
 ## 13. References
 
 - [ISMS Policy](../ISMS-Policy.md)
-- [Security Hardening Guide](../../features/security/SECURITY_HARDENING.md)
+- [Security Hardening Guide](../../../../features/security/SECURITY_HARDENING.md)
 - [SECURITY.md](../../../SECURITY.md)
 - [Risk Assessment](../Risk-Assessment.md)
 

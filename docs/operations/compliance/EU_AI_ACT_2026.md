@@ -138,7 +138,7 @@ NV oOS ships a gated Darwinian self-evolution loop for skills, prompts, and role
 - [Artifact Evolution proposal](../../project/proposals/007-artifact-evolution.md) — self-evolution governance design
 - [NIST AI Risk Management Framework](https://www.nist.gov/itl/ai-risk-management-framework)
 - [CoSAI](https://www.coalitionforsecureai.org/) — Coalition for Secure AI
-- [SGI Transparency & Compliance](../features/sgi-transparency-compliance.md)
-- [Security Posture](../operations/security/SECURITY_POSTURE.md)
-- [Compliance Traceability](../operations/compliance/TRACEABILITY.md)
-- [Orchestration & Harness Reference](../reference/orchestration/orchestration-harness-reference.md)
+- [SGI Transparency & Compliance](../../features/sgi-transparency-compliance.md)
+- [Security Posture](../security/SECURITY_POSTURE.md)
+- [Compliance Traceability](TRACEABILITY.md)
+- [Orchestration & Harness Reference](../../reference/orchestration/orchestration-harness-reference.md)

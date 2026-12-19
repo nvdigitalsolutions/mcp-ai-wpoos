@@ -641,7 +641,7 @@ CREATE TABLE {$wpdb->prefix}nvoos_access_log (
 - [ISMS Policy](../ISMS-Policy.md)
 - [Statement of Applicability](../Statement-of-Applicability.md)
 - [WordPress Capabilities Documentation](https://developer.wordpress.org/plugins/users/roles-and-capabilities/)
-- [Authentication Documentation](../../reference/api/authentication.md)
+- [Authentication Documentation](../../../../reference/api/authentication.md)
 
 ## 19. Document Control
 

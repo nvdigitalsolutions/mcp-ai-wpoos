@@ -12,7 +12,7 @@ This document catalogs OpenClaw-inspired features that are **already implemented
 
 ✅ **Good News:** NV oOS already implements many OpenClaw-inspired patterns!
 
-The [PRO_PLUGIN_ENHANCEMENT proposals](../../proposals/PRO_PLUGIN_ENHANCEMENT_CHECKLIST.md) are **evolutionary enhancements** to an already-robust foundation.
+The [PRO_PLUGIN_ENHANCEMENT proposals](../../../project/proposals/PRO_PLUGIN_ENHANCEMENT_CHECKLIST.md) are **evolutionary enhancements** to an already-robust foundation.
 
 ### What's Already Built
 
@@ -179,8 +179,8 @@ The multi-agent orchestration system is production-ready and accessible at:
 
 - [Multi-Agent Dashboard Preview](../../MULTI_AGENT_DASHBOARD_PREVIEW.md)
 - [Orchestration Dashboard Summary](../../ORCHESTRATION_DASHBOARD_IMPLEMENTATION_SUMMARY.md)
-- [PRO_PLUGIN_ENHANCEMENT_CHECKLIST](../../proposals/PRO_PLUGIN_ENHANCEMENT_CHECKLIST.md)
-- [PRO_PLUGIN_ENHANCEMENT_SLASH_COMMANDS](../../proposals/PRO_PLUGIN_ENHANCEMENT_SLASH_COMMANDS.md)
+- [PRO_PLUGIN_ENHANCEMENT_CHECKLIST](../../../project/proposals/PRO_PLUGIN_ENHANCEMENT_CHECKLIST.md)
+- [PRO_PLUGIN_ENHANCEMENT_SLASH_COMMANDS](../../../project/proposals/PRO_PLUGIN_ENHANCEMENT_SLASH_COMMANDS.md)
 
 ---
 

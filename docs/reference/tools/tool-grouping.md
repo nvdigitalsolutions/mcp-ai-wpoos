@@ -414,4 +414,4 @@ The grouping and capability flags system is extensible. Potential future additio
 
 - [Tool Reference](tool-reference.md) - Complete list of all tools with descriptions
 - [Base vs Full Version](../technical/base-vs-full-comparison.md) - Comparison of tool availability
-- [Assistant Configuration](../../architecture/integrations/assistant-storage-cpt-vs-cct.md) - How to configure assistants with tools
+- [Assistant Configuration](../../developer/architecture/integrations/assistant-storage-cpt-vs-cct.md) - How to configure assistants with tools

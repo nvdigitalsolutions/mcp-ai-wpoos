@@ -555,7 +555,7 @@ wrk -t4 -c100 -d30s http://example.com/wp-json/mcp-ai/v1/assistants
 
 - [WordPress Performance Best Practices](https://developer.wordpress.org/advanced-administration/performance/)
 - [PHPUnit Documentation](https://phpunit.de/documentation.html)
-- [Performance Monitoring Guide](../../admin/monitoring/performance-monitoring.md)
+- [Performance Monitoring Guide](../../admin-guides/monitoring/performance-monitoring.md)
 - [NV oOS Documentation Index](../../../DOCUMENTATION_INDEX.md)
 
 ## Support

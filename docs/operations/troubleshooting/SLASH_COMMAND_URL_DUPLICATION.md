@@ -173,6 +173,6 @@ If none of the above steps resolve the issue:
 
 ## Related Documentation
 
-- [REST API Reference](../rest-api.md)
+- [REST API Reference](../../reference/api/rest-api.md)
 - [Slash Commands Guide](../slash-commands.md)
-- [Deployment Troubleshooting](../deployment-troubleshooting.md)
+- [Deployment Troubleshooting](../../getting-started/installation-setup/deployment-troubleshooting.md)

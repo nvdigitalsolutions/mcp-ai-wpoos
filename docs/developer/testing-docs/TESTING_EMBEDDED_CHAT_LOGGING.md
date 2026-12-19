@@ -280,7 +280,7 @@ The embedded chat client is working correctly when:
 
 ## Related Documentation
 
-- [QUICK_REFERENCE.md](QUICK_REFERENCE.md) - Quick reference for the plugin
+- [QUICK_REFERENCE.md](../../QUICK_REFERENCE.md) - Quick reference for the plugin
 - [assistant-configuration.md](assistant-configuration.md) - How to configure assistants
 - [embedded-provider.md](embedded-provider.md) - Embedded provider documentation
 

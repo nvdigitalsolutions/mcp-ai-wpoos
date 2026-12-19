@@ -397,6 +397,6 @@ SAML is common in enterprise environments but significantly more complex than OI
 - [RFC 7519 — JSON Web Tokens](https://datatracker.ietf.org/doc/html/rfc7519)
 - [OpenID Connect Discovery 1.0](https://openid.net/specs/openid-connect-discovery-1_0.html)
 - [league/oauth2-client](https://github.com/thephpleague/oauth2-client) — already vendored
-- [Existing Auth0 integration](../reference/api/mcp-server-authentication.md)
-- [Existing authentication docs](../reference/api/authentication.md)
-- [OAuth compliance audit](../oauth-compliance.md)
+- [Existing Auth0 integration](../../reference/api/mcp-server-authentication.md)
+- [Existing authentication docs](../../reference/api/authentication.md)
+- [OAuth compliance audit](../../operations/security/oauth-compliance.md)

@@ -235,7 +235,7 @@ add_filter( 'wp_mcp_ai_pm_assistant_post_types', function( $post_types ) {
 
 ## Related Features
 
-- [Project Management Tools](../tools/project-management.md)
+- [Project Management Tools](../developer/project-management.md)
 - [Assistant Configuration](../guides/assistant-configuration.md)
 - [Tool Authorization](../security/tool-authorization.md)
 - [Chat Interface](./chat/chat-interface.md)

@@ -25,7 +25,7 @@ These HTML files can be:
 - [../console-testing.md](../getting-started/first-steps/console-testing.md) - Full console testing guide
 - [../CONSOLE_TESTING_QUICK_REF.md](../visual-guides/testing/CONSOLE_TESTING_QUICK_REF.md) - Quick reference card
 - [../rest-api.md](../reference/api/rest-api.md) - REST API documentation
-- [../guides/user/chat/chat-templates.md](../guides/user/chat/chat-templates.md) - Chat templates documentation
+- [../guides/user/chat/chat-templates.md](../user-guides/chat/chat-templates.md) - Chat templates documentation
 
 ## Adding New Examples
 

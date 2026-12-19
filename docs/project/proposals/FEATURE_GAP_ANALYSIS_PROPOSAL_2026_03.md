@@ -111,7 +111,7 @@ They were **not listed** in any roadmap or TODO and represent undocumented capac
 - HS Code validation, INCI ingredient validation
 - Email notification configuration for expiry alerts and status changes
 
-**Documentation:** [`docs/regulatory-registration-tool-reference.md`](../regulatory-registration-tool-reference.md)
+**Documentation:** [`docs/regulatory-registration-tool-reference.md`](../../features/regulatory-registration-tool-reference.md)
 
 ### 2.2 Site Creator Toolkit (27 tools) 🆕
 
@@ -129,7 +129,7 @@ They were **not listed** in any roadmap or TODO and represent undocumented capac
 - Competitor site analysis
 - Architect integration bridge
 
-**Documentation:** [`docs/site-creator-theme-json-guide.md`](../site-creator-theme-json-guide.md)
+**Documentation:** [`docs/site-creator-theme-json-guide.md`](../../features/site-creator-theme-json-guide.md)
 
 ### 2.3 Vector Storage Integration 🆕
 

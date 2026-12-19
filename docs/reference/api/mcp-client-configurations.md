@@ -6,7 +6,7 @@ This guide provides comprehensive configuration examples for connecting various 
 
 ## ⚠️ Getting 404 Errors?
 
-If you're seeing `SSE error: Non-200 status code (404)` or similar errors, see the comprehensive **[404 Troubleshooting Guide](../../troubleshooting/chat/lmstudio-404-troubleshooting.md)** which covers:
+If you're seeing `SSE error: Non-200 status code (404)` or similar errors, see the comprehensive **[404 Troubleshooting Guide](../../operations/troubleshooting/chat/lmstudio-404-troubleshooting.md)** which covers:
 - REST API activation
 - Permalink configuration
 - Security plugin issues

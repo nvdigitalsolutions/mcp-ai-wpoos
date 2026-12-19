@@ -368,7 +368,7 @@ The validation system is fully backward compatible:
 - [Chat Architecture](./architecture/chat-architecture.md)
 - [Tool System](./tools/tool-system.md)
 - [Storage Service](./reference/storage-service.md)
-- [REST API](./reference/rest-api.md)
+- [REST API](../reference/api/rest-api.md)
 - [Testing Guide](./testing/testing-guide.md)
 
 ## Troubleshooting

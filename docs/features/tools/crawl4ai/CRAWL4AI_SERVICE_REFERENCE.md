@@ -1404,8 +1404,8 @@ networks:
 
 - [CRAWL4AI_SERVICE_IMPLEMENTATION.md](./CRAWL4AI_SERVICE_IMPLEMENTATION.md) - Full implementation code
 - [CRAWL4AI-JOB-TRACKING.md](./CRAWL4AI-JOB-TRACKING.md) - Job tracking system
-- [Tool Reference](../../../reference/tool-reference.md) - All available tools
-- [REST API](../../../reference/rest-api.md) - WordPress REST endpoints
+- [Tool Reference](../../../reference/tools/tool-reference.md) - All available tools
+- [REST API](../../../reference/api/rest-api.md) - WordPress REST endpoints
 
 ---
 

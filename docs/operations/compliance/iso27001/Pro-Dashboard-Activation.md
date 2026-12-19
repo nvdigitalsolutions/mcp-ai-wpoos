@@ -188,6 +188,6 @@ The constant **overrides** license validation. This means:
 
 For issues or questions:
 
-- Check [Troubleshooting Guide](../../deployment-troubleshooting.md)
+- Check [Troubleshooting Guide](../../../getting-started/installation-setup/deployment-troubleshooting.md)
 - Visit [GitHub Issues](https://github.com/nvdigitalsolutions/mcp-ai-wpoos/issues)
 - Contact support at support@nvdigitalsolutions.com

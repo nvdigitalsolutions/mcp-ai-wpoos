@@ -274,5 +274,5 @@ php verify-capability-flags.php
 ## See Also
 
 - [Tool Grouping Documentation](tool-grouping.md)
-- [Orchestration Layer Architecture](../../architecture/orchestration/ORCHESTRATION-LAYER-ARCHITECTURE.md)
+- [Orchestration Layer Architecture](../../developer/architecture/orchestration/ORCHESTRATION-LAYER-ARCHITECTURE.md)
 - [Tool Interface Documentation](../../../includes/interfaces/interface-wp-mcp-ai-tool.php)

@@ -398,7 +398,7 @@ All personnel must:
 - [ISMS Scope](./ISMS-Scope.md)
 - [Incident Management Procedure](./procedures/Incident-Management.md)
 - [Access Control Procedure](./procedures/Access-Control.md)
-- [Security Hardening Guide](../features/security/SECURITY_HARDENING.md)
+- [Security Hardening Guide](../../../features/security/SECURITY_HARDENING.md)
 
 ## 24. Approval
 

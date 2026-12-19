@@ -1375,7 +1375,7 @@ The Firefly III integration represents a unique market opportunity for NV oOS:
 **Related Documents:**
 - [Bitwarden/Vaultwarden Integration Proposal](BITWARDEN-VAULTWARDEN-INTEGRATION-PROPOSAL.md) - Similar OAuth pattern
 - [QuickBooks Integration](../integrations/quickbooks-integration-init.php) - Financial integration example
-- [Google Site Kit Integration](../integrations/google-site-kit-integration.md) - Third-party API integration pattern
+- [Google Site Kit Integration](../../features/integrations/google-site-kit-integration.md) - Third-party API integration pattern
 
 ---
 

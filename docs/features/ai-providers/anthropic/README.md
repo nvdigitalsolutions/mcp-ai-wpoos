@@ -169,10 +169,10 @@ See [Anthropic pricing](https://www.anthropic.com/pricing) for details.
 
 ## Related Documentation
 
-- [Tool Reference](../../../tool-reference.md)
+- [Tool Reference](../../../reference/tools/tool-reference.md)
 - [OpenAI Provider](../openai/README.md)
 - [Gemini Provider](../gemini/README.md)
-- [REST API](../../../rest-api.md)
+- [REST API](../../../reference/api/rest-api.md)
 
 ## Support
 

@@ -795,9 +795,9 @@ transition: transform 0.1s ease;
 
 ## Related Documentation
 
-- [ORCHESTRATION-DASHBOARD-IMPLEMENTATION.md](../../architecture/orchestration/ORCHESTRATION-DASHBOARD-IMPLEMENTATION.md) - Technical implementation
-- [ORCHESTRATION-DASHBOARD-SUMMARY.md](../../architecture/orchestration/ORCHESTRATION-DASHBOARD-SUMMARY.md) - User guide
-- [ORCHESTRATION-DASHBOARD-FINDINGS.md](../../architecture/orchestration/ORCHESTRATION-DASHBOARD-FINDINGS.md) - Search findings
+- [ORCHESTRATION-DASHBOARD-IMPLEMENTATION.md](../../developer/architecture/orchestration/ORCHESTRATION-DASHBOARD-IMPLEMENTATION.md) - Technical implementation
+- [ORCHESTRATION-DASHBOARD-SUMMARY.md](../../developer/architecture/orchestration/ORCHESTRATION-DASHBOARD-SUMMARY.md) - User guide
+- [ORCHESTRATION-DASHBOARD-FINDINGS.md](../../developer/architecture/orchestration/ORCHESTRATION-DASHBOARD-FINDINGS.md) - Search findings
 
 ---
 

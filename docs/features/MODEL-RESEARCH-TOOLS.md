@@ -385,7 +385,7 @@ Planned improvements:
 
 - [Model Configuration System](../reference/technical/MODEL-CONFIG.md)
 - [Orchestration Layer](../reference/technical/ORCHESTRATION.md)
-- [Tool Reference](../reference/TOOL-REFERENCE.md)
+- [Tool Reference](../reference/tools/tool-reference.md)
 - [AI Provider Configuration](../guides/PROVIDER-SETUP.md)
 
 ## Support
