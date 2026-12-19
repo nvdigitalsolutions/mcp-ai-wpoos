@@ -42,7 +42,7 @@ NV oOS (Open Operator System) is a WordPress-native AI orchestration platform th
 | [Agent Memory Limits](../../features/memory/memory-limits.md) | Per-assistant memory quotas, retention cron, `wp_mcp_ai_metric_retention_days` filter |
 | [Transcript Mining](../../features/memory/transcript-mining.md) | Retroactive mining of chat transcripts into agent memory, background job, REST API (3 endpoints), provenance metadata, de-duplication |
 | [Agent Skills](../../features/agent-skills.md) | Portable `SKILL.md` behaviour packages, 44+ bundled base skills, Pro skill packs, progressive disclosure, remote catalogues (`mcp-ai-pro/v1/catalogues/*`) |
-| [Slash Commands](slash-commands-guide.md) | `/help`, `/ship`, `/compact`, `/context`, and all built-in commands; syntax, flags, registration API |
+| [Slash Commands](../../features/slash-commands-guide.md) | `/help`, `/ship`, `/compact`, `/context`, and all built-in commands; syntax, flags, registration API |
 | [Pro Workflow Builder](../../project/pro-workflow-builder.md) | React-based visual workflow DAG editor (Pro); designing multi-step automations with branching and conditions |
 | [Measurement Subsystem](measurement/README.md) | Stock metrics, persistent metric event store (`wp_mcp_ai_metric_events`), eval harness, OTel JSON exporter, Measurement dashboard (**Tools → Measurement**), WP-CLI runner |
 
