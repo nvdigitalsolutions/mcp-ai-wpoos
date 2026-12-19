@@ -2,9 +2,11 @@
 /**
  * Advisory JSONL event log.
  *
- * IMPORTANT: this log is advisory only. Velocity filesystem persistence is
- * unverified (Proposal 063 open item), so estate truth is always derived
- * from providers (ADR-04). Losing the log must never corrupt an estate.
+ * IMPORTANT: this log is advisory only. Cloudways Velocity deployments now
+ * delete files that are not in the Git repo (unless the containing folder is
+ * set as the persistent storage folder), so this log is wiped on each deploy
+ * by default. Estate truth is always derived from providers (ADR-04).
+ * Losing the log must never corrupt an estate.
  */
 
 import { appendFile, mkdir, readFile } from 'node:fs/promises';

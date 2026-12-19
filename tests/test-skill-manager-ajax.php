@@ -34,6 +34,9 @@ if ( defined( 'WP_MCP_AI_PRO_PATH' ) ) {
 	unset( $wp_mcp_ai_skill_manager_page );
 }
 
+/**
+ * AJAX tests for the Skill Manager admin handlers (Pro).
+ */
 class Test_Skill_Manager_AJAX extends WP_MCP_AI_Ajax_TestCase {
 
 	/**
@@ -393,31 +396,13 @@ class Test_Skill_Manager_AJAX extends WP_MCP_AI_Ajax_TestCase {
 		$this->assertAjaxError( $response, 'Description is required' );
 	}
 
-	/** Generate skill happy path stubs ai request. */
+	/** Generate skill happy path (handler assembles SKILL.md locally, no outbound HTTP). */
 	public function test_generate_skill_happy_path_stubs_ai_request() {
 		$this->as_admin();
 
-		// Stub the AI API call so no real network request escapes the sandbox.
-		$this->stub_http_response(
-			'',
-			array(
-				'response' => array( 'code' => 200 ),
-				'body'     => wp_json_encode(
-					array(
-						'choices' => array(
-							array(
-								'message' => array(
-									'content' => "---\nname: my-skill\ndescription: Does stuff.\n---\n# My Skill\n\nDo something.\n",
-								),
-							),
-						),
-					)
-				),
-				'headers'  => array(),
-				'cookies'  => array(),
-			)
-		);
-
+		// Do not install a catch-all HTTP stub here: the handler makes no
+		// outbound request, and a custom body would also be served to
+		// WordPress.org update checks fired on admin_init.
 		$response = $this->dispatch(
 			'wp_mcp_ai_skill_manager_generate_skill',
 			array(

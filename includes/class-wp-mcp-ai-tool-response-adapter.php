@@ -179,6 +179,7 @@ class WP_MCP_AI_Tool_Response_Adapter {
 			'ollama'    => array( __CLASS__, 'from_ollama' ),
 			'lm-studio' => array( __CLASS__, 'from_lm_studio' ),
 			'lm_studio' => array( __CLASS__, 'from_lm_studio' ),
+			'unsloth'   => array( __CLASS__, 'from_lm_studio' ),
 		);
 
 		return isset( $adapters[ $provider ] ) ? $adapters[ $provider ] : null;

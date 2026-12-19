@@ -70,6 +70,7 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Workflow_Presets' ) ) {
 				self::get_outreach_presets(),
 				self::get_fashion_presets(),
 				self::get_fnb_presets(),
+				self::get_robotics_training_presets(),
 				self::get_gtmetrix_presets(),
 				self::get_database_presets()
 			);
@@ -90,6 +91,21 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Workflow_Presets' ) ) {
 			}
 
 			return class_exists( 'WP_MCP_AI_Database_Presets' ) ? WP_MCP_AI_Database_Presets::workflows() : array();
+		}
+
+		/**
+		 * Robotics Training Toolkit workflows (Proposal 210).
+		 *
+		 * @since 1.0.0
+		 *
+		 * @return array<string,array> Robotics Training workflow presets.
+		 */
+		private static function get_robotics_training_presets() {
+			if ( ! class_exists( 'WP_MCP_AI_Robotics_Training_Presets' ) ) {
+				require_once WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-training/class-wp-mcp-ai-robotics-training-presets.php';
+			}
+
+			return class_exists( 'WP_MCP_AI_Robotics_Training_Presets' ) ? WP_MCP_AI_Robotics_Training_Presets::workflows() : array();
 		}
 
 		/**

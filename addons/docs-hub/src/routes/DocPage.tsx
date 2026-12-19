@@ -9,13 +9,17 @@
 
 import { useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
-import { fetchPage } from '../api/manifest-client';
+import { fetchPage, isAnalyticsEnabled, postEvents } from '../api/manifest-client';
+import { __, format } from '../i18n';
 import type { DocPage as DocPageData } from '../api/manifest-client';
 import ContentArea from '../components/ContentArea';
 import RightTOC from '../components/RightTOC';
 import Breadcrumbs from '../components/Breadcrumbs';
 import PrevNext from '../components/PrevNext';
 import PageFooter from '../components/PageFooter';
+import PageMeta from '../components/PageMeta';
+import Feedback from '../components/Feedback';
+import { isAssistantEnabled, useAssistant } from '../assistant-context';
 import NotFound from './NotFound';
 
 interface DocPageProps {
@@ -28,10 +32,12 @@ export default function DocPage( { slugSet }: DocPageProps ) {
 	const location = useLocation();
 	const slug = params[ '*' ] ?? '';
 
-	const [ page, setPage ] = useState<DocPageData | null>( null );
+	const [ page, setPage ] = useState< DocPageData | null >( null );
 	const [ loading, setLoading ] = useState( true );
 	const [ notFound, setNotFound ] = useState( false );
-	const [ pageError, setPageError ] = useState<string | null>( null );
+	const [ pageError, setPageError ] = useState< string | null >( null );
+	const assistant = useAssistant();
+	const assistantEnabled = isAssistantEnabled();
 
 	useEffect( () => {
 		if ( ! slug ) {
@@ -50,9 +56,14 @@ export default function DocPage( { slugSet }: DocPageProps ) {
 				setPage( data );
 				setLoading( false );
 
+				// Best-effort, privacy-first page-view counter (no identifiers).
+				if ( isAnalyticsEnabled() && data.slug ) {
+					postEvents( [ { type: 'page_view', slug: data.slug } ] ).catch( () => {} );
+				}
+
 				// Update document title.
 				if ( data.title ) {
-					document.title = `${ data.title } — Docs`;
+					document.title = format( __( '%s — Docs' ), data.title );
 				}
 			} )
 			.catch( ( err: unknown ) => {
@@ -104,8 +115,8 @@ export default function DocPage( { slugSet }: DocPageProps ) {
 	if ( loading ) {
 		return (
 			<div className="dh-loading">
-				<span className="dh-spinner" role="status" aria-label="Loading" />
-				Loading…
+				<span className="dh-spinner" role="status" aria-label={ __( 'Loading' ) } />
+				{ __( 'Loading…' ) }
 			</div>
 		);
 	}
@@ -113,7 +124,7 @@ export default function DocPage( { slugSet }: DocPageProps ) {
 	if ( pageError ) {
 		return (
 			<main id="nvoos-dh-main" tabIndex={ -1 } className="dh-error dh-main-area">
-				<h2>Could not load page</h2>
+				<h2>{ __( 'Could not load page' ) }</h2>
 				<p style={ { marginTop: '0.5rem', fontSize: 'var(--dh-font-size-sm)' } }>{ pageError }</p>
 			</main>
 		);
@@ -127,17 +138,53 @@ export default function DocPage( { slugSet }: DocPageProps ) {
 		<>
 			<main id="nvoos-dh-main" tabIndex={ -1 } className="dh-main-area">
 				<Breadcrumbs slug={ page.slug } title={ page.title } />
+				{ assistantEnabled && (
+					<div className="dh-page-actions">
+						<button
+							type="button"
+							className="dh-assistant-page-btn"
+							aria-haspopup="dialog"
+							onClick={ () => {
+								let selected = '';
+								try {
+									if ( typeof window.getSelection === 'function' ) {
+										selected = String( window.getSelection() || '' );
+									}
+								} catch {
+									selected = '';
+								}
+								assistant.open( {
+									slug: page.slug,
+									title: page.title,
+									selection: selected.slice( 0, 1500 ),
+								} );
+							} }
+						>
+							{ __( 'Ask about this page' ) }
+						</button>
+					</div>
+				) }
 				<ContentArea
 					content={ page.content }
 					remoteUrl={ page.remote_url }
 					slugSet={ slugSet }
 					pagePath={ page.relative_path }
+					slug={ page.slug }
+					meta={
+						<PageMeta
+							description={ page.description }
+							verification={ page.verification }
+							readingTime={ page.reading_time }
+						/>
+					}
 				/>
 				<PrevNext prev={ page.prev } next={ page.next } />
+				<Feedback slug={ page.slug } kind="page" />
 				<PageFooter
 					lastModified={ page.last_modified }
 					relativePath={ page.relative_path }
 					remoteUrl={ page.remote_url }
+					slug={ page.slug }
 				/>
 			</main>
 			<aside className="dh-toc-area">

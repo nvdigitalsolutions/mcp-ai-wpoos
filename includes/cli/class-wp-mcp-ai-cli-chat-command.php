@@ -212,7 +212,7 @@ class WP_MCP_AI_CLI_Chat_Command extends WP_MCP_AI_CLI_Base_Command {
 
 		$native_providers = apply_filters(
 			'wp_mcp_ai_native_streaming_providers',
-			array( 'lm_studio', 'deepseek', 'openai', 'openrouter', 'digitalocean', 'kimi', 'baseten', 'nvidia', 'huggingface' )
+			array( 'lm_studio', 'unsloth', 'deepseek', 'openai', 'openrouter', 'digitalocean', 'kimi', 'baseten', 'nvidia', 'huggingface' )
 		);
 
 		$provider = isset( $options['provider'] ) && '' !== $options['provider'] ? $options['provider'] : ( isset( $assistant['provider'] ) ? $assistant['provider'] : '' );

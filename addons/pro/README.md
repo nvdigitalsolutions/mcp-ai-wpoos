@@ -950,7 +950,7 @@ Open Operator System (NV oOS) is a trademark of NV Digital Solutions.
 **Support Email**: support@nvdigitalsolutions.com  
 **Sales Inquiries**: sales@nvdigitalsolutions.com
 
-This document and all associated materials are proprietary and confidential.
+This document and all associated materials are proprietary (source-available); publication grants no license to use them.
 
 ---
 

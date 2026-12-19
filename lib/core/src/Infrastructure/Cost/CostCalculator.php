@@ -89,6 +89,9 @@ class CostCalculator
         'lm_studio'    => array(
             'default' => array( 0.00, 0.00 ),   // Local — free
         ),
+        'unsloth'      => array(
+            'default' => array( 0.00, 0.00 ),   // Local — free
+        ),
     );
 
     /**

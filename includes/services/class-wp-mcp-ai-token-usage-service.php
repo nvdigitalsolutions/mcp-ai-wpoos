@@ -413,6 +413,7 @@ class WP_MCP_AI_Token_Usage_Service {
 			'gemini'       => __( 'Gemini', 'mcp-ai-wpoos' ),
 			'ollama'       => __( 'Ollama (Local AI)', 'mcp-ai-wpoos' ),
 			'lm_studio'    => __( 'LM Studio (Local AI)', 'mcp-ai-wpoos' ),
+			'unsloth'      => __( 'Unsloth (Local AI)', 'mcp-ai-wpoos' ),
 			'huggingface'  => __( 'Hugging Face', 'mcp-ai-wpoos' ),
 			'cloudflare'   => __( 'Cloudflare Workers AI', 'mcp-ai-wpoos' ),
 			'deepseek'     => __( 'DeepSeek', 'mcp-ai-wpoos' ),

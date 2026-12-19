@@ -1,0 +1,127 @@
+{
+  "total": 2,
+  "orders": [
+    {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "budtender": "Test Budtender",
+      "budtenderId": "11111111-1111-4111-8111-111111111112",
+      "clientId": "11111111-1111-4111-8111-111111111113",
+      "completedOn": "2026-12-15T15:05:00.000Z",
+      "createdAt": "2026-12-15T15:00:00.000Z",
+      "currentPoints": 0,
+      "customerId": "11111111-1111-4111-8111-111111111114",
+      "customerType": "recCustomer",
+      "fulfilledBy": null,
+      "fulfilledById": null,
+      "fullName": "Test Customer",
+      "integratorId": null,
+      "itemsInCart": [
+        {
+          "id": "11111111-1111-4111-8111-111111111120",
+          "addedToCartBy": [
+            {
+              "addedToCartById": "11111111-1111-4111-8111-111111111112",
+              "addedToCartBy": "Test Budtender"
+            }
+          ],
+          "brand": null,
+          "category": "PackedBud",
+          "itemDiscounts": null,
+          "parentProductId": "11111111-1111-4111-8111-111111111121",
+          "productId": "11111111-1111-4111-8111-111111111121",
+          "productName": "Test Flower 3.5g",
+          "quantity": 1,
+          "regulatoryId": null,
+          "sku": "TEST-SKU-001",
+          "strainName": "Test Strain",
+          "tax": [
+            {
+              "_id": "11111111-1111-4111-8111-111111111122",
+              "name": "Test Tax",
+              "percentage": 0,
+              "calculateBeforeDiscounts": "false",
+              "supplierSpecificTax": false,
+              "excludeCustomerGroups": [],
+              "enableCostMarkup": false,
+              "markupPercentage": 0,
+              "thisTaxInPennies": 0,
+              "appliesTo": "all"
+            }
+          ],
+          "title1": "Test Flower",
+          "title2": "3.5g",
+          "totalCost": 2000,
+          "totalDiscounts": 0,
+          "totalPrice": 2600.0,
+          "type": "flower",
+          "unitCost": 2000,
+          "unitOfWeight": "Gram",
+          "unitPrice": 742.86,
+          "variantId": "11111111-1111-4111-8111-111111111123"
+        }
+      ],
+      "locationId": "11111111-1111-4111-8111-111111111130",
+      "locationName": "Kaya - Test House",
+      "name": "Test Customer",
+      "orderId": null,
+      "orderStatus": "sold",
+      "orderType": "walk-in",
+      "originalSaleId": null,
+      "payments": [
+        {
+          "_id": "11111111-1111-4111-8111-111111111131",
+          "amount": 2600,
+          "paymentType": "cash"
+        }
+      ],
+      "receiptId": "receipt-0001",
+      "sentToFulfillmentBy": null,
+      "sentToFulfillmentById": null,
+      "totals": {
+        "finalTotal": 2600.0,
+        "subTotal": 2600.0,
+        "totalDiscounts": 0.0,
+        "totalFees": 0,
+        "totalTaxes": 0.0,
+        "totalTips": 0
+      },
+      "voided": false
+    },
+    {
+      "id": "22222222-2222-4222-8222-222222222222",
+      "budtender": "Test Budtender",
+      "budtenderId": "11111111-1111-4111-8111-111111111112",
+      "clientId": "11111111-1111-4111-8111-111111111113",
+      "completedOn": "2026-12-15T15:10:00.000Z",
+      "createdAt": "2026-12-15T15:06:00.000Z",
+      "currentPoints": 0,
+      "customerId": "22222222-2222-4222-8222-222222222223",
+      "customerType": "recCustomer",
+      "fulfilledBy": null,
+      "fulfilledById": null,
+      "fullName": "Second Test Customer",
+      "integratorId": null,
+      "itemsInCart": [],
+      "locationId": "11111111-1111-4111-8111-111111111130",
+      "locationName": "Kaya - Test House",
+      "name": "Second Test Customer",
+      "orderId": null,
+      "orderStatus": "sold",
+      "orderType": "walk-in",
+      "originalSaleId": null,
+      "payments": [],
+      "receiptId": "receipt-0002",
+      "sentToFulfillmentBy": null,
+      "sentToFulfillmentById": null,
+      "totals": {
+        "finalTotal": 0.0,
+        "subTotal": 0.0,
+        "totalDiscounts": 0.0,
+        "totalFees": 0,
+        "totalTaxes": 0.0,
+        "totalTips": 0
+      },
+      "voided": false
+    }
+  ]
+}

@@ -26,13 +26,39 @@ class Test_Embedded_Provider_Profession_Fix extends WP_UnitTestCase {
 	public function setUp(): void {
 		parent::setUp();
 
+		// Script enqueue state is global and persists across test methods; clear
+		// the handles asserted below so each test starts from a clean slate.
 		if ( ! class_exists( 'WP_MCP_AI_Shortcode' ) ) {
 			require_once WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-shortcode.php';
+		}
+
+		foreach ( array( 'webllm-loader', 'wp-mcp-ai-embedded-llm-client', 'wp-mcp-ai-webllm-tool-adapter', 'wp-mcp-ai-webllm-function-calling', WP_MCP_AI_Shortcode::SCRIPT_HANDLE ) as $handle ) {
+			wp_dequeue_script( $handle );
 		}
 
 		if ( ! class_exists( 'WP_MCP_AI_Assistant_CPT' ) ) {
 			require_once WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-assistant-cpt.php';
 		}
+
+		// The Embedded addon registers the WebLLM script handles and enqueues
+		// them via these actions. It is a separate plugin that the PHPUnit
+		// bootstrap does not load, and plugins_loaded already fired, so wire its
+		// listeners directly for this test (wp-phpunit restores hooks per test).
+		if ( ! class_exists( 'NV_oOS_Embedded' ) ) {
+			require_once dirname( __DIR__, 2 ) . '/nvoos-embedded.php';
+		}
+		add_action( 'wp_mcp_ai_register_embedded_scripts', array( 'NV_oOS_Embedded', 'register_embedded_scripts' ) );
+		add_action( 'wp_mcp_ai_enqueue_embedded_scripts', array( 'NV_oOS_Embedded', 'enqueue_embedded_scripts' ), 10, 4 );
+
+		// Register the embedded script handles now that the listener is attached
+		// (the shortcode's init-time registration ran before the addon loaded).
+		do_action( 'wp_mcp_ai_register_embedded_scripts' );
+
+		// The shortcode render enforces the chat capability (edit_posts by
+		// default); authenticate as an administrator so the capability check does
+		// not mask the script-enqueue assertions regardless of test order.
+		$admin_id = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		wp_set_current_user( $admin_id );
 
 		// Create test assistant with embedded provider.
 		$this->test_data['assistant_id'] = wp_insert_post(
@@ -69,6 +95,8 @@ class Test_Embedded_Provider_Profession_Fix extends WP_UnitTestCase {
 			wp_delete_post( $this->test_data['profession_id'], true );
 		}
 
+		wp_set_current_user( 0 );
+
 		parent::tearDown();
 	}
 
@@ -86,7 +114,7 @@ class Test_Embedded_Provider_Profession_Fix extends WP_UnitTestCase {
 
 		// Render shortcode with profession attribute.
 		// This uses the profession_XXX format which triggers profession test logic.
-		$output = $shortcode->render(
+		$output = $shortcode->render_shortcode(
 			array(
 				'assistant' => 'profession_' . $this->test_data['profession_id'],
 			)
@@ -99,20 +127,12 @@ class Test_Embedded_Provider_Profession_Fix extends WP_UnitTestCase {
 		$this->assertTrue( wp_script_is( 'webllm-loader', 'enqueued' ), 'WebLLM loader should be enqueued' );
 		$this->assertTrue( wp_script_is( 'wp-mcp-ai-embedded-llm-client', 'enqueued' ), 'Embedded LLM client should be enqueued' );
 
-		// Verify chat script has embedded client as dependency.
+		// The chat script is a single bundle with no script dependencies;
+		// the embedded scripts are enqueued as separate handles by the
+		// wp_mcp_ai_enqueue_embedded_scripts action (asserted above).
 		global $wp_scripts;
-		$this->assertTrue(
-			isset( $wp_scripts->registered[ WP_MCP_AI_Shortcode::SCRIPT_HANDLE ] ),
-			'Chat script should be registered'
-		);
-		$this->assertTrue(
-			isset( $wp_scripts->registered[ WP_MCP_AI_Shortcode::SCRIPT_HANDLE ]->deps ),
-			'Chat script should have dependencies'
-		);
-		$this->assertTrue(
-			in_array( 'wp-mcp-ai-embedded-llm-client', $wp_scripts->registered[ WP_MCP_AI_Shortcode::SCRIPT_HANDLE ]->deps, true ),
-			'Chat script should depend on embedded LLM client'
-		);
+		$this->assertArrayHasKey( WP_MCP_AI_Shortcode::SCRIPT_HANDLE, $wp_scripts->registered, 'Chat script should be registered' );
+		$this->assertTrue( wp_script_is( WP_MCP_AI_Shortcode::SCRIPT_HANDLE, 'enqueued' ), 'Chat script should be enqueued' );
 	}
 
 	/**
@@ -146,7 +166,7 @@ class Test_Embedded_Provider_Profession_Fix extends WP_UnitTestCase {
 		$shortcode = new WP_MCP_AI_Shortcode();
 
 		// Render shortcode with profession attribute.
-		$output = $shortcode->render(
+		$output = $shortcode->render_shortcode(
 			array(
 				'assistant' => 'profession_' . $openai_profession_id,
 			)

@@ -48,6 +48,7 @@ a static React shell that mounts the Pro SPA v2 sources directly from
    | **Root directory** | **`examples/nvoos-pro-spa-vite`** |
    | Build command | `npm ci && npm run build` |
    | Entry file / start | `scripts/serve.mjs` (static server over `dist/`; `PORT` is injected by the platform) |
+   | Persistent storage folder | none needed — static server + stateless proxy; credentials live in browser `localStorage` (see [`velocity-persistent-storage.md`](velocity-persistent-storage.md)) |
 
    > **Root-directory pitfall (this exact failure ships a red build):**
    > leaving the root directory empty/at the repo root makes Velocity run

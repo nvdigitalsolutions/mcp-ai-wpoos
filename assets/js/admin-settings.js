@@ -295,6 +295,164 @@ window.wpMcpAiSaveExpandedState = function() {
         });
     	}
 
+    function initUnslothHandlers() {
+        const MASKED_SECRET = '**************';
+
+        function collectUnslothRequestData(action) {
+            const data = {
+                action: action,
+                nonce: wpMcpAiAdmin.nonce,
+                endpoint_url: $('input[name="wp_mcp_ai_settings[unsloth_endpoint_url]"]').val() || ''
+            };
+            const apiKey = $('input[name="wp_mcp_ai_settings[unsloth_api_key]"]').val() || '';
+            if (apiKey && apiKey !== MASKED_SECRET) {
+                data.api_key = apiKey;
+            }
+            const model = $('input[name="wp_mcp_ai_settings[unsloth_model]"]').val() || '';
+            if (model) {
+                data.model = model;
+            }
+            return data;
+        }
+
+        function setUnslothResult($result, message, isError) {
+            $result.empty();
+            const span = document.createElement('span');
+            span.style.color = isError ? '#d63638' : '#00a32a';
+            span.textContent = message;
+            $result.append(span);
+        }
+
+        // Test Unsloth connection.
+        $('#wp-mcp-ai-test-unsloth-connection').on('click', function (e) {
+            e.preventDefault();
+            const $button = $(this);
+            const $result = $('#wp-mcp-ai-unsloth-test-result');
+            const data = collectUnslothRequestData('wp_mcp_ai_test_unsloth_connection');
+
+            if (!data.endpoint_url) {
+                setUnslothResult($result, 'Please enter an endpoint URL first.', true);
+                return;
+            }
+
+            $button.prop('disabled', true).text('Testing...');
+            setUnslothResult($result, 'Connecting...', false);
+
+            $.wpMcpAiAjax({
+                url: wpMcpAiAdmin.ajaxUrl,
+                type: 'POST',
+                data: data
+            }, {
+                success: function (response) {
+                    if (response.success) {
+                        let message = (response.data && response.data.message) ? response.data.message : 'Connected';
+                        if (response.data && typeof response.data.model_count === 'number') {
+                            message += ' (' + response.data.model_count + ' model' + (1 === response.data.model_count ? '' : 's') + ' available)';
+                        }
+                        setUnslothResult($result, '\u2713 ' + message, false);
+                    } else {
+                        const message = (response.data && response.data.message) ? response.data.message : 'Connection failed';
+                        setUnslothResult($result, '\u2717 ' + message, true);
+                    }
+                },
+                error: function (error) {
+                    setUnslothResult($result, '\u2717 ' + ((error && error.userMessage) ? error.userMessage : 'Connection failed'), true);
+                },
+                complete: function () {
+                    $button.prop('disabled', false).text('Test Connection');
+                }
+            });
+        });
+
+        // Fetch Unsloth models.
+        $('#wp-mcp-ai-fetch-unsloth-models').on('click', function (e) {
+            e.preventDefault();
+            const $button = $(this);
+            const $modelsList = $('#wp-mcp-ai-unsloth-models-list');
+            const data = collectUnslothRequestData('wp_mcp_ai_fetch_unsloth_models');
+
+            if (!data.endpoint_url) {
+                $modelsList.empty().text('Please enter an endpoint URL first.');
+                return;
+            }
+
+            $button.prop('disabled', true).text('Fetching...');
+            $modelsList.text('Loading models...');
+
+            $.wpMcpAiAjax({
+                url: wpMcpAiAdmin.ajaxUrl,
+                type: 'POST',
+                data: data
+            }, {
+                success: function (response) {
+                    if (response.success && response.data && Array.isArray(response.data.models) && response.data.models.length > 0) {
+                        $modelsList.empty();
+
+                        const heading = document.createElement('p');
+                        const strong = document.createElement('strong');
+                        strong.textContent = 'Available models:';
+                        heading.appendChild(strong);
+                        $modelsList.append(heading);
+
+                        const list = document.createElement('ul');
+                        list.setAttribute('style', 'list-style: disc; margin-left: 20px;');
+                        response.data.models.forEach(function (entry) {
+                            const modelId = (typeof entry === 'string') ? entry : (entry && entry.id ? entry.id : '');
+                            if (!modelId) {
+                                return;
+                            }
+                            const item = document.createElement('li');
+                            item.setAttribute('style', 'margin-bottom: 5px;');
+
+                            const link = document.createElement('a');
+                            link.href = '#';
+                            link.className = 'wp-mcp-ai-select-unsloth-model';
+                            link.setAttribute('data-model', modelId);
+                            link.textContent = modelId;
+                            item.appendChild(link);
+                            item.appendChild(document.createTextNode(' '));
+
+                            const useButton = document.createElement('button');
+                            useButton.type = 'button';
+                            useButton.className = 'button button-small wp-mcp-ai-use-unsloth-model';
+                            useButton.setAttribute('data-model', modelId);
+                            useButton.textContent = 'Use model';
+                            item.appendChild(useButton);
+
+                            list.appendChild(item);
+                        });
+                        $modelsList.append(list);
+                    } else if (response.success) {
+                        $modelsList.empty().text('No models found. Make sure Unsloth is running and a model is loaded.');
+                    } else {
+                        const message = (response.data && response.data.message) ? response.data.message : 'Failed to fetch models';
+                        $modelsList.empty().text(message);
+                    }
+                },
+                error: function (error) {
+                    $modelsList.empty().text((error && error.userMessage) ? error.userMessage : 'Failed to fetch models');
+                },
+                complete: function () {
+                    $button.prop('disabled', false).text('Fetch Models');
+                }
+            });
+        });
+
+        // Select an Unsloth model from the fetched list.
+        $(document).on('click', '.wp-mcp-ai-select-unsloth-model, .wp-mcp-ai-use-unsloth-model', function (e) {
+            e.preventDefault();
+            const modelId = $(this).attr('data-model') || $(this).data('model');
+            if (!modelId) {
+                return;
+            }
+            $('input[name="wp_mcp_ai_settings[unsloth_model]"]').val(modelId);
+            const notice = document.createElement('p');
+            notice.setAttribute('style', 'color: #00a32a; font-weight: bold;');
+            notice.textContent = 'Selected: ' + modelId;
+            $('#wp-mcp-ai-unsloth-models-list').prepend(notice);
+        });
+    }
+
 	function initUnlimitedOcrHandlers() {
 		// Test Unlimited-OCR connection.
 		$('#wp-mcp-ai-test-unlimited-ocr-connection').on('click', function (e) {
@@ -992,6 +1150,7 @@ window.wpMcpAiSaveExpandedState = function() {
         	initColorPickers();
         	initOllamaHandlers();
         	initLMStudioHandlers();
+        	initUnslothHandlers();
         	initUnlimitedOcrHandlers();
         	initDeepseekOcrHandlers();
         	initCloudwaysHandlers();

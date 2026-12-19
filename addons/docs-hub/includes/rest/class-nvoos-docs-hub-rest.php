@@ -70,15 +70,35 @@ class NV_oOS_Docs_Hub_REST {
 				'callback'            => array( __CLASS__, 'search' ),
 				'permission_callback' => array( __CLASS__, 'public_permission' ),
 				'args'                => array(
-					'q'     => array(
+					'q'      => array(
 						'type'              => 'string',
 						'required'          => true,
 						'sanitize_callback' => 'sanitize_text_field',
 					),
-					'limit' => array(
+					'limit'  => array(
 						'type'              => 'integer',
-						'default'           => 20,
+						'default'           => 0,
 						'sanitize_callback' => 'absint',
+					),
+					'offset' => array(
+						'type'              => 'integer',
+						'default'           => 0,
+						'sanitize_callback' => 'absint',
+					),
+					'source' => array(
+						'type'              => 'string',
+						'default'           => '',
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'tag'    => array(
+						'type'              => 'string',
+						'default'           => '',
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'type'   => array(
+						'type'              => 'string',
+						'default'           => '',
+						'sanitize_callback' => 'sanitize_text_field',
 					),
 				),
 			)
@@ -186,6 +206,232 @@ class NV_oOS_Docs_Hub_REST {
 
 		register_rest_route(
 			self::NAMESPACE,
+			'/lint',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => array( __CLASS__, 'lint' ),
+				'permission_callback' => array( __CLASS__, 'admin_permission' ),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/llms.txt',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => array( __CLASS__, 'llms_txt' ),
+				'permission_callback' => array( __CLASS__, 'public_permission' ),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/llms-full.txt',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => array( __CLASS__, 'llms_full' ),
+				'permission_callback' => array( __CLASS__, 'public_permission' ),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/skill.md',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => array( __CLASS__, 'skill_md' ),
+				'permission_callback' => array( __CLASS__, 'public_permission' ),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/pages/(?P<slug>[a-z0-9_\-\/]{1,200})\.md',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => array( __CLASS__, 'markdown_page' ),
+				'permission_callback' => array( __CLASS__, 'public_permission' ),
+				'args'                => array(
+					'slug'        => array(
+						'type'              => 'string',
+						'required'          => true,
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'frontmatter' => array(
+						'type'    => 'boolean',
+						'default' => false,
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/markdown/(?P<slug>[a-z0-9_\-\/]{1,200})',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => array( __CLASS__, 'markdown_page' ),
+				'permission_callback' => array( __CLASS__, 'public_permission' ),
+				'args'                => array(
+					'slug'        => array(
+						'type'              => 'string',
+						'required'          => true,
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'frontmatter' => array(
+						'type'    => 'boolean',
+						'default' => false,
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/mcp',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( __CLASS__, 'mcp' ),
+				'permission_callback' => array( __CLASS__, 'public_permission' ),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/discovery/(?P<name>[a-z0-9.\-]{1,64})',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => array( __CLASS__, 'discovery' ),
+				'permission_callback' => array( __CLASS__, 'public_permission' ),
+				'args'                => array(
+					'name' => array(
+						'type'              => 'string',
+						'required'          => true,
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+				),
+			)
+		);
+
+		if ( false === has_filter( 'rest_pre_serve_request', array( __CLASS__, 'maybe_serve_raw_request' ) ) ) {
+			add_filter( 'rest_pre_serve_request', array( __CLASS__, 'maybe_serve_raw_request' ), 10, 4 );
+		}
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/events',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( __CLASS__, 'events' ),
+				'permission_callback' => array( __CLASS__, 'public_permission' ),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/feedback',
+			array(
+				array(
+					'methods'             => WP_REST_Server::CREATABLE,
+					'callback'            => array( __CLASS__, 'feedback_submit' ),
+					'permission_callback' => array( __CLASS__, 'public_permission' ),
+				),
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( __CLASS__, 'feedback_list' ),
+					'permission_callback' => array( __CLASS__, 'insights_permission' ),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/feedback/dismiss',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( __CLASS__, 'feedback_dismiss' ),
+				'permission_callback' => array( __CLASS__, 'insights_permission' ),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/insights/export',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => array( __CLASS__, 'insights_export' ),
+				'permission_callback' => array( __CLASS__, 'insights_permission' ),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/assistant/ask',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( __CLASS__, 'ask_assistant' ),
+				'permission_callback' => array( __CLASS__, 'assistant_public_permission' ),
+				'args'                => array(
+					'question'  => array(
+						'type'              => 'string',
+						'required'          => true,
+						'sanitize_callback' => 'sanitize_textarea_field',
+						'validate_callback' => array( __CLASS__, 'validate_assistant_question' ),
+					),
+					'page'      => array(
+						'type'              => 'string',
+						'default'           => '',
+						'sanitize_callback' => 'sanitize_text_field',
+						'validate_callback' => array( __CLASS__, 'validate_assistant_page' ),
+					),
+					'selection' => array(
+						'type'              => 'string',
+						'default'           => '',
+						'sanitize_callback' => 'sanitize_textarea_field',
+						'validate_callback' => array( __CLASS__, 'validate_assistant_selection' ),
+					),
+					'history'   => array(
+						'type'    => 'array',
+						'default' => array(),
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/assistant/test',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( __CLASS__, 'assistant_test' ),
+				'permission_callback' => array( __CLASS__, 'admin_permission' ),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/assistant/feedback',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( __CLASS__, 'assistant_feedback' ),
+				'permission_callback' => array( __CLASS__, 'assistant_public_permission' ),
+				'args'                => array(
+					'rating' => array(
+						'type'              => 'string',
+						'required'          => true,
+						'sanitize_callback' => 'sanitize_key',
+					),
+					'slug'   => array(
+						'type'              => 'string',
+						'default'           => '',
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
 			'/remote/tree',
 			array(
 				'methods'             => WP_REST_Server::READABLE,
@@ -274,6 +520,90 @@ class NV_oOS_Docs_Hub_REST {
 	}
 
 	/**
+	 * Permission callback for public assistant endpoints.
+	 *
+	 * Mirrors public_permission() and additionally hides the endpoint when
+	 * the assistant is disabled or not configured.
+	 *
+	 * @since 0.11.0
+	 *
+	 * @param WP_REST_Request $request REST request.
+	 * @return bool|WP_Error
+	 */
+	public static function assistant_public_permission( $request ) {
+		$public = self::public_permission( $request );
+		if ( is_wp_error( $public ) ) {
+			return $public;
+		}
+		if ( ! class_exists( 'NV_oOS_Docs_Hub_Assistant' ) || ! NV_oOS_Docs_Hub_Assistant::is_enabled() ) {
+			return new WP_Error(
+				'assistant_disabled',
+				__( 'The documentation assistant is not enabled.', 'nvoos-docs-hub' ),
+				array( 'status' => 404 )
+			);
+		}
+		return true;
+	}
+
+	/**
+	 * Validate the assistant question argument (2–2000 characters).
+	 *
+	 * @since 0.11.0
+	 *
+	 * @param mixed $value Raw value.
+	 * @return true|WP_Error
+	 */
+	public static function validate_assistant_question( $value ) {
+		$value  = trim( (string) $value );
+		$length = function_exists( 'mb_strlen' ) ? mb_strlen( $value, 'UTF-8' ) : strlen( $value );
+		if ( $length < 2 || $length > 2000 ) {
+			return new WP_Error(
+				'invalid_question',
+				__( 'The question must be between 2 and 2000 characters.', 'nvoos-docs-hub' ),
+				array( 'status' => 400 )
+			);
+		}
+		return true;
+	}
+
+	/**
+	 * Validate the optional page slug argument (empty or slug-like).
+	 *
+	 * @since 0.11.0
+	 *
+	 * @param mixed $value Raw value.
+	 * @return true|WP_Error
+	 */
+	public static function validate_assistant_page( $value ) {
+		$value = trim( (string) $value, '/' );
+		if ( '' === $value || preg_match( '/^[a-z0-9_\-\/]{1,200}$/', $value ) ) {
+			return true;
+		}
+		return new WP_Error( 'invalid_page', __( 'The page slug is not valid.', 'nvoos-docs-hub' ), array( 'status' => 400 ) );
+	}
+
+	/**
+	 * Validate the optional selection argument (≤1500 characters).
+	 *
+	 * @since 0.11.0
+	 *
+	 * @param mixed $value Raw value.
+	 * @return true|WP_Error
+	 */
+	public static function validate_assistant_selection( $value ) {
+		$value  = trim( (string) $value );
+		$length = function_exists( 'mb_strlen' ) ? mb_strlen( $value, 'UTF-8' ) : strlen( $value );
+		if ( $length > 1500 ) {
+			return new WP_Error(
+				'selection_too_long',
+				__( 'The selected text is too long. Select a shorter passage and try again.', 'nvoos-docs-hub' ),
+				array( 'status' => 400 )
+			);
+		}
+		return true;
+	}
+
+	/**
 	 * Permission callback for admin-only endpoints.
 	 *
 	 * @since 1.0.0
@@ -286,6 +616,59 @@ class NV_oOS_Docs_Hub_REST {
 			return new WP_Error(
 				'forbidden',
 				__( 'Administrator access required.', 'nvoos-docs-hub' ),
+				array( 'status' => 403 )
+			);
+		}
+		return true;
+	}
+
+	/**
+	 * Capability required to view feedback / insights.
+	 *
+	 * @since 0.8.0
+	 *
+	 * @return string
+	 */
+	public static function insights_capability() {
+		return (string) apply_filters( 'nvoos_docs_hub_insights_capability', 'manage_options' );
+	}
+
+	/**
+	 * Permission callback for admin-only insights endpoints.
+	 *
+	 * @since 0.8.0
+	 *
+	 * @param WP_REST_Request $request REST request.
+	 * @return bool|WP_Error
+	 */
+	public static function insights_permission( $request ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- Required by WordPress REST API.
+		if ( ! current_user_can( self::insights_capability() ) ) {
+			return new WP_Error(
+				'forbidden',
+				__( 'You do not have permission to view documentation insights.', 'nvoos-docs-hub' ),
+				array( 'status' => 403 )
+			);
+		}
+		return true;
+	}
+
+	/**
+	 * Verify the REST nonce for admin actions (header or _wpnonce param).
+	 *
+	 * @since 0.8.0
+	 *
+	 * @param WP_REST_Request $request REST request.
+	 * @return true|WP_Error
+	 */
+	private static function verify_admin_rest_nonce( $request ) {
+		$nonce = $request->get_header( 'X-WP-Nonce' );
+		if ( ! $nonce ) {
+			$nonce = (string) $request->get_param( '_wpnonce' );
+		}
+		if ( ! $nonce || ! wp_verify_nonce( $nonce, 'wp_rest' ) ) {
+			return new WP_Error(
+				'invalid_nonce',
+				__( 'Nonce verification failed.', 'nvoos-docs-hub' ),
 				array( 'status' => 403 )
 			);
 		}
@@ -342,40 +725,21 @@ class NV_oOS_Docs_Hub_REST {
 			);
 		}
 
-		// Strip .context/ entries for users without manage_options.
-		if ( ! current_user_can( 'manage_options' ) && isset( $manifest['tree'] ) && is_array( $manifest['tree'] ) ) {
-			$manifest['tree'] = array_values(
-				array_filter(
-					$manifest['tree'],
-					static function ( $group ) {
-						return 'context' !== ( $group['source'] ?? '' );
-					}
-				)
-			);
-			// Rebuild slug_map to remove context slugs.
-			if ( isset( $manifest['slug_map'] ) && is_array( $manifest['slug_map'] ) ) {
-				$allowed_slugs = array();
-				foreach ( $manifest['tree'] as $group ) {
-					foreach ( ( $group['pages'] ?? array() ) as $page ) {
-						if ( isset( $page['slug'] ) ) {
-							$allowed_slugs[ $page['slug'] ] = true;
-						}
-					}
-				}
-				$manifest['slug_map'] = array_intersect_key( $manifest['slug_map'], $allowed_slugs );
-			}
-			$manifest['total_pages'] = array_sum(
-				array_map(
-					static function ( $group ) {
-						return count( $group['pages'] ?? array() );
-					},
-					$manifest['tree']
-				)
-			);
-		}
+		// Shared visibility filter: strips .context/ for non-admins, draft for
+		// non-editors, audience-gated pages for unauthorized principals and
+		// excludes hidden pages from the navigable manifest.
+		self::ensure_visibility();
+		$signature = NV_oOS_Docs_Hub_Visibility::signature();
+		$manifest  = NV_oOS_Docs_Hub_Visibility::filter_manifest( $manifest );
 
 		$response = rest_ensure_response( $manifest );
-		$response->header( 'Cache-Control', 'public, max-age=300' );
+		$headers  = NV_oOS_Docs_Hub_Visibility::cache_headers(
+			$signature,
+			isset( $manifest['cache_version'] ) ? (string) $manifest['cache_version'] : ''
+		);
+		foreach ( $headers as $header_name => $header_value ) {
+			$response->header( $header_name, $header_value );
+		}
 		return $response;
 	}
 
@@ -417,17 +781,35 @@ class NV_oOS_Docs_Hub_REST {
 			);
 		}
 
-		// Block .context/ pages for users without manage_options.
-		if ( ! current_user_can( 'manage_options' ) && 'context' === ( $payload['source'] ?? '' ) ) {
+		// Shared visibility check: .context admin-only, drafts require the
+		// editor capability, audience groups must match. Guests get a 404 to
+		// avoid leaking existence; logged-in principals get an explicit 403.
+		self::ensure_visibility();
+		if ( ! NV_oOS_Docs_Hub_Visibility::can_read( $slug, $payload ) ) {
+			if ( is_user_logged_in() ) {
+				return new WP_Error(
+					'forbidden',
+					__( 'You do not have permission to view this documentation section.', 'nvoos-docs-hub' ),
+					array( 'status' => 403 )
+				);
+			}
 			return new WP_Error(
-				'forbidden',
-				__( 'You do not have permission to view this documentation section.', 'nvoos-docs-hub' ),
-				array( 'status' => 403 )
+				'not_found',
+				__( 'Page not found.', 'nvoos-docs-hub' ),
+				array( 'status' => 404 )
 			);
 		}
 
-		$response = rest_ensure_response( $payload );
-		$response->header( 'Cache-Control', 'public, max-age=300' );
+		$payload   = NV_oOS_Docs_Hub_Visibility::filter_page_payload( $payload );
+		$signature = NV_oOS_Docs_Hub_Visibility::signature();
+		$response  = rest_ensure_response( $payload );
+		$headers   = NV_oOS_Docs_Hub_Visibility::cache_headers(
+			$signature,
+			md5( $slug . '|' . (int) ( $payload['last_modified'] ?? 0 ) )
+		);
+		foreach ( $headers as $header_name => $header_value ) {
+			$response->header( $header_name, $header_value );
+		}
 		return $response;
 	}
 
@@ -440,8 +822,9 @@ class NV_oOS_Docs_Hub_REST {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public static function search( $request ) {
-		$q     = sanitize_text_field( $request->get_param( 'q' ) );
+		$q     = sanitize_text_field( (string) $request->get_param( 'q' ) );
 		$limit = absint( $request->get_param( 'limit' ) );
+		$log_q = substr( $q, 0, 100 );
 
 		if ( '' === $q ) {
 			return new WP_Error(
@@ -452,51 +835,87 @@ class NV_oOS_Docs_Hub_REST {
 		}
 
 		// Enforce maximum lengths.
-		$q     = substr( $q, 0, 100 );
-		$limit = min( $limit, 50 );
+		$q = substr( $q, 0, 100 );
 		if ( 0 === $limit ) {
-			$limit = 20;
+			$settings = class_exists( 'NV_oOS_Docs_Hub_Plugin' ) ? NV_oOS_Docs_Hub_Plugin::get_settings() : array();
+			$limit    = isset( $settings['search_max_results'] ) ? (int) $settings['search_max_results'] : 20;
 		}
+		$limit = max( 1, min( 50, $limit ) );
 
-		$cache        = new NV_oOS_Docs_Hub_Cache();
-		$search_index = $cache->get_search_index();
+		$offset = absint( $request->get_param( 'offset' ) );
+		$source = substr( sanitize_text_field( (string) $request->get_param( 'source' ) ), 0, 64 );
+		$tag    = substr( sanitize_text_field( (string) $request->get_param( 'tag' ) ), 0, 64 );
+		$type   = strtolower( substr( sanitize_text_field( (string) $request->get_param( 'type' ) ), 0, 32 ) );
 
-		// Keep the response envelope identical whether or not an index
-		// exists yet, so SPA code and API consumers can rely on the shape.
-		if ( ! is_array( $search_index ) ) {
-			return rest_ensure_response(
-				array(
-					'results' => array(),
-					'total'   => 0,
-					'query'   => $q,
-				)
+		if ( '' !== $type && ! in_array( $type, array( 'tutorial', 'how-to', 'reference', 'explanation' ), true ) ) {
+			return new WP_Error(
+				'invalid_type',
+				__( 'Invalid search type filter.', 'nvoos-docs-hub' ),
+				array( 'status' => 400 )
 			);
 		}
 
-		// Context-source entries hold protected .context/ content excerpts
-		// and must never be searchable by users without manage_options
-		// (mirrors the context filtering in get_manifest() and get_page()).
-		if ( ! current_user_can( 'manage_options' ) ) {
-			$search_index = array_values(
-				array_filter(
-					$search_index,
-					static function ( $entry ) {
-						return 'context' !== ( $entry['source'] ?? '' );
-					}
-				)
-			);
+		if ( ! class_exists( 'NV_oOS_Docs_Hub_Search' ) ) {
+			require_once dirname( __DIR__ ) . '/class-nvoos-docs-hub-search.php';
 		}
 
-		$results = self::run_search( $q, $limit, $search_index );
+		self::ensure_visibility();
+		$signature = NV_oOS_Docs_Hub_Visibility::signature();
 
-		$response = rest_ensure_response(
+		// The engine applies visibility filtering, explicit filters, field
+		// weighting, boosts, snippets/highlights and graceful fallback when no
+		// index has been built yet.
+		$result = NV_oOS_Docs_Hub_Search::search(
+			$q,
 			array(
-				'results' => $results,
-				'total'   => count( $results ),
-				'query'   => $q,
+				'limit'  => $limit,
+				'offset' => $offset,
+				'source' => $source,
+				'tag'    => $tag,
+				'type'   => $type,
 			)
 		);
-		$response->header( 'Cache-Control', 'public, max-age=300' );
+
+		if ( class_exists( 'NV_oOS_Docs_Hub_Events' ) ) {
+			NV_oOS_Docs_Hub_Events::record_search( $log_q, $result['results'], '', 'rest' );
+		}
+
+		$payload = array(
+			'results' => $result['results'],
+			'total'   => (int) $result['total'],
+			'query'   => $q,
+			'limit'   => (int) $result['limit'],
+			'offset'  => (int) $result['offset'],
+		);
+		if ( ! empty( $result['fallback'] ) ) {
+			$payload['fallback'] = true;
+		}
+
+		$cache         = new NV_oOS_Docs_Hub_Cache();
+		$manifest      = $cache->get_manifest();
+		$cache_version = is_array( $manifest ) && isset( $manifest['cache_version'] ) ? (string) $manifest['cache_version'] : '';
+		$etag_token    = substr(
+			md5( $cache_version . '|' . wp_json_encode( array( $q, $limit, $offset, $source, $tag, $type ) ) . '|' . $signature ),
+			0,
+			32
+		);
+		$headers       = NV_oOS_Docs_Hub_Visibility::cache_headers( $signature, $etag_token );
+
+		if ( ! empty( $headers['ETag'] ) ) {
+			$if_none_match = self::request_if_none_match( $request );
+			if ( '' !== $if_none_match && NV_oOS_Docs_Hub_Llms::etag_matches( $if_none_match, $headers['ETag'] ) ) {
+				$not_modified = new WP_REST_Response( null, 304 );
+				foreach ( $headers as $header_name => $header_value ) {
+					$not_modified->header( $header_name, $header_value );
+				}
+				return $not_modified;
+			}
+		}
+
+		$response = rest_ensure_response( $payload );
+		foreach ( $headers as $header_name => $header_value ) {
+			$response->header( $header_name, $header_value );
+		}
 		return $response;
 	}
 
@@ -768,6 +1187,38 @@ class NV_oOS_Docs_Hub_REST {
 	}
 
 	/**
+	 * GET /lint — returns content lint items and counts (admin only).
+	 *
+	 * @since 0.6.0
+	 *
+	 * @param WP_REST_Request $request REST request.
+	 * @return WP_REST_Response
+	 */
+	public static function lint( $request ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found
+		if ( ! class_exists( 'NV_oOS_Docs_Hub_Lint' ) ) {
+			require_once dirname( __DIR__ ) . '/class-nvoos-docs-hub-lint.php';
+		}
+
+		$result   = NV_oOS_Docs_Hub_Lint::run();
+		$response = rest_ensure_response( $result );
+		$response->header( 'Cache-Control', 'private, no-store' );
+		return $response;
+	}
+
+	/**
+	 * Ensure the visibility service class is loaded.
+	 *
+	 * @since 0.6.0
+	 *
+	 * @return void
+	 */
+	private static function ensure_visibility() {
+		if ( ! class_exists( 'NV_oOS_Docs_Hub_Visibility' ) ) {
+			require_once dirname( __DIR__ ) . '/class-nvoos-docs-hub-visibility.php';
+		}
+	}
+
+	/**
 	 * Run a simple PHP-based search over the search index.
 	 *
 	 * @since 1.0.0
@@ -777,7 +1228,587 @@ class NV_oOS_Docs_Hub_REST {
 	 * @param array  $search_index Search index entries.
 	 * @return array
 	 */
-	private static function run_search( $q, $limit, $search_index ) {
+	/**
+	 * GET /llms.txt — llms.txt directory (REST fallback).
+	 *
+	 * @since 0.7.0
+	 *
+	 * @param WP_REST_Request $request REST request.
+	 * @return WP_REST_Response
+	 */
+	public static function llms_txt( $request ) {
+		return self::raw_response( NV_oOS_Docs_Hub_Llms::build_response( 'llms', self::request_if_none_match( $request ) ) );
+	}
+
+	/**
+	 * GET /llms-full.txt — concatenated Markdown (REST fallback).
+	 *
+	 * @since 0.7.0
+	 *
+	 * @param WP_REST_Request $request REST request.
+	 * @return WP_REST_Response
+	 */
+	public static function llms_full( $request ) {
+		return self::raw_response( NV_oOS_Docs_Hub_Llms::build_response( 'full', self::request_if_none_match( $request ) ) );
+	}
+
+	/**
+	 * GET /skill.md — capability summary (REST fallback).
+	 *
+	 * @since 0.7.0
+	 *
+	 * @param WP_REST_Request $request REST request.
+	 * @return WP_REST_Response
+	 */
+	public static function skill_md( $request ) {
+		return self::raw_response( NV_oOS_Docs_Hub_Skill::build_response( self::request_if_none_match( $request ) ) );
+	}
+
+	/**
+	 * GET /pages/{slug}.md and /markdown/{slug} — Markdown export.
+	 *
+	 * @since 0.7.0
+	 *
+	 * @param WP_REST_Request $request REST request.
+	 * @return WP_REST_Response
+	 */
+	public static function markdown_page( $request ) {
+		$slug    = sanitize_text_field( (string) $request->get_param( 'slug' ) );
+		$include = ! empty( $request->get_param( 'frontmatter' ) );
+		return self::raw_response( NV_oOS_Docs_Hub_Markdown::build_response( $slug, self::request_if_none_match( $request ), $include ) );
+	}
+
+	/**
+	 * POST /mcp — Docs MCP JSON-RPC endpoint (REST fallback).
+	 *
+	 * @since 0.7.0
+	 *
+	 * @param WP_REST_Request $request REST request.
+	 * @return WP_REST_Response
+	 */
+	public static function mcp( $request ) {
+		return self::raw_response( NV_oOS_Docs_Hub_MCP::handle_request( (string) $request->get_body() ) );
+	}
+
+	/**
+	 * GET /discovery/{name} — MCP discovery documents (REST fallback).
+	 *
+	 * @since 0.7.0
+	 *
+	 * @param WP_REST_Request $request REST request.
+	 * @return WP_REST_Response
+	 */
+	public static function discovery( $request ) {
+		$name = sanitize_text_field( (string) $request->get_param( 'name' ) );
+		return self::raw_response( NV_oOS_Docs_Hub_Discovery::build_response( $name, self::request_if_none_match( $request ) ) );
+	}
+
+	/**
+	 * Convert a raw response array into a WP_REST_Response.
+	 *
+	 * For JSON responses the body is decoded so REST clients get a real JSON
+	 * payload; text/Markdown responses keep their string body and are emitted
+	 * verbatim by maybe_serve_raw_request().
+	 *
+	 * @since 0.7.0
+	 *
+	 * @param array $response Response array (status, headers, body).
+	 * @return WP_REST_Response
+	 */
+	private static function raw_response( $response ) {
+		$status  = (int) ( $response['status'] ?? 200 );
+		$headers = isset( $response['headers'] ) && is_array( $response['headers'] ) ? $response['headers'] : array();
+		$body    = isset( $response['body'] ) ? (string) $response['body'] : '';
+
+		$content_type = '';
+		foreach ( $headers as $name => $value ) {
+			if ( 'content-type' === strtolower( (string) $name ) ) {
+				$content_type = strtolower( (string) $value );
+				break;
+			}
+		}
+
+		$data = $body;
+		if ( 0 === strpos( $content_type, 'application/json' ) && '' !== $body ) {
+			$decoded = json_decode( $body, true );
+			if ( null !== $decoded || 'null' === strtolower( trim( $body ) ) ) {
+				$data = $decoded;
+			}
+		}
+
+		$rest = new WP_REST_Response( $data, $status );
+		foreach ( $headers as $name => $value ) {
+			$rest->header( $name, $value );
+		}
+		return $rest;
+	}
+
+	/**
+	 * Emit text/Markdown REST responses verbatim instead of JSON-encoding them.
+	 *
+	 * @since 0.7.0
+	 *
+	 * @param bool             $served  Whether a response was already served.
+	 * @param WP_REST_Response $result  REST response.
+	 * @param WP_REST_Request  $request REST request.
+	 * @param WP_REST_Server   $server  REST server.
+	 * @return bool
+	 */
+	public static function maybe_serve_raw_request( $served, $result, $request, $server ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- Required by filter signature.
+		if ( $served || ! ( $result instanceof WP_REST_Response ) ) {
+			return $served;
+		}
+
+		$headers      = $result->get_headers();
+		$content_type = '';
+		foreach ( $headers as $name => $value ) {
+			if ( 'content-type' === strtolower( (string) $name ) ) {
+				$content_type = strtolower( (string) $value );
+				break;
+			}
+		}
+		if ( 0 !== strpos( $content_type, 'text/' ) ) {
+			return $served;
+		}
+
+		$data = $result->get_data();
+		if ( ! is_string( $data ) ) {
+			return $served;
+		}
+
+		foreach ( $headers as $name => $value ) {
+			header( $name . ': ' . $value, true );
+		}
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Server-built Markdown/text, not user-controlled HTML.
+		echo $data;
+		return true;
+	}
+
+	/**
+	 * Read the If-None-Match header from a REST request.
+	 *
+	 * @since 0.7.0
+	 *
+	 * @param WP_REST_Request $request REST request.
+	 * @return string
+	 */
+	private static function request_if_none_match( $request ) {
+		$value = $request->get_header( 'if_none_match' );
+		return is_string( $value ) ? $value : '';
+	}
+
+	/**
+	 * POST /events — ingest batched client analytics events.
+	 *
+	 * @since 0.8.0
+	 *
+	 * @param WP_REST_Request $request REST request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public static function events( $request ) {
+		if ( ! class_exists( 'NV_oOS_Docs_Hub_Events' ) || ! NV_oOS_Docs_Hub_Events::is_enabled() ) {
+			$response = new WP_REST_Response( null, 204 );
+			$response->header( 'Cache-Control', 'no-store' );
+			return $response;
+		}
+
+		if ( NV_oOS_Docs_Hub_Events::dnt_request() ) {
+			$response = new WP_REST_Response( null, 204 );
+			$response->header( 'Cache-Control', 'no-store' );
+			return $response;
+		}
+
+		$limited = NV_oOS_Docs_Hub_Rate_Limiter::hit( 'events' );
+		if ( empty( $limited['allowed'] ) ) {
+			$response = new WP_REST_Response(
+				array(
+					'code'    => 'rate_limited',
+					'message' => __( 'Too many requests. Please try again later.', 'nvoos-docs-hub' ),
+				),
+				429
+			);
+			$response->header( 'Retry-After', (string) max( 1, (int) $limited['retry_after'] ) );
+			$response->header( 'Cache-Control', 'no-store' );
+			return $response;
+		}
+
+		if ( strlen( (string) $request->get_body() ) > 16384 ) {
+			return new WP_Error( 'payload_too_large', __( 'Event payload is too large.', 'nvoos-docs-hub' ), array( 'status' => 413 ) );
+		}
+
+		$params = $request->get_json_params();
+		if ( ! is_array( $params ) || ! isset( $params['events'] ) || ! is_array( $params['events'] ) ) {
+			return new WP_Error( 'invalid_events', __( 'Request must include an events array.', 'nvoos-docs-hub' ), array( 'status' => 400 ) );
+		}
+		if ( count( $params['events'] ) > 25 ) {
+			return new WP_Error( 'too_many_events', __( 'At most 25 events may be sent per request.', 'nvoos-docs-hub' ), array( 'status' => 400 ) );
+		}
+
+		$result   = NV_oOS_Docs_Hub_Events::ingest_events( $params['events'], NV_oOS_Docs_Hub_Events::current_source_class() );
+		$response = rest_ensure_response( $result );
+		$response->header( 'Cache-Control', 'no-store' );
+		return $response;
+	}
+
+	/**
+	 * POST /feedback — submit public feedback.
+	 *
+	 * @since 0.8.0
+	 *
+	 * @param WP_REST_Request $request REST request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public static function feedback_submit( $request ) {
+		$settings = NV_oOS_Docs_Hub_Plugin::get_settings();
+		if ( empty( $settings['feedback_enabled'] ) ) {
+			return new WP_Error( 'feedback_disabled', __( 'Feedback is not enabled.', 'nvoos-docs-hub' ), array( 'status' => 403 ) );
+		}
+
+		$limited = NV_oOS_Docs_Hub_Rate_Limiter::hit( 'feedback' );
+		if ( empty( $limited['allowed'] ) ) {
+			$response = new WP_REST_Response(
+				array(
+					'code'    => 'rate_limited',
+					'message' => __( 'Too many feedback submissions. Please try again later.', 'nvoos-docs-hub' ),
+				),
+				429
+			);
+			$response->header( 'Retry-After', (string) max( 1, (int) $limited['retry_after'] ) );
+			return $response;
+		}
+
+		// Honeypot field: pretend success without storing anything.
+		$hp = (string) $request->get_param( 'nvoos_docs_hp' );
+		if ( '' !== trim( $hp ) ) {
+			return rest_ensure_response(
+				array(
+					'recorded' => true,
+					'id'       => 0,
+				)
+			);
+		}
+
+		/**
+		 * Filter whether feedback submissions must match the site origin.
+		 *
+		 * @since 0.8.0
+		 *
+		 * @param bool $check Whether to check the Origin header when present.
+		 */
+		if ( apply_filters( 'nvoos_docs_hub_feedback_origin_check', true ) ) {
+			$origin = (string) $request->get_header( 'origin' );
+			if ( '' !== $origin ) {
+				$origin_host = wp_parse_url( $origin, PHP_URL_HOST );
+				$site_host   = wp_parse_url( home_url(), PHP_URL_HOST );
+				if ( is_string( $origin_host ) && is_string( $site_host ) && strtolower( $origin_host ) !== strtolower( $site_host ) ) {
+					return new WP_Error( 'forbidden_origin', __( 'Feedback must be submitted from this site.', 'nvoos-docs-hub' ), array( 'status' => 403 ) );
+				}
+			}
+		}
+
+		$slug = isset( $settings['feedback_enabled'] ) ? NV_oOS_Docs_Hub_Feedback::normalize_target( (string) $request->get_param( 'slug' ) ) : '';
+		if ( '' === $slug ) {
+			return new WP_Error( 'invalid_slug', __( 'A valid page slug is required.', 'nvoos-docs-hub' ), array( 'status' => 400 ) );
+		}
+
+		$cache    = new NV_oOS_Docs_Hub_Cache();
+		$manifest = $cache->get_manifest();
+		$entry    = is_array( $manifest ) && isset( $manifest['slug_map'][ $slug ] ) && is_array( $manifest['slug_map'][ $slug ] ) ? $manifest['slug_map'][ $slug ] : null;
+		if ( null === $entry ) {
+			return new WP_Error( 'not_found', __( 'Page not found.', 'nvoos-docs-hub' ), array( 'status' => 404 ) );
+		}
+		if ( class_exists( 'NV_oOS_Docs_Hub_Visibility' ) && ! NV_oOS_Docs_Hub_Visibility::can_read( $slug, $entry ) ) {
+			return new WP_Error( 'not_found', __( 'Page not found.', 'nvoos-docs-hub' ), array( 'status' => 404 ) );
+		}
+
+		$kind  = sanitize_key( (string) ( $request->get_param( 'kind' ) ? $request->get_param( 'kind' ) : 'page' ) );
+		$types = isset( $settings['feedback_types'] ) && is_array( $settings['feedback_types'] ) ? $settings['feedback_types'] : array( 'page' );
+		// 'ai' accepts assistant answer feedback (recorded when feedback is enabled).
+		$allowed = array( 'page', 'suggestion', 'ai' );
+		foreach ( array( 'section', 'code' ) as $optional_kind ) {
+			if ( in_array( $optional_kind, $types, true ) ) {
+				$allowed[] = $optional_kind;
+			}
+		}
+		$allowed = (array) apply_filters( 'nvoos_docs_hub_feedback_kinds', $allowed, $settings );
+		if ( ! in_array( $kind, $allowed, true ) ) {
+			return new WP_Error( 'invalid_kind', __( 'This feedback type is not enabled.', 'nvoos-docs-hub' ), array( 'status' => 400 ) );
+		}
+
+		$raw_rating = $request->get_param( 'rating' );
+		if ( 'up' === $raw_rating || 1 === $raw_rating || '1' === (string) $raw_rating ) {
+			$rating = 1;
+		} elseif ( 'down' === $raw_rating || -1 === $raw_rating || '-1' === (string) $raw_rating ) {
+			$rating = -1;
+		} elseif ( null === $raw_rating || '' === $raw_rating || 0 === $raw_rating || '0' === (string) $raw_rating ) {
+			$rating = 0;
+		} else {
+			return new WP_Error( 'invalid_rating', __( 'Rating must be up, down or omitted.', 'nvoos-docs-hub' ), array( 'status' => 400 ) );
+		}
+
+		$email = '';
+		if ( ! empty( $settings['feedback_collect_email'] ) ) {
+			$candidate = sanitize_email( (string) $request->get_param( 'email' ) );
+			if ( '' !== trim( (string) $request->get_param( 'email' ) ) ) {
+				if ( ! is_email( $candidate ) ) {
+					return new WP_Error( 'invalid_email', __( 'Please provide a valid email address.', 'nvoos-docs-hub' ), array( 'status' => 400 ) );
+				}
+				$email = $candidate;
+			}
+		}
+
+		$id = NV_oOS_Docs_Hub_Feedback::add(
+			array(
+				'slug'           => $slug,
+				'kind'           => $kind,
+				'rating'         => $rating,
+				'comment'        => (string) $request->get_param( 'comment' ),
+				'section_anchor' => (string) $request->get_param( 'section_anchor' ),
+				'code_hash'      => (string) $request->get_param( 'code_hash' ),
+				'page_url'       => (string) $request->get_param( 'page_url' ),
+				'contact_email'  => $email,
+				'reason'         => (string) $request->get_param( 'reason' ),
+				'source_class'   => NV_oOS_Docs_Hub_Events::current_source_class(),
+			)
+		);
+		if ( is_wp_error( $id ) ) {
+			return new WP_Error( $id->get_error_code(), $id->get_error_message(), array( 'status' => 400 ) );
+		}
+
+		return rest_ensure_response(
+			array(
+				'recorded' => true,
+				'id'       => (int) $id,
+			)
+		);
+	}
+
+	/**
+	 * GET /feedback — admin feedback list with filters and pagination.
+	 *
+	 * @since 0.8.0
+	 *
+	 * @param WP_REST_Request $request REST request.
+	 * @return WP_REST_Response
+	 */
+	public static function feedback_list( $request ) {
+		$result   = NV_oOS_Docs_Hub_Feedback::query(
+			array(
+				'since'        => (string) $request->get_param( 'since' ),
+				'until'        => (string) $request->get_param( 'until' ),
+				'kind'         => (string) $request->get_param( 'kind' ),
+				'rating'       => $request->get_param( 'rating' ),
+				'slug'         => (string) $request->get_param( 'slug' ),
+				'source_class' => (string) $request->get_param( 'source_class' ),
+				'dismissed'    => (string) $request->get_param( 'dismissed' ),
+				'page'         => (int) $request->get_param( 'page' ),
+				'per_page'     => (int) $request->get_param( 'per_page' ),
+			)
+		);
+		$response = rest_ensure_response( $result );
+		$response->header( 'Cache-Control', 'no-store' );
+		return $response;
+	}
+
+	/**
+	 * POST /feedback/dismiss — mark a feedback row dismissed.
+	 *
+	 * @since 0.8.0
+	 *
+	 * @param WP_REST_Request $request REST request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public static function feedback_dismiss( $request ) {
+		$nonce = self::verify_admin_rest_nonce( $request );
+		if ( is_wp_error( $nonce ) ) {
+			return $nonce;
+		}
+		$id = (int) $request->get_param( 'id' );
+		if ( $id <= 0 ) {
+			return new WP_Error( 'invalid_id', __( 'A valid feedback id is required.', 'nvoos-docs-hub' ), array( 'status' => 400 ) );
+		}
+		if ( null === NV_oOS_Docs_Hub_Feedback::get( $id ) ) {
+			return new WP_Error( 'not_found', __( 'Feedback item not found.', 'nvoos-docs-hub' ), array( 'status' => 404 ) );
+		}
+		$ok = NV_oOS_Docs_Hub_Feedback::dismiss( $id );
+		if ( ! $ok ) {
+			return new WP_Error( 'dismiss_failed', __( 'Could not dismiss feedback.', 'nvoos-docs-hub' ), array( 'status' => 500 ) );
+		}
+		if ( class_exists( 'NV_oOS_Docs_Hub_Analytics' ) ) {
+			NV_oOS_Docs_Hub_Analytics::clear_cache();
+		}
+		return rest_ensure_response(
+			array(
+				'dismissed' => true,
+				'id'        => $id,
+			)
+		);
+	}
+
+	/**
+	 * GET /insights/export — CSV export (admin + nonce).
+	 *
+	 * @since 0.8.0
+	 *
+	 * @param WP_REST_Request $request REST request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public static function insights_export( $request ) {
+		$nonce = self::verify_admin_rest_nonce( $request );
+		if ( is_wp_error( $nonce ) ) {
+			return $nonce;
+		}
+		$dataset = sanitize_key( (string) ( $request->get_param( 'dataset' ) ? $request->get_param( 'dataset' ) : 'events' ) );
+		if ( ! in_array( $dataset, array( 'events', 'feedback', 'searches', 'assistant' ), true ) ) {
+			return new WP_Error( 'invalid_dataset', __( 'Unknown export dataset.', 'nvoos-docs-hub' ), array( 'status' => 400 ) );
+		}
+		$csv = NV_oOS_Docs_Hub_Analytics::export_csv(
+			$dataset,
+			array(
+				'from' => (string) $request->get_param( 'from' ),
+				'to'   => (string) $request->get_param( 'to' ),
+			)
+		);
+		return self::raw_response(
+			array(
+				'status'  => 200,
+				'headers' => array(
+					'Content-Type'           => 'text/csv; charset=utf-8',
+					'Content-Disposition'    => 'attachment; filename="docs-hub-' . $dataset . '-' . gmdate( 'Ymd' ) . '.csv"',
+					'Cache-Control'          => 'no-store',
+					'X-Content-Type-Options' => 'nosniff',
+				),
+				'body'    => $csv,
+			)
+		);
+	}
+
+	/**
+	 * POST /assistant/ask — grounded documentation Q&A.
+	 *
+	 * @since 0.11.0
+	 *
+	 * @param WP_REST_Request $request REST request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public static function ask_assistant( $request ) {
+		if ( ! class_exists( 'NV_oOS_Docs_Hub_Assistant' ) ) {
+			return new WP_Error( 'assistant_unavailable', __( 'The documentation assistant is not available.', 'nvoos-docs-hub' ), array( 'status' => 503 ) );
+		}
+
+		if ( strlen( (string) $request->get_body() ) > 32768 ) {
+			return new WP_Error( 'payload_too_large', __( 'The assistant request is too large.', 'nvoos-docs-hub' ), array( 'status' => 413 ) );
+		}
+
+		$history = $request->get_param( 'history' );
+		if ( is_string( $history ) ) {
+			$history = json_decode( $history, true );
+		}
+
+		$result = NV_oOS_Docs_Hub_Assistant::ask(
+			(string) $request->get_param( 'question' ),
+			array(
+				'page'      => (string) $request->get_param( 'page' ),
+				'selection' => (string) $request->get_param( 'selection' ),
+				'history'   => is_array( $history ) ? $history : array(),
+			)
+		);
+
+		if ( is_wp_error( $result ) ) {
+			$data   = $result->get_error_data();
+			$status = is_array( $data ) && isset( $data['status'] ) ? (int) $data['status'] : 503;
+			if ( 429 === $status ) {
+				$retry    = is_array( $data ) && isset( $data['retry_after'] ) ? max( 1, (int) $data['retry_after'] ) : 60;
+				$response = new WP_REST_Response(
+					array(
+						'code'    => $result->get_error_code(),
+						'message' => $result->get_error_message(),
+					),
+					429
+				);
+				$response->header( 'Retry-After', (string) $retry );
+				$response->header( 'Cache-Control', 'no-store' );
+				return $response;
+			}
+			return new WP_Error( $result->get_error_code(), $result->get_error_message(), array( 'status' => $status ) );
+		}
+
+		$response = rest_ensure_response( $result );
+		$response->header( 'Cache-Control', 'no-store' );
+		return $response;
+	}
+
+	/**
+	 * POST /assistant/test — admin-only provider connectivity check.
+	 *
+	 * @since 0.11.0
+	 *
+	 * @param WP_REST_Request $request REST request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public static function assistant_test( $request ) {
+		$nonce = self::verify_admin_rest_nonce( $request );
+		if ( is_wp_error( $nonce ) ) {
+			return $nonce;
+		}
+		if ( ! class_exists( 'NV_oOS_Docs_Hub_Assistant' ) ) {
+			return new WP_Error( 'assistant_unavailable', __( 'The documentation assistant is not available.', 'nvoos-docs-hub' ), array( 'status' => 503 ) );
+		}
+		$response = rest_ensure_response( NV_oOS_Docs_Hub_Assistant::test_connection() );
+		$response->header( 'Cache-Control', 'no-store' );
+		return $response;
+	}
+
+	/**
+	 * POST /assistant/feedback — thumbs up/down on an assistant answer.
+	 *
+	 * Records an `ai_feedback` analytics event when analytics are enabled and
+	 * an `ai` feedback row when feedback is enabled.
+	 *
+	 * @since 0.11.0
+	 *
+	 * @param WP_REST_Request $request REST request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public static function assistant_feedback( $request ) {
+		if ( ! class_exists( 'NV_oOS_Docs_Hub_Assistant' ) ) {
+			return new WP_Error( 'assistant_unavailable', __( 'The documentation assistant is not available.', 'nvoos-docs-hub' ), array( 'status' => 503 ) );
+		}
+
+		$limited = NV_oOS_Docs_Hub_Rate_Limiter::hit( 'feedback' );
+		if ( empty( $limited['allowed'] ) ) {
+			$response = new WP_REST_Response(
+				array(
+					'code'    => 'rate_limited',
+					'message' => __( 'Too many requests. Please try again later.', 'nvoos-docs-hub' ),
+				),
+				429
+			);
+			$response->header( 'Retry-After', (string) max( 1, (int) $limited['retry_after'] ) );
+			$response->header( 'Cache-Control', 'no-store' );
+			return $response;
+		}
+
+		$rating = sanitize_key( (string) $request->get_param( 'rating' ) );
+		if ( ! in_array( $rating, array( 'up', 'down' ), true ) ) {
+			return new WP_Error( 'invalid_rating', __( 'Rating must be up or down.', 'nvoos-docs-hub' ), array( 'status' => 400 ) );
+		}
+
+		$slug     = NV_oOS_Docs_Hub_Assistant::sanitize_slug( (string) $request->get_param( 'slug' ) );
+		$result   = NV_oOS_Docs_Hub_Assistant::record_feedback( $rating, $slug );
+		$response = rest_ensure_response( $result );
+		$response->header( 'Cache-Control', 'no-store' );
+		return $response;
+	}
+
+	/**
+	 * Run search.
+	 *
+	 * @param mixed $q Parameter.
+	 * @param mixed $limit Parameter.
+	 * @param mixed $search_index Parameter.
+	 */
+	public static function run_search( $q, $limit, $search_index ) {
 		$q_lower = strtolower( $q );
 		$results = array();
 

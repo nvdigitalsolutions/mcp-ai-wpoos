@@ -44,8 +44,12 @@ class NV_oOS_Docs_Hub_Settings {
 	 * @return void
 	 */
 	public static function enqueue_admin_assets( $hook_suffix ) {
-		// Only load on our own settings page.
+		// Only load on our own settings page(s) — never on the Docs Editor screen,
+		// which ships its own scoped assets (NV_oOS_Docs_Hub_Editor).
 		if ( false === strpos( $hook_suffix, 'nvoos-docs-hub' ) ) {
+			return;
+		}
+		if ( false !== strpos( $hook_suffix, 'nvoos-docs-hub-editor' ) ) {
 			return;
 		}
 
@@ -88,20 +92,25 @@ class NV_oOS_Docs_Hub_Settings {
 			'nvoos-dh-settings-page',
 			'NVOOS_DH_SETTINGS_PAGE',
 			array(
-				'ajaxUrl'     => admin_url( 'admin-ajax.php' ),
-				'importNonce' => wp_create_nonce( 'nvoos_docs_hub_import_settings' ),
-				// Tokens are stripped server-side: GitHub personal access
-				// tokens must never be localized into the page DOM. The
-				// settings-page script only needs token-free settings for the
-				// JSON export flow.
-				'settings'    => self::settings_without_tokens(),
-				'i18n'        => array(
+				'ajaxUrl'          => admin_url( 'admin-ajax.php' ),
+				'importNonce'      => wp_create_nonce( 'nvoos_docs_hub_import_settings' ),
+				// Tokens are stripped server-side: GitHub personal access tokens
+				// and the assistant API key must never be localized into the page
+				// DOM. The settings-page script only needs token-free settings
+				// for the JSON export flow.
+				'settings'         => self::settings_without_tokens(),
+				'restNonce'        => wp_create_nonce( 'wp_rest' ),
+				'assistantTestUrl' => esc_url_raw( rest_url( NV_oOS_Docs_Hub_REST::NAMESPACE . '/assistant/test' ) ),
+				'i18n'             => array(
 					/* translators: Loading indicator text. */
 					'importing'           => __( 'Importing…', 'nvoos-docs-hub' ),
 					'imported'            => __( 'Imported. A rebuild will run automatically.', 'nvoos-docs-hub' ),
 					'importFailed'        => __( 'Import failed.', 'nvoos-docs-hub' ),
 					'importRequestFailed' => __( 'Import request failed.', 'nvoos-docs-hub' ),
 					'invalidJson'         => __( 'Invalid JSON file.', 'nvoos-docs-hub' ),
+					'assistantTesting'    => __( 'Testing…', 'nvoos-docs-hub' ),
+					'assistantOk'         => __( 'Connection OK', 'nvoos-docs-hub' ),
+					'assistantFailed'     => __( 'Connection failed:', 'nvoos-docs-hub' ),
 				),
 			)
 		);
@@ -249,6 +258,11 @@ class NV_oOS_Docs_Hub_Settings {
 			}
 			unset( $repo_row );
 		}
+		// The assistant API key lives in its own option and must never be
+		// part of the localized settings payload either.
+		unset( $settings['assistant_api_key'] );
+		// Defensive: the GitHub PR write token lives in its own option too.
+		unset( $settings['github_write_token'] );
 
 		return $settings;
 	}
@@ -337,6 +351,146 @@ class NV_oOS_Docs_Hub_Settings {
 		);
 
 		add_settings_field(
+			'layout_mode',
+			__( 'Browser Layout', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_select' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_general',
+			array(
+				'id'      => 'layout_mode',
+				'options' => array(
+					'locked'  => __( 'Locked to the viewport (default — app shell, panes scroll)', 'nvoos-docs-hub' ),
+					'bounded' => __( 'Bounded height (independently scrolls, capped height)', 'nvoos-docs-hub' ),
+					'auto'    => __( 'Auto (legacy page flow — host page scrolls)', 'nvoos-docs-hub' ),
+				),
+			)
+		);
+
+		add_settings_field(
+			'theme_source',
+			__( 'Theme Token Source', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_select' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_general',
+			array(
+				'id'      => 'theme_source',
+				'options' => array(
+					'auto'   => __( 'Auto (use Design System tokens when present)', 'nvoos-docs-hub' ),
+					'nds'    => __( 'Design System tokens', 'nvoos-docs-hub' ),
+					'plugin' => __( 'Plugin tokens only', 'nvoos-docs-hub' ),
+				),
+			)
+		);
+
+		add_settings_field(
+			'review_interval_days',
+			__( 'Review Interval (days)', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_text' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_general',
+			array(
+				'id'          => 'review_interval_days',
+				'description' => __( 'Pages not modified within this many days are flagged as stale by the lint engine. Default: 90.', 'nvoos-docs-hub' ),
+			)
+		);
+
+		add_settings_field(
+			'site_description',
+			__( 'Site Description', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_text' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_general',
+			array(
+				'id'          => 'site_description',
+				'description' => __( 'Short description of this documentation site, used as a meta/llms.txt fallback.', 'nvoos-docs-hub' ),
+			)
+		);
+
+		add_settings_field(
+			'site_title',
+			__( 'Documentation Site Title', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_text' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_general',
+			array(
+				'id'          => 'site_title',
+				'description' => __( 'Title used for llms.txt and skill.md. Defaults to the site name followed by “Docs”.', 'nvoos-docs-hub' ),
+			)
+		);
+
+		add_settings_field(
+			'route_base',
+			__( 'Docs URL Base', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_text' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_general',
+			array(
+				'id'          => 'route_base',
+				'description' => __( 'URL segment for pretty page URLs, Markdown exports and the llms.txt mirror (default: docs → /docs/{slug} and /docs/{slug}.md). Lowercase letters, numbers and hyphens only.', 'nvoos-docs-hub' ),
+			)
+		);
+
+		add_settings_field(
+			'llms_txt_enabled',
+			__( 'Enable llms.txt', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_checkbox' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_general',
+			array(
+				'id'          => 'llms_txt_enabled',
+				'description' => __( 'Publish /llms.txt for AI agents and assistants.', 'nvoos-docs-hub' ),
+			)
+		);
+
+		add_settings_field(
+			'llms_full_enabled',
+			__( 'Enable llms-full.txt', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_checkbox' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_general',
+			array(
+				'id'          => 'llms_full_enabled',
+				'description' => __( 'Publish /llms-full.txt with every visible page concatenated as Markdown.', 'nvoos-docs-hub' ),
+			)
+		);
+
+		add_settings_field(
+			'llms_full_max_bytes',
+			__( 'llms-full.txt Size Limit (bytes)', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_text' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_general',
+			array(
+				'id'          => 'llms_full_max_bytes',
+				'description' => __( 'Maximum size of the generated llms-full.txt (default: 2097152 = 2 MB). Requests above the limit receive HTTP 413.', 'nvoos-docs-hub' ),
+			)
+		);
+
+		add_settings_field(
+			'skill_md_enabled',
+			__( 'Enable skill.md', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_checkbox' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_general',
+			array(
+				'id'          => 'skill_md_enabled',
+				'description' => __( 'Publish /skill.md (an explicit skill.md in the uploads docs folder overrides the generated capability summary).', 'nvoos-docs-hub' ),
+			)
+		);
+
+		add_settings_field(
+			'mcp_enabled',
+			__( 'Enable Docs MCP Server', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_checkbox' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_general',
+			array(
+				'id'          => 'mcp_enabled',
+				'description' => __( 'Publish the read-only Docs MCP endpoint (/mcp) and its discovery documents (/.well-known/mcp).', 'nvoos-docs-hub' ),
+			)
+		);
+
+		add_settings_field(
 			'search_enabled',
 			__( 'Enable Search', 'nvoos-docs-hub' ),
 			array( __CLASS__, 'render_checkbox' ),
@@ -405,6 +559,119 @@ class NV_oOS_Docs_Hub_Settings {
 			array()
 		);
 
+		// Routing & SEO section.
+		add_settings_section(
+			'nvoos_docs_hub_seo',
+			__( 'Routing & SEO', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_seo_section_intro' ),
+			'nvoos-docs-hub'
+		);
+
+		add_settings_field(
+			'route_mode_enabled',
+			__( 'Pretty URLs (Route Mode)', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_checkbox' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_seo',
+			array(
+				'id'          => 'route_mode_enabled',
+				'description' => __( 'Serve every documentation page at a real URL (/{base}/{slug}) with server-rendered content, SEO metadata, JSON-LD, canonical sitemap entries, redirects and ETag/304 caching. Requires pretty permalinks; the shortcode, block, hash routes and embed modes keep working either way.', 'nvoos-docs-hub' ),
+			)
+		);
+
+		add_settings_field(
+			'og_image_default',
+			__( 'Default Social Image URL', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_text' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_seo',
+			array(
+				'id'          => 'og_image_default',
+				'description' => __( 'Optional absolute URL (https://…) of a default Open Graph / Twitter image used when a page has no <code>og_image</code> frontmatter value. Recommended size: 1200×630.', 'nvoos-docs-hub' ),
+			)
+		);
+
+		add_settings_field(
+			'org_name',
+			__( 'Organization Name', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_text' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_seo',
+			array(
+				'id'          => 'org_name',
+				'description' => __( 'Organization name used in schema.org JSON-LD structured data. Defaults to the site title.', 'nvoos-docs-hub' ),
+			)
+		);
+
+		add_settings_field(
+			'org_logo_url',
+			__( 'Organization Logo URL', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_text' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_seo',
+			array(
+				'id'          => 'org_logo_url',
+				'description' => __( 'Optional absolute URL (https://…) of the organization logo for JSON-LD. Defaults to the site icon when set.', 'nvoos-docs-hub' ),
+			)
+		);
+
+		// Search section.
+		add_settings_section(
+			'nvoos_docs_hub_search',
+			__( 'Search', 'nvoos-docs-hub' ),
+			'__return_false',
+			'nvoos-docs-hub'
+		);
+
+		add_settings_field(
+			'search_max_results',
+			__( 'Maximum Results', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_text' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_search',
+			array(
+				'id'          => 'search_max_results',
+				'description' => __( 'Default maximum number of results returned by the search page and REST API (1–50, default 20).', 'nvoos-docs-hub' ),
+			)
+		);
+
+		add_settings_field(
+			'search_fuzzy_enabled',
+			__( 'Typo Tolerance', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_checkbox' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_search',
+			array(
+				'id'          => 'search_fuzzy_enabled',
+				'description' => __( 'Enable bounded typo tolerance (fuzzy matching) for query terms of four or more characters. Matches at edit distance 1–2 rank below exact matches.', 'nvoos-docs-hub' ),
+			)
+		);
+
+		add_settings_field(
+			'search_page_enabled',
+			__( 'Search Results Page', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_checkbox' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_search',
+			array(
+				'id'          => 'search_page_enabled',
+				'description' => __( 'Show the “See all results” link in the search dropdown and expose the full search results page with filters and highlighted snippets.', 'nvoos-docs-hub' ),
+			)
+		);
+
+		add_settings_field(
+			'search_synonyms',
+			__( 'Synonyms', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_textarea' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_search',
+			array(
+				'id'          => 'search_synonyms',
+				'rows'        => 5,
+				'description' => __( 'Optional. One rule per line in the form <code>term => synonym1, synonym2</code>. Synonyms expand a query term at reduced weight (0.7×). Frontmatter can also tune ranking: <code>boost</code> (0.1–10), <code>keywords</code> (weighted like tags) and <code>searchable: false</code> to exclude a page from search.', 'nvoos-docs-hub' ),
+			)
+		);
+
 		// Sources section.
 		add_settings_section(
 			'nvoos_docs_hub_sources',
@@ -459,6 +726,521 @@ class NV_oOS_Docs_Hub_Settings {
 			'nvoos_docs_hub_remote',
 			array()
 		);
+
+		// Analytics & feedback section.
+		add_settings_section(
+			'nvoos_docs_hub_analytics',
+			__( 'Analytics & Feedback', 'nvoos-docs-hub' ),
+			'__return_false',
+			'nvoos-docs-hub'
+		);
+
+		add_settings_field(
+			'analytics_enabled',
+			__( 'Enable Documentation Analytics', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_checkbox' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_analytics',
+			array(
+				'id'          => 'analytics_enabled',
+				'description' => __( 'Collect privacy-friendly page views, searches and agent reads (no IP addresses, user agents, cookies or persistent identifiers). Off by default.', 'nvoos-docs-hub' ),
+			)
+		);
+
+		add_settings_field(
+			'analytics_retention_days',
+			__( 'Analytics Retention (days)', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_text' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_analytics',
+			array(
+				'id'          => 'analytics_retention_days',
+				'description' => __( 'Events and daily counters older than this many days are deleted automatically (1–365, default 90).', 'nvoos-docs-hub' ),
+			)
+		);
+
+		add_settings_field(
+			'feedback_enabled',
+			__( 'Enable Feedback', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_checkbox' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_analytics',
+			array(
+				'id'          => 'feedback_enabled',
+				'description' => __( 'Show the “Was this page helpful?” widget and accept feedback submissions. Off by default.', 'nvoos-docs-hub' ),
+			)
+		);
+
+		add_settings_field(
+			'feedback_types',
+			__( 'Feedback Types', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_feedback_types' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_analytics',
+			array()
+		);
+
+		add_settings_field(
+			'feedback_collect_email',
+			__( 'Collect Feedback Email', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_checkbox' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_analytics',
+			array(
+				'id'          => 'feedback_collect_email',
+				'description' => __( 'Allow visitors to optionally leave an email address with feedback so the team can follow up. Off by default.', 'nvoos-docs-hub' ),
+			)
+		);
+
+		add_settings_field(
+			'analytics_store_questions',
+			__( 'Store Assistant Questions', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_checkbox' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_analytics',
+			array(
+				'id'          => 'analytics_store_questions',
+				'description' => __( 'Opt-in: store up to 200 characters of each assistant question in the analytics events table so you can review unanswered questions. Off by default — only aggregate counts (answers, refusals, tokens, cited pages) are recorded.', 'nvoos-docs-hub' ),
+			)
+		);
+
+		// AI Assistant section (0.11.0).
+		add_settings_section(
+			'nvoos_docs_hub_assistant',
+			__( 'AI Assistant', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_assistant_section_intro' ),
+			'nvoos-docs-hub'
+		);
+
+		add_settings_field(
+			'assistant_mode',
+			__( 'Assistant Mode', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_select' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_assistant',
+			array(
+				'id'          => 'assistant_mode',
+				'options'     => self::assistant_mode_options(),
+				'description' => __( 'Off by default. BYO provider sends questions and documentation excerpts to the provider you configure below. NV oOS mode reuses the active NV oOS base plugin’s configured AI provider and API keys.', 'nvoos-docs-hub' ),
+			)
+		);
+
+		add_settings_field(
+			'assistant_provider',
+			__( 'Provider', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_select' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_assistant',
+			array(
+				'id'          => 'assistant_provider',
+				'options'     => array(
+					'openai_compat' => __( 'OpenAI-compatible (OpenAI, LM Studio, vLLM)', 'nvoos-docs-hub' ),
+					'anthropic'     => __( 'Anthropic', 'nvoos-docs-hub' ),
+					'gemini'        => __( 'Google Gemini', 'nvoos-docs-hub' ),
+					'ollama'        => __( 'Ollama (local)', 'nvoos-docs-hub' ),
+				),
+				'description' => __( 'Used in BYO provider mode. The NV oOS mode uses the provider configured in the NV oOS base plugin.', 'nvoos-docs-hub' ),
+			)
+		);
+
+		add_settings_field(
+			'assistant_model',
+			__( 'Model', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_text' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_assistant',
+			array(
+				'id'          => 'assistant_model',
+				'description' => __( 'Leave blank for the provider default (openai_compat: gpt-4o-mini, anthropic: claude-3-5-haiku-latest, gemini: gemini-2.0-flash, ollama: llama3.2:3b). In NV oOS mode a value here overrides the base plugin’s model.', 'nvoos-docs-hub' ),
+			)
+		);
+
+		add_settings_field(
+			'assistant_base_url',
+			__( 'Base URL', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_text' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_assistant',
+			array(
+				'id'          => 'assistant_base_url',
+				'description' => __( 'Optional. HTTPS is required except for localhost / 127.0.0.1 / ::1 (local models). Defaults: openai_compat https://api.openai.com/v1, ollama http://127.0.0.1:11434. Ignored for Anthropic and Gemini.', 'nvoos-docs-hub' ),
+			)
+		);
+
+		add_settings_field(
+			'assistant_api_key',
+			__( 'API Key', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_assistant_api_key' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_assistant',
+			array()
+		);
+
+		add_settings_field(
+			'assistant_starter_questions',
+			__( 'Starter Questions', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_textarea' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_assistant',
+			array(
+				'id'          => 'assistant_starter_questions',
+				'rows'        => 4,
+				'description' => __( 'Optional. One suggested question per line (up to 6 lines, 160 characters each) shown as starter chips in the assistant drawer.', 'nvoos-docs-hub' ),
+			)
+		);
+
+		add_settings_field(
+			'assistant_support_email',
+			__( 'Support Email', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_text' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_assistant',
+			array(
+				'id'          => 'assistant_support_email',
+				'description' => __( 'Optional. Shown when the assistant cannot answer from the docs.', 'nvoos-docs-hub' ),
+			)
+		);
+
+		add_settings_field(
+			'assistant_support_url',
+			__( 'Support URL', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_text' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_assistant',
+			array(
+				'id'          => 'assistant_support_url',
+				'description' => __( 'Optional. A help-desk or contact page link shown with refusals.', 'nvoos-docs-hub' ),
+			)
+		);
+
+		add_settings_field(
+			'assistant_max_tokens',
+			__( 'Max Answer Tokens', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_text' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_assistant',
+			array(
+				'id'          => 'assistant_max_tokens',
+				'description' => __( 'Maximum tokens per answer (100–2000, default 700).', 'nvoos-docs-hub' ),
+			)
+		);
+
+		add_settings_field(
+			'assistant_daily_request_cap',
+			__( 'Daily Request Cap', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_text' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_assistant',
+			array(
+				'id'          => 'assistant_daily_request_cap',
+				'description' => __( 'Site-wide daily limit on assistant questions (0 = unlimited). Requests are also limited to 20 per minute per visitor.', 'nvoos-docs-hub' ),
+			)
+		);
+
+		add_settings_field(
+			'assistant_timeout',
+			__( 'Request Timeout (seconds)', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_text' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_assistant',
+			array(
+				'id'          => 'assistant_timeout',
+				'description' => __( 'Timeout for provider requests, 5–120 seconds (default 30).', 'nvoos-docs-hub' ),
+			)
+		);
+
+		add_settings_field(
+			'assistant_test_connection',
+			__( 'Test Connection', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_assistant_test_button' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_assistant',
+			array()
+		);
+
+		// Docs Editor section (0.12.0).
+		add_settings_section(
+			'nvoos_docs_hub_editor',
+			__( 'Docs Editor', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_editor_section_intro' ),
+			'nvoos-docs-hub'
+		);
+
+		add_settings_field(
+			'editor_enabled',
+			__( 'Enable Docs Editor', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_checkbox' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_editor',
+			array(
+				'id'          => 'editor_enabled',
+				'description' => __( 'Allow users with the edit capability (manage_options by default) to create and edit uploaded documentation pages in wp-admin, with preview, lint, revisions, restore and rename. Off by default.', 'nvoos-docs-hub' ),
+			)
+		);
+
+		add_settings_field(
+			'editor_editable_sources',
+			__( 'Editable Sources', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_editor_sources' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_editor',
+			array()
+		);
+
+		add_settings_field(
+			'revisions_max',
+			__( 'Revisions Kept per Page', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_text' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_editor',
+			array(
+				'id'          => 'revisions_max',
+				'description' => __( 'Number of revision snapshots kept for each page (1–100, default 20). Older snapshots are pruned automatically.', 'nvoos-docs-hub' ),
+			)
+		);
+
+		// GitHub PR authoring section (0.13.0).
+		add_settings_section(
+			'nvoos_docs_hub_github_pr',
+			__( 'GitHub PR Authoring', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_github_pr_section_intro' ),
+			'nvoos-docs-hub'
+		);
+
+		add_settings_field(
+			'github_pr_mode_enabled',
+			__( 'Enable GitHub PR Authoring', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_checkbox' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_github_pr',
+			array(
+				'id'          => 'github_pr_mode_enabled',
+				'description' => __( 'Allow editors to propose changes to pages imported from GitHub repositories by opening pull requests. Requires the write token below. Off by default; pull requests are never merged automatically.', 'nvoos-docs-hub' ),
+			)
+		);
+
+		add_settings_field(
+			'github_write_token',
+			__( 'GitHub Write Token', 'nvoos-docs-hub' ),
+			array( __CLASS__, 'render_github_write_token' ),
+			'nvoos-docs-hub',
+			'nvoos_docs_hub_github_pr',
+			array()
+		);
+	}
+
+	/**
+	 * Intro text for the Docs Editor section.
+	 *
+	 * @since 0.12.0
+	 *
+	 * @return void
+	 */
+	public static function render_editor_section_intro() {
+		echo '<p class="description">';
+		esc_html_e( 'The Docs Editor adds a wp-admin screen (Settings → Docs Editor) for creating and editing documentation pages stored in the uploaded docs folder. Every save is snapshotted into the revisions store before the file is written, previews are rendered with the sanitized server-side Markdown renderer, and the index is rebuilt automatically after each change. Pages from the base plugin, addons, repository root and .context stay read-only. Pages imported from GitHub repositories can be proposed as pull requests when GitHub PR Authoring below is enabled.', 'nvoos-docs-hub' );
+		echo '</p>';
+		if ( class_exists( 'NV_oOS_Docs_Hub_Settings' ) ) {
+			echo '<p class="description">';
+			printf(
+				/* translators: %s: admin page URL for the Docs Editor. */
+				esc_html__( 'Editor screen: %s', 'nvoos-docs-hub' ),
+				'<a href="' . esc_url( admin_url( 'options-general.php?page=' . ( class_exists( 'NV_oOS_Docs_Hub_Writer' ) ? NV_oOS_Docs_Hub_Writer::EDITOR_PAGE_SLUG : 'nvoos-docs-hub-editor' ) ) ) . '">' . esc_html__( 'Settings → Docs Editor', 'nvoos-docs-hub' ) . '</a>'
+			);
+			echo '</p>';
+		}
+	}
+
+	/**
+	 * Render the editable-sources field (uploads only in this version).
+	 *
+	 * @since 0.12.0
+	 *
+	 * @return void
+	 */
+	public static function render_editor_sources() {
+		$settings = NV_oOS_Docs_Hub_Plugin::get_settings();
+		$sources  = isset( $settings['editor_editable_sources'] ) && is_array( $settings['editor_editable_sources'] ) ? $settings['editor_editable_sources'] : array( 'uploads' );
+		$checked  = in_array( 'uploads', array_map( 'strval', $sources ), true );
+		?>
+		<label>
+			<input type="checkbox"
+				name="<?php echo esc_attr( NV_oOS_Docs_Hub_Plugin::OPTION_KEY . '[editor_editable_sources][]' ); ?>"
+				value="uploads"
+				<?php checked( $checked ); ?> />
+			<?php esc_html_e( 'Uploaded Docs (wp-content/uploads/nvoos-docs-hub/content/)', 'nvoos-docs-hub' ); ?>
+		</label>
+		<p class="description"><?php esc_html_e( 'Only the uploaded docs folder is writable. The base plugin docs, addon docs, repository root and .context files stay read-only. GitHub remote pages can be proposed as pull requests when GitHub PR Authoring is enabled.', 'nvoos-docs-hub' ); ?></p>
+		<?php
+	}
+
+	/**
+	 * Intro text for the GitHub PR Authoring settings section.
+	 *
+	 * @since 0.13.0
+	 *
+	 * @return void
+	 */
+	public static function render_github_pr_section_intro() {
+		echo '<p class="description">';
+		esc_html_e( 'GitHub PR authoring lets editors propose changes to pages imported from GitHub repositories by opening a pull request (new branch, commit and pull request) — pull requests are never merged automatically. It is off by default and requires your own write-scoped GitHub token, stored server-side in a non-autoloaded option and never sent to the browser. Requests go only to api.github.com, server-side over HTTPS, and only after an editor confirms a proposal in the Docs Editor.', 'nvoos-docs-hub' );
+		echo '</p>';
+	}
+
+	/**
+	 * Render the GitHub write token field (masked; never echoes the raw token).
+	 *
+	 * @since 0.13.0
+	 *
+	 * @return void
+	 */
+	public static function render_github_write_token() {
+		if ( ! class_exists( 'NV_oOS_Docs_Hub_GitHub_PR' ) ) {
+			return;
+		}
+		if ( 'constant' === NV_oOS_Docs_Hub_GitHub_PR::get_token_source() ) {
+			echo '<p class="description">';
+			esc_html_e( 'A GitHub write token is configured through the NVOOS_DOCS_HUB_GITHUB_WRITE_TOKEN constant in wp-config.php. The saved option is ignored while the constant is defined.', 'nvoos-docs-hub' );
+			echo '</p>';
+			return;
+		}
+		$has_token = NV_oOS_Docs_Hub_GitHub_PR::has_token();
+		$masked    = $has_token ? NV_oOS_Docs_Hub_GitHub_PR::mask_token( NV_oOS_Docs_Hub_GitHub_PR::get_token() ) : '';
+		$name      = NV_oOS_Docs_Hub_Plugin::OPTION_KEY . '[github_write_token]';
+		?>
+		<input type="password"
+			name="<?php echo esc_attr( $name ); ?>"
+			value=""
+			class="regular-text"
+			autocomplete="new-password"
+			placeholder="<?php echo $has_token ? esc_attr__( 'Enter a new token to replace the saved one', 'nvoos-docs-hub' ) : esc_attr__( 'GitHub write token', 'nvoos-docs-hub' ); ?>" />
+		<?php if ( $has_token ) : ?>
+			<p class="description">
+				<?php
+				printf(
+					/* translators: %s: masked GitHub token showing the last four characters */
+					esc_html__( 'Saved token: %s. Leave blank to keep the current token.', 'nvoos-docs-hub' ),
+					'<code>' . esc_html( $masked ) . '</code>'
+				);
+				?>
+			</p>
+			<label>
+				<input type="checkbox" name="<?php echo esc_attr( NV_oOS_Docs_Hub_Plugin::OPTION_KEY . '[github_write_token_clear]' ); ?>" value="1" />
+				<?php esc_html_e( 'Clear the saved GitHub write token', 'nvoos-docs-hub' ); ?>
+			</label>
+		<?php else : ?>
+			<p class="description">
+				<?php esc_html_e( 'Stored server-side in a non-autoloaded option and never sent to the browser. Needs write access to repository Contents and Pull requests (fine-grained token: Contents and Pull requests read/write; classic token: repo scope). You can also define the NVOOS_DOCS_HUB_GITHUB_WRITE_TOKEN constant in wp-config.php.', 'nvoos-docs-hub' ); ?>
+			</p>
+		<?php endif; ?>
+		<?php
+	}
+
+	/**
+	 * Mode options for the assistant select (nvoos only when available).
+	 *
+	 * @since 0.11.0
+	 *
+	 * @return array<string,string>
+	 */
+	private static function assistant_mode_options() {
+		$options = array(
+			'off'  => __( 'Off (no AI assistant)', 'nvoos-docs-hub' ),
+			'byok' => __( 'BYO provider (your own API key or local model)', 'nvoos-docs-hub' ),
+		);
+		if ( class_exists( 'NV_oOS_Docs_Hub_Assistant_Settings' ) && NV_oOS_Docs_Hub_Assistant_Settings::is_nvoos_available() ) {
+			$options['nvoos'] = __( 'NV oOS base plugin (use its configured AI provider)', 'nvoos-docs-hub' );
+		}
+		return $options;
+	}
+
+	/**
+	 * Intro text for the AI Assistant section.
+	 *
+	 * @since 0.11.0
+	 *
+	 * @return void
+	 */
+	public static function render_assistant_section_intro() {
+		echo '<p class="description">';
+		esc_html_e( 'An opt-in “Ask AI” assistant answers questions from your indexed documentation with citations. When enabled, each question, the current page title and the retrieved documentation excerpts are sent to the configured AI provider (server-side, over HTTPS). No question text is stored unless you enable “Store Assistant Questions” above. The assistant is off by default.', 'nvoos-docs-hub' );
+		echo '</p>';
+		if ( class_exists( 'NV_oOS_Docs_Hub_Assistant_Settings' ) && ! NV_oOS_Docs_Hub_Assistant_Settings::is_nvoos_available() ) {
+			echo '<p class="description">';
+			esc_html_e( 'The NV oOS assistant mode is not available because the NV oOS base plugin (with its language model router) is not active. BYO provider mode works standalone.', 'nvoos-docs-hub' );
+			echo '</p>';
+		}
+	}
+
+	/**
+	 * Render the masked API key password field.
+	 *
+	 * The raw key is never echoed back to the page: an empty password field
+	 * keeps the saved key unless the clear checkbox is ticked.
+	 *
+	 * @since 0.11.0
+	 *
+	 * @return void
+	 */
+	public static function render_assistant_api_key() {
+		if ( ! class_exists( 'NV_oOS_Docs_Hub_Assistant_Settings' ) ) {
+			return;
+		}
+		if ( 'constant' === NV_oOS_Docs_Hub_Assistant_Settings::get_api_key_source() ) {
+			echo '<p class="description">';
+			esc_html_e( 'An API key is configured through the NVOOS_DOCS_HUB_ASSISTANT_KEY constant in wp-config.php. The saved option is ignored while the constant is defined.', 'nvoos-docs-hub' );
+			echo '</p>';
+			return;
+		}
+		$has_key = NV_oOS_Docs_Hub_Assistant_Settings::has_api_key();
+		$masked  = $has_key ? NV_oOS_Docs_Hub_Assistant_Settings::mask_key( NV_oOS_Docs_Hub_Assistant_Settings::get_api_key() ) : '';
+		$name    = NV_oOS_Docs_Hub_Plugin::OPTION_KEY . '[assistant_api_key]';
+		?>
+		<input type="password"
+			name="<?php echo esc_attr( $name ); ?>"
+			value=""
+			class="regular-text"
+			autocomplete="new-password"
+			placeholder="<?php echo $has_key ? esc_attr__( 'Enter a new key to replace the saved one', 'nvoos-docs-hub' ) : esc_attr__( 'API key', 'nvoos-docs-hub' ); ?>" />
+		<?php if ( $has_key ) : ?>
+			<p class="description">
+				<?php
+				printf(
+					/* translators: %s: masked API key showing the last four characters */
+					esc_html__( 'Saved key: %s. Leave blank to keep the current key.', 'nvoos-docs-hub' ),
+					'<code>' . esc_html( $masked ) . '</code>'
+				);
+				?>
+			</p>
+			<label>
+				<input type="checkbox" name="<?php echo esc_attr( NV_oOS_Docs_Hub_Plugin::OPTION_KEY . '[assistant_api_key_clear]' ); ?>" value="1" />
+				<?php esc_html_e( 'Clear the saved API key', 'nvoos-docs-hub' ); ?>
+			</label>
+		<?php else : ?>
+			<p class="description">
+				<?php esc_html_e( 'Stored server-side in a non-autoloaded option and never sent to the browser. Leave blank for Ollama. You can also define the NVOOS_DOCS_HUB_ASSISTANT_KEY constant in wp-config.php.', 'nvoos-docs-hub' ); ?>
+			</p>
+		<?php endif; ?>
+		<?php
+	}
+
+	/**
+	 * Render the admin “Test connection” button.
+	 *
+	 * @since 0.11.0
+	 *
+	 * @return void
+	 */
+	public static function render_assistant_test_button() {
+		?>
+		<button type="button" id="nvoos-dh-assistant-test" class="button">
+			<?php esc_html_e( 'Test connection', 'nvoos-docs-hub' ); ?>
+		</button>
+		<span id="nvoos-dh-assistant-test-result" role="status" aria-live="polite" style="margin-left:8px;"></span>
+		<p class="description">
+			<?php esc_html_e( 'Save your changes first, then test. Sends a one-word “ping” completion to the configured provider using the saved settings.', 'nvoos-docs-hub' ); ?>
+		</p>
+		<?php
 	}
 
 	/**
@@ -708,6 +1490,66 @@ class NV_oOS_Docs_Hub_Settings {
 		$raw_theme                  = sanitize_text_field( $input['default_theme'] ?? 'auto' );
 		$sanitized['default_theme'] = in_array( $raw_theme, $allowed_themes, true ) ? $raw_theme : 'auto';
 
+		$allowed_layouts          = array( 'locked', 'bounded', 'auto' );
+		$raw_layout               = sanitize_text_field( $input['layout_mode'] ?? 'locked' );
+		$sanitized['layout_mode'] = in_array( $raw_layout, $allowed_layouts, true ) ? $raw_layout : 'locked';
+
+		$allowed_theme_sources     = array( 'auto', 'nds', 'plugin' );
+		$raw_theme_source          = sanitize_text_field( $input['theme_source'] ?? 'auto' );
+		$sanitized['theme_source'] = in_array( $raw_theme_source, $allowed_theme_sources, true ) ? $raw_theme_source : 'auto';
+
+		$raw_interval = isset( $input['review_interval_days'] ) ? absint( $input['review_interval_days'] ) : 90;
+		if ( $raw_interval < 1 ) {
+			$raw_interval = 90;
+		}
+		$sanitized['review_interval_days'] = min( 3650, $raw_interval );
+
+		$sanitized['site_description'] = sanitize_textarea_field( $input['site_description'] ?? '' );
+
+		$sanitized['site_title']        = sanitize_text_field( $input['site_title'] ?? '' );
+		$sanitized['llms_txt_enabled']  = ! empty( $input['llms_txt_enabled'] );
+		$sanitized['llms_full_enabled'] = ! empty( $input['llms_full_enabled'] );
+		$raw_max_bytes                  = isset( $input['llms_full_max_bytes'] ) ? absint( $input['llms_full_max_bytes'] ) : 2097152;
+		if ( $raw_max_bytes < 1024 ) {
+			$raw_max_bytes = 1024;
+		}
+		$sanitized['llms_full_max_bytes'] = min( 10485760, $raw_max_bytes );
+		$sanitized['skill_md_enabled']    = ! empty( $input['skill_md_enabled'] );
+		$sanitized['mcp_enabled']         = ! empty( $input['mcp_enabled'] );
+
+		$raw_route_base          = strtolower( trim( sanitize_text_field( $input['route_base'] ?? 'docs' ), '/' ) );
+		$sanitized['route_base'] = preg_match( '/^[a-z0-9\-]{1,40}$/', $raw_route_base ) ? $raw_route_base : 'docs';
+
+		$sanitized['route_mode_enabled'] = ! empty( $input['route_mode_enabled'] );
+		$sanitized['og_image_default']   = self::sanitize_public_url( isset( $input['og_image_default'] ) ? (string) $input['og_image_default'] : '' );
+		$sanitized['org_name']           = sanitize_text_field( isset( $input['org_name'] ) ? (string) $input['org_name'] : '' );
+		$sanitized['org_logo_url']       = self::sanitize_public_url( isset( $input['org_logo_url'] ) ? (string) $input['org_logo_url'] : '' );
+
+		$raw_search_max = isset( $input['search_max_results'] ) ? absint( $input['search_max_results'] ) : 20;
+		if ( $raw_search_max < 1 ) {
+			$raw_search_max = 20;
+		}
+		$sanitized['search_max_results']   = max( 1, min( 50, $raw_search_max ) );
+		$sanitized['search_fuzzy_enabled'] = ! empty( $input['search_fuzzy_enabled'] );
+		$sanitized['search_page_enabled']  = ! empty( $input['search_page_enabled'] );
+		$sanitized['search_synonyms']      = self::sanitize_synonyms( isset( $input['search_synonyms'] ) ? (string) $input['search_synonyms'] : '' );
+
+		$sanitized['analytics_enabled'] = ! empty( $input['analytics_enabled'] );
+		$raw_retention                  = isset( $input['analytics_retention_days'] ) ? absint( $input['analytics_retention_days'] ) : 90;
+		if ( $raw_retention < 1 ) {
+			$raw_retention = 90;
+		}
+		$sanitized['analytics_retention_days'] = max( 1, min( 365, $raw_retention ) );
+		$sanitized['feedback_enabled']         = ! empty( $input['feedback_enabled'] );
+		$allowed_feedback_types                = array( 'page', 'section', 'code' );
+		$raw_feedback_types                    = isset( $input['feedback_types'] ) && is_array( $input['feedback_types'] ) ? $input['feedback_types'] : array();
+		$feedback_types                        = array_values( array_intersect( $allowed_feedback_types, array_map( 'sanitize_key', $raw_feedback_types ) ) );
+		if ( ! in_array( 'page', $feedback_types, true ) ) {
+			array_unshift( $feedback_types, 'page' );
+		}
+		$sanitized['feedback_types']         = array_values( array_unique( $feedback_types ) );
+		$sanitized['feedback_collect_email'] = ! empty( $input['feedback_collect_email'] );
+
 		$allowed_sources      = array( 'base', 'addons', 'root', 'context', 'uploads', 'remote' );
 		$raw_sources          = isset( $input['sources'] ) && is_array( $input['sources'] ) ? $input['sources'] : array();
 		$sanitized['sources'] = array_values(
@@ -855,7 +1697,73 @@ class NV_oOS_Docs_Hub_Settings {
 			}
 		}
 
+		// Docs Editor fields (0.12.0).
+		$sanitized['editor_enabled']          = ! empty( $input['editor_enabled'] );
+		$raw_editable                         = isset( $input['editor_editable_sources'] ) && is_array( $input['editor_editable_sources'] )
+			? array_map( 'sanitize_key', $input['editor_editable_sources'] )
+			: array();
+		$editable_sources                     = array_values( array_intersect( array( 'uploads' ), array_map( 'strval', $raw_editable ) ) );
+		$sanitized['editor_editable_sources'] = empty( $editable_sources ) ? array( 'uploads' ) : $editable_sources;
+		$raw_revisions_max                    = isset( $input['revisions_max'] ) ? absint( $input['revisions_max'] ) : 20;
+		if ( $raw_revisions_max < 1 ) {
+			$raw_revisions_max = 20;
+		}
+		$sanitized['revisions_max'] = max( 1, min( 100, $raw_revisions_max ) );
+
+		// GitHub PR authoring fields (0.13.0). Handles the separate autoload-off
+		// write token option as a side effect; the token never enters this array.
+		if ( class_exists( 'NV_oOS_Docs_Hub_GitHub_PR' ) ) {
+			$sanitized = array_merge( $sanitized, NV_oOS_Docs_Hub_GitHub_PR::sanitize_fields( $input ) );
+		} else {
+			$sanitized['github_pr_mode_enabled'] = ! empty( $input['github_pr_mode_enabled'] );
+		}
+
+		// AI assistant fields (0.11.0). Handles the separate autoload-off
+		// API key option as a side effect; the key never enters this array.
+		if ( class_exists( 'NV_oOS_Docs_Hub_Assistant_Settings' ) ) {
+			$sanitized = array_merge( $sanitized, NV_oOS_Docs_Hub_Assistant_Settings::sanitize_fields( $input ) );
+		}
+
 		return $sanitized;
+	}
+
+	/**
+	 * Sanitize a public http(s) URL setting.
+	 *
+	 * @since 0.10.0
+	 *
+	 * @param string $value Raw value.
+	 * @return string Valid http(s) URL or ''.
+	 */
+	private static function sanitize_public_url( $value ) {
+		$value = trim( (string) $value );
+		if ( '' === $value ) {
+			return '';
+		}
+		$value = esc_url_raw( $value, array( 'http', 'https' ) );
+		if ( '' === $value ) {
+			return '';
+		}
+		$scheme = wp_parse_url( $value, PHP_URL_SCHEME );
+		return in_array( strtolower( (string) $scheme ), array( 'http', 'https' ), true ) ? $value : '';
+	}
+
+	/**
+	 * Intro text for the Routing & SEO settings section.
+	 *
+	 * @since 0.10.0
+	 *
+	 * @return void
+	 */
+	public static function render_seo_section_intro() {
+		$pretty = '' !== (string) get_option( 'permalink_structure' );
+		echo '<p class="description">';
+		esc_html_e( 'Route mode turns each documentation page into an indexable URL with server-rendered content, metadata and structured data. The WordPress sitemap only includes documentation pages when route mode is enabled (it never emits hash fragment URLs).', 'nvoos-docs-hub' );
+		if ( ! $pretty ) {
+			echo ' ';
+			esc_html_e( 'Pretty permalinks are currently disabled, so route URLs fall back to query-parameter URLs (?nvoos_docs_route=page&nvoos_docs_slug=…).', 'nvoos-docs-hub' );
+		}
+		echo '</p>';
 	}
 
 	/**
@@ -953,6 +1861,7 @@ class NV_oOS_Docs_Hub_Settings {
 		$manifest      = $cache->get_manifest();
 		$total_pages   = is_array( $manifest ) ? ( $manifest['total_pages'] ?? 0 ) : 0;
 		$broken_links  = is_array( $manifest ) ? count( $manifest['broken_links'] ?? array() ) : 0;
+		$lint_summary  = is_array( $manifest ) && isset( $manifest['lint_summary'] ) && is_array( $manifest['lint_summary'] ) ? $manifest['lint_summary'] : null;
 		$rebuild_state = NV_oOS_Docs_Hub_Rebuild_State::to_summary();
 		$rest_base     = esc_url_raw( rest_url( NV_oOS_Docs_Hub_REST::NAMESPACE ) );
 		$rest_nonce    = wp_create_nonce( 'wp_rest' );
@@ -1029,6 +1938,37 @@ class NV_oOS_Docs_Hub_Settings {
 						value="<?php esc_attr_e( 'Rebuild now (synchronous)', 'nvoos-docs-hub' ); ?>" />
 				</form>
 			</div>
+
+		<div id="nvoos-docs-hub-lint-card" class="card" style="max-width: 600px; margin-bottom: 20px; padding: 15px;">
+			<h2 style="margin-top: 0;"><?php esc_html_e( 'Content Quality (Lint)', 'nvoos-docs-hub' ); ?></h2>
+			<?php if ( is_array( $lint_summary ) ) : ?>
+				<p>
+					<strong><?php esc_html_e( 'Errors:', 'nvoos-docs-hub' ); ?></strong>
+					<?php echo esc_html( (int) ( $lint_summary['errors'] ?? 0 ) ); ?>
+				</p>
+				<p>
+					<strong><?php esc_html_e( 'Warnings:', 'nvoos-docs-hub' ); ?></strong>
+					<?php echo esc_html( (int) ( $lint_summary['warnings'] ?? 0 ) ); ?>
+				</p>
+				<?php if ( ! empty( $lint_summary['by_code'] ) && is_array( $lint_summary['by_code'] ) ) : ?>
+					<p>
+						<strong><?php esc_html_e( 'By rule:', 'nvoos-docs-hub' ); ?></strong>
+						<?php
+						$parts = array();
+						foreach ( $lint_summary['by_code'] as $code => $count ) {
+							$parts[] = sprintf( '%s (%d)', $code, (int) $count );
+						}
+						echo esc_html( implode( ', ', $parts ) );
+						?>
+					</p>
+				<?php endif; ?>
+			<?php else : ?>
+				<p class="description"><?php esc_html_e( 'No lint summary yet — rebuild the documentation index to compute it.', 'nvoos-docs-hub' ); ?></p>
+			<?php endif; ?>
+			<p class="description">
+				<?php esc_html_e( 'Run', 'nvoos-docs-hub' ); ?> <code>wp nvoos-docs lint --format=json</code> <?php esc_html_e( 'for item-level details, or call the admin REST endpoint', 'nvoos-docs-hub' ); ?> <code>GET /nvoos-docs/v1/lint</code>.
+			</p>
+		</div>
 
 		<?php
 		// Broken links detail table.
@@ -1296,6 +2236,73 @@ class NV_oOS_Docs_Hub_Settings {
 	}
 
 	/**
+	 * Sanitize the synonym textarea into canonical `term => a, b` lines.
+	 *
+	 * @since 0.9.0
+	 *
+	 * @param string $text Raw textarea value.
+	 * @return string
+	 */
+	private static function sanitize_synonyms( $text ) {
+		$text = sanitize_textarea_field( (string) $text );
+		if ( '' === trim( $text ) ) {
+			return '';
+		}
+		if ( ! class_exists( 'NV_oOS_Docs_Hub_Search' ) ) {
+			$file = dirname( __DIR__ ) . '/class-nvoos-docs-hub-search.php';
+			if ( is_readable( $file ) ) {
+				require_once $file;
+			}
+		}
+		$map   = class_exists( 'NV_oOS_Docs_Hub_Search' ) ? NV_oOS_Docs_Hub_Search::parse_synonyms( $text ) : array();
+		$lines = array();
+		foreach ( $map as $term => $synonyms ) {
+			$term = substr( (string) preg_replace( '/[^a-z0-9_\-\.]+/i', '', (string) $term ), 0, 40 );
+			if ( '' === $term ) {
+				continue;
+			}
+			$clean = array();
+			foreach ( (array) $synonyms as $synonym ) {
+				$synonym = substr( (string) preg_replace( '/[^a-z0-9_\-\.]+/i', '', (string) $synonym ), 0, 40 );
+				if ( '' !== $synonym && $synonym !== $term ) {
+					$clean[] = $synonym;
+				}
+			}
+			if ( ! empty( $clean ) ) {
+				$lines[] = $term . ' => ' . implode( ', ', array_values( array_unique( $clean ) ) );
+			}
+			if ( count( $lines ) >= 200 ) {
+				break;
+			}
+		}
+		return implode( "\n", $lines );
+	}
+
+	/**
+	 * Render a textarea field.
+	 *
+	 * @since 0.9.0
+	 *
+	 * @param array $args Field arguments.
+	 * @return void
+	 */
+	public static function render_textarea( $args ) {
+		$settings = NV_oOS_Docs_Hub_Plugin::get_settings();
+		$value    = $settings[ $args['id'] ] ?? '';
+		$rows     = isset( $args['rows'] ) ? (int) $args['rows'] : 6;
+		?>
+		<textarea
+			name="<?php echo esc_attr( NV_oOS_Docs_Hub_Plugin::OPTION_KEY . '[' . $args['id'] . ']' ); ?>"
+			rows="<?php echo esc_attr( $rows ); ?>"
+			class="large-text code"
+			spellcheck="false"><?php echo esc_textarea( (string) $value ); ?></textarea>
+		<?php if ( ! empty( $args['description'] ) ) : ?>
+			<p class="description"><?php echo wp_kses( $args['description'], array( 'code' => array() ) ); ?></p>
+		<?php endif; ?>
+		<?php
+	}
+
+	/**
 	 * Render a select dropdown field.
 	 *
 	 * @since 1.0.0
@@ -1314,6 +2321,9 @@ class NV_oOS_Docs_Hub_Settings {
 				</option>
 			<?php endforeach; ?>
 		</select>
+		<?php if ( ! empty( $args['description'] ) ) : ?>
+			<p class="description"><?php echo esc_html( $args['description'] ); ?></p>
+		<?php endif; ?>
 		<?php
 	}
 
@@ -1387,6 +2397,34 @@ class NV_oOS_Docs_Hub_Settings {
 			<?php endforeach; ?>
 		</details>
 		<?php
+	}
+
+	/**
+	 * Render the feedback-type multi-checkbox field.
+	 *
+	 * @since 0.8.0
+	 *
+	 * @return void
+	 */
+	public static function render_feedback_types() {
+		$settings = NV_oOS_Docs_Hub_Plugin::get_settings();
+		$enabled  = isset( $settings['feedback_types'] ) && is_array( $settings['feedback_types'] ) ? $settings['feedback_types'] : array( 'page' );
+		$options  = array(
+			'page'    => __( 'Page feedback (“Was this page helpful?”)', 'nvoos-docs-hub' ),
+			'section' => __( 'Section feedback (after level-2 headings)', 'nvoos-docs-hub' ),
+			'code'    => __( 'Code block feedback', 'nvoos-docs-hub' ),
+		);
+		foreach ( $options as $key => $label ) :
+			?>
+			<label style="display: block; margin-bottom: 6px;">
+				<input type="checkbox"
+					name="<?php echo esc_attr( NV_oOS_Docs_Hub_Plugin::OPTION_KEY . '[feedback_types][]' ); ?>"
+					value="<?php echo esc_attr( $key ); ?>"
+					<?php checked( in_array( $key, $enabled, true ) ); ?> />
+				<?php echo esc_html( $label ); ?>
+			</label>
+			<?php
+		endforeach;
 	}
 
 	/**

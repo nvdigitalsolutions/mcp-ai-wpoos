@@ -24,6 +24,8 @@ Concrete implementations of the domain interfaces from `nvoos/core`, backed by L
 | `QueueClient` | `QueueClientInterface` | `Queue` facade + `Bus` (Redis/SQS/database/sync) |
 | `AuthProvider` | `AuthProviderInterface` | `Auth` facade + Sanctum tokens + Gates |
 | `ContentStore` | `ContentStoreInterface` | Eloquent models + query scopes |
+| `DatabaseAcpSessionStore` / `CacheAcpSessionStore` | `AcpSessionStoreInterface` (+ `AcpProjectionStateInterface` for the database store) | `nvoos_acp_sessions` table with cache fallback; 30-day TTL and lazy expiry |
+| `TranscriptAcpSessionProjector` | `AcpSessionProjectorInterface` | Projects allowlisted ACP session rows into `nvoos_transcripts` (best effort) |
 
 ## Conventions
 
@@ -64,8 +66,20 @@ return [
     'queue_connection'  => env('NVOOS_QUEUE_CONNECTION', 'redis'),
     'storage_disk'      => env('NVOOS_STORAGE_DISK', 'public'),
     'settings_table'    => 'nvoos_settings',
+    // ACP sessions are durable in `nvoos_acp_sessions`; `cache` keeps the old
+    // cache-only store as an explicit fallback.
+    'acp'               => [
+        'store'                 => env('NVOOS_ACP_STORE', 'database'),
+        'transcript_projection' => filter_var(env('NVOOS_ACP_TRANSCRIPT_PROJECTION', 'true'), FILTER_VALIDATE_BOOLEAN),
+    ],
 ];
 ```
+
+When the `nvoos_acp_sessions` table is absent (an install that has not migrated
+yet) the provider falls back to `CacheAcpSessionStore` rather than failing the
+ACP turn. `php artisan nvoos:reconcile-acp-projections` retries pending/failed
+transcript projections (`--force` also retries skipped rows) and
+`php artisan nvoos:prune-acp-sessions` enforces retention.
 
 ## Testing
 

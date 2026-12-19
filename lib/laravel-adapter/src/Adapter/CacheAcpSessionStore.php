@@ -68,7 +68,7 @@ class CacheAcpSessionStore implements AcpSessionStoreInterface {
 	 * @param string $storeName  Laravel cache store name; empty means default.
 	 * @param int    $sessionTtl Session lifetime in seconds.
 	 */
-	public function __construct( string $storeName = '', int $sessionTtl = 86400 ) {
+	public function __construct( string $storeName = '', int $sessionTtl = 2592000 ) {
 		$this->storeName  = '' !== $storeName ? $storeName : null;
 		$this->sessionTtl = max( 1, $sessionTtl );
 	}

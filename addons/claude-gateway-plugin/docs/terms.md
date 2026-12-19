@@ -1,17 +1,17 @@
 # Terms of Service — NV oOS Gateway Claude Code Plugin
 
-*Last updated: 2026-11-04*
+*Last updated: 2026-12-15*
 
-By installing or using the NV oOS Gateway plugin for Claude Code ("the
-plugin"), you agree to these terms.
+By using the NV oOS Gateway plugin for Claude Code ("the plugin"), you
+agree to these terms.
 
 ## The plugin
 
 - The plugin is free software licensed under GPL-3.0-or-later. You may use,
   copy, and redistribute it under that license. It comes with no warranty.
 - The plugin contains no executable code. It configures Claude Code to
-  connect to the NV oOS MCP Gateway at `https://mcp.nvoos.pro`, a service
-  operated by NV Digital Solutions.
+  connect to the NV oOS MCP Gateway, a service operated by NV Digital
+  Solutions.
 
 ## Your responsibilities
 
@@ -25,8 +25,8 @@ plugin"), you agree to these terms.
 ## Service terms
 
 Use of the gateway service itself is governed by the gateway's own terms,
-available at `https://mcp.nvoos.pro/`. Where they conflict, the gateway's
-terms apply to the service, and these terms apply to the plugin package.
+published on the gateway website. Where they conflict, the gateway's terms
+apply to the service, and these terms apply to the plugin package.
 
 ## Liability
 
@@ -35,4 +35,4 @@ kind, to the maximum extent permitted by law.
 
 ## Contact
 
-Issues: https://github.com/nvdigitalsolutions/nvoos-claude-gateway-plugin/issues
+Report issues through the plugin's public repository issue tracker.

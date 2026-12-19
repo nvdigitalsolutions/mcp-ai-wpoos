@@ -90,6 +90,7 @@ if ( ! class_exists( 'WP_MCP_AI_Section_General' ) ) {
 					'gemini'      => __( 'Google Gemini', 'mcp-ai-wpoos' ),
 					'ollama'      => __( 'Ollama (Local AI)', 'mcp-ai-wpoos' ),
 					'lm_studio'   => __( 'LM Studio (Local AI)', 'mcp-ai-wpoos' ),
+					'unsloth'     => __( 'Unsloth (Local AI)', 'mcp-ai-wpoos' ),
 					'huggingface' => __( 'Hugging Face', 'mcp-ai-wpoos' ),
 					'cloudflare'  => __( 'Cloudflare Worker AI', 'mcp-ai-wpoos' ),
 					'embedded'    => __( 'Embedded LLM', 'mcp-ai-wpoos' ),
@@ -351,6 +352,13 @@ if ( ! class_exists( 'WP_MCP_AI_Section_General' ) ) {
 					'default'     => '',
 					'placeholder' => 'http://localhost:1234',
 				),
+				'filter_default_unsloth_endpoint_url'   => array(
+					'type'        => 'url',
+					'label'       => __( 'Default Unsloth Endpoint URL', 'mcp-ai-wpoos' ),
+					'description' => __( 'Default endpoint URL for Unsloth local AI. Overrides the wp_mcp_ai_default_unsloth_endpoint_url filter. Placeholder: http://127.0.0.1:8888', 'mcp-ai-wpoos' ),
+					'default'     => '',
+					'placeholder' => 'http://127.0.0.1:8888',
+				),
 			);
 		}
 
@@ -417,6 +425,7 @@ if ( ! class_exists( 'WP_MCP_AI_Section_General' ) ) {
 						'filter_max_attachment_bytes',
 						'filter_default_ollama_endpoint_url',
 						'filter_default_lm_studio_endpoint_url',
+						'filter_default_unsloth_endpoint_url',
 					),
 				),
 			);
@@ -545,7 +554,7 @@ if ( ! class_exists( 'WP_MCP_AI_Section_General' ) ) {
 				),
 				'endpoint_urls'       => array(
 					'title'  => __( 'Local AI Endpoint URLs', 'mcp-ai-wpoos' ),
-					'fields' => array( 'filter_default_ollama_endpoint_url', 'filter_default_lm_studio_endpoint_url' ),
+					'fields' => array( 'filter_default_ollama_endpoint_url', 'filter_default_lm_studio_endpoint_url', 'filter_default_unsloth_endpoint_url' ),
 				),
 			);
 
@@ -780,7 +789,7 @@ if ( ! class_exists( 'WP_MCP_AI_Section_General' ) ) {
 
 			// Validate default_provider.
 			if ( isset( $input['default_provider'] ) ) {
-				$valid_providers = array( 'openai', 'anthropic', 'gemini', 'huggingface', 'nvidia', 'deepseek', 'openrouter', 'digitalocean', 'kimi', 'baseten', 'ollama', 'lm_studio', 'cloudflare', 'embedded' );
+				$valid_providers = array( 'openai', 'anthropic', 'gemini', 'huggingface', 'nvidia', 'deepseek', 'openrouter', 'digitalocean', 'kimi', 'baseten', 'ollama', 'lm_studio', 'unsloth', 'cloudflare', 'embedded' );
 				if ( ! in_array( $input['default_provider'], $valid_providers, true ) ) {
 					$errors[] = __( 'Invalid AI provider selected.', 'mcp-ai-wpoos' );
 				}
@@ -941,6 +950,13 @@ if ( ! class_exists( 'WP_MCP_AI_Section_General' ) ) {
 				$url = filter_var( $input['filter_default_lm_studio_endpoint_url'], FILTER_VALIDATE_URL );
 				if ( false === $url ) {
 					$errors[] = __( 'Default LM Studio Endpoint URL must be a valid URL.', 'mcp-ai-wpoos' );
+				}
+			}
+
+			if ( isset( $input['filter_default_unsloth_endpoint_url'] ) && '' !== $input['filter_default_unsloth_endpoint_url'] ) {
+				$url = filter_var( $input['filter_default_unsloth_endpoint_url'], FILTER_VALIDATE_URL );
+				if ( false === $url ) {
+					$errors[] = __( 'Default Unsloth Endpoint URL must be a valid URL.', 'mcp-ai-wpoos' );
 				}
 			}
 

@@ -1425,6 +1425,20 @@
             "default": ""
         },
         {
+            "key": "filter_default_unsloth_endpoint_url",
+            "storage": "filter_default_unsloth_endpoint_url",
+            "scope": "tenant",
+            "console": "hidden",
+            "type": "url",
+            "section_id": "general__custom_filters",
+            "section": "Custom AI Settings (Filters)",
+            "tab": "general",
+            "label": "Default Unsloth Endpoint URL",
+            "sensitive": false,
+            "description": "Default endpoint URL for Unsloth local AI. Overrides the wp_mcp_ai_default_unsloth_endpoint_url filter. Placeholder: http://127.0.0.1:8888",
+            "default": ""
+        },
+        {
             "key": "enable_provider_failover",
             "storage": "enable_provider_failover",
             "scope": "tenant",
@@ -2823,6 +2837,80 @@
             "sensitive": false,
             "description": "When enabled, model listing uses /api/v0/models which returns architecture, quantization, loaded context size, and per-model capability flags. Chat completions use /api/v0/chat/completions which returns performance stats (tokens/sec, TTFT). Default: off (uses /v1 for full backwards compatibility).",
             "default": false
+        },
+        {
+            "key": "enable_unsloth",
+            "storage": "enable_unsloth",
+            "scope": "tenant",
+            "console": "hidden",
+            "type": "checkbox",
+            "section_id": "providers__unsloth",
+            "section": "Unsloth (Local)",
+            "tab": "providers",
+            "label": "Enable Unsloth Provider",
+            "sensitive": false,
+            "description": "When disabled, Unsloth will not be available for use by assistants or API requests. Requires a running Unsloth Studio or `unsloth run` server and an API key created in Unsloth → Settings → API. Use --disable-tools whenever Unsloth is reachable beyond localhost.",
+            "default": false
+        },
+        {
+            "key": "unsloth_endpoint_url",
+            "storage": "unsloth_endpoint_url",
+            "scope": "operator",
+            "console": "hidden",
+            "type": "url",
+            "section_id": "providers__unsloth",
+            "section": "Unsloth (Local)",
+            "tab": "providers",
+            "label": "Unsloth Endpoint URL",
+            "sensitive": false,
+            "description": "URL where your Unsloth server is running. Examples: \"http://127.0.0.1:8888\" (same machine; Unsloth Studio commonly listens on port 8888) or the URL printed by `unsloth run`. Both root and /v1 URLs are accepted. In Docker/WSL use host.docker.internal. LAN IPs (e.g. http://192.168.1.42:8888) require whitelisting via the wp_mcp_ai_allowed_ai_provider_hosts filter; LAN traffic is plain HTTP and unencrypted.",
+            "default": ""
+        },
+        {
+            "key": "unsloth_model",
+            "storage": "unsloth_model",
+            "scope": "tenant",
+            "console": "hidden",
+            "type": "text",
+            "section_id": "providers__unsloth",
+            "section": "Unsloth (Local)",
+            "tab": "providers",
+            "label": "Unsloth Model",
+            "sensitive": false,
+            "description": "The exact model id from GET /v1/models or the Unsloth app (for example gemma-4-26B-A4B-it-GGUF or unsloth/Qwen4-35B-A3B-GGUF). Ids may contain slashes and colons and must be pasted exactly. Leave blank to use the server default model (default).",
+            "default": ""
+        },
+        {
+            "key": "unsloth_api_key",
+            "storage": "unsloth_api_key",
+            "scope": "operator",
+            "console": "hidden",
+            "type": "password",
+            "section_id": "providers__unsloth",
+            "section": "Unsloth (Local)",
+            "tab": "providers",
+            "label": "Unsloth API Key (Required)",
+            "sensitive": true,
+            "description": "Required bearer token (sk-unsloth-…) created in Unsloth → Settings → API. Stored encrypted and never shown in AJAX responses; can also be supplied via the UNSLOTH_API_KEY environment variable or constant. Revoked keys return 401."
+        },
+        {
+            "key": "unsloth_thinking_mode",
+            "storage": "unsloth_thinking_mode",
+            "scope": "tenant",
+            "console": "hidden",
+            "type": "select",
+            "section_id": "providers__unsloth",
+            "section": "Unsloth (Local)",
+            "tab": "providers",
+            "label": "Unsloth Thinking Mode (Optional)",
+            "sensitive": false,
+            "description": "Auto leaves the request untouched so the Unsloth server/model default applies. On or Off sends the enable_thinking boolean.",
+            "options": {
+                "auto": "Auto — leave model/server default",
+                "on": "On — send enable_thinking: true",
+                "off": "Off — send enable_thinking: false"
+            },
+            "default": "auto"
         },
         {
             "key": "enable_huggingface",

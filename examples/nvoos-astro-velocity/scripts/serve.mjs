@@ -86,11 +86,13 @@ process.env.ASTRO_NODE_AUTOSTART = 'disabled';
 // (incident 2026-10-29 #2).
 process.env.NVOOS_SSR_API_ORIGIN = `http://127.0.0.1:${PORT}`;
 
-// Stale-prerender guard (2026-11-09): Velocity deploys incrementally and keeps
-// files that left the repo, so an orphaned `dist/client/**/*.html` from an old
-// prerender build shadows the SSR route forever — serving build-time content
-// with build-time inline scripts, which a per-document hash CSP can never
-// allow. A fully SSR build emits zero HTML, so anything found is orphaned.
+// Stale-prerender guard (2026-11-09): Velocity once deployed incrementally and
+// kept files that left the repo, so an orphaned `dist/client/**/*.html` from an
+// old prerender build shadowed the SSR route forever — serving build-time
+// content with build-time inline scripts, which a per-document hash CSP can
+// never allow. Cloudways deployments now mirror the repo exactly (2026-12),
+// but the guard stays as a defence-in-depth cleanup (and for non-Cloudways
+// hosts). A fully SSR build emits zero HTML, so anything found is orphaned.
 {
 	const here = dirname(fileURLToPath(import.meta.url));
 	const removed = purgePrerenderedHtml(join(here, '..', 'dist', 'client'));

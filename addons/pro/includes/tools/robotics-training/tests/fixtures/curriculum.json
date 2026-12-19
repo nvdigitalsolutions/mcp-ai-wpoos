@@ -1,0 +1,110 @@
+{
+    "version": "1.0.0",
+    "tracks": [
+        {
+            "slug": "mini-track",
+            "title": "Mini Track",
+            "description": "Three-lesson fixture track.",
+            "order": 0,
+            "audience": "basic",
+            "estimated_minutes": 180,
+            "prerequisites": [],
+            "lessons": [
+                {
+                    "slug": "lesson-a",
+                    "title": "Lesson A",
+                    "order": 0,
+                    "duration_minutes": 60,
+                    "delivery": "live",
+                    "status": "published",
+                    "objectives": [
+                        "Objective for lesson-a"
+                    ],
+                    "prerequisites": [],
+                    "source_urls": [
+                        "https://docs.wpilib.org/"
+                    ],
+                    "standards": [
+                        "wpilib:controls"
+                    ],
+                    "competencies": [
+                        "CTRL-A"
+                    ],
+                    "checkoff_criteria": [
+                        {
+                            "id": "explain",
+                            "label": "Explains lesson-a",
+                            "type": "explain",
+                            "required": true,
+                            "weight": 1
+                        }
+                    ]
+                },
+                {
+                    "slug": "lesson-b",
+                    "title": "Lesson B",
+                    "order": 1,
+                    "duration_minutes": 60,
+                    "delivery": "live",
+                    "status": "published",
+                    "objectives": [
+                        "Objective for lesson-b"
+                    ],
+                    "prerequisites": [
+                        "lesson-a"
+                    ],
+                    "source_urls": [
+                        "https://docs.wpilib.org/"
+                    ],
+                    "standards": [
+                        "wpilib:controls"
+                    ],
+                    "competencies": [
+                        "CTRL-B"
+                    ],
+                    "checkoff_criteria": [
+                        {
+                            "id": "explain",
+                            "label": "Explains lesson-b",
+                            "type": "explain",
+                            "required": true,
+                            "weight": 1
+                        }
+                    ]
+                },
+                {
+                    "slug": "lesson-c",
+                    "title": "Lesson C",
+                    "order": 2,
+                    "duration_minutes": 60,
+                    "delivery": "live",
+                    "status": "published",
+                    "objectives": [
+                        "Objective for lesson-c"
+                    ],
+                    "prerequisites": [
+                        "lesson-a"
+                    ],
+                    "source_urls": [
+                        "https://docs.wpilib.org/"
+                    ],
+                    "standards": [
+                        "wpilib:controls"
+                    ],
+                    "competencies": [
+                        "CTRL-C"
+                    ],
+                    "checkoff_criteria": [
+                        {
+                            "id": "explain",
+                            "label": "Explains lesson-c",
+                            "type": "explain",
+                            "required": true,
+                            "weight": 1
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

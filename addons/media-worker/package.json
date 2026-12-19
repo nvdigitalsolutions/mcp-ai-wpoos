@@ -71,6 +71,7 @@
 		"rate-limit-redis": "^4.2.0"
 	},
 	"overrides": {
+		"semver@^7": ">=7.8.6 <8",
 		"unzipper": ">=0.12.4",
 		"css-what": "8.1.0",
 		"archiver": ">=8.0.0 <9",

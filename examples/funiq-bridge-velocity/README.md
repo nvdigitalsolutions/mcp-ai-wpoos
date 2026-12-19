@@ -118,6 +118,7 @@ cp -r "$CMS/node_modules" /tmp/nvoos-funiq-velocity/node_modules
    | Entry file | `server.js` |
    | Build command | none |
    | Node version | 22 LTS (vendor engines: ≥ 20.9) |
+   | Persistent storage folder | Payload's `upload.staticDir` (only if local-disk uploads are used; deployments delete untracked files) |
 
 5. App-level env vars in Velocity: `DATABASE_URI` (PostgreSQL — Velocity
    managed DB if available, else any managed Postgres), `PAYLOAD_SECRET`
@@ -133,12 +134,18 @@ cp -r "$CMS/node_modules" /tmp/nvoos-funiq-velocity/node_modules
 ## Ops notes
 
 - **Uploads persistence.** Payload stores uploads on local disk by default
-  (under the app tree). A git-connected Velocity redeploy that resets the
-  working tree may drop untracked upload files. The vendor template's
-  `storage-adapter-import-placeholder` markers show the intended production
-  path is the S3 storage adapter (e.g. `@payloadcms/storage-s3` against
-  Cloudflare R2). **Open decision for the owner** — local disk is fine for
-  the rollback leg; switch to S3 before the leg hosts real media.
+  (under the app tree — the media collection's `upload.staticDir` in the
+  vendor Payload config). Velocity deployments now make the app tree match the
+  Git repo exactly and **delete every file not in the repo**, so local-disk
+  uploads are deleted on each deploy unless protected. Set the upload folder
+  as the app's **persistent storage folder** in Velocity deployment settings
+  (one folder per app; back it up first), or switch to the S3 storage adapter.
+  The vendor template's `storage-adapter-import-placeholder` markers show the
+  intended production path is S3 (e.g. `@payloadcms/storage-s3` against
+  Cloudflare R2). **Open decision for the owner** — local disk + persistent
+  folder is fine for the rollback leg; switch to S3 before the leg hosts real
+  media. See
+  `docs/operations/deployment/velocity-persistent-storage.md`.
 - **Mobile app pointing.** The app's `MAIN_URL` (`funiq/src/config/index.tsx`,
   default `http://localhost:3000`) must be rebuilt to point at this
   Velocity origin for the app to consume the hosted API. App builds happen

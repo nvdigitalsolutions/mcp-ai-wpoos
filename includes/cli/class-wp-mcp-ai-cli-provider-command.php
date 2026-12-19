@@ -48,6 +48,7 @@ class WP_MCP_AI_CLI_Provider_Command extends WP_MCP_AI_CLI_Base_Command {
 		'huggingface'  => 'Hugging Face',
 		'ollama'       => 'Ollama',
 		'lm_studio'    => 'LM Studio',
+		'unsloth'      => 'Unsloth (Local AI)',
 		'typesafe'     => 'TypeSafe (Jev)',
 	);
 
@@ -320,6 +321,7 @@ class WP_MCP_AI_CLI_Provider_Command extends WP_MCP_AI_CLI_Base_Command {
 			'huggingface'  => 'WP_MCP_AI_Huggingface_Client',
 			'ollama'       => 'WP_MCP_AI_Ollama_Client',
 			'lm_studio'    => 'WP_MCP_AI_LM_Studio_Client',
+			'unsloth'      => 'WP_MCP_AI_Unsloth_Client',
 			'typesafe'     => 'WP_MCP_AI_Typesafe_Client',
 		);
 

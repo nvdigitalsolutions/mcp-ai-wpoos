@@ -12,7 +12,7 @@ This package (the "Software"), including all files contained in the
 repository and in the standalone `nvdigitalsolutions/nvoos-laravel-adapter`
 repository — namely the adapter classes, service provider, configuration,
 database migrations, resources, tests, and this `LICENSE.txt` — is the
-**proprietary and confidential** intellectual property of NV Digital Solutions.
+**proprietary** intellectual property of NV Digital Solutions.
 
 Notwithstanding any license terms ("GNU General Public License v3 or later" or
 otherwise) that apply to the rest of the `nvdigitalsolutions/mcp-ai-wpoos`
@@ -20,6 +20,11 @@ repository, the Software in this package is **NOT** licensed under the GPL and
 is **NOT** distributed under the terms of the repository-root `LICENSE` file.
 Where this file and the repository-root `LICENSE` conflict for files inside
 `lib/laravel-adapter/`, this file controls.
+
+The Software is published in a public repository on a source-available
+basis for transparency and review. Publication does not make the Software
+open source and grants no license beyond what a hosting service's terms
+afford to users of public repositories.
 
 The Software depends on third-party and NV-owned components declared in
 `composer.json`, including the MIT-licensed `nvoos/core` package and the

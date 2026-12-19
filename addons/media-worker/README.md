@@ -433,7 +433,9 @@ Full spec: proposal
   `rate-limit-redis` optional dependency; required for PM2 cluster mode.
 - **`PROVIDER_KEYS_FILE` hot-reload** — watched JSON file with atomic
   replace; malformed updates are rejected and the previous map stays
-  active.
+  active. On Cloudways Velocity, deployments delete files not in the repo —
+  keep this file in the app's persistent storage folder (or use the
+  `SITE_PROVIDER_KEYS*` env vars instead).
 - **Strict-path note** — single-tenant PDF path checks stay permissive;
   set `STRICT_PATHS=1` to enforce the site namespace now (boot notice
   included). With `STRICT_PATHS=1` (or `STRICT_PDF_PATHS=1`), an explicit

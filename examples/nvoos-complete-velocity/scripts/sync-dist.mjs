@@ -60,3 +60,15 @@ if (missing.length > 0) {
 
 console.log(`[sync-dist] build staged in ${targetDir}`);
 console.log(`[sync-dist] asset closure verified (${new Set(referenced).size} referenced assets present).`);
+
+// Keep THIRD_PARTY_NOTICES.md in step with the bundle's dependency closure.
+console.log('[sync-dist] regenerating THIRD_PARTY_NOTICES.md …');
+const notices = spawnSync(
+  process.execPath,
+  [join(scriptsDir, 'generate-third-party-notices.mjs')],
+  { cwd: appDir, stdio: 'inherit' },
+);
+if (notices.status !== 0) {
+  console.error('[sync-dist] third-party notice generation failed.');
+  process.exit(1);
+}

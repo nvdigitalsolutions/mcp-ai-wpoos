@@ -45,8 +45,14 @@ name: Sync nvoos-funiq-velocity
 #      server.js, no build command, Node 22, env DATABASE_URI /
 #      PAYLOAD_SECRET / HOSTNAME=0.0.0.0 / NODE_ENV=production.
 #
-# Until step 3 is complete the workflow SKIPS with a notice (exit 0) so
-# alpha-working stays green; the notice repeats the checklist above.
+# Until step 3 is complete the workflow SKIPS with a notice so
+# alpha-working stays green; the notice repeats the checklist above. The gate
+# publishes a step output and every later step is conditional on it — `exit 0`
+# alone does not stop subsequent steps.
+#
+# Token expiry: the two fine-grained PATs have an expiry date. A run that
+# fails at "Verify the Funiq tokens" with HTTP 401 means a token expired or
+# was revoked — re-mint it and update the repo secret, then re-run.
 
 on:
   push:
@@ -91,20 +97,56 @@ jobs:
           node-version: 22
 
       - name: Gate on owner Phase 1 (skip until the private repos + tokens exist)
+        id: gate
         env:
           PWA_READ_TOKEN: ${{ secrets.NVOOS_FUNIQ_PWA_READ_TOKEN }}
           VELOCITY_REPO_TOKEN: ${{ secrets.NVOOS_FUNIQ_VELOCITY_REPO_TOKEN }}
         run: |
           if [ -z "$PWA_READ_TOKEN" ] || [ -z "$VELOCITY_REPO_TOKEN" ]; then
             echo "::notice::Skipping sync — owner Phase 1 incomplete. Create the private repos nvoos-funiq-pwa and nvoos-funiq-velocity and add the NVOOS_FUNIQ_PWA_READ_TOKEN / NVOOS_FUNIQ_VELOCITY_REPO_TOKEN secrets (see this workflow's header)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           echo "Phase 1 tokens present — proceeding with sync."
+          echo "ready=true" >> "$GITHUB_OUTPUT"
 
-      - name: Clone the licensed CMS source from the private repo
+      - name: Verify the Funiq tokens before doing any work
+        if: steps.gate.outputs.ready == 'true'
         env:
           PWA_READ_TOKEN: ${{ secrets.NVOOS_FUNIQ_PWA_READ_TOKEN }}
+          VELOCITY_REPO_TOKEN: ${{ secrets.NVOOS_FUNIQ_VELOCITY_REPO_TOKEN }}
         run: |
+          # A failed clone only says "could not read Username". Probe the API
+          # first so an expired/revoked/under-scoped PAT fails with the token
+          # name, the HTTP status and (when GitHub reports it) its expiry date.
+          check_token() {
+            label="$1"; token="$2"; repo="$3"
+            headers=$(mktemp)
+            # Token via stdin curl config — never inlined into argv.
+            code=$(printf 'header = "Authorization: Bearer %s"\n' "$token" | \
+              curl -sS -o /dev/null -D "$headers" -w '%{http_code}' -K - \
+                "https://api.github.com/repos/nvdigitalsolutions/$repo")
+            expires=$(grep -i '^github-authentication-token-expiration:' "$headers" | tr -d '\r' | cut -d' ' -f2- || true)
+            rm -f "$headers"
+            if [ "$code" != "200" ]; then
+              echo "::error::$label was rejected by GitHub (HTTP $code) for nvdigitalsolutions/$repo${expires:+ — token expiry: $expires}. Re-mint the PAT with access to that repo and update the repo secret, then re-run this workflow."
+              exit 1
+            fi
+            echo "$label OK${expires:+ (expires: $expires)}"
+          }
+          check_token NVOOS_FUNIQ_PWA_READ_TOKEN "$PWA_READ_TOKEN" nvoos-funiq-pwa
+          check_token NVOOS_FUNIQ_VELOCITY_REPO_TOKEN "$VELOCITY_REPO_TOKEN" nvoos-funiq-velocity
+
+      - name: Clone the licensed CMS source from the private repo
+        if: steps.gate.outputs.ready == 'true'
+        env:
+          PWA_READ_TOKEN: ${{ secrets.NVOOS_FUNIQ_PWA_READ_TOKEN }}
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          # The checkout step leaves an ambient GITHUB_TOKEN extraheader in the
+          # local repo config; URL-scoped config shadows the per-command header
+          # below. Drop it first (same pattern as the other sync-*.yml).
+          git config --local --unset-all http.https://github.com/.extraheader || true
           # Token via env + http.extraheader — never inlined into argv.
           AUTH_HEADER=$(printf 'x-access-token:%s' "$PWA_READ_TOKEN" | base64 -w0)
           rm -rf /tmp/nvoos-funiq-pwa
@@ -117,6 +159,7 @@ jobs:
           echo "CMS source cloned."
 
       - name: Build the Payload admin (standalone)
+        if: steps.gate.outputs.ready == 'true'
         env:
           PAYLOAD_SECRET: ci-build-stub-not-used-at-runtime
         run: |
@@ -133,6 +176,7 @@ jobs:
           echo "Payload admin built (standalone)."
 
       - name: License boundary guard — the mirror target must be private
+        if: steps.gate.outputs.ready == 'true'
         env:
           VELOCITY_REPO_TOKEN: ${{ secrets.NVOOS_FUNIQ_VELOCITY_REPO_TOKEN }}
         run: |
@@ -146,6 +190,7 @@ jobs:
           echo "License boundary verified: mirror is private."
 
       - name: Assemble mirror tree
+        if: steps.gate.outputs.ready == 'true'
         run: |
           node "$GITHUB_WORKSPACE/examples/funiq-bridge-velocity/scripts/assemble-mirror.mjs" \
             /tmp/nvoos-funiq-pwa/payload-cms/funiq-cms /tmp/nvoos-funiq-velocity
@@ -155,6 +200,7 @@ jobs:
           }
 
       - name: Migrate a throwaway Postgres (schema for the smoke)
+        if: steps.gate.outputs.ready == 'true'
         env:
           DATABASE_URI: postgres://postgres:postgres@127.0.0.1:5432/funiq_smoke
           PAYLOAD_SECRET: ci-smoke-secret
@@ -174,6 +220,7 @@ jobs:
           echo "Migrations applied."
 
       - name: Smoke-test the assembled app (Payload contract)
+        if: steps.gate.outputs.ready == 'true'
         env:
           DATABASE_URI: postgres://postgres:postgres@127.0.0.1:5432/funiq_smoke
           PAYLOAD_SECRET: ci-smoke-secret
@@ -187,9 +234,11 @@ jobs:
           node scripts/smoke.mjs .
 
       - name: Push to nvoos-funiq-velocity (private mirror)
+        if: steps.gate.outputs.ready == 'true'
         working-directory: /tmp/nvoos-funiq-velocity
         env:
           VELOCITY_REPO_TOKEN: ${{ secrets.NVOOS_FUNIQ_VELOCITY_REPO_TOKEN }}
+          GIT_TERMINAL_PROMPT: '0'
         run: |
           # Pin the initial branch to main: git init alone honours the runner's
           # init.defaultBranch (or falls back to master), which makes the later

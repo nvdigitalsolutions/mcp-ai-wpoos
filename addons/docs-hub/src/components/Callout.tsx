@@ -10,6 +10,7 @@
  */
 
 import type { ReactNode } from 'react';
+import { __, format } from '../i18n';
 
 type CalloutVariant = 'note' | 'tip' | 'warning' | 'danger';
 
@@ -40,13 +41,13 @@ function isValidVariant( v: string ): v is CalloutVariant {
 export default function Callout( { variant = 'note', title, children }: CalloutProps ) {
 	const safeVariant: CalloutVariant = isValidVariant( variant ) ? variant : 'note';
 	const icon = ICONS[ safeVariant ];
-	const defaultTitle = LABELS[ safeVariant ];
+	const defaultTitle = __( LABELS[ safeVariant ] );
 
 	return (
 		<div
 			className={ `dh-callout dh-callout-${ safeVariant }` }
 			role="note"
-			aria-label={ `${ defaultTitle } callout` }
+			aria-label={ format( __( '%s callout' ), defaultTitle ) }
 		>
 			<div className="dh-callout-header">
 				<span role="img" aria-hidden="true">{ icon }</span>

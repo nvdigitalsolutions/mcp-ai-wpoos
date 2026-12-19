@@ -52,19 +52,28 @@ if ( ! class_exists( 'NV_oOS_Media_Studio_Canvas_Export' ) ) {
 				return new WP_Error( 'nvoos_canvas_invalid_canvas', __( 'The canvas has no dimensions.', 'nvoos-media-studio' ), array( 'status' => 400 ) );
 			}
 
-			// Object-level check: every referenced raster layer must be readable by
-			// the acting user, or an uploader could composite (and publish) another
-			// author's private media.
+			// Object-level check: every referenced raster layer and every reference
+			// image must be readable by the acting user, or an uploader could
+			// composite (and publish) another author's private media or fingerprint
+			// it through the export manifest.
 			if ( $user_id > 0 ) {
+				$guarded = array();
+
 				foreach ( (array) ( isset( $document['layers'] ) ? $document['layers'] : array() ) as $layer ) {
-					if ( ! is_array( $layer ) || empty( $layer['source']['attachment_id'] ) ) {
-						continue;
+					if ( is_array( $layer ) && ! empty( $layer['source']['attachment_id'] ) ) {
+						$guarded[] = absint( $layer['source']['attachment_id'] );
 					}
+				}
 
-					$layer_attachment = absint( $layer['source']['attachment_id'] );
+				foreach ( (array) ( isset( $document['references'] ) ? $document['references'] : array() ) as $reference ) {
+					if ( is_array( $reference ) && ! empty( $reference['attachment_id'] ) ) {
+						$guarded[] = absint( $reference['attachment_id'] );
+					}
+				}
 
-					if ( $layer_attachment > 0 && ! NV_oOS_Media_Studio_Access::can_read_attachment( $layer_attachment, $user_id ) ) {
-						return NV_oOS_Media_Studio_Access::attachment_forbidden( $layer_attachment );
+				foreach ( array_unique( $guarded ) as $attachment_id ) {
+					if ( $attachment_id > 0 && ! NV_oOS_Media_Studio_Access::can_read_attachment( $attachment_id, $user_id ) ) {
+						return NV_oOS_Media_Studio_Access::attachment_forbidden( $attachment_id );
 					}
 				}
 			}

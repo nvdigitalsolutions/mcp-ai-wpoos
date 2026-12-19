@@ -1,0 +1,27 @@
+{
+  "status": 200,
+  "data": [
+    {
+      "id": "cust-0001",
+      "createdAt": "2026-01-15T10:00:00.000Z",
+      "updatedAt": "2026-12-15T10:00:00.000Z",
+      "name": "Test Customer",
+      "type": "recCustomer",
+      "birthDate": "1990-01-01",
+      "phone": "+18765550100",
+      "email": "test@example.com",
+      "streetAddress1": "1 Test Street",
+      "streetAddress2": "",
+      "city": "Kingston",
+      "state": "JA",
+      "zip": "00000",
+      "isLoyal": true,
+      "loyaltyPoints": 0,
+      "loyaltyEnrolledAt": null,
+      "loyaltyEnrolledAtStoreId": null,
+      "consentsToPromotionalEmail": false,
+      "consentsToPromotionalSMS": false,
+      "groups": []
+    }
+  ]
+}

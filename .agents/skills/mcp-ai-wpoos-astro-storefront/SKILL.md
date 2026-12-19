@@ -319,7 +319,9 @@ npm run lhci:ci                                        # CHROME_PATH → Playwri
   `NVOOS_SSR_API_ORIGIN` / `NVOOS_API_BASE` always win.
 - **Durability:** token/theme runtime state persists across restarts when
   `NVOOS_MCP_STATE_FILE` is set (atomic tmp+rename writes,
-  `src/lib/tokens/persistence.ts`); otherwise process-local.
+  `src/lib/tokens/persistence.ts`); otherwise process-local. On Velocity,
+  keep that file inside the app's persistent storage folder — deployments
+  delete files not in the repo (Dec 2026 Cloudways change).
 - **The /manage Design System tab** (`addons/nvoos-astro-bridge`:
   `DesignView.tsx` + `src/lib/mcp-client.ts`) is itself an MCP client — it
   posts to the same-origin `/mcp` with the manager cookie (no extra REST
@@ -729,11 +731,14 @@ self-contained `data:` URI (`img-src 'self' data:` is already allowed).
 
 ### Orphaned prerendered HTML shadows SSR (nine-day-stale PDP, 2026-11-09)
 
-**Velocity deploys the mirror INCREMENTALLY — it never deletes files that left
-the repo.** This app is fully SSR (`output: 'server'`), so a correct build emits
-**zero** `.html` under `dist/client`; `@astrojs/server` serves `dist/client`
-*before* falling through to the renderer. An orphaned prerendered page from an
-older build therefore **shadows the SSR route forever**.
+**Historic cause: Velocity used to deploy the mirror INCREMENTALLY — it never
+deleted files that left the repo** (Cloudways changed this in Dec 2026:
+deployments now make the app tree match the repo exactly and delete untracked
+files unless a persistent storage folder is set). This app is fully SSR
+(`output: 'server'`), so a correct build emits **zero** `.html` under
+`dist/client`; `@astrojs/server` serves `dist/client` *before* falling through
+to the renderer. Under the old behaviour an orphaned prerendered page from an
+older build **shadowed the SSR route forever**.
 
 Symptom (one route, everything else fine): `/products/1/aurora-3-seater-sofa/`
 served `client="visible"` islands and a chunk (`GalleryLightbox.0OTO-7vP.js`)
@@ -757,8 +762,9 @@ serving a stale *file*, not a cache. Confirm in the deployed tree with
 (`purgePrerenderedHtml`) deletes every `*.html` under `dist/client` before the
 Astro handler loads, logging what it removed; `scripts/sync-dist.mjs` also
 refuses to assemble a mirror tree containing any `.html`. Self-healing, because
-no redeploy logic depends on Velocity cleaning up. Guarded by
-`tests/unit/purge-prerendered.test.ts`.
+no redeploy logic depends on Velocity cleaning up (still retained as
+defence-in-depth now that deployments clean untracked files automatically).
+Guarded by `tests/unit/purge-prerendered.test.ts`.
 
 **Rule:** when exactly ONE route is stale across restarts *and* redeploys,
 suspect static-file shadowing, not caching. Restarting clears an in-process

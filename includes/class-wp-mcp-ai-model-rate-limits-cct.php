@@ -551,6 +551,10 @@ class WP_MCP_AI_Model_Rate_Limits_CCT {
 							'value' => 'LM Studio',
 						),
 						array(
+							'key'   => 'unsloth',
+							'value' => 'Unsloth',
+						),
+						array(
 							'key'   => 'embedded',
 							'value' => 'Embedded LLM',
 						),

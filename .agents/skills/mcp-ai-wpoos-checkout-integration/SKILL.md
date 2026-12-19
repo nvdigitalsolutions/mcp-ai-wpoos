@@ -116,7 +116,7 @@ legacy `/api/licenses/*` paths. Policy worth knowing before debugging:
 | Plugin | Version | Notes |
 |---|---|---|
 | `plugins/nvoos-content-graph` | 1.0.10 (live on wp.org) | Origin of the stack; namespaced classes + slash filters (`nvoos_content_graph/payments/*`); legacy AI-addon paths kept for pre-1.0.6 purchases |
-| `addons/docs-hub` | 0.5.3 (PR #6963, shipped 0.5.2 → 0.5.3) | Faithful port with docs-hub naming: procedural `NV_oOS_Docs_Hub_Checkout*` classes + snake_case filters (`nvoos_docs_hub_checkout_*`); legacy-addon paths dropped. 0.5.3 carries no commerce-surface changes (`WPORG-REVIEW-COMMERCE-NOTES.md` records it) |
+| `addons/docs-hub` | 0.13.0 (checkout port landed in 0.5.3, PR #6963; `includes/checkout/` unchanged through 0.13.0) | Faithful port with docs-hub naming: procedural `NV_oOS_Docs_Hub_Checkout*` classes + snake_case filters (`nvoos_docs_hub_checkout_*`); legacy-addon paths dropped. 0.5.3 carries no commerce-surface changes (`WPORG-REVIEW-COMMERCE-NOTES.md` records it). 0.6.0–0.13.0 (Proposal 212, #9039) are knowledge-base parity surfaces — the commerce files have a zero diff |
 
 The next standalone plugin that wants the flow (design-system pipeline) should
 port from the docs-hub variant (it is the trimmed, wp.org-clean shape).

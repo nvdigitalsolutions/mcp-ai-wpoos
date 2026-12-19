@@ -6,6 +6,7 @@
  */
 
 import { Link } from 'react-router-dom';
+import { __, format } from '../i18n';
 
 interface NavRef {
 	slug: string;
@@ -23,14 +24,14 @@ export default function PrevNext( { prev, next }: PrevNextProps ) {
 	}
 
 	return (
-		<nav className="dh-prev-next" aria-label="Page navigation">
+		<nav className="dh-prev-next" aria-label={ __( 'Page navigation' ) }>
 			{ prev ? (
 				<Link
 					to={ `/${ prev.slug }` }
 					className="dh-prev-next-link dh-prev-next-link--prev"
-					aria-label={ `Previous: ${ prev.title }` }
+					aria-label={ format( __( 'Previous: %s' ), prev.title ) }
 				>
-					<span className="dh-prev-next-direction">← Previous</span>
+					<span className="dh-prev-next-direction">{ __( '← Previous' ) }</span>
 					<span className="dh-prev-next-title">{ prev.title }</span>
 				</Link>
 			) : (
@@ -41,9 +42,9 @@ export default function PrevNext( { prev, next }: PrevNextProps ) {
 				<Link
 					to={ `/${ next.slug }` }
 					className="dh-prev-next-link dh-prev-next-link--next"
-					aria-label={ `Next: ${ next.title }` }
+					aria-label={ format( __( 'Next: %s' ), next.title ) }
 				>
-					<span className="dh-prev-next-direction">Next →</span>
+					<span className="dh-prev-next-direction">{ __( 'Next →' ) }</span>
 					<span className="dh-prev-next-title">{ next.title }</span>
 				</Link>
 			) }

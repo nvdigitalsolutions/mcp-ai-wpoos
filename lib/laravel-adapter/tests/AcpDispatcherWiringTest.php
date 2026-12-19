@@ -17,18 +17,25 @@ declare(strict_types=1);
 
 namespace Nvoos\Laravel\Tests;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Nvoos\Core\Application\Acp\AcpConnectionContext;
 use Nvoos\Core\Application\Acp\AcpJsonRpcDispatcher;
 use Nvoos\Core\Application\Acp\AcpSessionManager;
+use Nvoos\Core\Application\Acp\ProjectingAcpSessionStore;
 use Nvoos\Core\Domain\Contract\AcpPermissionStoreInterface;
+use Nvoos\Core\Domain\Contract\AcpSessionProjectorInterface;
 use Nvoos\Core\Domain\Contract\AcpSessionStoreInterface;
 use Nvoos\Core\Domain\Contract\AssistantDirectoryInterface;
 use Nvoos\Core\Domain\Entity\AcpPrincipal;
 use Nvoos\Laravel\Adapter\CacheAcpPermissionStore;
 use Nvoos\Laravel\Adapter\CacheAcpSessionStore;
+use Nvoos\Laravel\Adapter\DatabaseAcpSessionStore;
+use Nvoos\Laravel\Adapter\TranscriptAcpSessionProjector;
 
 final class AcpDispatcherWiringTest extends TestCase {
+
+	use RefreshDatabase;
 
 	protected function setUp(): void {
 		parent::setUp();
@@ -36,12 +43,35 @@ final class AcpDispatcherWiringTest extends TestCase {
 	}
 
 	public function test_stores_and_dispatcher_resolve(): void {
-		$this->assertInstanceOf( AcpSessionStoreInterface::class, $this->app->make( AcpSessionStoreInterface::class ) );
-		$this->assertInstanceOf( CacheAcpSessionStore::class, $this->app->make( AcpSessionStoreInterface::class ) );
+		$store = $this->app->make( AcpSessionStoreInterface::class );
+
+		$this->assertInstanceOf( AcpSessionStoreInterface::class, $store );
+		$this->assertInstanceOf( ProjectingAcpSessionStore::class, $store );
+		$this->assertInstanceOf( DatabaseAcpSessionStore::class, $store->inner() );
+		$this->assertInstanceOf( TranscriptAcpSessionProjector::class, $store->projector() );
 		$this->assertInstanceOf( AcpPermissionStoreInterface::class, $this->app->make( AcpPermissionStoreInterface::class ) );
 		$this->assertInstanceOf( CacheAcpPermissionStore::class, $this->app->make( AcpPermissionStoreInterface::class ) );
 		$this->assertInstanceOf( AcpSessionManager::class, $this->app->make( AcpSessionManager::class ) );
 		$this->assertInstanceOf( AcpJsonRpcDispatcher::class, $this->app->make( AcpJsonRpcDispatcher::class ) );
+		$this->assertInstanceOf( AcpSessionProjectorInterface::class, $this->app->make( AcpSessionProjectorInterface::class ) );
+	}
+
+	public function test_cache_store_is_used_when_configured(): void {
+		$this->app['config']->set( 'oos.acp.store', 'cache' );
+
+		$this->assertInstanceOf(
+			CacheAcpSessionStore::class,
+			$this->app->make( AcpSessionStoreInterface::class )
+		);
+	}
+
+	public function test_transcript_projection_can_be_disabled(): void {
+		$this->app['config']->set( 'oos.acp.transcript_projection', false );
+
+		$store = $this->app->make( AcpSessionStoreInterface::class );
+
+		$this->assertInstanceOf( DatabaseAcpSessionStore::class, $store );
+		$this->assertNotInstanceOf( ProjectingAcpSessionStore::class, $store );
 	}
 
 	public function test_dispatcher_runs_initialize_and_session_lifecycle(): void {

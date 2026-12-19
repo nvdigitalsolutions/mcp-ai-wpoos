@@ -26,23 +26,27 @@
    1. CSS custom properties — light theme (default)
    ========================================================= */
 .nvoos-docs-hub-root {
-	--dh-bg-primary: #ffffff;
-	--dh-bg-secondary: #f8f9fa;
+	/* Verified NV Design System (NDS) tokens are mapped with the plugin's
+	   local palette as the fallback, so the SPA adopts NDS when it is active
+	   and renders unchanged when it is not. Dark mode overrides live in 1b. */
+	--dh-bg-primary: var(--nds-color-surface, #ffffff);
+	--dh-bg-secondary: var(--nds-color-surface-hover, #f8f9fa);
 	--dh-bg-sidebar: #f3f4f6;
 	--dh-bg-code: #1e1e2e;
 	--dh-bg-callout: #f0f4ff;
 
-	--dh-text-primary: #1a1a2e;
+	--dh-text-primary: var(--nds-color-text-primary, #1a1a2e);
 	--dh-text-secondary: #374151;
 	--dh-text-muted: #6b7280;
-	--dh-text-link: #2563eb;
-	--dh-text-link-hover: #1d4ed8;
+	--dh-text-link: var(--nds-color-accent, #2563eb);
+	--dh-text-link-hover: var(--nds-color-accent-hover, #1d4ed8);
 	--dh-text-code: #e2e8f0;
 
-	--dh-border-default: #e5e7eb;
+	--dh-border-default: var(--nds-color-border, #e5e7eb);
 	--dh-border-subtle: #f3f4f6;
 
-	--dh-accent-primary: #2563eb;
+	--dh-accent-primary: var(--nds-color-accent, #2563eb);
+	--dh-accent-primary-hover: var(--nds-color-accent-hover, #1d4ed8);
 	--dh-accent-secondary: #7c3aed;
 
 	/* Callout variants */
@@ -60,15 +64,17 @@
 	--dh-toc-width: 220px;
 	--dh-content-max-width: 800px;
 	--dh-header-height: 56px;
+	/* App-shell height. `100dvh` is applied via @supports below. */
+	--dh-app-height: 100vh;
 
 	/* Spacing */
-	--dh-spacing-sm: 0.5rem;
-	--dh-spacing-md: 1rem;
+	--dh-spacing-sm: var(--nds-space-sm, 0.5rem);
+	--dh-spacing-md: var(--nds-space-md, 1rem);
 	--dh-spacing-lg: 1.5rem;
 	--dh-spacing-xl: 2rem;
 
 	/* Typography */
-	--dh-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+	--dh-font-sans: var(--nds-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
 	--dh-font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
 	--dh-font-size-sm: 0.875rem;
 	--dh-font-size-base: 1rem;
@@ -79,10 +85,34 @@
 	--dh-border-radius: 6px;
 	--dh-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
 	--dh-shadow-md: 0 4px 6px rgba(0, 0, 0, 0.07);
-	--dh-transition-speed: 150ms;
+	--dh-transition-speed: var(--nds-transition-fast, 150ms);
+	--dh-focus-ring: rgba(37, 99, 235, 0.2);
 	--dh-active-sidebar-bg: #dbeafe;
 	--dh-active-sidebar-text: #1e40af;
 	--dh-scrollbar-width: thin;
+}
+
+@supports ( height: 100dvh ) {
+	.nvoos-docs-hub-root {
+		--dh-app-height: 100dvh;
+	}
+}
+
+/* theme_source="plugin": ignore any NDS variables and use the plugin palette.
+   Placed before the dark block so dark mode retains its explicit palette. */
+.nvoos-docs-hub-root[data-theme-source="plugin"] {
+	--dh-bg-primary: #ffffff;
+	--dh-bg-secondary: #f8f9fa;
+	--dh-text-primary: #1a1a2e;
+	--dh-text-link: #2563eb;
+	--dh-text-link-hover: #1d4ed8;
+	--dh-border-default: #e5e7eb;
+	--dh-accent-primary: #2563eb;
+	--dh-accent-primary-hover: #1d4ed8;
+	--dh-spacing-sm: 0.5rem;
+	--dh-spacing-md: 1rem;
+	--dh-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+	--dh-transition-speed: 150ms;
 }
 
 /* =========================================================
@@ -145,16 +175,75 @@
 }
 
 /* =========================================================
+   2a. App-shell layout modes (locked / bounded / auto)
+   ========================================================= */
+/* locked (default): the shell fills the viewport (minus the WP admin bar
+   and an optional theme offset) and only the inner panes scroll. The
+   surrounding page never scrolls, so the SPA keeps its own scroll state. */
+.nvoos-docs-hub-root[data-layout="locked"] {
+	height: var(--dh-app-height);
+	min-height: 0;
+	overflow: hidden;
+}
+
+body.admin-bar .nvoos-docs-hub-root[data-layout="locked"] {
+	--dh-app-height: calc(100vh - var(--wp-admin--admin-bar--height, 0px) - var(--dh-top-offset, 0px));
+}
+
+@supports ( height: 100dvh ) {
+	body.admin-bar .nvoos-docs-hub-root[data-layout="locked"] {
+		--dh-app-height: calc(100dvh - var(--wp-admin--admin-bar--height, 0px) - var(--dh-top-offset, 0px));
+	}
+}
+
+/* bounded: a fixed-height embedded shell with the same inner scrolling. */
+.nvoos-docs-hub-root[data-layout="bounded"] {
+	--dh-app-height: var(--dh-bounded-height, min(80vh, 900px));
+	height: var(--dh-app-height);
+	min-height: 0;
+	overflow: hidden;
+}
+
+@supports ( height: 100dvh ) {
+	.nvoos-docs-hub-root[data-layout="bounded"] {
+		--dh-app-height: var(--dh-bounded-height, min(80dvh, 900px));
+	}
+}
+
+/* Focus mode (optional fullscreen toggle): overlays the whole viewport. */
+.nvoos-docs-hub-root.dh-focus-mode {
+	position: fixed;
+	inset: 0;
+	z-index: 9999;
+	width: 100%;
+	height: 100vh;
+	height: 100dvh;
+	max-height: none;
+	margin: 0;
+	background: var(--dh-bg-primary);
+	overflow: hidden;
+	overscroll-behavior: contain;
+}
+
+/* =========================================================
    3. Layout: three-column grid
    ========================================================= */
 .dh-layout {
 	display: grid;
 	grid-template-columns: var(--dh-sidebar-width) 1fr var(--dh-toc-width);
-	grid-template-rows: var(--dh-header-height) 1fr;
+	grid-template-rows: var(--dh-header-height) minmax(0, 1fr);
 	grid-template-areas:
 		"header header header"
 		"sidebar main toc";
+	height: 100%;
+	min-height: 0;
+}
+
+/* auto (legacy 0.5.x behaviour): the page scrolls and panes stick. */
+.nvoos-docs-hub-root[data-layout="auto"] .dh-layout {
+	height: auto;
 	min-height: 80vh;
+	grid-template-rows: var(--dh-header-height) 1fr;
 }
 
 /* =========================================================
@@ -196,6 +285,16 @@
 	outline-offset: -2px;
 }
 
+/* Consistent keyboard focus ring for every interactive element. */
+.nvoos-docs-hub-root a:focus-visible,
+.nvoos-docs-hub-root button:focus-visible,
+.nvoos-docs-hub-root input:focus-visible,
+.nvoos-docs-hub-root select:focus-visible,
+.nvoos-docs-hub-root textarea:focus-visible {
+	outline: 2px solid var(--dh-accent-primary);
+	outline-offset: 2px;
+}
+
 /* RTL mirror — set on the root by PHP via is_rtl(). The grid
    direction flips automatically; we only need to override
    border sides that are not symmetrical. */
@@ -215,13 +314,18 @@
 	grid-area: header;
 	border-bottom: 1px solid var(--dh-border-default);
 	background: var(--dh-bg-primary);
-	position: sticky;
-	top: 0;
+	position: static;
 	z-index: 100;
 	display: flex;
 	align-items: center;
 	gap: var(--dh-spacing-md);
+	min-height: 0;
 	padding: 0 var(--dh-spacing-lg);
+}
+
+.nvoos-docs-hub-root[data-layout="auto"] .dh-header-area {
+	position: sticky;
+	top: 0;
 }
 
 .dh-sidebar-area {
@@ -229,14 +333,22 @@
 	border-right: 1px solid var(--dh-border-default);
 	background: var(--dh-bg-sidebar);
 	overflow-y: auto;
-	position: sticky;
-	top: var(--dh-header-height);
-	max-height: calc(100vh - var(--dh-header-height));
+	position: static;
+	min-height: 0;
+	max-height: none;
+	overscroll-behavior: contain;
+	-webkit-overflow-scrolling: touch;
 }
 
 .dh-main-area {
 	grid-area: main;
 	overflow-y: auto;
+	position: static;
+	min-height: 0;
+	max-height: none;
+	overscroll-behavior: contain;
+	-webkit-overflow-scrolling: touch;
+	scroll-padding-top: 1rem;
 	padding: var(--dh-spacing-xl);
 }
 
@@ -245,10 +357,23 @@
 	border-left: 1px solid var(--dh-border-default);
 	background: var(--dh-bg-primary);
 	overflow-y: auto;
+	position: static;
+	min-height: 0;
+	max-height: none;
+	overscroll-behavior: contain;
+	-webkit-overflow-scrolling: touch;
+	padding: var(--dh-spacing-lg) var(--dh-spacing-md);
+}
+
+.nvoos-docs-hub-root[data-layout="auto"] .dh-sidebar-area,
+.nvoos-docs-hub-root[data-layout="auto"] .dh-toc-area {
 	position: sticky;
 	top: var(--dh-header-height);
 	max-height: calc(100vh - var(--dh-header-height));
-	padding: var(--dh-spacing-lg) var(--dh-spacing-md);
+}
+
+.nvoos-docs-hub-root[data-layout="auto"] .dh-main-area {
+	scroll-padding-top: calc(var(--dh-header-height) + 1rem);
 }
 
 /* =========================================================
@@ -312,6 +437,16 @@
 .dh-sidebar-indent-1 { padding-left: calc(var(--dh-spacing-md) + 0.75rem); }
 .dh-sidebar-indent-2 { padding-left: calc(var(--dh-spacing-md) + 1.5rem); }
 
+.dh-sidebar-icon {
+	margin-right: 0.4rem;
+	flex-shrink: 0;
+	line-height: 1;
+}
+
+.dh-sidebar-title {
+	overflow-wrap: anywhere;
+}
+
 /* =========================================================
    5. Content area — prose reset
    ========================================================= */
@@ -331,7 +466,82 @@
 	line-height: 1.3;
 	margin-top: 1.8em;
 	margin-bottom: 0.6em;
+	scroll-margin-top: 1rem;
+}
+
+/* In auto mode the header is sticky, so anchors must clear its height. */
+.nvoos-docs-hub-root[data-layout="auto"] .dh-content h1,
+.nvoos-docs-hub-root[data-layout="auto"] .dh-content h2,
+.nvoos-docs-hub-root[data-layout="auto"] .dh-content h3,
+.nvoos-docs-hub-root[data-layout="auto"] .dh-content h4,
+.nvoos-docs-hub-root[data-layout="auto"] .dh-content h5,
+.nvoos-docs-hub-root[data-layout="auto"] .dh-content h6 {
 	scroll-margin-top: calc(var(--dh-header-height) + 1rem);
+}
+
+/* Page metadata (description, verification badge, reading time) — injected
+   right after the leading H1 by ContentArea. */
+.dh-content .dh-page-meta {
+	margin: 0 0 1.25rem;
+	padding-bottom: 0.75rem;
+	border-bottom: 1px solid var(--dh-border-subtle);
+}
+
+.dh-page-description {
+	font-size: 1.05rem;
+	color: var(--dh-text-secondary);
+	margin: 0 0 0.5rem;
+}
+
+.dh-content .dh-page-description {
+	margin: 0 0 0.5rem;
+}
+
+.dh-page-badges {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.dh-verification-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	font-size: 0.75rem;
+	font-weight: 600;
+	line-height: 1.4;
+	padding: 0.15rem 0.55rem;
+	border-radius: 999px;
+	border: 1px solid var(--dh-border-default);
+	background: var(--dh-bg-secondary);
+	color: var(--dh-text-primary);
+}
+
+.dh-verification-badge.dh-verification-verified {
+	background: var(--dh-callout-tip-bg);
+	border-color: var(--dh-callout-tip-border);
+}
+
+.dh-verification-badge.dh-verification-outdated {
+	background: var(--dh-callout-warning-bg);
+	border-color: var(--dh-callout-warning-border);
+}
+
+.dh-verification-badge.dh-verification-expired {
+	background: var(--dh-callout-danger-bg);
+	border-color: var(--dh-callout-danger-border);
+}
+
+.dh-verification-badge.dh-verification-not_verified {
+	background: var(--dh-bg-secondary);
+	border-color: var(--dh-border-default);
+	color: var(--dh-text-secondary);
+}
+
+.dh-reading-time {
+	font-size: 0.75rem;
+	color: var(--dh-text-muted);
 }
 
 .dh-content h1 { font-size: 2rem; margin-top: 0; }
@@ -495,6 +705,76 @@
 	background-color: var(--dh-bg-secondary);
 }
 
+.dh-header-focus-toggle {
+	background: none;
+	border: 1px solid var(--dh-border-default);
+	border-radius: var(--dh-border-radius);
+	padding: 0.3rem 0.6rem;
+	cursor: pointer;
+	color: var(--dh-text-secondary);
+	font-size: var(--dh-font-size-sm);
+	transition: background-color var(--dh-transition-speed);
+}
+.dh-header-focus-toggle:hover {
+	background-color: var(--dh-bg-secondary);
+}
+
+.dh-connect-ai {
+	position: relative;
+	display: inline-flex;
+}
+.dh-connect-ai-toggle {
+	background: none;
+	border: 1px solid var(--dh-border-default);
+	border-radius: var(--dh-border-radius);
+	padding: 0.3rem 0.6rem;
+	cursor: pointer;
+	color: var(--dh-text-secondary);
+	font-size: var(--dh-font-size-sm);
+	transition: background-color var(--dh-transition-speed);
+	white-space: nowrap;
+}
+.dh-connect-ai-toggle:hover,
+.dh-connect-ai-toggle[aria-expanded="true"] {
+	background-color: var(--dh-bg-secondary);
+}
+.dh-connect-ai-menu {
+	position: absolute;
+	top: calc(100% + 6px);
+	right: 0;
+	min-width: 240px;
+	padding: 0.25rem;
+	background: var(--dh-bg-primary);
+	border: 1px solid var(--dh-border-default);
+	border-radius: var(--dh-border-radius);
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+	z-index: 200;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+.dh-connect-ai-item {
+	display: block;
+	width: 100%;
+	box-sizing: border-box;
+	text-align: left;
+	background: none;
+	border: 0;
+	border-radius: calc(var(--dh-border-radius) * 0.75);
+	padding: 0.45rem 0.6rem;
+	cursor: pointer;
+	color: var(--dh-text-primary);
+	font-size: var(--dh-font-size-sm);
+	text-decoration: none;
+	line-height: 1.35;
+}
+.dh-connect-ai-item:hover,
+.dh-connect-ai-item:focus-visible {
+	background: var(--dh-bg-secondary);
+	outline: 2px solid var(--dh-accent, currentColor);
+	outline-offset: -2px;
+}
+
 /* =========================================================
    8. Breadcrumbs
    ========================================================= */
@@ -621,6 +901,7 @@
 	border-radius: var(--dh-border-radius);
 	overflow: hidden;
 	background: var(--dh-bg-code);
+	border: 1px solid var(--dh-border-default);
 	box-shadow: var(--dh-shadow-sm);
 }
 
@@ -695,7 +976,7 @@
 .dh-search-input:focus {
 	outline: none;
 	border-color: var(--dh-accent-primary);
-	box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+	box-shadow: 0 0 0 3px var(--dh-focus-ring);
 }
 .dh-search-input::placeholder {
 	color: var(--dh-text-muted);
@@ -715,7 +996,7 @@
 	pointer-events: none;
 }
 
-.dh-search-dropdown {
+.dh-search-panel {
 	position: absolute;
 	top: calc(100% + 0.3rem);
 	left: 0;
@@ -725,8 +1006,33 @@
 	border: 1px solid var(--dh-border-default);
 	border-radius: var(--dh-border-radius);
 	box-shadow: var(--dh-shadow-md);
+	overflow: hidden;
+}
+
+.dh-search-dropdown {
 	max-height: 360px;
+	max-height: min(60vh, 360px);
+	max-height: min(60dvh, 360px);
 	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+.dh-search-see-all {
+	display: block;
+	width: 100%;
+	border: 0;
+	border-top: 1px solid var(--dh-border-subtle);
+	background: var(--dh-bg-secondary);
+	color: var(--dh-accent-primary);
+	font-size: var(--dh-font-size-sm);
+	font-weight: 600;
+	padding: 0.5rem var(--dh-spacing-md);
+	text-align: center;
+	cursor: pointer;
+}
+.dh-search-see-all:hover {
+	background: var(--dh-bg-primary);
+	text-decoration: underline;
 }
 
 .dh-search-result-item {
@@ -813,6 +1119,11 @@
 	z-index: 149;
 }
 
+/* Background scroll lock while the mobile drawer is open. */
+.nvoos-docs-hub-root.dh-mobile-nav-open {
+	overscroll-behavior: none;
+}
+
 /* Hamburger button — hidden on tablet/desktop, visible on mobile */
 .dh-mobile-menu-btn {
 	display: none;
@@ -870,11 +1181,15 @@
 		position: fixed;
 		top: 0;
 		left: 0;
-		bottom: 0;
+		bottom: auto;
 		width: 280px;
-		max-height: 100vh;
+		height: 100vh;
+		height: 100dvh;
+		max-height: 100dvh;
+		padding-bottom: env(safe-area-inset-bottom);
 		z-index: 150;
 		overflow-y: auto;
+		overscroll-behavior: contain;
 		box-shadow: var(--dh-shadow-md);
 		background: var(--dh-bg-sidebar);
 	}
@@ -1063,3 +1378,773 @@ background-color: #490202;
 color: #56d364;
 background-color: #0f5323;
 }
+
+/* =========================================================
+   14. Feedback widgets (page / section / code)
+   ========================================================= */
+.dh-feedback {
+	font-size: var(--dh-font-size-sm);
+	color: var(--dh-text-muted);
+}
+
+.dh-feedback-page {
+	margin-top: calc( var(--dh-spacing-md) * 2 );
+	padding: var(--dh-spacing-md);
+	border: 1px solid var(--dh-border-default);
+	border-radius: var(--dh-border-radius);
+	background: var(--dh-bg-secondary);
+}
+
+.dh-feedback-question {
+	margin: 0 0 var(--dh-spacing-sm);
+	font-weight: 600;
+	color: var(--dh-text-primary);
+}
+
+.dh-feedback-buttons {
+	display: inline-flex;
+	gap: var(--dh-spacing-sm);
+}
+
+.dh-feedback-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	padding: 0.25rem 0.625rem;
+	border: 1px solid var(--dh-border-default);
+	border-radius: var(--dh-border-radius);
+	background: var(--dh-bg-primary);
+	color: var(--dh-text-primary);
+	font-size: var(--dh-font-size-sm);
+	cursor: pointer;
+}
+
+.dh-feedback-btn:hover,
+.dh-feedback-btn:focus-visible {
+	border-color: var(--dh-accent-primary);
+}
+
+.dh-feedback-btn:focus-visible {
+	outline: 2px solid var(--dh-accent-primary);
+	outline-offset: 2px;
+}
+
+.dh-feedback-btn[aria-pressed="true"] {
+	border-color: var(--dh-accent-primary);
+	background: var(--dh-accent-primary);
+	color: #ffffff;
+}
+
+.dh-feedback-btn:disabled {
+	opacity: 0.6;
+	cursor: default;
+}
+
+.dh-feedback-compact {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--dh-spacing-sm);
+	margin: calc( var(--dh-spacing-sm) * -1 ) 0 var(--dh-spacing-md);
+}
+
+.dh-feedback-compact .dh-feedback-question {
+	margin: 0;
+	font-weight: 400;
+	font-size: 0.75rem;
+	color: var(--dh-text-muted);
+}
+
+.dh-feedback-compact .dh-feedback-btn {
+	padding: 0.125rem 0.375rem;
+	font-size: 0.75rem;
+}
+
+.dh-feedback-form {
+	display: flex;
+	flex-direction: column;
+	gap: var(--dh-spacing-sm);
+	margin-top: var(--dh-spacing-sm);
+}
+
+.dh-feedback-label {
+	font-size: 0.8125rem;
+	color: var(--dh-text-secondary);
+}
+
+.dh-feedback-comment,
+.dh-feedback-email {
+	width: 100%;
+	box-sizing: border-box;
+	padding: 0.5rem 0.625rem;
+	border: 1px solid var(--dh-border-default);
+	border-radius: var(--dh-border-radius);
+	background: var(--dh-bg-primary);
+	color: var(--dh-text-primary);
+	font: inherit;
+}
+
+.dh-feedback-comment:focus-visible,
+.dh-feedback-email:focus-visible {
+	outline: 2px solid var(--dh-accent-primary);
+	outline-offset: 1px;
+}
+
+.dh-feedback-actions {
+	display: flex;
+	justify-content: flex-end;
+}
+
+.dh-feedback-submit {
+	padding: 0.375rem 0.875rem;
+	border: 1px solid var(--dh-accent-primary);
+	border-radius: var(--dh-border-radius);
+	background: var(--dh-accent-primary);
+	color: #ffffff;
+	font-size: var(--dh-font-size-sm);
+	cursor: pointer;
+}
+
+.dh-feedback-submit:hover {
+	background: var(--dh-accent-primary-hover);
+	border-color: var(--dh-accent-primary-hover);
+}
+
+.dh-feedback-submit:disabled {
+	opacity: 0.6;
+	cursor: default;
+}
+
+.dh-feedback-error {
+	margin: 0;
+	color: #b91c1c;
+	font-size: 0.8125rem;
+}
+
+/* =========================================================
+   15. Search results page
+   ========================================================= */
+.dh-search-results {
+	padding: var(--dh-spacing-lg) var(--dh-spacing-xl);
+	max-width: 880px;
+}
+
+.dh-search-results-header {
+	margin-bottom: var(--dh-spacing-md);
+}
+
+.dh-search-results-heading {
+	margin: 0 0 0.25rem;
+	font-size: 1.5rem;
+	color: var(--dh-text-primary);
+}
+
+.dh-search-results-count {
+	margin: 0;
+	color: var(--dh-text-muted);
+	font-size: var(--dh-font-size-sm);
+}
+
+.dh-search-results-filters {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: var(--dh-spacing-sm);
+	margin: var(--dh-spacing-md) 0;
+}
+
+.dh-search-filter {
+	display: flex;
+	flex-direction: column;
+	gap: 0.2rem;
+	font-size: 0.75rem;
+	color: var(--dh-text-muted);
+}
+
+.dh-search-filter-label {
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	font-size: 0.7rem;
+}
+
+.dh-search-filter-select {
+	border: 1px solid var(--dh-border-default);
+	border-radius: var(--dh-border-radius);
+	background: var(--dh-bg-secondary);
+	color: var(--dh-text-primary);
+	font-size: var(--dh-font-size-sm);
+	padding: 0.3rem 0.5rem;
+}
+.dh-search-filter-select:focus {
+	outline: none;
+	border-color: var(--dh-accent-primary);
+	box-shadow: 0 0 0 3px var(--dh-focus-ring);
+}
+
+.dh-search-filter-clear,
+.dh-search-retry {
+	border: 1px solid var(--dh-border-default);
+	border-radius: var(--dh-border-radius);
+	background: var(--dh-bg-secondary);
+	color: var(--dh-text-primary);
+	font-size: var(--dh-font-size-sm);
+	padding: 0.35rem 0.75rem;
+	cursor: pointer;
+}
+.dh-search-filter-clear:hover,
+.dh-search-retry:hover {
+	border-color: var(--dh-accent-primary);
+	color: var(--dh-accent-primary);
+}
+
+.dh-search-results-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: var(--dh-spacing-sm);
+}
+
+.dh-search-result-card {
+	border: 1px solid var(--dh-border-default);
+	border-radius: var(--dh-border-radius);
+	background: var(--dh-bg-primary);
+	padding: var(--dh-spacing-md);
+}
+
+.dh-search-result-card-title {
+	margin: 0 0 0.25rem;
+	font-size: 1.05rem;
+}
+.dh-search-result-card-title a {
+	color: var(--dh-accent-primary);
+	text-decoration: none;
+}
+.dh-search-result-card-title a:hover {
+	text-decoration: underline;
+}
+
+.dh-search-result-card-meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+	margin-bottom: 0.35rem;
+	font-size: 0.75rem;
+	color: var(--dh-text-muted);
+}
+.dh-search-result-card-meta span {
+	background: var(--dh-bg-secondary);
+	border: 1px solid var(--dh-border-subtle);
+	border-radius: 3px;
+	padding: 0.05rem 0.35rem;
+}
+
+.dh-search-result-card-snippet {
+	margin: 0;
+	font-size: var(--dh-font-size-sm);
+	color: var(--dh-text-secondary);
+	line-height: 1.55;
+}
+.dh-search-result-card-snippet mark {
+	background: var(--dh-callout-warning-bg);
+	color: var(--dh-text-primary);
+	padding: 0 0.1em;
+	border-radius: 2px;
+}
+
+.dh-search-results-empty,
+.dh-search-results-hint {
+	color: var(--dh-text-muted);
+	font-size: var(--dh-font-size-sm);
+}
+.dh-search-results-empty {
+	padding: var(--dh-spacing-lg) 0;
+	display: flex;
+	flex-direction: column;
+	gap: var(--dh-spacing-sm);
+	align-items: flex-start;
+}
+
+.dh-search-home-link {
+	color: var(--dh-accent-primary);
+	font-size: var(--dh-font-size-sm);
+}
+
+.dh-search-pagination {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--dh-spacing-md);
+	margin-top: var(--dh-spacing-lg);
+}
+
+.dh-search-page-btn {
+	border: 1px solid var(--dh-border-default);
+	border-radius: var(--dh-border-radius);
+	background: var(--dh-bg-secondary);
+	color: var(--dh-text-primary);
+	font-size: var(--dh-font-size-sm);
+	padding: 0.35rem 0.75rem;
+	cursor: pointer;
+}
+.dh-search-page-btn:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
+.dh-search-page-status {
+	font-size: var(--dh-font-size-sm);
+	color: var(--dh-text-muted);
+}
+
+/* =========================================================
+   16. Print
+   Reset the locked shell so the article prints in full.
+   ========================================================= */
+@media print {
+	.nvoos-docs-hub-root,
+	.dh-layout {
+		height: auto !important;
+		max-height: none !important;
+		min-height: 0 !important;
+		overflow: visible !important;
+	}
+
+	.dh-sidebar-area,
+	.dh-toc-area,
+	.dh-header-area,
+	.dh-sidebar-overlay {
+		display: none !important;
+	}
+
+	.dh-main-area {
+		overflow: visible !important;
+		height: auto !important;
+		max-height: none !important;
+	}
+
+	.nvoos-docs-hub-root.dh-focus-mode {
+		position: static !important;
+		height: auto !important;
+	}
+}
+
+/* =========================================================
+   17. Route-mode pre-render
+   Server-rendered article shown before the SPA hydrates (and
+   to no-JS crawlers). React replaces it when it mounts.
+   ========================================================= */
+.dh-prerender {
+	max-width: var(--dh-content-max-width, 52rem);
+	margin: 0 auto;
+	padding: var(--dh-spacing-lg, 2rem) var(--dh-spacing-md, 1rem);
+	font-family: var(--dh-font-sans, inherit);
+	line-height: var(--dh-line-height, 1.65);
+}
+
+.dh-prerender-breadcrumbs,
+.dh-prerender-pagination,
+.dh-prerender-search {
+	font-size: var(--dh-font-size-sm, 0.875rem);
+	margin-bottom: var(--dh-spacing-md, 1rem);
+}
+
+.dh-prerender-content pre,
+.dh-prerender-content pre.dh-code {
+	overflow-x: auto;
+	padding: var(--dh-spacing-md, 1rem);
+	border-radius: var(--dh-border-radius, 6px);
+	background: var(--dh-bg-code, #f6f8fa);
+	font-family: var(--dh-font-mono, monospace);
+}
+
+.dh-prerender-content table {
+	border-collapse: collapse;
+	width: 100%;
+}
+
+.dh-prerender-content th,
+.dh-prerender-content td {
+	border: 1px solid var(--dh-border, #d0d7de);
+	padding: 0.4rem 0.65rem;
+	text-align: left;
+}
+
+.dh-prerender-content img {
+	max-width: 100%;
+	height: auto;
+}
+
+/* =========================================================
+   18. AI assistant (0.11.0)
+   The drawer opens inside the docs root so the locked app
+   shell stays intact (no page scroll); the inline variant
+   powers [nvoos_docs_assistant] / nvoos/docs-assistant.
+   ========================================================= */
+.dh-assistant-toggle,
+.dh-assistant-page-btn,
+.dh-assistant-close,
+.dh-assistant-send,
+.dh-assistant-chip,
+.dh-assistant-feedback-btn {
+	font: inherit;
+	cursor: pointer;
+}
+
+.dh-assistant-toggle {
+	background: none;
+	border: 1px solid var(--dh-border-default);
+	border-radius: var(--dh-border-radius);
+	padding: 0.3rem 0.6rem;
+	color: var(--dh-text-secondary);
+	font-size: var(--dh-font-size-sm);
+	white-space: nowrap;
+	transition: background-color var(--dh-transition-speed);
+}
+.dh-assistant-toggle:hover {
+	background-color: var(--dh-bg-secondary);
+}
+
+.dh-page-actions {
+	display: flex;
+	justify-content: flex-end;
+	margin-bottom: 0.5rem;
+}
+.dh-assistant-page-btn {
+	background: none;
+	border: 1px solid var(--dh-border-default);
+	border-radius: var(--dh-border-radius);
+	padding: 0.25rem 0.6rem;
+	color: var(--dh-text-secondary);
+	font-size: var(--dh-font-size-sm);
+	transition: background-color var(--dh-transition-speed);
+}
+.dh-assistant-page-btn:hover {
+	background-color: var(--dh-bg-secondary);
+}
+
+.dh-assistant-backdrop {
+	position: absolute;
+	inset: 0;
+	z-index: 155;
+	border: 0;
+	padding: 0;
+	margin: 0;
+	background: rgba(15, 23, 42, 0.45);
+	cursor: pointer;
+}
+.nvoos-docs-hub-root[data-layout="auto"] .dh-assistant-backdrop {
+	position: fixed;
+}
+
+.dh-assistant {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	background: var(--dh-bg-primary);
+	color: var(--dh-text-primary);
+	z-index: 160;
+}
+.dh-assistant-drawer {
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	width: min(430px, 100%);
+	max-width: 100%;
+	border-left: 1px solid var(--dh-border-default);
+	box-shadow: var(--dh-shadow-md);
+	overflow: hidden;
+}
+.nvoos-docs-hub-root[data-layout="auto"] .dh-assistant-drawer {
+	position: fixed;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	height: 100vh;
+	height: 100dvh;
+}
+.dh-assistant-inline {
+	width: 100%;
+	max-width: 760px;
+	margin: 0 auto;
+	border: 1px solid var(--dh-border-default, #d1d5db);
+	border-radius: var(--dh-border-radius, 6px);
+	background: var(--dh-bg-primary, #fff);
+	color: var(--dh-text-primary, #1f2937);
+	overflow: hidden;
+}
+.nvoos-docs-hub-assistant-root {
+	background-color: var(--dh-bg-primary, #fff);
+	color: var(--dh-text-primary, #1f2937);
+	font-family: var(--dh-font-sans, inherit);
+	line-height: var(--dh-line-height, 1.6);
+}
+
+.dh-assistant-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+	padding: 0.75rem 1rem;
+	border-bottom: 1px solid var(--dh-border-default);
+	flex-shrink: 0;
+}
+.dh-assistant-title {
+	font-size: 1rem;
+	font-weight: 700;
+	margin: 0;
+}
+.dh-assistant-close {
+	background: none;
+	border: 1px solid var(--dh-border-default);
+	border-radius: var(--dh-border-radius);
+	color: var(--dh-text-secondary);
+	font-size: 1.1rem;
+	line-height: 1;
+	padding: 0.15rem 0.55rem;
+}
+.dh-assistant-close:hover {
+	background-color: var(--dh-bg-secondary);
+}
+
+.dh-assistant-body {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	-webkit-overflow-scrolling: touch;
+	padding: 0.75rem 1rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+.dh-assistant-inline .dh-assistant-body {
+	max-height: 440px;
+}
+.dh-assistant-context {
+	font-size: var(--dh-font-size-sm, 0.85rem);
+	color: var(--dh-text-muted);
+	margin: 0;
+}
+.dh-assistant-starters-title,
+.dh-assistant-sources-title {
+	font-size: var(--dh-font-size-sm, 0.85rem);
+	font-weight: 600;
+	color: var(--dh-text-secondary);
+	margin: 0 0 0.35rem;
+}
+.dh-assistant-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+}
+.dh-assistant-chip {
+	background: var(--dh-bg-secondary);
+	border: 1px solid var(--dh-border-default);
+	border-radius: 999px;
+	padding: 0.3rem 0.7rem;
+	font-size: var(--dh-font-size-sm, 0.85rem);
+	color: var(--dh-text-primary);
+	text-align: left;
+}
+.dh-assistant-chip:hover:not(:disabled) {
+	border-color: var(--dh-accent-primary);
+}
+.dh-assistant-chip:disabled {
+	opacity: 0.6;
+	cursor: default;
+}
+
+.dh-assistant-messages {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+.dh-assistant-msg {
+	display: flex;
+	flex-direction: column;
+}
+.dh-assistant-msg-user {
+	align-items: flex-end;
+}
+.dh-assistant-msg-assistant {
+	align-items: flex-start;
+}
+.dh-assistant-bubble {
+	max-width: 92%;
+	padding: 0.55rem 0.75rem;
+	border-radius: var(--dh-border-radius);
+	font-size: 0.92rem;
+	line-height: 1.55;
+}
+.dh-assistant-msg-user .dh-assistant-bubble {
+	background: var(--dh-accent-primary, #2563eb);
+	color: #fff;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+.dh-assistant-msg-assistant .dh-assistant-bubble {
+	background: var(--dh-bg-secondary);
+	border: 1px solid var(--dh-border-default);
+}
+.dh-assistant-answer {
+	margin: 0;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+.dh-assistant-cite {
+	color: var(--dh-accent-primary, #2563eb);
+	font-weight: 600;
+	text-decoration: none;
+	padding: 0 0.1em;
+}
+.dh-assistant-cite:hover {
+	text-decoration: underline;
+}
+.dh-assistant-sources {
+	margin-top: 0.5rem;
+	padding-top: 0.5rem;
+	border-top: 1px solid var(--dh-border-default);
+}
+.dh-assistant-sources-list {
+	margin: 0;
+	padding-left: 1.2rem;
+	font-size: var(--dh-font-size-sm, 0.85rem);
+}
+.dh-assistant-sources-list li {
+	margin: 0.15rem 0;
+}
+.dh-assistant-sources-list a {
+	color: var(--dh-text-link, var(--dh-accent-primary));
+}
+.dh-assistant-support {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	align-items: center;
+	margin-top: 0.5rem;
+	font-size: var(--dh-font-size-sm, 0.85rem);
+}
+.dh-assistant-support-label {
+	color: var(--dh-text-secondary);
+}
+.dh-assistant-support a {
+	color: var(--dh-text-link, var(--dh-accent-primary));
+}
+.dh-assistant-feedback {
+	display: flex;
+	gap: 0.35rem;
+	margin-top: 0.5rem;
+	align-items: center;
+}
+.dh-assistant-feedback-btn {
+	background: none;
+	border: 1px solid var(--dh-border-default);
+	border-radius: var(--dh-border-radius);
+	padding: 0.15rem 0.45rem;
+	font-size: 0.9rem;
+	line-height: 1.2;
+}
+.dh-assistant-feedback-btn:hover {
+	background: var(--dh-bg-primary);
+}
+.dh-assistant-thanks {
+	font-size: var(--dh-font-size-sm, 0.85rem);
+	color: var(--dh-text-secondary);
+}
+
+.dh-assistant-typing {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	font-size: var(--dh-font-size-sm, 0.85rem);
+	color: var(--dh-text-secondary);
+}
+.dh-assistant-typing-dot {
+	width: 0.5rem;
+	height: 0.5rem;
+	border-radius: 50%;
+	background: var(--dh-accent-primary, #2563eb);
+	animation: dh-assistant-pulse 1.1s ease-in-out infinite;
+}
+@keyframes dh-assistant-pulse {
+	0%, 100% { opacity: 0.25; transform: scale(0.85); }
+	50% { opacity: 1; transform: scale(1); }
+}
+.dh-assistant-error {
+	border: 1px solid var(--dh-border-default);
+	border-left: 3px solid #b91c1c;
+	border-radius: var(--dh-border-radius);
+	padding: 0.5rem 0.65rem;
+	font-size: var(--dh-font-size-sm, 0.85rem);
+	color: var(--dh-text-primary);
+	background: var(--dh-bg-secondary);
+}
+
+.dh-assistant-footer {
+	flex-shrink: 0;
+	border-top: 1px solid var(--dh-border-default);
+	padding: 0.75rem 1rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+}
+.dh-assistant-form {
+	display: flex;
+	gap: 0.5rem;
+	align-items: flex-end;
+}
+.dh-assistant-input {
+	flex: 1 1 auto;
+	min-width: 0;
+	resize: vertical;
+	padding: 0.45rem 0.6rem;
+	border: 1px solid var(--dh-border-default);
+	border-radius: var(--dh-border-radius);
+	background: var(--dh-bg-primary);
+	color: var(--dh-text-primary);
+	font: inherit;
+	font-size: 0.92rem;
+}
+.dh-assistant-send {
+	background: var(--dh-accent-primary, #2563eb);
+	color: #fff;
+	border: 0;
+	border-radius: var(--dh-border-radius);
+	padding: 0.5rem 0.85rem;
+	font-size: 0.9rem;
+}
+.dh-assistant-send:disabled {
+	opacity: 0.55;
+	cursor: default;
+}
+.dh-assistant-disclaimer {
+	font-size: 0.78rem;
+	color: var(--dh-text-muted);
+	margin: 0;
+}
+.dh-sr-only {
+	position: absolute !important;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+@media (max-width: 700px) {
+	.dh-assistant-drawer {
+		width: 100%;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.dh-assistant-typing-dot {
+		animation: none !important;
+	}
+}
+ 

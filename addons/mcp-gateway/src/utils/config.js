@@ -55,11 +55,24 @@
  *                                  (default https://mcp.nvoos.pro).
  *   GATEWAY_OAUTH_DEFAULT_SITES    Optional fallback: comma-separated site
  *                                  slugs granted to a valid OAuth token
- *                                  that carries no `site:<slug>` scope.
- *                                  ChatGPT's connector requests only the
- *                                  AS's OIDC scopes, never resource scopes —
- *                                  without this fallback such tokens get
- *                                  403 insufficient_scope. Unset = reject.
+ *                                  that has no scope or account binding.
+ *                                  Keep it pointed at a sandbox site, if at
+ *                                  all: directory policy treats a shared
+ *                                  default as sample data. Unset = reject.
+ *   GATEWAY_OAUTH_PUBLIC_SITES     Optional allowlist: comma-separated site
+ *                                  slugs advertised in the RFC 9728
+ *                                  document and WWW-Authenticate challenges.
+ *                                  Unset = advertise every configured site.
+ *   GATEWAY_OAUTH_USER_SITES       Per-user site bindings: identities
+ *                                  (email or token subject) mapped to site
+ *                                  slugs (`a@example.com=site-a;auth0|1=site-b`
+ *                                  or a JSON object). A signed-in user is
+ *                                  bound to their own sites instead of a
+ *                                  shared default.
+ *   GATEWAY_OAUTH_USER_SITE_CLAIM  Optional claim name carrying a site-slug
+ *                                  list or space/comma-separated string
+ *                                  (e.g. `https://nvoos.pro/sites`). Takes
+ *                                  precedence over GATEWAY_OAUTH_USER_SITES.
  *   GATEWAY_ACCESS_TEAM_DOMAIN     Cloudflare Access team domain
  *                                  (`https://<team>.cloudflareaccess.com`).
  *                                  Set together with GATEWAY_ACCESS_AUD to
@@ -140,6 +153,78 @@ export function issuerUrl( issuer, path ) {
 }
 
 /**
+ * Parse a comma-separated site-slug list (lowercased, empties dropped).
+ *
+ * @param {string} raw Raw env value.
+ * @return {string[]} Slugs.
+ */
+function parseSlugList( raw ) {
+	return String( raw || '' )
+		.split( ',' )
+		.map( ( slug ) => slug.trim().toLowerCase() )
+		.filter( Boolean );
+}
+
+/**
+ * Parse GATEWAY_OAUTH_USER_SITES — per-user site bindings. Accepts both the
+ * compact `identity=slug-a,slug-b;identity2=slug-c` form (emails or token
+ * subjects) and a JSON object `{"user@example.com":["site-a"]}`.
+ * Identities are matched case-insensitively.
+ *
+ * @param {string}   raw    Raw env value.
+ * @param {string[]} errors Shared error collector.
+ * @return {Map<string, string[]>} Normalised identity → slug list.
+ */
+export function parseUserSiteMap( raw, errors = [] ) {
+	const map = new Map();
+	const trimmed = String( raw || '' ).trim();
+	if ( ! trimmed ) {
+		return map;
+	}
+
+	const add = ( identity, slugs ) => {
+		const key = String( identity || '' ).trim().toLowerCase();
+		const list = ( Array.isArray( slugs ) ? slugs : [ slugs ] )
+			.map( ( slug ) => String( slug ).trim().toLowerCase() )
+			.filter( Boolean );
+		if ( ! key || ! list.length ) {
+			return;
+		}
+		const existing = map.get( key ) || [];
+		map.set( key, [ ...new Set( [ ...existing, ...list ] ) ] );
+	};
+
+	if ( trimmed.startsWith( '{' ) ) {
+		try {
+			const parsed = JSON.parse( trimmed );
+			if ( parsed && 'object' === typeof parsed && ! Array.isArray( parsed ) ) {
+				for ( const [ identity, slugs ] of Object.entries( parsed ) ) {
+					add( identity, slugs );
+				}
+				if ( map.size ) {
+					return map;
+				}
+			}
+		} catch {
+			// Fall through to the error below — a malformed map fails boot.
+		}
+	} else {
+		for ( const entry of trimmed.split( ';' ) ) {
+			const eq = entry.indexOf( '=' );
+			if ( -1 === eq ) {
+				continue;
+			}
+			add( entry.slice( 0, eq ), entry.slice( eq + 1 ).split( ',' ) );
+		}
+	}
+
+	if ( ! map.size ) {
+		errors.push( 'GATEWAY_OAUTH_USER_SITES is not a valid identity=slug list or JSON object.' );
+	}
+	return map;
+}
+
+/**
  * Parse the OAuth 2.1 resource-server configuration.
  *
  * Inert unless GATEWAY_OAUTH_ISSUER is set (fail-closed on invalid values —
@@ -147,22 +232,31 @@ export function issuerUrl( issuer, path ) {
  *
  * @param {object} env    Env object.
  * @param {string[]} errors Shared error collector.
- * @return {object} `{ enabled, issuer, jwksUri, resource, defaultSites }`.
+ * @return {object} `{ enabled, issuer, jwksUri, resource, defaultSites,
+ *                    publicSites, userSites, userSiteClaim }`.
  */
 export function parseOAuthConfig( env, errors ) {
 	const rawIssuer = String( env.GATEWAY_OAUTH_ISSUER || '' ).trim();
 	if ( ! rawIssuer ) {
-		return { enabled: false, issuer: '', jwksUri: '', resource: DEFAULT_OAUTH_RESOURCE, defaultSites: [] };
+		return {
+			enabled: false,
+			issuer: '',
+			jwksUri: '',
+			resource: DEFAULT_OAUTH_RESOURCE,
+			defaultSites: [],
+			publicSites: [],
+			userSites: new Map(),
+			userSiteClaim: '',
+		};
 	}
 
 	const issuer = normalizeIssuer( rawIssuer );
 	const resource = String( env.GATEWAY_OAUTH_RESOURCE || '' ).trim() || DEFAULT_OAUTH_RESOURCE;
 	const jwksUri = String( env.GATEWAY_OAUTH_JWKS_URI || '' ).trim() || issuerUrl( issuer, '.well-known/jwks.json' );
-	const defaultSites = String( env.GATEWAY_OAUTH_DEFAULT_SITES || '' )
-		.split( ',' )
-		.map( ( slug ) => slug.trim().toLowerCase() )
-		.filter( Boolean );
-
+	const defaultSites = parseSlugList( env.GATEWAY_OAUTH_DEFAULT_SITES );
+	const publicSites = parseSlugList( env.GATEWAY_OAUTH_PUBLIC_SITES );
+	const userSites = parseUserSiteMap( env.GATEWAY_OAUTH_USER_SITES, errors );
+	const userSiteClaim = String( env.GATEWAY_OAUTH_USER_SITE_CLAIM || '' ).trim();
 	for ( const [ label, value ] of [
 		[ 'GATEWAY_OAUTH_ISSUER', issuer ],
 		[ 'GATEWAY_OAUTH_RESOURCE', resource ],
@@ -178,7 +272,7 @@ export function parseOAuthConfig( env, errors ) {
 		}
 	}
 
-	return { enabled: true, issuer, jwksUri, resource, defaultSites };
+	return { enabled: true, issuer, jwksUri, resource, defaultSites, publicSites, userSites, userSiteClaim };
 }
 
 /**
@@ -463,6 +557,20 @@ export function loadConfig( env = process.env ) {
 		for ( const slug of oauth.defaultSites ) {
 			if ( ! sites.has( slug ) ) {
 				errors.push( `GATEWAY_OAUTH_DEFAULT_SITES references unconfigured site "${ slug }".` );
+			}
+		}
+		for ( const slug of oauth.publicSites ) {
+			if ( ! sites.has( slug ) ) {
+				errors.push( `GATEWAY_OAUTH_PUBLIC_SITES references unconfigured site "${ slug }".` );
+			}
+		}
+		for ( const [ identity, slugs ] of oauth.userSites ) {
+			for ( const slug of slugs ) {
+				if ( ! sites.has( slug ) ) {
+					errors.push(
+						`GATEWAY_OAUTH_USER_SITES entry "${ identity }" references unconfigured site "${ slug }".`
+					);
+				}
 			}
 		}
 	}

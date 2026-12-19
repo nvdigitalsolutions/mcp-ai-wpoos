@@ -165,6 +165,15 @@ store **fails closed** rather than silently resetting. Back up the whole
 directory before upgrades. Run exactly one Node process per data directory
 (PM2 instances: **1**).
 
+**Cloudways Velocity persistent storage (required).** Velocity deployments now
+make the app tree match the Git repo exactly and delete files that are not in
+the repo — which would delete `data/store.json` and `data/uploads/`. Set the
+data directory (`data` by default, or the folder `NVOOS_HELPDESK_DATA_DIR`
+points at) as the app's **persistent storage folder** in the Velocity
+deployment settings before deploying. One folder per app; subfolders are
+covered. See
+[`docs/operations/deployment/velocity-persistent-storage.md`](../../docs/operations/deployment/velocity-persistent-storage.md).
+
 ## Deployment
 
 Create a Cloudways **Node.js** app connected to
@@ -177,7 +186,8 @@ Create a Cloudways **Node.js** app connected to
 | Build command | `npm run build` (no dependencies) |
 | Node version | 22 LTS or newer |
 | Environment | `NVOOS_HELPDESK_TRUST_PROXY=1`, `NVOOS_HELPDESK_BASE_URL=https://<host>` |
-| Data directory | app directory (default) or a mounted volume |
+| Data directory | `data` inside the app root (default) or the folder in `NVOOS_HELPDESK_DATA_DIR` |
+| Persistent storage folder | **Required:** the data directory (e.g. `data`) — set in Velocity deployment settings; deployments delete untracked files |
 
 Health: `GET /api/health`; readiness: `GET /api/ready`. Full runbook:
 [docs/velocity-setup.md](docs/velocity-setup.md).

@@ -117,6 +117,8 @@ if ( ! class_exists( 'WP_MCP_AI_Simple_Settings_Saver' ) ) {
 				// URL fields.
 				'ollama_endpoint_url'                => 'url',
 				'lm_studio_endpoint_url'             => 'url',
+				'unsloth_endpoint_url'               => 'url',
+				'unsloth_api_key'                    => 'password',
 				'huggingface_endpoint_url'           => 'url',
 				'crawl4ai_base_url'                  => 'url',
 

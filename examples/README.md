@@ -5,16 +5,22 @@ This directory contains practical examples demonstrating how to use the WP MCP A
 ## Licensing note
 
 The standalone example **applications** in this directory are **proprietary
-NV Digital Solutions** products and are **NOT** covered by the repository's
-GPL-3.0 `LICENSE`:
+NV Digital Solutions** products (`LicenseRef-Proprietary`) and are **NOT**
+covered by the repository's GPL-3.0 `LICENSE`:
 
+- [`funiq-bridge-velocity/`](./funiq-bridge-velocity/) — see [`funiq-bridge-velocity/LICENSE`](./funiq-bridge-velocity/LICENSE)
+- [`nvoos-complete-velocity/`](./nvoos-complete-velocity/) — see [`nvoos-complete-velocity/LICENSE.txt`](./nvoos-complete-velocity/LICENSE.txt)
 - [`nvoos-dictate/`](./nvoos-dictate/) — see [`nvoos-dictate/LICENSE.txt`](./nvoos-dictate/LICENSE.txt)
+- [`nvoos-frappe-bridge/`](./nvoos-frappe-bridge/) — see [`nvoos-frappe-bridge/LICENSE.txt`](./nvoos-frappe-bridge/LICENSE.txt)
 - [`nvoos-pro-spa-vite/`](./nvoos-pro-spa-vite/) — see [`nvoos-pro-spa-vite/LICENSE.txt`](./nvoos-pro-spa-vite/LICENSE.txt)
 - [`nvoos-vite-demo/`](./nvoos-vite-demo/) — see [`nvoos-vite-demo/LICENSE.txt`](./nvoos-vite-demo/LICENSE.txt)
+- [`schedule-anything-velocity/`](./schedule-anything-velocity/) — see [`schedule-anything-velocity/LICENSE.txt`](./schedule-anything-velocity/LICENSE.txt)
 
-SPDX identifier for the proprietary applications above:
-`LicenseRef-Proprietary`. Other example files (PHP snippets, agent templates)
-remain part of the plugin and follow the repo's GPL-3.0 license.
+Further proprietary examples (`nvoos-service-exchange/`, `qb-online-mcp/`) do
+not yet carry a per-app licence file. `.github/docs-scopes.json`
+(`product_licences`) is the authoritative map for every path in the repo.
+Other example files (PHP snippets, agent templates) remain part of the plugin
+and follow the repo's GPL-3.0 license.
 
 The **`nvoos-helpdesk-velocity/`** example is licensed under **MIT** (see
 [`nvoos-helpdesk-velocity/LICENSE`](./nvoos-helpdesk-velocity/LICENSE)). MIT is

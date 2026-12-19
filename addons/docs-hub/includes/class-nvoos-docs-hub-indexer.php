@@ -121,7 +121,9 @@ class NV_oOS_Docs_Hub_Indexer {
 		$indexed = array();
 		foreach ( $entries as $entry ) {
 			$content     = $this->read_file( $entry['path'] );
-			$frontmatter = $this->extract_frontmatter( $content );
+			$parsed      = $this->parse_frontmatter( $content );
+			$frontmatter = $parsed['data'];
+			$meta        = $this->normalize_frontmatter( $frontmatter );
 			$slug        = isset( $frontmatter['slug'] ) && $frontmatter['slug']
 				? sanitize_title( $frontmatter['slug'] )
 				: $this->derive_slug( $entry['relative_path'] );
@@ -136,20 +138,60 @@ class NV_oOS_Docs_Hub_Indexer {
 				++$slug_counter;
 			}
 
+			$description = $this->derive_description( $content, $meta );
+
 			$this->slug_map[ $slug ] = array(
-				'path'          => $entry['path'],
-				'title'         => $title,
-				'source'        => $entry['source'],
-				'plugin_name'   => $entry['plugin_name'],
-				'order'         => $order,
-				'frontmatter'   => $frontmatter,
-				'relative_path' => $entry['relative_path'],
+				'path'                 => $entry['path'],
+				'title'                => $title,
+				'source'               => $entry['source'],
+				'plugin_name'          => $entry['plugin_name'],
+				'order'                => $order,
+				'frontmatter'          => $frontmatter,
+				'relative_path'        => $entry['relative_path'],
+				'description'          => $description['description'],
+				'description_source'   => $description['source'],
+				'tags'                 => $meta['tags'],
+				'keywords'             => $meta['keywords'],
+				'type'                 => $meta['type'],
+				'status'               => $meta['status'],
+				'hidden'               => $meta['hidden'],
+				'noindex'              => $meta['noindex'],
+				'searchable'           => $meta['searchable'],
+				'boost'                => $meta['boost'],
+				'audience'             => $meta['audience'],
+				'owner'                => $meta['owner'],
+				'sidebarTitle'         => $meta['sidebarTitle'],
+				'icon'                 => $meta['icon'],
+				'aliases'              => $meta['aliases'],
+				'related'              => $meta['related'],
+				'canonical'            => $meta['canonical'],
+				'metadata'             => $meta['metadata'],
+				'structuredData'       => $meta['structuredData'],
+				'review_interval_days' => $meta['review_interval_days'],
+				'toc'                  => $meta['toc'],
+				'verification'         => array(
+					'status'        => $meta['verification_effective'],
+					'stored_status' => $meta['verification']['status'],
+					'expiresAt'     => $meta['verification']['expiresAt'],
+					'expires_at'    => $meta['verification']['expires_at'],
+					'owner'         => $meta['verification']['owner'],
+				),
+				'reading_time'         => $this->compute_reading_time( $content ),
+				'visibility_signature' => $this->visibility_signature_for( $meta ),
 			);
 
 			// For remote entries, carry the GitHub blob URL through so the
-			// SPA can rewrite relative links to point at GitHub.
-			if ( 'remote' === $entry['source'] && ! empty( $entry['remote_url'] ) ) {
-				$this->slug_map[ $slug ]['remote_url'] = (string) $entry['remote_url'];
+			// SPA can rewrite relative links to point at GitHub, plus the
+			// repository coordinates used by GitHub PR authoring (0.13.0).
+			if ( 'remote' === $entry['source'] ) {
+				if ( ! empty( $entry['remote_url'] ) ) {
+					$this->slug_map[ $slug ]['remote_url'] = (string) $entry['remote_url'];
+				}
+				foreach ( array( 'repo_owner', 'repo_name', 'repo_ref', 'repo_path' ) as $nvoos_docs_hub_remote_key ) {
+					if ( isset( $entry[ $nvoos_docs_hub_remote_key ] ) && '' !== (string) $entry[ $nvoos_docs_hub_remote_key ] ) {
+						$this->slug_map[ $slug ][ $nvoos_docs_hub_remote_key ] = (string) $entry[ $nvoos_docs_hub_remote_key ];
+					}
+				}
 			}
 
 			$indexed[] = array_merge(
@@ -181,11 +223,37 @@ class NV_oOS_Docs_Hub_Indexer {
 		}
 
 		$built_at = time();
+
+		// Metadata-affecting hash: schema version + page count + per-page
+		// title/description/tags/status/type/verification. Ensures session and
+		// page caches rebuild whenever metadata (not just slugs) changes, even
+		// within the same second (tests build twice back-to-back).
+		$meta_hash = array();
+		foreach ( $this->slug_map as $slug_key => $slug_data ) {
+			$meta_hash[ $slug_key ] = array(
+				'title'        => $slug_data['title'],
+				'description'  => $slug_data['description'],
+				'tags'         => $slug_data['tags'],
+				'status'       => $slug_data['status'],
+				'type'         => $slug_data['type'],
+				'verification' => $slug_data['verification']['status'],
+			);
+		}
+
 		$manifest = array(
+			'schema'         => 2,
 			'version'        => NVOOS_DOCS_HUB_VERSION,
 			'base_version'   => defined( 'WP_MCP_AI_VERSION' ) ? WP_MCP_AI_VERSION : '',
 			'built_at'       => $built_at,
-			'cache_version'  => md5( (string) $built_at . '|' . wp_json_encode( array_keys( $this->slug_map ) ) ),
+			'cache_version'  => md5(
+				(string) $built_at . '|' . wp_json_encode(
+					array(
+						'schema' => 2,
+						'total'  => count( $this->slug_map ),
+						'pages'  => $meta_hash,
+					)
+				)
+			),
 			'tree'           => $this->tree,
 			'slug_map'       => $this->slug_map,
 			'total_pages'    => count( $this->slug_map ),
@@ -239,20 +307,50 @@ class NV_oOS_Docs_Hub_Indexer {
 			) : null;
 
 		$payload = array(
-			'slug'          => $slug,
-			'title'         => $data['title'],
-			'content'       => $content,
-			'toc'           => $toc,
-			'frontmatter'   => $frontmatter,
-			'breadcrumbs'   => $breadcrumbs,
-			'prev'          => $prev,
-			'next'          => $next,
-			'source'        => $data['source'],
-			'plugin_name'   => $data['plugin_name'],
-			'last_modified' => filemtime( $data['path'] ),
-			'relative_path' => isset( $data['relative_path'] ) ? (string) $data['relative_path'] : '',
-			'word_count'    => $word_count,
-			'languages'     => $languages,
+			'slug'                 => $slug,
+			'title'                => $data['title'],
+			'content'              => $content,
+			'toc'                  => $toc,
+			'frontmatter'          => $frontmatter,
+			'breadcrumbs'          => $breadcrumbs,
+			'prev'                 => $prev,
+			'next'                 => $next,
+			'source'               => $data['source'],
+			'plugin_name'          => $data['plugin_name'],
+			'last_modified'        => filemtime( $data['path'] ),
+			'relative_path'        => isset( $data['relative_path'] ) ? (string) $data['relative_path'] : '',
+			'word_count'           => $word_count,
+			'languages'            => $languages,
+			'description'          => isset( $data['description'] ) ? (string) $data['description'] : '',
+			'description_source'   => isset( $data['description_source'] ) ? (string) $data['description_source'] : 'excerpt',
+			'tags'                 => isset( $data['tags'] ) ? (array) $data['tags'] : array(),
+			'keywords'             => isset( $data['keywords'] ) ? (array) $data['keywords'] : array(),
+			'type'                 => isset( $data['type'] ) ? (string) $data['type'] : '',
+			'status'               => isset( $data['status'] ) ? (string) $data['status'] : 'published',
+			'hidden'               => ! empty( $data['hidden'] ),
+			'noindex'              => ! empty( $data['noindex'] ),
+			'searchable'           => ! isset( $data['searchable'] ) || ! empty( $data['searchable'] ),
+			'boost'                => isset( $data['boost'] ) ? (float) $data['boost'] : 1.0,
+			'audience'             => isset( $data['audience'] ) ? (array) $data['audience'] : array(),
+			'owner'                => isset( $data['owner'] ) ? (string) $data['owner'] : '',
+			'sidebarTitle'         => isset( $data['sidebarTitle'] ) ? (string) $data['sidebarTitle'] : '',
+			'icon'                 => isset( $data['icon'] ) ? (string) $data['icon'] : '',
+			'aliases'              => isset( $data['aliases'] ) ? (array) $data['aliases'] : array(),
+			'related'              => isset( $data['related'] ) ? (array) $data['related'] : array(),
+			'canonical'            => isset( $data['canonical'] ) ? (string) $data['canonical'] : '',
+			'metadata'             => isset( $data['metadata'] ) ? (array) $data['metadata'] : array(),
+			'structuredData'       => isset( $data['structuredData'] ) ? (array) $data['structuredData'] : array(),
+			'review_interval_days' => isset( $data['review_interval_days'] ) ? $data['review_interval_days'] : null,
+			'toc_enabled'          => ! isset( $data['toc'] ) || ! empty( $data['toc'] ),
+			'verification'         => isset( $data['verification'] )
+				? (array) $data['verification']
+				: array(
+					'status'     => 'not_verified',
+					'expiresAt'  => '',
+					'expires_at' => null,
+					'owner'      => '',
+				),
+			'reading_time'         => isset( $data['reading_time'] ) ? (int) $data['reading_time'] : $this->compute_reading_time( $content ),
 		);
 
 		// Include the GitHub blob URL for remote-sourced pages so the SPA
@@ -307,43 +405,188 @@ class NV_oOS_Docs_Hub_Indexer {
 	/**
 	 * Extract YAML frontmatter from Markdown content.
 	 *
-	 * Parses a leading `---\n...\n---` block using regex. No external library.
+	 * Delegates to NV_oOS_Docs_Hub_Frontmatter (schema v2 parser). Kept as a
+	 * public method for backward compatibility with existing callers/tests.
 	 *
 	 * @since 1.0.0
+	 * @since 0.6.0 Delegates to NV_oOS_Docs_Hub_Frontmatter.
 	 *
 	 * @param string $content Markdown content.
 	 * @return array Extracted frontmatter values.
 	 */
 	public function extract_frontmatter( $content ) {
-		$frontmatter = array();
+		$parsed = $this->parse_frontmatter( $content );
+		return $parsed['data'];
+	}
 
-		if ( ! preg_match( '/^-{3}\r?\n(.*?)\r?\n-{3}/s', $content, $matches ) ) {
-			return $frontmatter;
+	/**
+	 * Parse frontmatter and return both data and parse errors.
+	 *
+	 * @since 0.6.0
+	 *
+	 * @param string $content Markdown content.
+	 * @return array{data: array, errors: array}
+	 */
+	public function parse_frontmatter( $content ) {
+		if ( ! class_exists( 'NV_oOS_Docs_Hub_Frontmatter' ) ) {
+			require_once __DIR__ . '/class-nvoos-docs-hub-frontmatter.php';
+		}
+		$parser = new NV_oOS_Docs_Hub_Frontmatter();
+		return $parser->parse( $content );
+	}
+
+	/**
+	 * Normalize parsed frontmatter into the schema-v2 metadata contract.
+	 *
+	 * @since 0.6.0
+	 *
+	 * @param array $frontmatter Parsed frontmatter data.
+	 * @return array
+	 */
+	private function normalize_frontmatter( $frontmatter ) {
+		if ( ! class_exists( 'NV_oOS_Docs_Hub_Frontmatter' ) ) {
+			require_once __DIR__ . '/class-nvoos-docs-hub-frontmatter.php';
+		}
+		$parser = new NV_oOS_Docs_Hub_Frontmatter();
+		return $parser->normalize( is_array( $frontmatter ) ? $frontmatter : array() );
+	}
+
+	/**
+	 * Compute the page-level visibility signature from normalized metadata.
+	 *
+	 * Public pages carry `public`; audience-gated pages carry a hash of the
+	 * sorted group list (`g:<12 hex chars>`). Delegates to
+	 * NV_oOS_Docs_Hub_Visibility when loaded.
+	 *
+	 * @since 0.6.0
+	 *
+	 * @param array $meta Normalized metadata.
+	 * @return string
+	 */
+	private function visibility_signature_for( $meta ) {
+		if ( class_exists( 'NV_oOS_Docs_Hub_Visibility' ) ) {
+			return NV_oOS_Docs_Hub_Visibility::signature_for_meta( $meta );
+		}
+		$audience = isset( $meta['audience'] ) && is_array( $meta['audience'] ) ? $meta['audience'] : array();
+		if ( empty( $audience ) ) {
+			return 'public';
+		}
+		sort( $audience );
+		return 'g:' . substr( md5( implode( ',', $audience ) ), 0, 12 );
+	}
+
+	/**
+	 * Derive the page description from frontmatter or the first paragraph.
+	 *
+	 * @since 0.6.0
+	 *
+	 * @param string $content Markdown content.
+	 * @param array  $meta    Normalized metadata.
+	 * @return array{description: string, source: string}
+	 */
+	private function derive_description( $content, $meta ) {
+		if ( ! empty( $meta['description'] ) ) {
+			return array(
+				'description' => $this->trim_description( (string) $meta['description'] ),
+				'source'      => 'frontmatter',
+			);
 		}
 
-		$yaml_block = $matches[1];
-		$lines      = explode( "\n", $yaml_block );
+		$body = preg_replace( '/^-{3}[ \t]*\r?\n.*?\r?\n-{3}[ \t]*(?:\r?\n|$)/s', '', (string) $content );
+		$body = (string) $body;
 
-		foreach ( $lines as $line ) {
-			if ( ! preg_match( '/^([a-zA-Z_][a-zA-Z0-9_]*):\s*(.*)$/', trim( $line ), $pair ) ) {
+		$paragraphs = preg_split( '/\r?\n[ \t]*\r?\n/', $body );
+		if ( ! is_array( $paragraphs ) ) {
+			$paragraphs = array( $body );
+		}
+
+		foreach ( $paragraphs as $paragraph ) {
+			$paragraph = trim( (string) $paragraph );
+			if ( '' === $paragraph ) {
 				continue;
 			}
-			$key   = trim( $pair[1] );
-			$value = trim( $pair[2], " \t\"'" );
-
-			// Coerce basic types.
-			if ( 'true' === $value ) {
-				$value = true;
-			} elseif ( 'false' === $value ) {
-				$value = false;
-			} elseif ( is_numeric( $value ) ) {
-				$value = strpos( $value, '.' ) !== false ? (float) $value : (int) $value;
+			if ( preg_match( '/^#{1,6}\s/', $paragraph ) ) {
+				continue;
+			}
+			if ( preg_match( '/^(`{3,}|~{3,})/', $paragraph ) ) {
+				continue;
+			}
+			if ( preg_match( '/^([-*_]\s*){3,}$/', $paragraph ) ) {
+				continue;
+			}
+			if ( 0 === strpos( $paragraph, '<!--' ) ) {
+				continue;
 			}
 
-			$frontmatter[ $key ] = $value;
+			$plain = preg_replace( '/^[ \t]*(?:[>\-*+]|\d+\.)[ \t]+/m', '', $paragraph );
+			$plain = $this->strip_inline_markdown( (string) $plain );
+			$plain = preg_replace( '/\s+/', ' ', $plain );
+			$plain = trim( (string) $plain );
+			if ( '' !== $plain ) {
+				return array(
+					'description' => $this->trim_description( $plain ),
+					'source'      => 'excerpt',
+				);
+			}
 		}
 
-		return $frontmatter;
+		return array(
+			'description' => '',
+			'source'      => 'excerpt',
+		);
+	}
+
+	/**
+	 * Trim a description to the 160-character limit on a word boundary.
+	 *
+	 * @since 0.6.0
+	 *
+	 * @param string $text  Description text.
+	 * @param int    $limit Maximum characters (default 160).
+	 * @return string
+	 */
+	private function trim_description( $text, $limit = 160 ) {
+		$text = trim( preg_replace( '/\s+/', ' ', (string) $text ) );
+		if ( function_exists( 'mb_strlen' ) ) {
+			if ( mb_strlen( $text, 'UTF-8' ) <= $limit ) {
+				return $text;
+			}
+			$cut   = mb_substr( $text, 0, $limit, 'UTF-8' );
+			$space = mb_strrpos( $cut, ' ', 0, 'UTF-8' );
+			if ( false !== $space && $space > 0 ) {
+				$cut = mb_substr( $cut, 0, $space, 'UTF-8' );
+			}
+			return rtrim( $cut, " \t\n\r\0\x0B.,;:-" );
+		}
+		if ( strlen( $text ) <= $limit ) {
+			return $text;
+		}
+		$cut   = substr( $text, 0, $limit );
+		$space = strrpos( $cut, ' ' );
+		if ( false !== $space && $space > 0 ) {
+			$cut = substr( $cut, 0, $space );
+		}
+		return rtrim( $cut, " \t\n\r\0\x0B.,;:-" );
+	}
+
+	/**
+	 * Estimate reading time in minutes (200 words per minute, rounded up).
+	 *
+	 * @since 0.6.0
+	 *
+	 * @param string $content Markdown content.
+	 * @return int Whole minutes; 0 for empty content.
+	 */
+	private function compute_reading_time( $content ) {
+		$body  = preg_replace( '/^-{3}[ \t]*\r?\n.*?\r?\n-{3}[ \t]*(?:\r?\n|$)/s', '', (string) $content );
+		$body  = wp_strip_all_tags( (string) $body );
+		$body  = html_entity_decode( $body, ENT_QUOTES, 'UTF-8' );
+		$words = preg_split( '/\s+/u', trim( $body ), -1, PREG_SPLIT_NO_EMPTY );
+		$count = is_array( $words ) ? count( $words ) : 0;
+		if ( 0 === $count ) {
+			return 0;
+		}
+		return max( 1, (int) ceil( $count / 200 ) );
 	}
 
 	/**
@@ -651,19 +894,35 @@ class NV_oOS_Docs_Hub_Indexer {
 			$plugin_name = $entry['plugin_name'];
 			$slug        = $entry['slug'];
 			$key         = $source . '|' . $plugin_name;
+			$data        = isset( $this->slug_map[ $slug ] ) ? $this->slug_map[ $slug ] : array();
+
+			// Hidden pages are excluded from navigation (still directly readable
+			// and present in slug_map).
+			if ( ! empty( $data['hidden'] ) ) {
+				continue;
+			}
 
 			if ( ! isset( $groups[ $key ] ) ) {
 				$groups[ $key ] = array(
 					'source'      => $source,
 					'plugin_name' => $plugin_name,
+					'group_key'   => $key,
 					'pages'       => array(),
 				);
 			}
 
 			$groups[ $key ]['pages'][] = array(
-				'slug'  => $slug,
-				'title' => $entry['title'],
-				'order' => $entry['order'],
+				'slug'                => $slug,
+				'title'               => $entry['title'],
+				'order'               => $entry['order'],
+				'description'         => isset( $data['description'] ) ? (string) $data['description'] : '',
+				'tags'                => isset( $data['tags'] ) ? (array) $data['tags'] : array(),
+				'icon'                => isset( $data['icon'] ) ? (string) $data['icon'] : '',
+				'sidebarTitle'        => isset( $data['sidebarTitle'] ) ? (string) $data['sidebarTitle'] : '',
+				'verification_status' => isset( $data['verification']['status'] ) ? (string) $data['verification']['status'] : 'not_verified',
+				'hidden'              => false,
+				'depth'               => substr_count( $slug, '/' ),
+				'group_key'           => $key,
 			);
 		}
 

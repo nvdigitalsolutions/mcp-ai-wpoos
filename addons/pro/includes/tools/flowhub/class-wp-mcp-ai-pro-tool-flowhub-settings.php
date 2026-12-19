@@ -311,6 +311,24 @@ class WP_MCP_AI_Pro_Tool_FlowHub_Settings implements WP_MCP_AI_Tool_Interface, W
 			);
 		}
 
+		if ( is_array( $result ) ) {
+			$ok = ! empty( $result['ok'] );
+			return array(
+				'success' => true,
+				'message' => $ok
+					? __( 'Connection test passed.', 'mcp-ai-wpoos-pro' )
+					: __( 'Connection test failed.', 'mcp-ai-wpoos-pro' ),
+				'data'    => array(
+					'connected' => $ok,
+					'summary'   => isset( $result['message'] ) ? $result['message'] : '',
+					'legacy'    => isset( $result['legacy'] ) ? $result['legacy'] : array(),
+					'orders_v1' => isset( $result['orders_v1'] ) ? $result['orders_v1'] : array(),
+					'oauth'     => isset( $result['oauth'] ) ? $result['oauth'] : array(),
+					'proxy'     => isset( $result['proxy'] ) ? $result['proxy'] : array(),
+				),
+			);
+		}
+
 		return array(
 			'success' => true,
 			'message' => __( 'Connection test passed.', 'mcp-ai-wpoos-pro' ),

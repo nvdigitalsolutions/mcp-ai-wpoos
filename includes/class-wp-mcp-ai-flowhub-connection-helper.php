@@ -168,6 +168,7 @@ if ( ! class_exists( 'WP_MCP_AI_FlowHub_Connection_Helper' ) ) {
 			// assistant resolves to the first enabled connection inside its own
 			// allowed list instead of the first connection in the roster.
 			if ( null !== $allowed_ids ) {
+				$first = null;
 				foreach ( WP_MCP_AI_Pro_Remote_Site_Manager::get_all_connections() as $candidate_id => $candidate ) {
 					if ( ! in_array( (string) $candidate_id, $allowed_ids, true ) ) {
 						continue;
