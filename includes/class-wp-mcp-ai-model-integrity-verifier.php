@@ -140,7 +140,7 @@ class WP_MCP_AI_Model_Integrity_Verifier {
 		// For self-hosted/Ollama/LM Studio, verify the endpoint is HTTPS
 		// when not on localhost (privacy concern for API key transmission).
 
-		$self_hosted = array( 'ollama', 'lm_studio' );
+		$self_hosted = array( 'ollama', 'lm_studio', 'unsloth' );
 
 		if ( ! in_array( $provider, $self_hosted, true ) ) {
 			return true; // Trusted hosted provider.

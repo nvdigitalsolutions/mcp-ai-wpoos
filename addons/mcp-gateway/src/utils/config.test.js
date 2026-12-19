@@ -75,6 +75,75 @@ test( 'GATEWAY_OAUTH_DEFAULT_SITES parses slugs and rejects unknown sites', () =
 	assert.ok( bad.errors.some( ( error ) => error.includes( 'GATEWAY_OAUTH_DEFAULT_SITES' ) ) );
 } );
 
+test( 'GATEWAY_OAUTH_PUBLIC_SITES narrows advertised sites and rejects unknown slugs', () => {
+	const errors = [];
+	const oauth = parseOAuthConfig(
+		{
+			GATEWAY_OAUTH_ISSUER: 'https://auth.example.com',
+			GATEWAY_OAUTH_PUBLIC_SITES: ' site-a , site-b ',
+		},
+		errors
+	);
+	assert.deepEqual( oauth.publicSites, [ 'site-a', 'site-b' ] );
+	assert.deepEqual( errors, [] );
+
+	const bad = loadConfig( {
+		AUTH_MODE: 'open',
+		GATEWAY_OAUTH_ISSUER: 'https://auth.example.com',
+		GATEWAY_OAUTH_PUBLIC_SITES: 'demo,ghost',
+		GATEWAY_PUBLIC_KEYS: 'key-1234567890abcdef=demo',
+		NVOOS_SITE_DEMO_URL: 'https://demo.example.com/wp-json/mcp-ai/v1/mcp',
+		NVOOS_SITE_DEMO_TOKEN: 'op_demo.SECRET',
+	} );
+	assert.ok( bad.errors.some( ( error ) => error.includes( 'GATEWAY_OAUTH_PUBLIC_SITES' ) ) );
+} );
+
+test( 'GATEWAY_OAUTH_USER_SITES parses compact and JSON maps case-insensitively', () => {
+	const errors = [];
+	const compact = parseOAuthConfig(
+		{
+			GATEWAY_OAUTH_ISSUER: 'https://auth.example.com',
+			GATEWAY_OAUTH_USER_SITES: ' Alice@Example.com = Site-A , site-b ; auth0|Bob = site-c ',
+			GATEWAY_OAUTH_USER_SITE_CLAIM: 'https://nvoos.pro/sites',
+		},
+		errors
+	);
+	assert.deepEqual( errors, [] );
+	assert.deepEqual( compact.userSites.get( 'alice@example.com' ), [ 'site-a', 'site-b' ] );
+	assert.deepEqual( compact.userSites.get( 'auth0|bob' ), [ 'site-c' ] );
+	assert.equal( compact.userSiteClaim, 'https://nvoos.pro/sites' );
+
+	const json = parseOAuthConfig(
+		{
+			GATEWAY_OAUTH_ISSUER: 'https://auth.example.com',
+			GATEWAY_OAUTH_USER_SITES: '{"user@example.com":["site-a"],"auth0|1":"site-b"}',
+		},
+		[]
+	);
+	assert.deepEqual( json.userSites.get( 'user@example.com' ), [ 'site-a' ] );
+	assert.deepEqual( json.userSites.get( 'auth0|1' ), [ 'site-b' ] );
+
+	const bad = loadConfig( {
+		AUTH_MODE: 'open',
+		GATEWAY_OAUTH_ISSUER: 'https://auth.example.com',
+		GATEWAY_OAUTH_USER_SITES: 'user@example.com=demo,ghost',
+		GATEWAY_PUBLIC_KEYS: 'key-1234567890abcdef=demo',
+		NVOOS_SITE_DEMO_URL: 'https://demo.example.com/wp-json/mcp-ai/v1/mcp',
+		NVOOS_SITE_DEMO_TOKEN: 'op_demo.SECRET',
+	} );
+	assert.ok( bad.errors.some( ( error ) => error.includes( 'GATEWAY_OAUTH_USER_SITES' ) ) );
+} );
+
+test( 'malformed GATEWAY_OAUTH_USER_SITES is a config error', () => {
+	const errors = [];
+	const oauth = parseOAuthConfig(
+		{ GATEWAY_OAUTH_ISSUER: 'https://auth.example.com', GATEWAY_OAUTH_USER_SITES: 'not-an-entry' },
+		errors
+	);
+	assert.equal( oauth.userSites.size, 0 );
+	assert.ok( errors.some( ( error ) => error.includes( 'GATEWAY_OAUTH_USER_SITES' ) ) );
+} );
+
 test( 'invalid OAuth URLs are collected as config errors', () => {
 	const errors = [];
 	parseOAuthConfig( { GATEWAY_OAUTH_ISSUER: 'not a url' }, errors );

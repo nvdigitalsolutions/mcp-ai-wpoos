@@ -244,6 +244,7 @@ class NV_oOS_Docs_Hub_Remote_Repo {
 				'repo_owner'    => $owner,
 				'repo_name'     => $repo,
 				'repo_ref'      => $resolved_ref,
+				'repo_path'     => $full_repo_path,
 			);
 
 			++$count;
@@ -563,6 +564,7 @@ class NV_oOS_Docs_Hub_Remote_Repo {
 						break;
 					}
 					$tail = $item_path;
+					// phpcs:ignore Generic.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition -- Standard strpos() scan loop.
 					while ( false !== ( $pos = strpos( $tail, '/' ) ) ) {
 						$tail = substr( $tail, $pos + 1 );
 						if ( '' !== $tail && fnmatch( $inner, $tail ) ) {
@@ -596,7 +598,7 @@ class NV_oOS_Docs_Hub_Remote_Repo {
 	 * @param string[] $list  List of selected/excluded paths.
 	 * @return bool
 	 */
-	public static function matches_path_list( $path, $list ) {
+	public static function matches_path_list( $path, $list ) { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.listFound -- Manifest path list parameter.
 		$path = ltrim( (string) $path, '/' );
 		foreach ( (array) $list as $entry ) {
 			$entry = ltrim( (string) $entry, '/' );

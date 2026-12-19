@@ -270,13 +270,15 @@ if ( ! class_exists( 'WP_MCP_AI_REST' ) ) {
 			$acp_dispatcher_file = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-jsonrpc-dispatcher.php';
 			$acp_session_file    = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-session-manager.php';
 			$acp_store_file      = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-session-store.php';
+			$acp_projector_file  = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-transcript-projector.php';
 			$acp_perm_file       = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-permission-store.php';
 			$acp_principal_file  = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-principal.php';
 			$acp_bridge_file     = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-session-bridge.php';
 			$acp_server_file     = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-server.php';
 			$acp_transport_file  = WP_MCP_AI_PATH . 'includes/acp/transport/class-wp-mcp-ai-acp-transport-http.php';
-			if ( file_exists( $acp_dispatcher_file ) && file_exists( $acp_session_file ) && file_exists( $acp_store_file ) && file_exists( $acp_perm_file ) && file_exists( $acp_principal_file ) && file_exists( $acp_bridge_file ) && file_exists( $acp_server_file ) && file_exists( $acp_transport_file ) ) {
+			if ( file_exists( $acp_dispatcher_file ) && file_exists( $acp_session_file ) && file_exists( $acp_store_file ) && file_exists( $acp_projector_file ) && file_exists( $acp_perm_file ) && file_exists( $acp_principal_file ) && file_exists( $acp_bridge_file ) && file_exists( $acp_server_file ) && file_exists( $acp_transport_file ) ) {
 				require_once $acp_store_file;
+				require_once $acp_projector_file;
 				require_once $acp_perm_file;
 				require_once $acp_principal_file;
 				require_once $acp_session_file;
@@ -4055,14 +4057,25 @@ if ( ! class_exists( 'WP_MCP_AI_REST' ) ) {
 			if ( isset( $assistant_config['provider'] ) && 'embedded' === $assistant_config['provider'] ) {
 				$model_slug = isset( $assistant_config['model'] ) ? $assistant_config['model'] : '';
 
-				// When no model is explicitly set on the assistant, fall back to the global
-				// embedded_server_model setting so server-side GGUF inference can proceed.
-				if ( empty( $model_slug ) && class_exists( 'WP_MCP_AI_Embedded_Client' ) ) {
+				// When no model is explicitly set on the assistant, fall back to the
+				// effective embedded model: Unsloth (when the Unsloth backend is active)
+				// resolves from unsloth_model/default; otherwise embedded_server_model.
+				if ( empty( $model_slug ) ) {
 					$global_settings = WP_MCP_AI_Admin_Settings::get_settings();
-					$model_slug      = isset( $global_settings['embedded_server_model'] ) ? $global_settings['embedded_server_model'] : '';
+					$effective       = WP_MCP_AI_Admin_Settings::get_embedded_provider_effective_settings( $global_settings );
+
+					if ( isset( $effective['backend'] ) && 'unsloth' === $effective['backend'] && ! empty( $effective['model'] ) ) {
+						$model_slug = $effective['model'];
+					} elseif ( class_exists( 'WP_MCP_AI_Embedded_Client' ) ) {
+						$model_slug = isset( $global_settings['embedded_server_model'] ) ? $global_settings['embedded_server_model'] : '';
+					}
 				}
 
-				$is_server_model = class_exists( 'WP_MCP_AI_Embedded_Client' ) && WP_MCP_AI_Embedded_Client::is_server_model_slug( $model_slug );
+				$is_server_model = (bool) apply_filters(
+					'wp_mcp_ai_is_embedded_server_model',
+					class_exists( 'WP_MCP_AI_Embedded_Client' ) && WP_MCP_AI_Embedded_Client::is_server_model_slug( $model_slug ),
+					$model_slug
+				);
 
 				if ( ! $is_server_model ) {
 					WP_MCP_AI_Logger::log_event(
@@ -5313,7 +5326,7 @@ if ( ! class_exists( 'WP_MCP_AI_REST' ) ) {
 			if ( ! $disable_native ) {
 				$native_streaming_providers = apply_filters(
 					'wp_mcp_ai_native_streaming_providers',
-					array( 'lm_studio', 'deepseek', 'openai', 'openrouter', 'digitalocean', 'kimi', 'baseten', 'nvidia', 'huggingface' )
+					array( 'lm_studio', 'unsloth', 'deepseek', 'openai', 'openrouter', 'digitalocean', 'kimi', 'baseten', 'nvidia', 'huggingface' )
 				);
 				if ( function_exists( 'curl_init' ) && in_array( $resolved_provider, $native_streaming_providers, true ) ) {
 					$native_streaming_used      = true;
@@ -5910,7 +5923,7 @@ if ( ! class_exists( 'WP_MCP_AI_REST' ) ) {
 				$loop_provider              = sanitize_key( isset( $options['provider'] ) ? $options['provider'] : '' );
 				$native_streaming_providers = apply_filters(
 					'wp_mcp_ai_native_streaming_providers',
-					array( 'lm_studio', 'deepseek', 'openai', 'openrouter', 'digitalocean', 'kimi', 'baseten', 'nvidia', 'huggingface' )
+					array( 'lm_studio', 'unsloth', 'deepseek', 'openai', 'openrouter', 'digitalocean', 'kimi', 'baseten', 'nvidia', 'huggingface' )
 				);
 				if ( $native_streaming_used && in_array( $loop_provider, $native_streaming_providers, true ) ) {
 					$options['stream']          = true;

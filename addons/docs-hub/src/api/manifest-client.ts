@@ -13,17 +13,47 @@
 // Types
 // ---------------------------------------------------------------------------
 
+export interface VerificationInfo {
+	status: string;
+	stored_status?: string;
+	expiresAt?: string;
+	expires_at?: number | null;
+	owner?: string;
+}
+
 export interface ManifestEntry {
 	slug: string;
 	title: string;
 	source: string;
 	plugin_name: string;
 	order: number;
-	toc: TocItem[];
+	toc?: TocItem[];
 	prev?: { slug: string; title: string } | null;
 	next?: { slug: string; title: string } | null;
 	tags?: string[];
 	description?: string;
+	excerpt?: string;
+	description_source?: string;
+	keywords?: string[];
+	type?: string;
+	status?: string;
+	hidden?: boolean;
+	noindex?: boolean;
+	searchable?: boolean;
+	boost?: number;
+	audience?: string[];
+	owner?: string;
+	sidebarTitle?: string;
+	icon?: string;
+	aliases?: string[];
+	related?: string[];
+	canonical?: string;
+	reading_time?: number;
+	verification_status?: string;
+	verification?: VerificationInfo;
+	visibility_signature?: string;
+	depth?: number;
+	group_key?: string;
 }
 
 export interface TocItem {
@@ -38,7 +68,14 @@ export interface ManifestGroup {
 	pages: ManifestEntry[];
 }
 
+export interface LintSummary {
+	errors: number;
+	warnings: number;
+	by_code?: Record<string, number>;
+}
+
 export interface Manifest {
+	schema?: number;
 	version: string;
 	built_at: number;
 	/** Changes on every rebuild — used to invalidate sessionStorage cache. */
@@ -47,6 +84,7 @@ export interface Manifest {
 	slug_map: Record<string, string>;
 	total_pages: number;
 	broken_links: BrokenLink[];
+	lint_summary?: LintSummary;
 }
 
 export interface BrokenLink {
@@ -65,23 +103,73 @@ export interface DocPage {
 	plugin_name: string;
 	tags: string[];
 	description: string;
+	description_source?: string;
+	keywords?: string[];
+	type?: string;
+	status?: string;
+	hidden?: boolean;
+	noindex?: boolean;
+	searchable?: boolean;
+	boost?: number;
+	audience?: string[];
+	owner?: string;
+	sidebarTitle?: string;
+	icon?: string;
+	aliases?: string[];
+	related?: string[];
+	canonical?: string;
+	metadata?: Record<string, unknown>;
+	structuredData?: Record<string, unknown>;
+	reading_time?: number;
+	verification?: VerificationInfo;
+	review_interval_days?: number | null;
 	last_modified: number;
 	/** Repo-relative file path (e.g. "docs/getting-started.md"). */
 	relative_path: string;
 	remote_url?: string;
 }
 
+export interface SearchHighlight {
+	start: number;
+	end: number;
+}
+
 export interface SearchResult {
 	slug: string;
 	title: string;
+	/** Legacy alias of `snippet` for older clients. */
 	excerpt: string;
+	description?: string;
 	score: number;
+	/** Plain-text best-chunk snippet (chars). */
+	snippet?: string;
+	/** Character-offset highlight ranges within `snippet`. */
+	highlights?: SearchHighlight[];
+	/** Chunk heading anchor ('' when the match is not anchored). */
+	anchor?: string;
+	match_type?: string;
+	url?: string;
+	md_url?: string;
+	source?: string;
+	plugin_name?: string;
+	type?: string;
 }
 
 export interface SearchResponse {
 	results: SearchResult[];
 	total: number;
 	query: string;
+	limit?: number;
+	offset?: number;
+	fallback?: boolean;
+}
+
+export interface SearchOptions {
+	limit?: number;
+	offset?: number;
+	source?: string;
+	tag?: string;
+	type?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -103,12 +191,60 @@ declare global {
 				/**
 				 * 'hash' (default) renders HashRouter for the standalone
 				 * shortcode/block; 'memory' renders MemoryRouter so host apps
-				 * (the Pro SPA island) keep ownership of window.location.hash.
+				 * (the Pro SPA island) keep ownership of window.location.hash;
+				 * 'browser' renders BrowserRouter for route-mode pages.
 				 */
-				router?: 'hash' | 'memory';
+				router?: 'hash' | 'memory' | 'browser';
+				/** Basename (path) for BrowserRouter mounts, e.g. /docs. */
+				route_base_path?: string;
+				/** Absolute route base URL, e.g. https://example.com/docs. */
+				route_base_url?: string;
+				/** Absolute asset base URL for content-relative images (0.12.0). */
+				asset_base_url?: string;
+				/** Initial route for MemoryRouter mounts (e.g. /guide, /search). */
+				initial_route?: string;
 				/** Skip the entry point's auto-mount scan (island mode). */
 				defer_mount?: boolean;
+				/** App-shell layout mode: locked (default), bounded, auto. */
+				layout?: string;
+				/** Optional bounded height (e.g. 640px, 80vh). */
+				layout_height?: string;
+				/** Optional top offset applied to the locked shell. */
+				top_offset?: string;
+				/** Theme token source: auto (default), nds, plugin. */
+				theme_source?: string;
+				/** 'true' renders the optional Focus mode (fullscreen) header toggle. */
+				fullscreen?: string;
+				/** Localized UI string map (fallback: English keys). */
+				strings?: Record<string, string>;
+				/** Agent-ready surface flags and URLs for the Connect AI menu. */
+				enabled?: boolean;
+				mcp_enabled?: boolean;
+				llms_enabled?: boolean;
+				markdown_enabled?: boolean;
+				mcp_url?: string;
+				llms_url?: string;
+				markdown_base_url?: string;
+				/** Phase 2 analytics/feedback UI flags. */
+				analytics_enabled?: boolean;
+				feedback_enabled?: boolean;
+				feedback_types?: string[];
+				feedback_collect_email?: boolean;
+				/** Phase 3 search results page + default result count. */
+				search_page_enabled?: boolean;
+				search_max_results?: number;
+				/** Phase 5 AI assistant flags (0.11.0). */
+				assistant_enabled?: boolean;
+				assistant_starters?: string[];
+				assistant_support_email?: string;
+				assistant_support_url?: string;
+				/** Phase 6 Docs Editor flags (0.12.0). */
+				editor_enabled?: boolean;
+				can_edit?: boolean;
+				/** Admin editor URL template containing the `{slug}` placeholder. */
+				editor_url_template?: string;
 			};
+			strings?: Record<string, string>;
 		};
 	}
 }
@@ -196,6 +332,10 @@ async function apiFetchPublic<T>( path: string, options: RequestInit = {} ): Pro
 
 	if ( ! res.ok ) {
 		throw new Error( `HTTP ${ res.status }: ${ res.statusText }` );
+	}
+
+	if ( res.status === 204 ) {
+		return undefined as T;
 	}
 
 	// Guard against non-JSON responses (e.g. a page-caching plugin serving
@@ -312,13 +452,79 @@ export async function fetchPage( slug: string ): Promise<DocPage> {
  *
  * Uses the public fetch helper — no nonce sent.
  */
-export async function fetchSearch( query: string ): Promise<SearchResponse> {
-	if ( ! query.trim() ) {
+export async function fetchSearch( query: string, options: SearchOptions = {} ): Promise<SearchResponse> {
+	const trimmed = query.trim();
+	if ( ! trimmed ) {
 		return { results: [], total: 0, query };
 	}
 
-	const params = new URLSearchParams( { q: query.trim() } );
+	const params = new URLSearchParams( { q: trimmed } );
+	if ( options.limit && options.limit > 0 ) {
+		params.set( 'limit', String( Math.min( 50, options.limit ) ) );
+	}
+	if ( options.offset && options.offset > 0 ) {
+		params.set( 'offset', String( options.offset ) );
+	}
+	if ( options.source ) {
+		params.set( 'source', options.source );
+	}
+	if ( options.tag ) {
+		params.set( 'tag', options.tag );
+	}
+	if ( options.type ) {
+		params.set( 'type', options.type );
+	}
+
 	return apiFetchPublic<SearchResponse>( `search?${ params.toString() }` );
+}
+
+// ---------------------------------------------------------------------------
+// Phase 2 — feedback and analytics events (public, fire-and-forget friendly)
+// ---------------------------------------------------------------------------
+
+export interface FeedbackPayload {
+	slug: string;
+	kind: 'page' | 'section' | 'code' | 'suggestion';
+	rating?: 'up' | 'down' | '';
+	comment?: string;
+	section_anchor?: string;
+	code_hash?: string;
+	page_url?: string;
+	email?: string;
+	reason?: string;
+	nvoos_docs_hp?: string;
+}
+
+export interface FeedbackResponse {
+	recorded: boolean;
+	id: number;
+}
+
+/**
+ * Submit public feedback.
+ */
+export async function postFeedback( payload: FeedbackPayload ): Promise< FeedbackResponse > {
+	return apiFetchPublic< FeedbackResponse >( 'feedback', {
+		method: 'POST',
+		body: JSON.stringify( payload ),
+	} );
+}
+
+/**
+ * Whether privacy-first analytics collection is enabled for this page load.
+ */
+export function isAnalyticsEnabled(): boolean {
+	return window.NVOOS_DOCS_HUB?.config?.analytics_enabled === true;
+}
+
+/**
+ * Submit batched analytics events (no-op server-side when analytics are off).
+ */
+export async function postEvents( events: Array< Record< string, unknown > > ): Promise< unknown > {
+	return apiFetchPublic( 'events', {
+		method: 'POST',
+		body: JSON.stringify( { events } ),
+	} );
 }
 
 /**
@@ -326,6 +532,109 @@ export async function fetchSearch( query: string ): Promise<SearchResponse> {
  * (rebuild trigger, health check, remote tree browser).
  */
 export { apiFetchAuthed };
+
+// ---------------------------------------------------------------------------
+// Phase 5 — AI assistant (0.11.0)
+// ---------------------------------------------------------------------------
+
+export interface AssistantCitation {
+	index?: number;
+	slug: string;
+	title: string;
+	anchor?: string;
+	url: string;
+	md_url?: string;
+	excerpt?: string;
+}
+
+export interface AssistantSupport {
+	email?: string;
+	url?: string;
+}
+
+export interface AssistantAnswer {
+	answer: string;
+	citations: AssistantCitation[];
+	no_answer: boolean;
+	support?: AssistantSupport;
+	model?: string;
+}
+
+export interface AssistantHistoryEntry {
+	role: 'user' | 'assistant';
+	content: string;
+}
+
+export interface AssistantRequest {
+	question: string;
+	page?: string;
+	selection?: string;
+	history?: AssistantHistoryEntry[];
+}
+
+export interface AssistantFeedbackResponse {
+	recorded: boolean;
+	event?: boolean;
+	feedback?: boolean;
+}
+
+interface AssistantError extends Error {
+	status?: number;
+	code?: string;
+}
+
+/**
+ * Ask the documentation assistant a question (grounded, cited).
+ *
+ * Parses the REST error envelope so the UI can show the server's localized
+ * message (e.g. rate-limit or provider errors).
+ */
+export async function askAssistant( payload: AssistantRequest ): Promise< AssistantAnswer > {
+	const { apiUrl } = getConfig();
+	const url = `${ apiUrl.replace( /\/$/, '' ) }/assistant/ask`;
+
+	const res = await fetch( url, {
+		method: 'POST',
+		headers: {
+			Accept: 'application/json',
+			'Content-Type': 'application/json',
+		},
+		body: JSON.stringify( payload ),
+	} );
+
+	const ct = res.headers.get( 'content-type' ) ?? '';
+	const data = ct.includes( 'application/json' ) ? await res.json() : null;
+
+	if ( ! res.ok ) {
+		const message =
+			data && typeof data.message === 'string' && data.message !== ''
+				? data.message
+				: `HTTP ${ res.status }`;
+		const error = new Error( message ) as AssistantError;
+		error.status = res.status;
+		error.code = data && typeof data.code === 'string' ? data.code : undefined;
+		throw error;
+	}
+
+	if ( ! data || typeof data !== 'object' ) {
+		throw new Error( 'Invalid response' );
+	}
+
+	return data as AssistantAnswer;
+}
+
+/**
+ * Send thumbs up/down feedback for an assistant answer.
+ */
+export async function postAssistantFeedback(
+	rating: 'up' | 'down',
+	slug = ''
+): Promise< AssistantFeedbackResponse > {
+	return apiFetchPublic< AssistantFeedbackResponse >( 'assistant/feedback', {
+		method: 'POST',
+		body: JSON.stringify( { rating, slug } ),
+	} );
+}
 
 /**
  * Clear the in-memory sessionStorage caches.

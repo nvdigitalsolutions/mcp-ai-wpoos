@@ -11,20 +11,14 @@ This plugin bundles **no executable code**: it ships a skill and a
 `/connect` command (context only) plus one remote MCP server definition.
 The server itself runs on `mcp.nvoos.pro`.
 
-## Install
+## Setup
 
-From the plugin's own marketplace (this repository):
-
-```
-/plugin marketplace add nvdigitalsolutions/nvoos-claude-gateway-plugin
-/plugin install nvoos-gateway@nvoos-claude-marketplace
-```
-
-On install, Claude Code prompts for a **Gateway API key**. The key is
-stored securely as a sensitive `userConfig` value (never in settings.json
-or the repository) and substituted into the MCP server's `Authorization`
-header. Keys are issued by the gateway operator, are site-scoped, and each
-site's Fleet Operator allowlist decides which tools a key may call.
+When you enable the plugin, Claude Code prompts for a **Gateway API key**.
+The key is stored securely by Claude Code as a sensitive `userConfig` value
+(never in your repository) and substituted into the MCP server's
+`Authorization` header. Keys are issued by the gateway operator, are
+site-scoped, and each site's Fleet Operator allowlist decides which tools a
+key may call.
 
 **No key?** Use the public read-only demo key for a quick test:
 `4lwXNLl9xxzIsy1Jc87bxo398oCw6RArUKvMcQm5C-o` — bound to the public
@@ -38,22 +32,24 @@ site's Fleet Operator allowlist decides which tools a key may call.
 | --- | --- |
 | `skills/gateway/SKILL.md` | Markdown instructions loaded into Claude's context. No code. |
 | `commands/connect.md` | Markdown slash command (`/nvoos-gateway:connect`). No code. |
-| `mcpServers.nvoos` | One remote MCP server at `https://mcp.nvoos.pro/mcp` over streamable HTTP. Claude Code sends the configured API key as `Authorization: Bearer <key>` to **that origin only**. Tool calls are forwarded by the gateway to the bound NV oOS site. |
+| `mcpServers.nvoos` | One remote MCP server at `https://mcp.nvoos.pro/mcp` over streamable HTTP. Claude Code sends the configured API key as a bearer token to **that origin only**. Tool calls are forwarded by the gateway to the bound NV oOS site. |
 
-There are no hooks, no `bin/` executables, no monitors, and no bundled MCP
+There are no hooks, no local executables, no monitors, and no bundled MCP
 server process — nothing runs on your machine.
 
 ## Authentication options
 
-1. **Gateway API key** (default): prompted on install, stored in the
-   platform credential store, sent only to `https://mcp.nvoos.pro`. The
-   public read-only demo key (`4lwX…`, bound to the `demo` site) works for
-   a quick test — the live value is always at `https://mcp.nvoos.pro/`.
-2. **OAuth 2.1**: `claude mcp add --transport http nvoos
-   https://mcp.nvoos.pro/mcp`, then sign in from `/mcp`. The gateway serves
-   RFC 9728 protected-resource metadata; the Auth0 tenant supports dynamic
-   client registration. This flow is verified live for the ChatGPT
-   connector and is expected to work identically from Claude Code.
+1. **Gateway API key** (default): prompted when the plugin is enabled,
+   stored in the platform secure storage, sent only to
+   `https://mcp.nvoos.pro`. The public read-only demo key (`4lwX…`, bound
+   to the `demo` site) works for a quick test — the live value is always at
+   `https://mcp.nvoos.pro/`.
+2. **OAuth 2.1**: the gateway serves RFC 9728 protected-resource metadata
+   and the Auth0 tenant supports dynamic client registration, so Claude Code
+   can sign in with OAuth when a remote server entry carries no
+   `Authorization` header. The Auth0 flow is verified live for the ChatGPT
+   connector and is expected to work identically from Claude Code. See
+   `/connect` for details.
 
 ## Data flow
 
@@ -67,22 +63,17 @@ server process — nothing runs on your machine.
 - No telemetry, analytics, or third-party services are contacted by this
   plugin. It is a single JSON manifest plus two Markdown files.
 
-## Repository hygiene
+## Versioning
 
-- `version` in `.claude-plugin/plugin.json` is bumped with every release so
-  installs receive updates.
-- The monorepo ships a dependency-free validator at
-  `bin/validate-claude-plugin.mjs` (in
-  `nvdigitalsolutions/mcp-ai-wpoos`) — run
-  `node bin/validate-claude-plugin.mjs . --strict` from the plugin folder
-  to check the manifest, the marketplace catalog, component front matter,
-  and README/license requirements without needing the Claude Code CLI.
-  The validator is dev tooling and is deliberately **not** shipped in the
-  plugin distribution.
+- The plugin version is bumped with every release so Claude Code picks up
+  updates.
 - The mirror repository (`nvdigitalsolutions/nvoos-claude-gateway-plugin`)
   is synced one-way from `addons/claude-gateway-plugin/` in the
   `nvdigitalsolutions/mcp-ai-wpoos` monorepo — never commit to the mirror
   directly.
+- Manifest validation and directory-policy checks run in the monorepo's
+  `validate` job before each sync; the tooling is deliberately **not**
+  shipped in the plugin distribution.
 
 ## Privacy & terms
 

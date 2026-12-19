@@ -60,6 +60,18 @@ class WP_MCP_AI_ACP_Session_Manager {
 
 		if ( null === $store && class_exists( 'WP_MCP_AI_ACP_Session_Store' ) ) {
 			$store = new WP_MCP_AI_ACP_Session_Store();
+
+			if (
+				class_exists( 'Nvoos\\Core\\Application\\Acp\\ProjectingAcpSessionStore' )
+				&& class_exists( 'WP_MCP_AI_ACP_Transcript_Projector' )
+				&& (bool) apply_filters( 'wp_mcp_ai_acp_transcript_projection', true )
+			) {
+				$store = new Nvoos\Core\Application\Acp\ProjectingAcpSessionStore(
+					$store,
+					new WP_MCP_AI_ACP_Transcript_Projector(),
+					self::projection_reporter()
+				);
+			}
 		}
 
 		if ( null === $store ) {
@@ -90,6 +102,64 @@ class WP_MCP_AI_ACP_Session_Manager {
 	 */
 	public function store() {
 		return $this->store;
+	}
+
+	/**
+	 * Content-free projection failure reporter.
+	 *
+	 * @return callable
+	 */
+	public static function projection_reporter() {
+		return static function ( $session_id, $operation, $error ) {
+			if ( class_exists( 'WP_MCP_AI_Logger' ) ) {
+				WP_MCP_AI_Logger::log_event(
+					'warning',
+					'ACP transcript projection failed',
+					array(
+						'session_id' => (string) $session_id,
+						'operation'  => (string) $operation,
+						'exception'  => is_object( $error ) ? get_class( $error ) : 'Error',
+					)
+				);
+			}
+		};
+	}
+
+	/**
+	 * Reconcile unprojected ACP sessions into the transcript CCT.
+	 *
+	 * Shared by the hourly cron sweep and the `wp mcp-ai acp reconcile` command.
+	 *
+	 * @param int  $limit           Maximum sessions per batch.
+	 * @param bool $include_skipped Also retry sessions previously recorded as skipped.
+	 * @param bool $dry_run         List candidates without writing.
+	 * @return array{scanned: int, synced: int, skipped: int, failed: int, candidates?: list<string>}
+	 */
+	public static function reconcile_projections( $limit = 100, $include_skipped = false, $dry_run = false ) {
+		$empty = array(
+			'scanned' => 0,
+			'synced'  => 0,
+			'skipped' => 0,
+			'failed'  => 0,
+		);
+
+		if (
+			! class_exists( 'Nvoos\\Core\\Application\\Acp\\AcpSessionProjectorReconciler' )
+			|| ! class_exists( 'WP_MCP_AI_ACP_Session_Store' )
+			|| ! class_exists( 'WP_MCP_AI_ACP_Transcript_Projector' )
+		) {
+			return $empty;
+		}
+
+		$store      = new WP_MCP_AI_ACP_Session_Store();
+		$projector  = new WP_MCP_AI_ACP_Transcript_Projector();
+		$reconciler = new Nvoos\Core\Application\Acp\AcpSessionProjectorReconciler(
+			$store,
+			$projector,
+			self::projection_reporter()
+		);
+
+		return $reconciler->reconcile( max( 1, (int) $limit ), (bool) $include_skipped, (bool) $dry_run );
 	}
 
 	/**

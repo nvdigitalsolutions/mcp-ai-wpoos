@@ -3,9 +3,9 @@
  * Plugin Name: NV oOS Docs Hub
  * Plugin URI:  https://nvdigitalsolutions.com/wpoos
  * Description: React-based documentation browser for NV oOS. Discovers, indexes, and renders Markdown docs from the base plugin and every addon in a GitBook-style SPA. Shortcode [nvoos_docs] embeds it on any page.
- * Version:     0.5.3
+ * Version:     0.13.0
  * Requires at least: 6.0
- * Requires PHP: 8.1
+ * Requires PHP: 7.4
  * Author: NV Digital Solutions
  * Author URI:  https://nvdigitalsolutions.com
  * License: GPLv3 or later
@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /** Plugin version. */
-define( 'NVOOS_DOCS_HUB_VERSION', '0.5.3' );
+define( 'NVOOS_DOCS_HUB_VERSION', '0.13.0' );
 
 /** Absolute path to this plugin file. */
 define( 'NVOOS_DOCS_HUB_FILE', __FILE__ );
@@ -126,14 +126,55 @@ if ( ! function_exists( 'fnmatch' ) ) {
 require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-plugin.php';
 require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-remote-repo.php';
 require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-scanner.php';
+require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-frontmatter.php';
+require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-visibility.php';
 require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-indexer.php';
+require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-search-indexer.php';
+require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-lint.php';
+require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-rate-limiter.php';
+require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-llms.php';
+require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-search.php';
+require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-markdown.php';
+// Docs Editor (0.12.0).
+require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-edit-log.php';
+require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-writer.php';
+require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-revisions.php';
+require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-media.php';
+require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-github-pr.php';
+// AI assistant (0.11.0).
+require_once NVOOS_DOCS_HUB_PATH . 'includes/assistant/interface-nvoos-docs-hub-assistant-provider.php';
+require_once NVOOS_DOCS_HUB_PATH . 'includes/assistant/class-nvoos-docs-hub-assistant-settings.php';
+require_once NVOOS_DOCS_HUB_PATH . 'includes/assistant/abstract-nvoos-docs-hub-assistant-provider.php';
+require_once NVOOS_DOCS_HUB_PATH . 'includes/assistant/class-nvoos-docs-hub-assistant-provider-openai.php';
+require_once NVOOS_DOCS_HUB_PATH . 'includes/assistant/class-nvoos-docs-hub-assistant-provider-anthropic.php';
+require_once NVOOS_DOCS_HUB_PATH . 'includes/assistant/class-nvoos-docs-hub-assistant-provider-gemini.php';
+require_once NVOOS_DOCS_HUB_PATH . 'includes/assistant/class-nvoos-docs-hub-assistant-provider-ollama.php';
+require_once NVOOS_DOCS_HUB_PATH . 'includes/assistant/class-nvoos-docs-hub-assistant-provider-nvoos.php';
+require_once NVOOS_DOCS_HUB_PATH . 'includes/assistant/class-nvoos-docs-hub-assistant.php';
+	require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-events-installer.php';
+	require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-events.php';
+	require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-analytics.php';
+	require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-audit.php';
+	require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-feedback.php';
+	require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-privacy.php';
+require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-skill.php';
+require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-discovery.php';
+require_once NVOOS_DOCS_HUB_PATH . 'includes/mcp/class-nvoos-docs-hub-mcp-tools.php';
+require_once NVOOS_DOCS_HUB_PATH . 'includes/mcp/class-nvoos-docs-hub-mcp.php';
+require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-routes.php';
+require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-renderer.php';
+require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-seo.php';
+require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-redirects.php';
+require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-router.php';
 require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-cache.php';
 require_once NVOOS_DOCS_HUB_PATH . 'includes/jobs/class-nvoos-docs-hub-rebuild-state.php';
 require_once NVOOS_DOCS_HUB_PATH . 'includes/jobs/class-nvoos-docs-hub-rebuild-job.php';
 require_once NVOOS_DOCS_HUB_PATH . 'includes/jobs/class-nvoos-docs-hub-rebuild-pipeline.php';
 require_once NVOOS_DOCS_HUB_PATH . 'includes/rest/class-nvoos-docs-hub-rest.php';
+require_once NVOOS_DOCS_HUB_PATH . 'includes/rest/class-nvoos-docs-hub-editor-rest.php';
 require_once NVOOS_DOCS_HUB_PATH . 'includes/shortcode/class-nvoos-docs-hub-shortcode.php';
 require_once NVOOS_DOCS_HUB_PATH . 'includes/block/class-nvoos-docs-hub-block.php';
+require_once NVOOS_DOCS_HUB_PATH . 'includes/block/class-nvoos-docs-hub-assistant-block.php';
 require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-sitemap-provider.php';
 require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-link-fixer.php';
 require_once NVOOS_DOCS_HUB_PATH . 'includes/checkout/class-nvoos-docs-hub-checkout.php';
@@ -159,6 +200,8 @@ if ( interface_exists( 'Interface_WP_MCP_AI_Cron_Status_Job_Source' ) ) {
 // Load admin classes.
 if ( is_admin() ) {
 	require_once NVOOS_DOCS_HUB_PATH . 'includes/admin/class-nvoos-docs-hub-settings.php';
+	require_once NVOOS_DOCS_HUB_PATH . 'includes/admin/class-nvoos-docs-hub-insights.php';
+	require_once NVOOS_DOCS_HUB_PATH . 'includes/admin/class-nvoos-docs-hub-editor.php';
 }
 
 // Load WP-CLI command.

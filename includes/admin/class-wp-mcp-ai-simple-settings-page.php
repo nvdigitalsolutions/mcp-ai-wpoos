@@ -522,6 +522,8 @@ if ( ! class_exists( 'WP_MCP_AI_Simple_Settings_Page' ) ) {
 						$provider_groups['Ollama'][ $key ] = $field;
 					} elseif ( false !== stripos( $key, 'lm_studio' ) || false !== stripos( $key, 'lmstudio' ) ) {
 						$provider_groups['LM Studio'][ $key ] = $field;
+					} elseif ( false !== stripos( $key, 'unsloth' ) ) {
+						$provider_groups['Unsloth'][ $key ] = $field;
 					} elseif ( false !== stripos( $key, 'cloudflare' ) ) {
 						$provider_groups['Cloudflare'][ $key ] = $field;
 					} else {

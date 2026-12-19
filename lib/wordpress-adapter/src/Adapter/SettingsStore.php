@@ -154,6 +154,7 @@ class SettingsStore implements SettingsStoreInterface {
 			'deepseek'     => 'deepseek_base_url',
 			'ollama'       => 'ollama_endpoint_url',
 			'lm_studio'    => 'lm_studio_endpoint_url',
+			'unsloth'      => 'unsloth_endpoint_url',
 			'openrouter'   => 'openrouter_base_url',
 			'nvcloud'      => 'nvcloud_base_url',
 			'kimi'         => 'kimi_base_url',

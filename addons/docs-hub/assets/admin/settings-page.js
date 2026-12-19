@@ -421,3 +421,61 @@
 		} );
 	}
 }() );
+
+// -------------------------------------------------------------------------
+// AI assistant: "Test connection" button (0.11.0).
+// -------------------------------------------------------------------------
+( function () {
+	var btn = document.getElementById( 'nvoos-dh-assistant-test' );
+	if ( ! btn || ! window.NVOOS_DH_SETTINGS_PAGE ) {
+		return;
+	}
+	var cfg  = window.NVOOS_DH_SETTINGS_PAGE;
+	var out  = document.getElementById( 'nvoos-dh-assistant-test-result' );
+	var i18n = cfg.i18n || {};
+	btn.addEventListener( 'click', function () {
+		if ( ! cfg.assistantTestUrl ) {
+			return;
+		}
+		btn.disabled = true;
+		if ( out ) {
+			out.textContent = i18n.assistantTesting || '\u2026';
+			out.style.color = '#646970';
+		}
+		fetch( cfg.assistantTestUrl, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: {
+				'Content-Type': 'application/json',
+				'X-WP-Nonce': cfg.restNonce || ''
+			},
+			body: '{}'
+		} )
+			.then( function ( r ) {
+				return r.json().then( function ( data ) {
+					return { ok: r.ok, data: data };
+				} );
+			} )
+			.then( function ( res ) {
+				var data = res.data || {};
+				if ( out ) {
+					if ( res.ok && data.ok ) {
+						out.textContent = ( i18n.assistantOk || 'OK' ) + ' \u2014 ' + ( data.provider || '' ) + ( data.model ? ' / ' + data.model : '' ) + ' (' + ( data.latency_ms || 0 ) + ' ms)';
+						out.style.color = '#007017';
+					} else {
+						out.textContent = ( i18n.assistantFailed || 'Failed' ) + ' ' + ( data.error || data.message || '' );
+						out.style.color = '#a00';
+					}
+				}
+			} )
+			.catch( function () {
+				if ( out ) {
+					out.textContent = ( i18n.assistantFailed || 'Failed' ) + ' ' + ( i18n.importRequestFailed || '' );
+					out.style.color = '#a00';
+				}
+			} )
+			.finally( function () {
+				btn.disabled = false;
+			} );
+	} );
+}() );

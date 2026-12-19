@@ -1,5 +1,342 @@
 # oOS – Changelog
 
+## [1.2.38] - 2026-12-19
+
+### Added — Unsloth local AI provider (Proposal 213, #9037)
+
+- **Unsloth joins as the 19th chat provider — a local, runtime-discovered
+  OpenAI-compatible server.** New `WP_MCP_AI_Unsloth_Client`
+  (`includes/class-wp-mcp-ai-unsloth-client.php`) and
+  `WP_MCP_AI_Unsloth_Provider_Client` adapter: OpenAI-compatible chat/stream
+  client with a **required API key** (`sk-unsloth-…`, stored encrypted and
+  never echoed — AJAX responses expose `has_key` only), endpoint `/v1`
+  normalisation (root and `/v1` URLs both accepted; default
+  `http://localhost:8888/v1`), SSE streaming via cURL, thinking mode
+  (`auto`/`on`/`off`), vision support and model listing with `loaded`
+  metadata. **Tools are disabled by default:** the client always sends
+  `enable_tools: false` (unless the advanced
+  `wp_mcp_ai_unsloth_enable_server_tools` filter overrides it) and never
+  emits `enabled_tools` or `session_id`.
+- Provider registration across the language model router (priority list plus
+  draft/verification model maps), `WP_MCP_AI_Model_Config` provider slugs,
+  cost calculator, logprob extractor, model-integrity verifier, rate limits,
+  diagnostics and onboarding probes, CLI, REST (MCP controller + validator
+  `unsloth` enum), assistant/provider dropdowns, team and settings screens,
+  environment status, and admin settings + AJAX
+  (`wp_mcp_ai_test_unsloth_connection`, `wp_mcp_ai_fetch_unsloth_models`,
+  `wp_mcp_ai_get_models_for_provider`). Settings keys: `enable_unsloth`,
+  `unsloth_endpoint_url`, `unsloth_model`, `unsloth_api_key`,
+  `unsloth_thinking_mode`; LAN IPs require the
+  `wp_mcp_ai_allowed_ai_provider_hosts` filter.
+- **Embedded addon + Pro:** `NV_oOS_Embedded_Unsloth_Backend` joins the
+  embedded backend registry (`get_active_llm_backend()` order: Unsloth →
+  server-side llama.cpp → client-side WebLLM); the Pro providers section gains
+  an inference-backend selector (`auto`/`unsloth`/`server_side`/`client_side`),
+  an Unsloth status card (key value never printed) and a sanitize bridge
+  mirroring `nvoos_embedded_settings['inference_backend']`.
+- **Core / adapters / config:** `lib/core` gains `UnslothClient` (extends
+  `OpenAiCompatibleClient`, 3.9.0 package line), the
+  `OpenAiCompatibleClient::applyProviderPayloadOptions()` hook and
+  `ProviderRouter` alias normalisation; Laravel, Craft and WordPress
+  `SettingsStore` endpoint maps, provider registrar, and
+  `docker/laravel/app-skeleton/resources/settings/catalogue.json`
+  (`providers__unsloth`) plus the regenerated `coverage.json`.
+- Docs: `docs/features/ai-providers/unsloth/{README,unsloth-integration,unsloth-troubleshooting}.md`,
+  the providers README, the settings dashboard guide and the Proposal 213
+  documents.
+- Tests: `tests/test-unsloth-*.php` (11 base suites incl. provider lists,
+  security, router, settings), embedded suites, `lib/core` Unsloth/Cost tests,
+  Laravel and Craft `SettingsStoreUnslothTest`, and
+  `tests/js/admin-settings-unsloth.test.js`.
+
+### Added — Graphic Editor Plus `add_logo` placement engine (#9029/#9031/#9032/#9033/#9035)
+
+- **Content-aware candidate grid (#9029).** `add_logo` scores a 25-box
+  candidate grid (9 canonical anchors plus the 5×5 safe-rectangle points) on
+  clutter, logo-box collision and WCAG contrast, with interior penalties and
+  vision priors (`recommended_corner`, `corner_scores`, fractional
+  `recommended_anchor`); `logo_position` accepts `top-center`,
+  `bottom-center`, `middle-left`, `middle-right` and `custom`, and
+  `logo_anchor {x, y}` pins any spot. The result adds `placement.anchor`,
+  `anchor_key`, `candidate_scores` (top 5) and `candidates_evaluated`.
+- **Busyness-driven size ladder (#9031).** Auto placement evaluates the
+  requested `logo_scale` plus two smaller rungs (×0.8333, ×0.75) against
+  legibility gates (collision ≤ 10%, busyness ≤ 4.5/10, WCAG 4.5:1 preferred
+  with a 3.0:1 floor) and reports `scale_requested`, `scale_used`,
+  `scale_reason` and `scale_ladder`; `logo_size_ladder: false` opts out.
+- **Brand-hierarchy roles (#9032).** `logo_role` (`primary` default |
+  `secondary`) starts secondary marks 25% smaller, prefers the quiet lower
+  perimeter (top-row +0.35, interior +0.2 cost) and never receives the
+  mirror-lockup bonus; results add `logo_role`, `placement.role` and
+  `placement.scale_role_factor`.
+- **Anchor policy and whitelist (#9033).** Secondary marks try bottom-row
+  anchors (`LOGO_SECONDARY_ANCHORS`) at 4.5:1 then the 3:1 floor before any
+  top anchor; the new `logo_allowed_anchors` accepts named anchors or `"x,y"`
+  fractional grid keys; placement reports `anchor_policy` and
+  `allowed_anchors`.
+- **Solid-patch rescue and co-brand separation (#9035).**
+  `detect_logo_background()` classifies artwork as `whole`/`partial`/`none`
+  solid background and a solid-patch rescue can swap a colliding box for the
+  lowest-cost clean box; the new `logo_avoid_boxes` keeps a secondary mark off
+  the vendor row/box (`placement.separation` reports `enforced`/`relaxed`/`none`).
+- Schema, tool rules, usage guidance and
+  `docs/features/tools/graphic-editor-plus-tool.md` updated; tests grow to 58
+  cases.
+
+### Changed — Docs Hub 0.13.0 knowledge-base parity (Proposal 212, #9039)
+
+- **`addons/docs-hub` moves 0.5.3 → 0.13.0** (Proposal 212 Phases 0–6.5):
+  app shell and routing (locked viewport layout, pane-only scroll, NDS token
+  bridge, route mode with server-rendered HTML, sitemap/SEO/JSON-LD and
+  Markdown alternates), agent surface (`llms.txt`, Markdown export, Docs MCP
+  server and skill bundle, search 2.0 query expansion), privacy-first
+  analytics and feedback with a WP-admin Insights screen, an opt-in "Ask AI"
+  assistant with citations (nvoos / BYOK providers), a wp-admin docs editor
+  (frontmatter form, lint, sanitized preview, revisions/restore, media
+  upload, edit audit log, privacy exporter, capability `nvoos_docs_edit`),
+  and opt-in GitHub PR authoring (branch → commit → pull request, never
+  auto-merges, separate write token, off by default).
+- Docs and metadata (`docs/editor.md` and sibling docs, `readme.txt`,
+  `README.md`, `CHANGELOG.md`), the rebuilt `build/nvoos-docs-hub-v0.13.0.zip`
+  and Proposal 212 in `docs/project/proposals/README.md`. The addon header
+  now declares `Requires PHP: 7.4`.
+
+### Fixed — Media Studio 1.0.2 wp.org review findings (#9036)
+
+- **`addons/media-studio` moves 1.0.1 → 1.0.2:** `convert_format()` resolves
+  its destination through `wp_unique_filename()` before
+  `WP_Image_Editor::save()` so a derived image cannot overwrite an existing
+  file at the deterministic `<source>-<profile>-<variant>` path;
+  `gd_resize()` replaces `wp_tempnam()` (admin-only include, orphaned `.png`
+  path) with a `get_temp_dir()` + `wp_unique_filename()` path; canvas export
+  authorizes `references[].attachment_id` alongside `layers[]`, and the
+  provenance manifest takes the acting `$user_id` and skips unreadable
+  attachments. Rebuilt `build/nvoos-media-studio-v1.0.2.zip` (32 files); the
+  wp.org-submission skill's pass log (`plugin-passes.md`) and
+  `recurring-bug-classes.md` (§16 extended, §21 added) record the two new bug
+  classes.
+
+### Security — Vite and semver advisories cleared (#9038)
+
+- **Vite GHSA-p4f5-76q4-ffq7 (critical):** 10 trees to 8.2.6 (range
+  `>=8.2.6 <8.3`), `examples/nvoos-complete-velocity` and
+  `examples/nvoos-pro-spa-vite` to 8.3.8 (`>=8.3.7 <8.4`), `nvoos-astro-bridge`
+  to 7.3.8 via a new override, and three trees bumped proactively to 6.4.6.
+- **Semver GHSA-rfgr-cjwv-66j6 (medium):** per-major override floors in 21
+  npm trees (`^7` → `>=7.8.6 <8`, `^6` → `>=6.3.2 <7`, `^5` → `>=5.7.3 <6`)
+  and the vendored sharp copy refreshed to 7.8.6.
+- **Left open deliberately:** three `glob@7.2.3` alerts from
+  `@wordpress/scripts` / jest 29 — tracked in #8866; forcing glob 7 → 14 is a
+  cross-major API change.
+
+### Fixed — Flowhub test isolation, CLI stub and Velocity sync preflight (#9030/#9034)
+
+- **`sync-nvoos-funiq-velocity.yml`:** the gate now publishes a `ready` output
+  that guards every downstream step (previously `exit 0` alone never stopped
+  later steps), a token preflight probes both repos via the GitHub API (token
+  passed via curl stdin config) and fails with the token name, HTTP status and
+  expiry date, and the clone unsets the ambient
+  `http.https://github.com/.extraheader` with `GIT_TERMINAL_PROMPT: '0'`.
+  Owner action: re-mint `NVOOS_FUNIQ_PWA_READ_TOKEN` and
+  `NVOOS_FUNIQ_VELOCITY_REPO_TOKEN`.
+- **Flowhub PHPUnit isolation (#9030):** order-store transactions implicitly
+  committed the harness transaction and leaked
+  `wp_mcp_ai_flowhub_toolkit_settings`;
+  `test-remote-connections-assistant-scoping.php` `setUp()` now clears the
+  FlowHub/remote-sites/credentials options and resets the settings cache, and
+  the order tools/service/CLI suites clear rows in `tearDown()` with
+  `self::commit_transaction()`.
+- **Shared WP_CLI stub (#9034):** the Pro CLI test no longer defines its own
+  divergent `WP_CLI` class; it requires the shared
+  `tests/fixtures/flowhub/wp-cli-stub.php` fixture and resets
+  `WP_CLI::$lines`; `WP_MCP_AI_FlowHub_Connection_Helper` initialises
+  `$first = null`.
+
+### Versioning
+
+- Plugin 1.2.37 → **1.2.38** (header, `WP_MCP_AI_VERSION`,
+  `WP_MCP_AI_PRO_VERSION`, `package.json`, readme.txt Stable tag).
+- Tool count **unchanged**: ~413 base + ~1,453 Pro (~1,866; live registry
+  authoritative — zero registry diff; `graphic_editor_plus` only gains
+  parameters).
+- Chat providers **18 → 19** with the local, runtime-discovered Unsloth
+  provider (`WP_MCP_AI_Model_Config::get_all_provider_slugs()` appends
+  `unsloth`; the model catalog stays **2026.12.07** — 262 models / 18 catalog
+  providers, zero diff).
+- Addons **34** unchanged (Docs Hub 0.5.3 → 0.13.0, Media Studio 1.0.1 →
+  1.0.2); packages **28** unchanged (no version moved); coding-time skills
+  **100** unchanged (two `mcp-ai-wpoos-wporg-submission` reference files
+  updated in-window); security classes **13**; base REST controllers **37**.
+- Three in-window `@since 1.0.0` tags in the new Unsloth base files corrected
+  to **1.2.38**; docs-hub `0.6.0`–`0.13.0`, embedded `0.2.0` and `lib/core`
+  `3.9.0` tags are package/module conventions.
+- Stale **1.2.36** build set (**30 files** — 9 root incl. 4 `.sha256`, 2
+  optional-components, 19 toolkit-addons) and the superseded
+  `build/nvoos-docs-hub-v0.5.3.zip` removed; the 1.2.37 set stays as the
+  fallback.
+
+## [1.2.37] - 2026-12-17
+
+### Added — Robotics Training Pro Toolkit (Proposal 210, #9022/#9023)
+
+- **Robotics Training Pro Toolkit** — two features and **24 `robotics_*` tools**
+  gated by `enable_robotics_training_toolkit`. **Team Academy**: programmes,
+  tracks, lessons, consent-gated trainees (minimal PII), sessions, checkoffs,
+  code reviews, deterministic progress/next-task logic, progress reports, quiz
+  delegation through Quiz Management, certificates, and an 11-lesson controls
+  curriculum seed. **Robot Companion** (`enable_robot_companion`): a strictly
+  off-robot, read-only pit assistant — local Ollama/LM Studio model, OKF
+  bundle, deterministic diagnostics over exported AdvantageScope / Driver
+  Station / SysId data (`mcp_ai_rt_run` + import/list/summarize/compare/
+  pit-report), Cognition capture and a coding-agent MCP channel. It is never
+  installed on the roboRIO, never writes NetworkTables and is not used in-match.
+- Ships `addons/pro/includes/tools/robotics-training/` (CPTs, services, run
+  metrics, CSV/JSON parsers, 24 tool classes, `init.php`, data/fixtures), 9
+  Pro test suites and the standalone smoke harness (103 checks); Pro module
+  registry, toolkit settings map, admin settings page, schedule and workflow
+  presets, capability-flag catalogue, coverage manifest and the
+  `addons/pro/mcp-ai-wpoos-pro.php` wiring.
+- Docs: `docs/features/robotics-training.md`,
+  `docs/features/robot-companion.md`, Proposals 210 proposal/research/
+  implementation plan, 2026 FRC Game Manual (REBUILT, TU22) rule-by-rule
+  citations, and the gated Phase B4a/B4b sketch (offline native `.wpilog`
+  parser; read-only NT4 pit-capture sidecar behind
+  `enable_robot_companion_live_tap` with eight gate conditions).
+
+### Added — Flowhub Order Ahead toolkit (Proposal 211, #9024/#9025)
+
+- **Flowhub Order Ahead** extends the Pro Flowhub toolkit: OAuth2/Auth0
+  client-credentials flow (`WP_MCP_AI_FlowHub_OAuth`) with cached tokens and a
+  US-egress-aware transport (`WP_MCP_AI_FlowHub_Order_Transport`), payload
+  builder, order store, order service, settings, scheduler, and a signed
+  replay-safe postback REST controller
+  (`addons/pro/includes/rest/class-wp-mcp-ai-flowhub-order-postback-controller.php`).
+- **Five new tools** — `flowhub_orders`, `flowhub_order_status`,
+  `flowhub_order_create`, `flowhub_customer_lookup`, `flowhub_customer_sync` —
+  plus WP-CLI (`wp mcp-ai flowhub auth test` and
+  `order create|status|list|sync|reconcile|retry`) and an Order Ahead section
+  on the Flowhub toolkit settings page.
+- Live-contract hardening: reconcile reads top-level `total`, sends
+  `page`/`page_size=200` and date-only `created_after`, paginates by page (max
+  pages filterable via `wp_mcp_ai_flowhub_reconcile_max_pages`, default 100)
+  and dedupes IDs; customers send `phone_number` and filter email client-side
+  over bounded paged `/v1/customers`. The logger redacts `key` headers and
+  JSON `access_token` previews.
+- Docs: Proposal 211 proposal/research/implementation plan, CLA submission
+  pack, operations runbook, Flowhub MCP discovery prep, and the new
+  `flowhub-order-ahead` skill.
+- **Test and settings fixes (#9025):** the `admin_init` credentials migration
+  no longer copies empty default credential placeholders into
+  `wp_mcp_ai_credentials`, and `get_settings()` no longer lets empty
+  credentials shadow non-empty saved settings; the Flowhub CLI and payload
+  tests run in-process with an extended `WP_CLI` stub, the postback route test
+  runs through `rest_api_init`, the Pro coverage manifest is regenerated, and
+  the Skill Manager generate-skill test drops its catch-all HTTP stub.
+
+### Added — Vision-aware logo placement in Graphic Editor Plus (#9027)
+
+- `graphic_editor_plus`'s `add_logo` operation is now content-aware:
+  `logo_position: auto` (new default) asks the `analyze_image` tool for a
+  vision placement and falls back silently to a local GD/Imagick
+  corner-busyness analysis. Safe-zone insets are enforced (10% of the shorter
+  side; 12% top/bottom on 9:16 formats) and a duplicate-logo guard
+  (`logo_duplicate_check`, default on, matched against `logo_brand_name` or
+  the logo's title/alt/filename) skips the overlay with `skipped: true`.
+  Defaults change to `logo_position: auto` and `logo_scale: 0.10`.
+- Richer result fields (`coordinates`, `logo_safe_inset`, `logo_width`,
+  `logo_height`, `skipped`, `placement`), new filters
+  `wp_mcp_ai_graphic_editor_logo_vision_enabled` and
+  `wp_mcp_ai_graphic_editor_logo_corner_preference`, `get_tool_rules()`
+  declaring `analyze_image` as an optional dependency, updated tool docs and
+  metabox help text.
+
+### Changed — Durable ACP sessions and transcript projection (Proposal 209, #9015/#9016)
+
+- **WordPress ACP sessions are durable:** `{prefix}mcp_ai_acp_sessions`
+  (indexed by principal/tenant/updated_at, 30-day retention filterable via
+  `wp_mcp_ai_acp_session_ttl`, lazy expiry, throttled cleanup, legacy transient
+  migration, transients kept only as a write-failure fallback), installed on
+  activation and removed on uninstall. Bearer principals derive from `iss`/`sub`
+  so token refreshes keep owning their sessions.
+- `lib/core` gains `AcpSessionProjectorInterface`,
+  `AcpProjectionStateInterface`, the `ProjectingAcpSessionStore` decorator and
+  `AcpSessionProjectorReconciler`. WordPress projects allowlisted rows into the
+  JetEngine `ai_chat_transcripts` CCT via
+  `WP_MCP_AI_ACP_Transcript_Projector` (skips token-only principals and sites
+  without CCT storage), schedules the hourly `wp_mcp_ai_acp_projection_reconcile`
+  cron, adds `wp mcp-ai acp reconcile [--limit] [--force] [--dry-run]`, and
+  extends privacy export/erase to ACP sessions.
+- **Laravel parity:** `nvoos_acp_sessions` migration,
+  `DatabaseAcpSessionStore` (tenant-scoped, lazy expiry, 200-message cap,
+  projection state, cache-backed cancel flag), `TranscriptAcpSessionProjector`
+  into `nvoos_transcripts`, config keys for store/projection/batch size, and
+  the `nvoos:reconcile-acp-projections` (15 min) and `nvoos:prune-acp-sessions`
+  (daily 03:40) commands; the cache store remains the fallback when the table
+  is absent or `oos.acp.store=cache`.
+- **`@nvdigitalsolutions/nvoos-acp` 0.1.0 → 0.1.3:** OIDC trusted publishing
+  (Node 24, npm ≥ 11.5.1), the registry icon committed in-repo, bare executable
+  client commands accepted (Windows PATH/PATHEXT resolution and `cmd.exe`
+  shims), client MCP servers connected in parallel with a 15 s timeout, and
+  non-stdio / URL-only servers skipped with a warning instead of failing
+  `session/new`.
+
+### Changed — MCP Gateway 0.5.1 and Claude Gateway Plugin 0.1.4 (#9012, #9017–#9020)
+
+- **MCP Gateway 0.4.0 → 0.5.0:** per-user OAuth site binding
+  (`GATEWAY_OAUTH_USER_SITES` / `GATEWAY_OAUTH_USER_SITE_CLAIM`; an account
+  binding intersects explicit `site:<slug>` scopes and unverified email claims
+  are skipped), the `GATEWAY_OAUTH_PUBLIC_SITES` advertised-reach allowlist
+  (unknown slugs fail boot), and a `title` on every `tools/list` entry
+  (upstream title → `annotations.title` → humanised name).
+- **0.5.1** rewrites the `GET /` landing page OAuth-first
+  (`resource_documentation`) and moves the public sandbox key into its own
+  "Sandbox — read-only key" section (never substituted into the primary
+  examples; HTML-escaped).
+- **Claude Gateway Plugin 0.1.3 → 0.1.4:** scrubs the Anthropic directory
+  text-scan triggers (install wording, shell commands, package-manager names,
+  variables, settings/credential filenames) from every shipped file;
+  `bin/validate-claude-plugin.mjs` now fails CI on those patterns.
+- Docs: final Claude Connector listing fields, gateway owner/cutover updates,
+  and the ACP registry PR status (npm 0.1.3 published with provenance;
+  `agentclientprotocol/registry#876` open).
+
+### Changed — Source-available licensing and third-party notices (#9021)
+
+- `LICENSES/LicenseRef-Proprietary.txt`, `addons/pro/LICENSE`, `LICENSING.md`
+  and the per-product licence files (canvas, checkout-api, cornerstone3d,
+  nvoos-astro-bridge, saas-controller, laravel-adapter, dictate,
+  frappe-bridge, pro-spa-vite, vite-demo, Pro README) align on a
+  source-available statement.
+- The Complete Console ships a self-contained `LICENSE.txt` and a generated
+  `THIRD_PARTY_NOTICES.md` (`scripts/generate-third-party-notices.mjs`,
+  `notices`/`notices:check` wired into `sync:dist`); the Pro SPA Vite licence
+  claim is corrected to `LicenseRef-Proprietary`; `schedule-anything-velocity`
+  gains its `LICENSE.txt`.
+
+### Changed — Media Studio wp.org readiness, PCP gate and Content Graph (#8995, #9013/#9014)
+
+- The SPA-addon Plugin Check gate is a matrix over `docs-hub` and
+  `media-studio` (`pcp_addons`); media-studio runs at full severity with no
+  error allowlist and field-order-independent grep counting, and the release
+  assemble excludes match `.distignore`. `bin/build-spa-zips.js` honours each
+  addon's `.distignore`; `build/nvoos-media-studio-v1.0.1.zip` is rebuilt as
+  the clean 32-file tree.
+- **Content Graph 1.0.12 → 1.0.13** (sub-project): Related Content excludes
+  the front page, posts page, home URL, current post and unpublished entries,
+  never renders on the front page, collects until `max_related`, and adds the
+  `nvoos_content_graph_related_nodes` filter; readme `Tested up to: 7.2`.
+
+### Changed — Build, CI and operations docs (#9001, #9002, #9026)
+
+- `build-nvdigital-oos-wporg.yml` attaches the release to an existing tag by
+  omitting `target_commitish` (the workflow-scope 403 fix) and falls back to
+  `OOS_RELEASE_TOKEN`; the git-ops skill records the 403 playbook.
+- Velocity persistent-storage folders are documented
+  (`docs/operations/deployment/velocity-persistent-storage.md` + per-app action
+  matrix: helpdesk `data/`, Funiq uploads, Astro state file, media-worker
+  provider keys) and stale incremental-deploy comments in `serve.mjs` and
+  `jsonl.js` are corrected.
+
 ## [1.2.36] - 2026-12-14
 
 ### Added — ACP v1 registry agent and dual-host bridge (#8990)

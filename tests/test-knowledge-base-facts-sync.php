@@ -131,7 +131,7 @@ class Test_Knowledge_Base_Facts_Sync extends WP_UnitTestCase {
 	public function test_document_facts_are_current() {
 		$doc = $this->active_content( $this->document_path() );
 		$this->assertStringContainsString( 'NV Digital Open Operator System', $doc );
-		$this->assertStringContainsString( '18 AI providers', $doc );
+		$this->assertStringContainsString( '19 AI providers', $doc );
 		$this->assertStringContainsString( 'DeepSeek', $doc );
 		$this->assertStringContainsString( 'live registry authoritative', $doc );
 		$this->assertStringNotContainsString( 'WordPress Open Operator', $doc );

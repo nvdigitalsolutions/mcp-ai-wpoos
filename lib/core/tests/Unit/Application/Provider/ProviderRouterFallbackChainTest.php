@@ -166,6 +166,18 @@ final class ProviderRouterFallbackChainTest extends TestCase
         $this->assertSame(array( 'gemini', 'anthropic' ), $this->router->getFallbackChain());
     }
 
+    /**
+     * Unsloth aliases normalize to the canonical `unsloth` slug.
+     *
+     * @return void
+     */
+    public function test_set_fallback_chain_normalizes_unsloth_aliases(): void
+    {
+        $this->router->setFallbackChain(array( 'unsloth_studio', 'unsloth-studio', 'unsloth_api', 'unsloth' ));
+
+        $this->assertSame(array( 'unsloth' ), $this->router->getFallbackChain());
+    }
+
     // ─── Fakes ─────────────────────────────────────────────────────────
 
     private function createSettings(): SettingsStoreInterface

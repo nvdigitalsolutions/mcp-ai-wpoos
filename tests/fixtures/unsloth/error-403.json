@@ -1,0 +1,6 @@
+{
+  "error": {
+    "message": "Forbidden: key does not have access",
+    "type": "permission_error"
+  }
+}

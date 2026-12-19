@@ -48,6 +48,10 @@ class WP_MCP_AI_FlowHub_Toolkit_Settings_Page extends WP_MCP_AI_Toolkit_Settings
 		add_action( 'admin_post_wp_mcp_ai_flowhub_sync_now', array( $this, 'handle_sync_now' ) );
 		add_action( 'admin_post_wp_mcp_ai_flowhub_sync_dry_run', array( $this, 'handle_sync_dry_run' ) );
 
+		// Order Ahead settings and connection test handlers.
+		add_action( 'admin_post_wp_mcp_ai_flowhub_order_settings', array( $this, 'handle_order_settings_save' ) );
+		add_action( 'admin_post_wp_mcp_ai_flowhub_order_test_connection', array( $this, 'handle_order_test_connection' ) );
+
 		parent::__construct();
 	}
 
@@ -760,10 +764,254 @@ class WP_MCP_AI_FlowHub_Toolkit_Settings_Page extends WP_MCP_AI_Toolkit_Settings
 							row.remove();
 						}
 					}
-				});
+				} );
 			} )();
 			</script>
 		</div>
+		<?php
+		$this->render_order_ahead_section();
+	}
+
+	/**
+	 * Ensure Order Ahead classes are loaded.
+	 *
+	 * @return void
+	 */
+	protected function ensure_order_classes() {
+		$files = array(
+			'class-wp-mcp-ai-flowhub-order-settings.php',
+			'class-wp-mcp-ai-flowhub-order-payload.php',
+			'class-wp-mcp-ai-flowhub-orders-store.php',
+			'class-wp-mcp-ai-flowhub-order-scheduler.php',
+			'class-wp-mcp-ai-flowhub-order-service.php',
+		);
+		foreach ( $files as $file ) {
+			$path = WP_MCP_AI_PRO_PATH . 'includes/' . $file;
+			if ( file_exists( $path ) ) {
+				require_once $path;
+			}
+		}
+	}
+
+	/**
+	 * Handle the Order Ahead settings form save.
+	 *
+	 * @return void
+	 */
+	public function handle_order_settings_save() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have sufficient permissions to perform this action.', 'mcp-ai-wpoos-pro' ), '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( 'wp_mcp_ai_flowhub_order_settings' );
+		$this->ensure_order_classes();
+
+		$raw   = isset( $_POST['flowhub_order'] ) && is_array( $_POST['flowhub_order'] ) ? wp_unslash( $_POST['flowhub_order'] ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce verified above; each value sanitised below.
+		$clean = array();
+		foreach ( $raw as $key => $value ) {
+			if ( ! is_scalar( $value ) ) {
+				continue;
+			}
+			$clean_key = sanitize_key( (string) $key );
+			if ( in_array( $clean_key, WP_MCP_AI_FlowHub_Order_Settings::SECRET_KEYS, true ) ) {
+				// Preserve secret characters (only strip control chars/whitespace).
+				$clean[ $clean_key ] = trim( (string) preg_replace( '/[\x00-\x1F\x7F]/', '', (string) $value ) );
+			} else {
+				$clean[ $clean_key ] = sanitize_text_field( (string) $value );
+			}
+		}
+		WP_MCP_AI_FlowHub_Order_Settings::update( $clean );
+
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'page'                => $this->page_slug,
+					'tab'                 => 'configuration',
+					'flowhub_order_saved' => 1,
+				),
+				admin_url( 'admin.php' )
+			)
+		);
+		exit;
+	}
+
+	/**
+	 * Handle the Order Ahead connection test.
+	 *
+	 * @return void
+	 */
+	public function handle_order_test_connection() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have sufficient permissions to perform this action.', 'mcp-ai-wpoos-pro' ), '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( 'wp_mcp_ai_flowhub_order_test' );
+		$this->ensure_order_classes();
+
+		$client = WP_MCP_AI_FlowHub_Order_Service::make_client();
+		if ( is_wp_error( $client ) ) {
+			$result = array(
+				'ok'      => false,
+				'message' => $client->get_error_message(),
+			);
+		} else {
+			$result = $client->check_connection();
+			if ( ! is_array( $result ) ) {
+				$result = array(
+					'ok'      => ! is_wp_error( $result ),
+					'message' => is_wp_error( $result ) ? $result->get_error_message() : __( 'OK', 'mcp-ai-wpoos-pro' ),
+				);
+			}
+		}
+
+		set_transient( 'mcp_ai_flowhub_order_test_' . get_current_user_id(), $result, 5 * MINUTE_IN_SECONDS );
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'page'                 => $this->page_slug,
+					'tab'                  => 'configuration',
+					'flowhub_order_tested' => 1,
+				),
+				admin_url( 'admin.php' )
+			)
+		);
+		exit;
+	}
+
+	/**
+	 * Render the Order Ahead settings section (separate non-autoloaded option).
+	 *
+	 * @return void
+	 */
+	protected function render_order_ahead_section() {
+		$this->ensure_order_classes();
+		$settings = WP_MCP_AI_FlowHub_Order_Settings::get_display();
+		$summary  = class_exists( 'WP_MCP_AI_FlowHub_Orders_Store' ) ? WP_MCP_AI_FlowHub_Orders_Store::summary_counts() : null;
+		?>
+		<hr />
+		<h2><?php esc_html_e( 'Order Ahead (Flowhub POS)', 'mcp-ai-wpoos-pro' ); ?></h2>
+		<p class="description"><?php esc_html_e( 'OAuth2 credentials for the Flowhub Order Ahead Ingest API, postback verification, and phone/customer sync. Secrets are encrypted at rest in a separate non-autoloaded option; blank secret fields keep the existing value.', 'mcp-ai-wpoos-pro' ); ?></p>
+		<?php
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only status notices after redirect.
+		if ( isset( $_GET['flowhub_order_saved'] ) ) {
+			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Order Ahead settings saved.', 'mcp-ai-wpoos-pro' ) . '</p></div>';
+		}
+		if ( isset( $_GET['flowhub_order_tested'] ) ) {
+			$test = get_transient( 'mcp_ai_flowhub_order_test_' . get_current_user_id() );
+			delete_transient( 'mcp_ai_flowhub_order_test_' . get_current_user_id() );
+			$ok  = is_array( $test ) && ! empty( $test['ok'] );
+			$msg = is_array( $test ) && isset( $test['message'] ) ? (string) $test['message'] : __( 'No result.', 'mcp-ai-wpoos-pro' );
+			echo '<div class="notice ' . ( $ok ? 'notice-success' : 'notice-error' ) . ' is-dismissible"><p><strong>' . esc_html( $ok ? __( 'Connection test passed:', 'mcp-ai-wpoos-pro' ) : __( 'Connection test failed:', 'mcp-ai-wpoos-pro' ) ) . '</strong> ' . esc_html( $msg ) . '</p></div>';
+		}
+		// phpcs:enable
+		if ( is_array( $summary ) ) {
+			printf(
+				'<p class="description">%s</p>',
+				esc_html(
+					sprintf(
+						/* translators: 1: total, 2: queued, 3: failed, 4: needs review, 5: reconciled */
+						__( 'Orders: total %1$d · queued %2$d · failed %3$d · needs review %4$d · reconciled %5$d', 'mcp-ai-wpoos-pro' ),
+						(int) $summary['total'],
+						(int) $summary['queued'],
+						(int) $summary['failed'],
+						(int) $summary['needs_review'],
+						(int) $summary['reconciled']
+					)
+				)
+			);
+		}
+		?>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<input type="hidden" name="action" value="wp_mcp_ai_flowhub_order_settings" />
+			<?php wp_nonce_field( 'wp_mcp_ai_flowhub_order_settings' ); ?>
+			<table class="form-table">
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Enable Order Ahead', 'mcp-ai-wpoos-pro' ); ?></th>
+					<td>
+						<input type="hidden" name="flowhub_order[order_ahead_enabled]" value="0" />
+						<label><input type="checkbox" name="flowhub_order[order_ahead_enabled]" value="1" <?php checked( ! empty( $settings['order_ahead_enabled'] ) ); ?> /> <?php esc_html_e( 'Allow order submission to Flowhub', 'mcp-ai-wpoos-pro' ); ?></label>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Enable OAuth2', 'mcp-ai-wpoos-pro' ); ?></th>
+					<td>
+						<input type="hidden" name="flowhub_order[oauth_enabled]" value="0" />
+						<label><input type="checkbox" name="flowhub_order[oauth_enabled]" value="1" <?php checked( ! empty( $settings['oauth_enabled'] ) ); ?> /> <?php esc_html_e( 'Use OAuth2/Auth0 client credentials', 'mcp-ai-wpoos-pro' ); ?></label>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="flowhub_oauth_client_id"><?php esc_html_e( 'OAuth Client ID', 'mcp-ai-wpoos-pro' ); ?></label></th>
+					<td><input type="text" id="flowhub_oauth_client_id" name="flowhub_order[oauth_client_id]" value="<?php echo esc_attr( (string) $settings['oauth_client_id'] ); ?>" class="regular-text" /></td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="flowhub_oauth_client_secret"><?php esc_html_e( 'OAuth Client Secret', 'mcp-ai-wpoos-pro' ); ?></label></th>
+					<td><input type="password" id="flowhub_oauth_client_secret" name="flowhub_order[oauth_client_secret]" value="" autocomplete="new-password" class="regular-text" placeholder="<?php echo esc_attr( '' !== $settings['oauth_client_secret'] ? __( 'Configured — leave blank to keep', 'mcp-ai-wpoos-pro' ) : '' ); ?>" /></td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="flowhub_oauth_token_url"><?php esc_html_e( 'Token URL', 'mcp-ai-wpoos-pro' ); ?></label></th>
+					<td><input type="url" id="flowhub_oauth_token_url" name="flowhub_order[oauth_token_url]" value="<?php echo esc_attr( (string) $settings['oauth_token_url'] ); ?>" class="regular-text" /></td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="flowhub_oauth_audience"><?php esc_html_e( 'Audience', 'mcp-ai-wpoos-pro' ); ?></label></th>
+					<td><input type="text" id="flowhub_oauth_audience" name="flowhub_order[oauth_audience]" value="<?php echo esc_attr( (string) $settings['oauth_audience'] ); ?>" class="regular-text" /></td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="flowhub_oauth_token_auth"><?php esc_html_e( 'Client auth style', 'mcp-ai-wpoos-pro' ); ?></label></th>
+					<td>
+						<select id="flowhub_oauth_token_auth" name="flowhub_order[oauth_token_auth]">
+							<option value="body" <?php selected( $settings['oauth_token_auth'], 'body' ); ?>><?php esc_html_e( 'Credentials in request body', 'mcp-ai-wpoos-pro' ); ?></option>
+							<option value="basic" <?php selected( $settings['oauth_token_auth'], 'basic' ); ?>><?php esc_html_e( 'HTTP Basic header', 'mcp-ai-wpoos-pro' ); ?></option>
+						</select>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="flowhub_product_id_field"><?php esc_html_e( 'Product ID field', 'mcp-ai-wpoos-pro' ); ?></label></th>
+					<td>
+						<select id="flowhub_product_id_field" name="flowhub_order[flowhub_product_id_field]">
+							<option value="product_id" <?php selected( $settings['flowhub_product_id_field'], 'product_id' ); ?>><?php esc_html_e( 'product_id (UUID)', 'mcp-ai-wpoos-pro' ); ?></option>
+							<option value="variant_id" <?php selected( $settings['flowhub_product_id_field'], 'variant_id' ); ?>><?php esc_html_e( 'variant_id', 'mcp-ai-wpoos-pro' ); ?></option>
+							<option value="numeric_id" <?php selected( $settings['flowhub_product_id_field'], 'numeric_id' ); ?>><?php esc_html_e( 'numeric_id', 'mcp-ai-wpoos-pro' ); ?></option>
+						</select>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="flowhub_location_import_id"><?php esc_html_e( 'Location / import ID', 'mcp-ai-wpoos-pro' ); ?></label></th>
+					<td><input type="text" id="flowhub_location_import_id" name="flowhub_order[location_import_id]" value="<?php echo esc_attr( (string) $settings['location_import_id'] ); ?>" class="regular-text" /></td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="flowhub_store_id"><?php esc_html_e( 'Store ID (customer writes)', 'mcp-ai-wpoos-pro' ); ?></label></th>
+					<td><input type="text" id="flowhub_store_id" name="flowhub_order[store_id]" value="<?php echo esc_attr( (string) $settings['store_id'] ); ?>" class="regular-text" /></td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="flowhub_postback_verification"><?php esc_html_e( 'Postback verification', 'mcp-ai-wpoos-pro' ); ?></label></th>
+					<td>
+						<select id="flowhub_postback_verification" name="flowhub_order[postback_verification]">
+							<option value="hmac" <?php selected( $settings['postback_verification'], 'hmac' ); ?>><?php esc_html_e( 'HMAC signature', 'mcp-ai-wpoos-pro' ); ?></option>
+							<option value="token" <?php selected( $settings['postback_verification'], 'token' ); ?>><?php esc_html_e( 'URL token', 'mcp-ai-wpoos-pro' ); ?></option>
+						</select>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="flowhub_postback_secret"><?php esc_html_e( 'Postback secret', 'mcp-ai-wpoos-pro' ); ?></label></th>
+					<td><input type="password" id="flowhub_postback_secret" name="flowhub_order[postback_secret]" value="" autocomplete="new-password" class="regular-text" placeholder="<?php echo esc_attr( '' !== $settings['postback_secret'] ? __( 'Configured — leave blank to keep', 'mcp-ai-wpoos-pro' ) : '' ); ?>" /></td>
+				</tr>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Timings', 'mcp-ai-wpoos-pro' ); ?></th>
+					<td>
+						<label><?php esc_html_e( 'Poll interval (s)', 'mcp-ai-wpoos-pro' ); ?> <input type="number" name="flowhub_order[order_sync_interval]" value="<?php echo esc_attr( (string) $settings['order_sync_interval'] ); ?>" min="60" max="86400" class="small-text" /></label><br />
+						<label><?php esc_html_e( 'Poll batch size', 'mcp-ai-wpoos-pro' ); ?> <input type="number" name="flowhub_order[order_poll_batch]" value="<?php echo esc_attr( (string) $settings['order_poll_batch'] ); ?>" min="1" max="100" class="small-text" /></label><br />
+						<label><?php esc_html_e( 'Max attempts', 'mcp-ai-wpoos-pro' ); ?> <input type="number" name="flowhub_order[order_max_attempts]" value="<?php echo esc_attr( (string) $settings['order_max_attempts'] ); ?>" min="1" max="20" class="small-text" /></label><br />
+						<label><?php esc_html_e( 'Reconcile interval (s)', 'mcp-ai-wpoos-pro' ); ?> <input type="number" name="flowhub_order[reconcile_interval]" value="<?php echo esc_attr( (string) $settings['reconcile_interval'] ); ?>" min="300" max="604800" class="small-text" /></label><br />
+						<label><?php esc_html_e( 'Retention (months)', 'mcp-ai-wpoos-pro' ); ?> <input type="number" name="flowhub_order[order_retention_months]" value="<?php echo esc_attr( (string) $settings['order_retention_months'] ); ?>" min="1" max="120" class="small-text" /></label><br />
+						<label><?php esc_html_e( 'Postback tolerance (s)', 'mcp-ai-wpoos-pro' ); ?> <input type="number" name="flowhub_order[postback_tolerance_seconds]" value="<?php echo esc_attr( (string) $settings['postback_tolerance_seconds'] ); ?>" min="30" max="3600" class="small-text" /></label>
+					</td>
+				</tr>
+			</table>
+			<?php submit_button( __( 'Save Order Ahead Settings', 'mcp-ai-wpoos-pro' ) ); ?>
+		</form>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<input type="hidden" name="action" value="wp_mcp_ai_flowhub_order_test_connection" />
+			<?php wp_nonce_field( 'wp_mcp_ai_flowhub_order_test' ); ?>
+			<?php submit_button( __( 'Test FlowHub connection (legacy + Orders v1 + OAuth)', 'mcp-ai-wpoos-pro' ), 'secondary', 'submit', false ); ?>
+		</form>
 		<?php
 	}
 
@@ -772,12 +1020,17 @@ class WP_MCP_AI_FlowHub_Toolkit_Settings_Page extends WP_MCP_AI_Toolkit_Settings
 	 */
 	protected function get_tools_list() {
 		return array(
-			'flowhub_inventory' => __( 'FlowHub Inventory', 'mcp-ai-wpoos-pro' ),
-			'flowhub_products'  => __( 'FlowHub Products', 'mcp-ai-wpoos-pro' ),
-			'flowhub_locations' => __( 'FlowHub Locations', 'mcp-ai-wpoos-pro' ),
-			'flowhub_analytics' => __( 'FlowHub Analytics', 'mcp-ai-wpoos-pro' ),
-			'flowhub_sync'      => __( 'FlowHub Sync', 'mcp-ai-wpoos-pro' ),
-			'flowhub_settings'  => __( 'FlowHub Settings', 'mcp-ai-wpoos-pro' ),
+			'flowhub_inventory'       => __( 'FlowHub Inventory', 'mcp-ai-wpoos-pro' ),
+			'flowhub_products'        => __( 'FlowHub Products', 'mcp-ai-wpoos-pro' ),
+			'flowhub_locations'       => __( 'FlowHub Locations', 'mcp-ai-wpoos-pro' ),
+			'flowhub_analytics'       => __( 'FlowHub Analytics', 'mcp-ai-wpoos-pro' ),
+			'flowhub_sync'            => __( 'FlowHub Sync', 'mcp-ai-wpoos-pro' ),
+			'flowhub_settings'        => __( 'FlowHub Settings', 'mcp-ai-wpoos-pro' ),
+			'flowhub_orders'          => __( 'FlowHub Orders', 'mcp-ai-wpoos-pro' ),
+			'flowhub_order_status'    => __( 'FlowHub Order Status', 'mcp-ai-wpoos-pro' ),
+			'flowhub_order_create'    => __( 'FlowHub Order Create', 'mcp-ai-wpoos-pro' ),
+			'flowhub_customer_lookup' => __( 'FlowHub Customer Lookup', 'mcp-ai-wpoos-pro' ),
+			'flowhub_customer_sync'   => __( 'FlowHub Customer Sync', 'mcp-ai-wpoos-pro' ),
 		);
 	}
 

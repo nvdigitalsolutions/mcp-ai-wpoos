@@ -528,7 +528,7 @@ vendor/bin/phpunit tests/test-knowledge-base-facts-sync.php
 
 The fact-sync gate asserts the `wpoos_developer` document, playbook, and
 `technology.json` entry carry the plugin-header version stamp, the corrected
-product name (NV Digital Open Operator System), the 18-provider list, and the
+product name (NV Digital Open Operator System), the 19-provider list, and the
 live-registry tool count — and that no stale markers remain in the active
 (non-changelog) content. It also enforces byte-identity between the canonical
 `includes/knowledge-base/` files and their

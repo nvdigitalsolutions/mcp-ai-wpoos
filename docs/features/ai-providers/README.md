@@ -11,6 +11,7 @@ Documentation for each supported AI language-model provider, plus the TypeSafe J
 - **nvidia/** — NVIDIA NIM setup
 - **openai/** — GPT models, Realtime API, Sora, image generation
 - **typesafe.md** — TypeSafe Jev "System One" decision provider (typed choice/score/noul decisions, setup, transports, model pinning, Pro integrations)
+- **unsloth/** — Local Unsloth (Desktop/Studio/`unsloth run`) setup, OpenAI-compatible API, streaming, thinking mode, Embedded LLM backend, troubleshooting
 - Provider-agnostic docs: Baseten, DigitalOcean, OpenRouter
 
 ## What doesn't belong here

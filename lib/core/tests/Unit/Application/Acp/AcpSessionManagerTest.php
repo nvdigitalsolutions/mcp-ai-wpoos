@@ -56,6 +56,7 @@ final class AcpSessionManagerTest extends TestCase
         $this->assertStringStartsWith('sess_', $session['session_id']);
         $this->assertSame('wp:user:1', $session['principal_id']);
         $this->assertSame('site-1', $session['tenant_id']);
+        $this->assertSame(1, $session['user_id']);
         $this->assertSame(7, $session['assistant_id']);
         $this->assertSame('/work', $session['cwd']);
         $this->assertSame('Test', $session['title']);
@@ -78,6 +79,21 @@ final class AcpSessionManagerTest extends TestCase
         $session = $this->manager->create($this->principal('wp:cred:9', 7), null, '/work');
 
         $this->assertSame(7, $session['assistant_id']);
+    }
+
+    public function test_create_records_zero_user_id_for_token_only_principals(): void
+    {
+        $tokenPrincipal = new AcpPrincipal(
+            id: 'laravel:token:9',
+            tenantId: 'site-1',
+            userId: 0,
+            assistantId: 0,
+            tokenType: 'sanctum',
+        );
+
+        $session = $this->manager->create($tokenPrincipal, 7, '/work');
+
+        $this->assertSame(0, $session['user_id']);
     }
 
     public function test_create_rejects_unknown_assistant(): void

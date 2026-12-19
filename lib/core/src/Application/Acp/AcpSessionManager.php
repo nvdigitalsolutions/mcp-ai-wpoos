@@ -64,6 +64,7 @@ final class AcpSessionManager
                 'session_id'   => 'sess_' . bin2hex(random_bytes(16)),
                 'principal_id' => $principal->id,
                 'tenant_id'    => $principal->tenantId,
+                'user_id'      => $principal->userId,
                 'assistant_id' => $assistantId,
                 'cwd'          => $cwd,
                 'title'        => $title,

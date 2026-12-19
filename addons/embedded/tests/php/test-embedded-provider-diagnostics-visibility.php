@@ -14,7 +14,7 @@
 /**
  * Test embedded provider diagnostics visibility.
  */
-class WP_MCP_AI_Embedded_Provider_Diagnostics_Visibility_Test extends WP_UnitTestCase {
+class WP_MCP_AI_Embedded_Provider_Diagnostics_Visibility_Test extends WP_MCP_AI_Ajax_TestCase {
 
 	/**
 	 * Set up test.
@@ -27,6 +27,11 @@ class WP_MCP_AI_Embedded_Provider_Diagnostics_Visibility_Test extends WP_UnitTes
 		if ( ! class_exists( 'WP_MCP_AI_Provider_Diagnostics' ) ) {
 			require_once WP_MCP_AI_PATH . 'includes/admin/class-wp-mcp-ai-provider-diagnostics.php';
 		}
+
+		// The per-test hook restore drops wp_ajax_ registrations added at file
+		// load; init() is idempotent so re-registering keeps the AJAX action
+		// available for dispatch().
+		WP_MCP_AI_Provider_Diagnostics::init();
 	}
 
 	/**
@@ -88,46 +93,32 @@ class WP_MCP_AI_Embedded_Provider_Diagnostics_Visibility_Test extends WP_UnitTes
 		$admin_id = self::factory()->user->create( array( 'role' => 'administrator' ) );
 		wp_set_current_user( $admin_id );
 
-		// Simulate AJAX request.
-		$_POST['action']   = 'wp_mcp_ai_test_provider';
-		$_POST['nonce']    = wp_create_nonce( 'wp-mcp-ai-provider-diagnostic' );
-		$_POST['provider'] = 'embedded';
+		$response = $this->dispatch(
+			'wp_mcp_ai_test_provider',
+			array(
+				'nonce'    => wp_create_nonce( 'wp-mcp-ai-provider-diagnostic' ),
+				'provider' => 'embedded',
+			)
+		);
+
+		$this->assertIsArray( $response, 'AJAX handler should return a JSON response.' );
 
 		// If Pro is not active, the test should fail with a specific message.
 		if ( ! defined( 'WP_MCP_AI_PRO_VERSION' ) ) {
-			try {
-				$this->_handleAjax( 'wp_mcp_ai_test_provider' );
-			// phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
-			} catch ( WPAjaxDieContinueException $e ) {
-				// Expected exception.
-			}
-
-			$response = json_decode( $this->_last_response, true );
-			$this->assertFalse( $response['success'], 'Request should fail when Pro is not active' );
+			$this->assertAjaxError( $response, 'Request should fail when Pro is not active' );
 			$this->assertStringContainsString(
 				'only available in the Pro version',
 				$response['data']['message'],
 				'Error message should mention Pro version requirement'
 			);
-		} else {
-			// If Pro is active, the test should proceed (may fail due to other reasons).
-			try {
-				$this->_handleAjax( 'wp_mcp_ai_test_provider' );
-			// phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
-			} catch ( WPAjaxDieContinueException $e ) {
-				// Expected exception.
-			}
-
-			$response = json_decode( $this->_last_response, true );
-
-			// The test may succeed or fail, but it should NOT fail with "Pro version required".
-			if ( ! $response['success'] ) {
-				$this->assertStringNotContainsString(
-					'only available in the Pro version',
-					$response['data']['message'],
-					'Error message should NOT mention Pro version requirement when Pro is active'
-				);
-			}
+		} elseif ( ! $response['success'] ) {
+			// If Pro is active, the test may succeed or fail due to other reasons,
+			// but it must NOT fail with "Pro version required".
+			$this->assertStringNotContainsString(
+				'only available in the Pro version',
+				$response['data']['message'],
+				'Error message should NOT mention Pro version requirement when Pro is active'
+			);
 		}
 
 		// Clean up.

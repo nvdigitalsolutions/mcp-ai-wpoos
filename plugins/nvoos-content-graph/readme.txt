@@ -3,9 +3,9 @@
 Contributors: vsamtani
 Tags: knowledge graph, content visualization, cytoscape, content strategy, semantic web
 Requires at least: 6.5
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.0.12
+Stable tag: 1.0.13
 License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -168,6 +168,10 @@ All libraries are served locally from `assets/vendor/` and never loaded from thi
 6. Graph Explorer — interactive Cytoscape.js visualization with search and node details
 
 == Changelog ==
+
+= 1.0.13 — 2026-12-15 =
+* Fixed: the Related Content widget no longer shows navigation links such as "Home" — the front page, the posts page, the site home URL, and unpublished entries are now excluded from related candidates, and the widget is no longer appended to the front page itself
+* Added: nvoos_content_graph_related_nodes filter for curating or reordering the rendered related entries
 
 = 1.0.12 — 2026-10-24 =
 * Fixed: guest tokens are validated again on every read route — the check now reads the token from the X-WP-MCP-AI-Guest header (or guest_token parameter) and validates it through the base plugin's WP_MCP_AI_Shortcode::validate_guest_token(), so headless guest sessions no longer receive 401s

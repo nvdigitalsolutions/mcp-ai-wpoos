@@ -11,7 +11,10 @@
     "theme": { "type": "string", "default": "auto" },
     "search": { "type": "string", "default": "true" },
     "sidebar": { "type": "string", "default": "true" },
-    "home": { "type": "string", "default": "" }
+    "home": { "type": "string", "default": "" },
+    "layout": { "type": "string", "default": "" },
+    "height": { "type": "string", "default": "" },
+    "fullscreen": { "type": "string", "default": "false" }
   },
   "supports": { "html": false }
 }

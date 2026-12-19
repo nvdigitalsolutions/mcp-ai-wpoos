@@ -186,6 +186,32 @@ Environment overrides: `NVOOS_SITE_URL`, `NVOOS_TOKEN`, `NVOOS_ASSISTANT`,
 HTTPS is required except for `http://localhost` / `http://127.0.0.1`; other plain-HTTP
 hosts require `--allow-insecure`.
 
+## Session storage and transcript projection
+
+Hosts persist ACP sessions and message history in their own durable store —
+`{prefix}mcp_ai_acp_sessions` on WordPress (schema v2: `projection_state`,
+`projected_at`) and `nvoos_acp_sessions` on Laravel — with a 30-day default
+retention. The bridge contract never exposes the store internals; `session/load`
+replays from the primary store and ownership checks are unchanged by projection.
+
+Each content write also projects a read-model row into the host's existing
+transcript surface:
+
+- WordPress: `ai_chat_transcripts` JetEngine CCT (`session_key = sessionId`),
+  skipped when JetEngine CCT storage is unavailable or `user_id = 0` (token-only
+  principal);
+- Laravel: `nvoos_transcripts` (`session_id = sessionId`) scoped to the session's
+  estate.
+
+The projection copies only user/assistant text (system and other roles dropped)
+and an allowlisted `source: acp` + `acp` metadata block (session/principal/tenant/
+user/assistant ids, cwd, title, message count, timestamps). It never copies
+`config`, permission decisions, credentials, tokens, MCP server configuration or
+system prompts. Failures are best-effort (logged content-free, state `failed`),
+and retried by `wp mcp-ai acp reconcile` / `php artisan
+nvoos:reconcile-acp-projections`; `--force` retries rows recorded as `skipped`.
+`session/delete` removes both the primary session and its projected transcript.
+
 ## Credential handling
 
 - Tokens are never written to stdout, logs, error messages, `_meta`, `session/list`, or

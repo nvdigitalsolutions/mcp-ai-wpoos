@@ -467,6 +467,13 @@ class WP_MCP_AI_Model_Config {
 			$providers['lm_studio'] = __( 'LM Studio (Local)', 'mcp-ai-wpoos' );
 		}
 
+		// Check enable_unsloth setting (defaults to false if not set).
+		// Same rationale as Ollama/LM Studio — endpoint URL, not API key.
+		$enable_unsloth = isset( $settings['enable_unsloth'] ) ? $settings['enable_unsloth'] : false;
+		if ( $enable_unsloth && ! empty( $settings['unsloth_endpoint_url'] ) ) {
+			$providers['unsloth'] = __( 'Unsloth (Local)', 'mcp-ai-wpoos' );
+		}
+
 		// Check enable_cloudflare setting (defaults to false if not set).
 		// Cloudflare needs both a token AND an account ID — the
 		// Credential_Resolver only handles single API keys, so this
@@ -549,6 +556,13 @@ class WP_MCP_AI_Model_Config {
 			if ( isset( $config['provider'] ) && ! in_array( $config['provider'], $providers, true ) ) {
 				$providers[] = $config['provider'];
 			}
+		}
+
+		// Unsloth is a local provider whose models are discovered at runtime
+		// (no static catalogue entries). Include its slug so provider lists
+		// and priority-list sanitisation recognise it.
+		if ( ! in_array( 'unsloth', $providers, true ) ) {
+			$providers[] = 'unsloth';
 		}
 
 		// Sort providers alphabetically for consistency.

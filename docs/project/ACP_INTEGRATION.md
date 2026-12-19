@@ -108,6 +108,16 @@ the adapter on `127.0.0.1`), or run `npx @nvdigitalsolutions/nvoos-acp --setup`.
 - Every bridge route requires authentication; **guest tokens are rejected**.
 - Sessions are owned by the principal (WordPress user/token + tenant) and
   assistant binding; foreign sessions answer `-32002 Resource not found`.
+  WordPress keeps sessions and history in the `{prefix}mcp_ai_acp_sessions`
+  table (30-day retention, `wp_mcp_ai_acp_session_ttl` filter) so they survive
+  cache flushes and updates. Laravel keeps the same durable records in
+  `nvoos_acp_sessions` (`oos.acp.store=database` default, 30-day TTL; the cache
+  store is only a fallback when the table is absent or `oos.acp.store=cache`).
+  Both hosts project an allowlisted read-model row into their existing
+  transcript surface (`ai_chat_transcripts` CCT on WordPress,
+  `nvoos_transcripts` on Laravel) on write and retry via the reconciliation
+  commands; the primary
+  session table stays authoritative for `session/load`.
 - Credentials never appear in logs, `session/list`, history, `_meta`, or tool
   payloads; token-shaped strings are redacted from streamed tool I/O.
 - Prompt turns are rate-limited and capped per principal (WordPress defaults:

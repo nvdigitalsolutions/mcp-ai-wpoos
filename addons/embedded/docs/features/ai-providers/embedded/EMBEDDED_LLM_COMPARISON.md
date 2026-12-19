@@ -2,24 +2,25 @@
 
 ## Overview
 
-The plugin offers **TWO distinct "Embedded LLM" options** with very different architectures and requirements. This document clarifies the differences to avoid confusion.
+The plugin offers **THREE distinct "Embedded LLM" options** with very different architectures and requirements. This document clarifies the differences to avoid confusion.
 
 ---
 
 ## Quick Comparison
 
-| Feature | **Client-Side WebLLM** ✨ NEW | **Server-Side Embedded** |
-|---------|----------------------------|--------------------------|
-| **Where It Runs** | User's browser (WebGPU/WebAssembly) | Your WordPress server (llama.cpp) |
-| **Requires shell_exec** | ❌ **NO** | ✅ **YES** |
-| **Requires Server Resources** | ❌ No CPU/RAM usage on server | ✅ Significant CPU/RAM required |
-| **Installation Complexity** | ✅ Zero - works out of the box | ❌ Requires binary installation |
-| **Privacy** | ✅ 100% private (never leaves browser) | ✅ Private (stays on your server) |
-| **Model Storage** | Browser IndexedDB cache | Server filesystem |
-| **GPU Acceleration** | WebGPU (user's GPU) | CPU-only (llama.cpp) |
-| **Hosting Compatibility** | ✅ Works on ANY hosting | ⚠️ May be blocked on shared hosting |
-| **Browser Requirements** | Chrome 113+, Edge 113+, Safari 18+ | Any browser |
-| **Pro Feature** | ✅ Yes | ✅ Yes |
+| Feature | **Client-Side WebLLM** ✨ NEW | **Server-Side Embedded** | **Unsloth Local API** |
+|---------|----------------------------|--------------------------|-----------------------|
+| **Where It Runs** | User's browser (WebGPU/WebAssembly) | Your WordPress server (llama.cpp) | External local server: Unsloth Desktop/Studio/`unsloth run` (your machine or LAN host) |
+| **Requires shell_exec** | ❌ **NO** | ✅ **YES** | ❌ **NO** — HTTP only |
+| **Requires Server Resources** | ❌ No CPU/RAM usage on server | ✅ Significant CPU/RAM required | ❌ No CPU/RAM on the WordPress server (inference runs on the Unsloth host) |
+| **Installation Complexity** | ✅ Zero - works out of the box | ❌ Requires binary installation | ⚠️ Run Unsloth separately; no WordPress install beyond settings |
+| **Privacy** | ✅ 100% private (never leaves browser) | ✅ Private (stays on your server) | ⚠️ Private on loopback; LAN/tunnel traffic leaves the host (LAN is plain HTTP; `--secure` gives HTTPS) |
+| **Model Storage** | Browser IndexedDB cache | Server filesystem | Unsloth host (no model files on the WordPress server) |
+| **GPU Acceleration** | WebGPU (user's GPU) | CPU-only (llama.cpp) | Unsloth's own runtime (GPU recommended) |
+| **Hosting Compatibility** | ✅ Works on ANY hosting | ⚠️ May be blocked on shared hosting | ✅ Works on any hosting that can reach the Unsloth server over HTTP |
+| **Browser Requirements** | Chrome 113+, Edge 113+, Safari 18+ | Any browser | Any (server-to-server HTTP) |
+| **API Key** | Not needed | Not needed | **Required** (`sk-unsloth-…`, configured under Providers → Unsloth (Local AI)) |
+| **Pro Feature** | ✅ Yes | ✅ Yes | ✅ Yes — Embedded addon + base Unsloth provider |
 
 ---
 
@@ -205,6 +206,59 @@ All models are **GGUF format** (quantized for CPU inference):
 
 ---
 
+## 3. Unsloth Local API (Network Backend)
+
+### What Is It?
+
+Unsloth exposes an OpenAI-compatible HTTP API from **Unsloth Desktop**, **Unsloth Studio**, or the **`unsloth run`** CLI. When selected as the Embedded LLM backend, NV oOS does not run inference itself — it delegates each request to `WP_MCP_AI_Unsloth_Client` in the base plugin, which calls the Unsloth server over HTTP with a bearer token.
+
+### Key Characteristics
+
+- **No `shell_exec`**: no WordPress-hosted binaries or Python
+- **No model files on the WordPress server**: models live on the Unsloth host
+- **Requires a running Unsloth server and an API key** (`sk-unsloth-…`, created in Unsloth → Settings → API); every request carries `Authorization: Bearer …`
+- **Single credential source**: configure endpoint, API key, and model once under **Providers → Unsloth (Local AI)**; the Embedded backend reuses them and the base client's model cache
+- **Server-side classification**: when Unsloth is the active backend, its model ids (configured model, `default`, or cached ids) are classified as server-side models — REST guards accept them and the browser never enqueues WebLLM for them
+- **Cache-only availability**: `is_available()` and model listings read the cached model list (`wp_mcp_ai_unsloth_models`); run Test Connection / Fetch Models to refresh. Live model refresh is opt-in via the `nvoos_embedded_unsloth_live_model_refresh` filter
+
+### Architecture
+
+```
+WordPress Server
+└── NV_oOS_Embedded_Unsloth_Backend
+    └── WP_MCP_AI_Unsloth_Client  (HTTP + Bearer sk-unsloth-…)
+          ├── GET  /v1/models
+          └── POST /v1/chat/completions
+
+Unsloth host (same machine / LAN / tunnel)
+├── Unsloth Desktop / Unsloth Studio / unsloth run
+└── GGUF model (Dynamic GGUF etc.)
+```
+
+### Does It Need shell_exec? ❌ **NO**
+
+No. The Embedded addon only makes outbound HTTP requests to the Unsloth server. It also never sends `enable_tools: true`, `enabled_tools`, or `session_id` — host-side Unsloth tools stay off by default (run `unsloth run --disable-tools` whenever Unsloth is reachable beyond localhost).
+
+### Setup Instructions
+
+1. Start Unsloth (Desktop/Studio/`unsloth run`), create an API key in **Unsloth → Settings → API**, and note the endpoint URL (commonly `http://127.0.0.1:8888`).
+2. In NV oOS open **Settings → NV oOS → Providers → Unsloth (Local AI)**: enable the provider, enter the endpoint URL, paste the API key, click **Fetch Models**, select a model, and **Test Unsloth Connection**.
+3. Open **Providers → Embedded LLM** and set **Inference Backend** to **Unsloth** (or leave **Auto** — auto prefers Unsloth when enabled, configured, and available). Save.
+
+The canonical setting is `nvoos_embedded_settings['inference_backend']` (`auto`, `unsloth`, `server_side`, `client_side`).
+
+### Use Cases
+
+- ✅ Want stronger local models than browser WebLLM or CPU llama.cpp can offer (GPU-backed Unsloth)
+- ✅ Already run Unsloth Studio/Desktop or `unsloth run`
+- ✅ Hosting blocks `shell_exec` but the site can reach a local/LAN Unsloth server over HTTP
+- ✅ Central model host shared by several WordPress sites
+- ⚠️ Not for hosts that cannot reach your Unsloth server, or when you cannot run an Unsloth server plus API key
+
+See `docs/features/ai-providers/unsloth/unsloth-integration.md` for full setup (Docker/WSL `host.docker.internal`, LAN whitelist, `--secure` tunnels) and `unsloth-troubleshooting.md` for error guidance.
+
+---
+
 ## Which Should You Use?
 
 ### Use Client-Side WebLLM If:
@@ -225,13 +279,21 @@ All models are **GGUF format** (quantized for CPU inference):
 - ✅ You want **server-side inference** for logging/monitoring
 - ✅ Your users may have **older browsers**
 
+### Use Unsloth Local API If:
+
+- ✅ You already run **Unsloth Desktop/Studio** or `unsloth run` (or want GPU-capable local models)
+- ✅ Hosting blocks `shell_exec` but the WordPress server can reach the Unsloth host over HTTP
+- ✅ You want larger/better models than WebLLM or CPU llama.cpp can offer
+- ✅ You have a shared local model host for multiple sites (configure once under Providers → Unsloth)
+- ⚠️ Requires a running Unsloth server with an API key (`sk-unsloth-…`); use loopback or `--secure` to keep traffic encrypted, and `--disable-tools` when exposed beyond loopback
+
 ---
 
 ## Common Misconceptions
 
 ### ❌ "All embedded LLMs need shell_exec"
 
-**FALSE.** Only the server-side embedded LLM needs shell_exec. Client-side WebLLM runs in the browser and requires **zero** server-side execution.
+**FALSE.** Only the server-side embedded LLM needs shell_exec. Client-side WebLLM runs in the browser and the Unsloth Local API backend is HTTP-only — both require **zero** server-side execution.
 
 ### ❌ "WebLLM is slower because it's in JavaScript"
 
@@ -299,11 +361,11 @@ $output = shell_exec($command);
 
 ### Q: I have Cloudways hosting. Which embedded LLM should I use?
 
-**A:** Use **Client-Side WebLLM**. Cloudways (and most shared hosting) disables `shell_exec()` by default, making server-side embedded LLM impossible without contacting support.
+**A:** Use **Client-Side WebLLM**. Cloudways (and most shared hosting) disables `shell_exec()` by default, making server-side embedded LLM impossible without contacting support. You can also use the **Unsloth Local API** backend if your site can reach an Unsloth server over HTTP.
 
 ### Q: Can I use both client-side and server-side at the same time?
 
-**A:** Currently, no. Choose one based on your hosting environment and requirements.
+**A:** Only one Embedded LLM backend is active at a time. With **Inference Backend = Auto**, the registry prefers **Unsloth** (when enabled, configured, and available), then **server-side llama.cpp**, then **client-side WebLLM**; you can force any available backend from the Inference Backend selector.
 
 ### Q: Will client-side WebLLM work if JavaScript is disabled?
 

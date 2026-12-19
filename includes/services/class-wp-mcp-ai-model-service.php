@@ -96,6 +96,10 @@ class WP_MCP_AI_Model_Service {
 				$models = $this->get_lm_studio_models( $settings, $requires_vision, $requires_multimodal );
 				break;
 
+			case 'unsloth':
+				$models = $this->get_unsloth_models( $settings );
+				break;
+
 			case 'cloudflare':
 				$models = $this->get_cloudflare_models( $settings, $requires_vision, $requires_multimodal );
 				break;
@@ -707,6 +711,41 @@ class WP_MCP_AI_Model_Service {
 	}
 
 	/**
+	 * Get Unsloth models
+	 *
+	 * @param array $settings Plugin settings.
+	 * @return array Model list.
+	 */
+	protected function get_unsloth_models( $settings ) {
+		if ( empty( $settings['unsloth_endpoint_url'] ) ) {
+			return array();
+		}
+
+		$models     = array();
+		$configured = isset( $settings['unsloth_model'] ) ? trim( (string) $settings['unsloth_model'] ) : '';
+
+		if ( '' === $configured ) {
+			$configured = 'default';
+		}
+
+		/* translators: %s: Unsloth model identifier */
+		$models[ $configured ] = sprintf( __( '[Unsloth] %s', 'mcp-ai-wpoos' ), $configured );
+
+		if ( class_exists( 'WP_MCP_AI_Unsloth_Client' ) ) {
+			$client = new WP_MCP_AI_Unsloth_Client();
+
+			foreach ( $client->get_cached_model_ids() as $model_id ) {
+				if ( ! isset( $models[ $model_id ] ) ) {
+					/* translators: %s: Unsloth model identifier */
+					$models[ $model_id ] = sprintf( __( '[Unsloth] %s', 'mcp-ai-wpoos' ), $model_id );
+				}
+			}
+		}
+
+		return $models;
+	}
+
+	/**
 	 * Get Cloudflare Workers AI models
 	 *
 	 * @param array $settings              Plugin settings.
@@ -934,6 +973,46 @@ class WP_MCP_AI_Model_Service {
 					__( '[Server] %s', 'mcp-ai-wpoos' ),
 					$model['name']
 				);
+			}
+		}
+
+		// Append Unsloth Local API models when the Unsloth backend is the active backend.
+		if ( isset( $embedded_settings['backend'] ) && 'unsloth' === $embedded_settings['backend'] && class_exists( 'NV_oOS_Embedded_Backend_Registry' ) ) {
+			$registry = NV_oOS_Embedded_Backend_Registry::get_instance();
+			$backend  = $registry ? $registry->get_llm_backend( 'unsloth' ) : null;
+
+			if ( $backend && $backend->is_available() ) {
+				$unsloth_models = $backend->get_available_models();
+
+				if ( is_array( $unsloth_models ) ) {
+					foreach ( $unsloth_models as $model_id => $definition ) {
+						$model_key = is_string( $model_id ) ? $model_id : '';
+						if ( '' === $model_key && isset( $definition['slug'] ) && is_string( $definition['slug'] ) ) {
+							$model_key = $definition['slug'];
+						}
+						if ( '' === $model_key ) {
+							continue;
+						}
+
+						$label = isset( $definition['label'] ) && is_string( $definition['label'] ) ? $definition['label'] : $model_key;
+						if ( 0 !== strpos( $label, '[Unsloth]' ) ) {
+							/* translators: %s: Unsloth model label or identifier */
+							$label = sprintf( __( '[Unsloth] %s', 'mcp-ai-wpoos' ), $label );
+						}
+
+						$models[ $model_key ] = $label;
+					}
+				}
+
+				// Defensive: ensure configured model and `default` are always listed.
+				$configured = isset( $settings['unsloth_model'] ) ? trim( (string) $settings['unsloth_model'] ) : '';
+				if ( '' !== $configured && ! isset( $models[ $configured ] ) ) {
+					/* translators: %s: Unsloth model identifier */
+					$models[ $configured ] = sprintf( __( '[Unsloth] %s', 'mcp-ai-wpoos' ), $configured );
+				}
+				if ( ! isset( $models['default'] ) ) {
+					$models['default'] = __( '[Unsloth] Unsloth default model', 'mcp-ai-wpoos' );
+				}
 			}
 		}
 
@@ -1204,6 +1283,9 @@ class WP_MCP_AI_Model_Service {
 			),
 			'lm_studio'    => array(
 				'stable' => 'meta-llama/llama-4-scout-17b-16e-instruct',
+			),
+			'unsloth'      => array(
+				'stable' => 'default',
 			),
 			'cloudflare'   => array(
 				'stable' => '@cf/meta/llama-4-scout-17b-16e-instruct',

@@ -1185,6 +1185,32 @@ missing the WordPress/Craft entry is caught by `bin/check-endpoint-wiring.php`
 `enforced` — keep `resources/settings/coverage.json` in step with the catalogue
 or `AdminSettingsCoverageTest` fails.
 
+### Unsloth local provider (`unsloth`, v1.2.38, Proposal 213)
+
+The 19th chat provider — a local, **key-required** OpenAI-compatible server
+(Unsloth Desktop / Studio / `unsloth run`, default `http://localhost:8888/v1`).
+`Nvoos\Core\Infrastructure\Provider\UnslothClient` (`unsloth`, `@since 3.9.0`)
+extends `OpenAiCompatibleClient`; the base client gained the
+`applyProviderPayloadOptions()` hook that Unsloth overrides (always
+`enable_tools: false`; `unsloth_thinking_mode` payload shaping).
+`ProviderRegistrar` registers the client on `ProviderRouter` alongside the
+other providers. `WP_MCP_AI_Model_Config::get_all_provider_slugs()` appends
+`unsloth` (its models are discovered at runtime) — chat providers **19** while
+the model catalogue stays 18 providers / 262 models.
+
+Catalogue section `providers__unsloth` (tab `providers`): `enable_unsloth`,
+`unsloth_endpoint_url` (root or `/v1`, default `http://localhost:8888/v1`),
+`unsloth_model`, `unsloth_api_key` (required — not a no-key local provider;
+env fallback `UNSLOTH_API_KEY`), `unsloth_thinking_mode` (`auto`/`on`/`off`).
+`SettingsStore` maps the keys in **all three** adapters
+(`lib/laravel-adapter`, `lib/wordpress-adapter`, `lib/craft-adapter`); the
+gate now runs **59 checks** (`php bin/check-endpoint-wiring.php`, §16). Keep
+`resources/settings/coverage.json` in step with the catalogue
+(`AdminSettingsCoverageTest`). Tests:
+`lib/core/tests/Unit/Infrastructure/Provider/UnslothClientTest.php` +
+`SettingsStoreUnslothTest.php` in `lib/laravel-adapter` and
+`lib/craft-adapter`.
+
 Provider tests:
 
 ```sh
@@ -1253,5 +1279,20 @@ setting, default true, 404 when off). The framework-agnostic ACP core lives in
 and `AcpPrincipalFactory` (credential-bound assistant enforcement, principal +
 estate session keys, estate default assistant metadata). Controllers:
 `AcpController`, `AcpPermissionController`, `AcpPromptStreamController`. Local
-clients use the MIT `@nvdigitalsolutions/nvoos-acp` 0.1.0 stdio adapter
+clients use the MIT `@nvdigitalsolutions/nvoos-acp` 0.1.3 stdio adapter
 (`packages/nvoos-acp`); contract in `docs/developer/acp-bridge-contract.md`.
+
+### 27.1 Durable ACP sessions and transcript projection (Proposal 209, v1.2.37)
+
+`nvoos_acp_sessions` (guarded migration
+`2026_12_15_100000_create_nvoos_acp_sessions_table.php`) is the default store:
+`DatabaseAcpSessionStore` (tenant-scoped, lazy expiry, 200-message cap,
+projection state, cache-backed cancel flag) is bound by `NvoosServiceProvider`
+with a **cache fallback** when the table is absent or `oos.acp.store=cache`.
+`TranscriptAcpSessionProjector` projects allowlisted metadata into
+`nvoos_transcripts` (tenant-mismatch rows skipped). Config keys under
+`nvoos.acp`: `session_ttl` (30 days), `store` (`database`),
+`transcript_projection`, `reconcile_batch` (100). Commands:
+`nvoos:reconcile-acp-projections` (every 15 minutes,
+`--limit`/`--force`/`--dry-run`) and `nvoos:prune-acp-sessions` (daily 03:40,
+`--days`).

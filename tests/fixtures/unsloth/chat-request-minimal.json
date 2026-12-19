@@ -1,0 +1,11 @@
+{
+  "model": "gemma-4-26B-A4B-it-GGUF",
+  "messages": [
+    {
+      "role": "user",
+      "content": "Hello"
+    }
+  ],
+  "stream": false,
+  "enable_tools": false
+}

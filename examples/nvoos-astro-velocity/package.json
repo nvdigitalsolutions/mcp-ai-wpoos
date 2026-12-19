@@ -82,6 +82,7 @@
 		"vitest": "^5.0.5"
 	},
 	"overrides": {
+		"semver@^7": ">=7.8.6 <8",
 		"css-what": "8.1.0",
 		"css-select": ">=7.0.0 <8",
 		"chrome-launcher": ">=1.2.3 <2",

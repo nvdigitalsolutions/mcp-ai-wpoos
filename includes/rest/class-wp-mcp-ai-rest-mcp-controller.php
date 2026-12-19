@@ -247,7 +247,7 @@ class WP_MCP_AI_REST_MCP_Controller extends WP_MCP_AI_REST_Controller_Base {
 							'description'       => __( 'AI provider.', 'mcp-ai-wpoos' ),
 							'type'              => 'string',
 							'required'          => false,
-							'enum'              => array( 'openai', 'gemini', 'ollama', 'anthropic', 'lm_studio', 'huggingface', 'cloudflare', 'nvidia', 'deepseek', 'openrouter', 'digitalocean', 'kimi', 'baseten', 'embedded' ),
+							'enum'              => array( 'openai', 'gemini', 'ollama', 'anthropic', 'lm_studio', 'unsloth', 'huggingface', 'cloudflare', 'nvidia', 'deepseek', 'openrouter', 'digitalocean', 'kimi', 'baseten', 'embedded' ),
 							'sanitize_callback' => 'sanitize_key',
 						),
 						'model'         => array(

@@ -10,6 +10,7 @@
 
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { AssistantStandalone } from './components/AssistantPanel';
 import './styles/main.css';
 
 // TypeScript: declare process.env for esbuild define replacement.
@@ -29,6 +30,85 @@ if ( process.env.NODE_ENV !== 'production' ) {
 	} ).catch( () => { /* axe unavailable */ } );
 }
 
+function asString( value: unknown ): string | undefined {
+	return typeof value === 'string' ? value : undefined;
+}
+
+function asStringMap( value: unknown ): Record<string, string> | undefined {
+	if ( ! value || typeof value !== 'object' ) {
+		return undefined;
+	}
+	const out: Record<string, string> = {};
+	Object.entries( value as Record<string, unknown> ).forEach( ( [ key, item ] ) => {
+		if ( typeof item === 'string' ) {
+			out[ key ] = item;
+		}
+	} );
+	return out;
+}
+
+function asStringArray( value: unknown ): string[] | undefined {
+	if ( ! Array.isArray( value ) ) {
+		return undefined;
+	}
+	return value.filter( ( item ): item is string => typeof item === 'string' );
+}
+
+function asRouterMode( value: unknown ): 'hash' | 'memory' | 'browser' | undefined {
+	return value === 'hash' || value === 'memory' || value === 'browser' ? value : undefined;
+}
+
+/**
+ * Normalize the raw `data-config` JSON into the shape `window.NVOOS_DOCS_HUB.config`
+ * expects. Unknown keys are dropped; scalar fields are type-checked so malformed
+ * markup can never crash the app.
+ */
+function normalizeConfig( raw: Record<string, unknown> ) {
+	return {
+		section: asString( raw.section ),
+		theme: asString( raw.theme ),
+		search: asString( raw.search ),
+		sidebar: asString( raw.sidebar ),
+		home: asString( raw.home ),
+		api_url: asString( raw.api_url ),
+		layout: asString( raw.layout ),
+		layout_height: asString( raw.layout_height ),
+		top_offset: asString( raw.top_offset ),
+		theme_source: asString( raw.theme_source ),
+		fullscreen: asString( raw.fullscreen ),
+		enabled: typeof raw.enabled === 'boolean' ? raw.enabled : undefined,
+		mcp_enabled: typeof raw.mcp_enabled === 'boolean' ? raw.mcp_enabled : undefined,
+		llms_enabled: typeof raw.llms_enabled === 'boolean' ? raw.llms_enabled : undefined,
+		markdown_enabled: typeof raw.markdown_enabled === 'boolean' ? raw.markdown_enabled : undefined,
+		analytics_enabled: typeof raw.analytics_enabled === 'boolean' ? raw.analytics_enabled : undefined,
+		feedback_enabled: typeof raw.feedback_enabled === 'boolean' ? raw.feedback_enabled : undefined,
+		feedback_types: asStringArray( raw.feedback_types ),
+		feedback_collect_email:
+			typeof raw.feedback_collect_email === 'boolean' ? raw.feedback_collect_email : undefined,
+		search_page_enabled:
+			typeof raw.search_page_enabled === 'boolean' ? raw.search_page_enabled : undefined,
+		search_max_results:
+			typeof raw.search_max_results === 'number' ? raw.search_max_results : undefined,
+		assistant_enabled:
+			typeof raw.assistant_enabled === 'boolean' ? raw.assistant_enabled : undefined,
+		assistant_starters: asStringArray( raw.assistant_starters ),
+		assistant_support_email: asString( raw.assistant_support_email ),
+		assistant_support_url: asString( raw.assistant_support_url ),
+		editor_enabled: typeof raw.editor_enabled === 'boolean' ? raw.editor_enabled : undefined,
+		can_edit: typeof raw.can_edit === 'boolean' ? raw.can_edit : undefined,
+		editor_url_template: asString( raw.editor_url_template ),
+		mcp_url: asString( raw.mcp_url ),
+		llms_url: asString( raw.llms_url ),
+		markdown_base_url: asString( raw.markdown_base_url ),
+		router: asRouterMode( raw.router ),
+		route_base_path: asString( raw.route_base_path ),
+		route_base_url: asString( raw.route_base_url ),
+		asset_base_url: asString( raw.asset_base_url ),
+		initial_route: asString( raw.initial_route ),
+		strings: asStringMap( raw.strings ),
+	};
+}
+
 function mount() {
 	// Host apps (e.g. the NV oOS Pro SPA docs island) mount explicitly via
 	// mountDocsHub() and set this flag in their injected config so the
@@ -37,13 +117,15 @@ function mount() {
 		return;
 	}
 
-	const containers = document.querySelectorAll<HTMLElement>( '.nvoos-docs-hub-root[data-config]' );
+	const containers = document.querySelectorAll<HTMLElement>(
+		'.nvoos-docs-hub-root[data-config], .nvoos-docs-hub-assistant-root[data-config]'
+	);
 
 	containers.forEach( ( container ) => {
 		// Parse config from data attribute and merge into the global.
 		try {
 			const rawConfig = container.dataset.config ?? '{}';
-			const config = JSON.parse( rawConfig ) as Record<string, string>;
+			const config = JSON.parse( rawConfig ) as Record<string, unknown>;
 
 			// Expose config on window so API client / App can read it.
 			if ( ! window.NVOOS_DOCS_HUB ) {
@@ -51,17 +133,12 @@ function mount() {
 				// using the api_url baked into the data-config attribute by
 				// the PHP shortcode. This ensures the correct REST base URL
 				// is used even on sites with a custom REST prefix.
+				const strings = asStringMap( config.strings );
 				window.NVOOS_DOCS_HUB = {
-					apiUrl: config.api_url ?? `${ window.location.origin }/wp-json/nvoos-docs/v1`,
-					nonce: config.nonce ?? '',
-					config: {
-						section: config.section,
-						theme: config.theme,
-						search: config.search,
-						sidebar: config.sidebar,
-						home: config.home,
-						api_url: config.api_url,
-					},
+					apiUrl: asString( config.api_url ) ?? `${ window.location.origin }/wp-json/nvoos-docs/v1`,
+					nonce: asString( config.nonce ) ?? '',
+					config: normalizeConfig( config ),
+					strings,
 				};
 			}
 		} catch {
@@ -69,7 +146,12 @@ function mount() {
 		}
 
 		const root = createRoot( container );
-		root.render( <App /> );
+		if ( container.classList.contains( 'nvoos-docs-hub-assistant-root' ) ) {
+			// Standalone assistant mount ([nvoos_docs_assistant] / nvoos/docs-assistant).
+			root.render( <AssistantStandalone showStarters={ container.dataset.showStarters !== 'false' } /> );
+		} else {
+			root.render( <App /> );
+		}
 	} );
 }
 

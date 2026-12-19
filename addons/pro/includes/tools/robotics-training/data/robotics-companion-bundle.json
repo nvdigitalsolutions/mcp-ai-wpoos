@@ -1,0 +1,233 @@
+{
+    "bundle": "robotics-companion",
+    "version": "1.0.0",
+    "concepts": [
+        {
+            "id": "controls/pid-sysid",
+            "type": "Procedure",
+            "title": "PID and SysId Tuning",
+            "description": "Characterize a mechanism with SysId, derive kS/kV/kA, then tune feedback.",
+            "tags": [
+                "controls",
+                "pid",
+                "sysid",
+                "frc"
+            ],
+            "sources": [
+                {
+                    "resource": "https://docs.wpilib.org/en/stable/docs/software/advanced-controls/controllers/pidcontroller.html",
+                    "title": "WPILib: PID Controllers"
+                },
+                {
+                    "resource": "https://docs.wpilib.org/en/stable/docs/software/advanced-controls/system-identification/introduction.html",
+                    "title": "WPILib: System Identification (SysId)"
+                }
+            ],
+            "body": "# PID and SysId Tuning\n\n1. **Characterize first, tune second.** Run SysId on the real mechanism: a quasistatic ramp (1 V/s) and a dynamic step test in both directions. Export the WPILib JSON log.\n2. **Record the constants and units.** SysId reports `kS`, `kV`, `kA` in mechanism units (rotations, radians, meters). Write the units next to the numbers — a feedforward constant is only valid in the units it was identified in.\n3. **Apply feedforward before feedback.** Pass `kS`/`kV`/`kA` (or the `SimpleMotorFeedforward` / `ElevatorFeedforward` / `ArmFeedforward` class) and make sure the setpoint and velocity are in the same units the constants expect.\n4. **Tune feedback.** Start with `kP` only, raise until the mechanism reaches setpoint briskly without oscillating, then add `kD` if it rings. Keep `kI` at zero unless a steady-state error remains after feedforward.\n5. **Verify in simulation and on the robot.** Check the logged setpoint vs measured position and applied voltage in AdvantageScope. A good tune follows the setpoint without a long tail.\n6. **Write it down.** Store constants in one `Constants` class with comments, and re-run SysId after any gearbox, wheel, or gearing change."
+        },
+        {
+            "id": "controls/feedforward",
+            "type": "Concept",
+            "title": "Feedforward, Open Loop and Closed Loop",
+            "description": "When to use feedforward vs PID, and what open vs closed loop means in WPILib.",
+            "tags": [
+                "controls",
+                "feedforward",
+                "pid",
+                "units"
+            ],
+            "sources": [
+                {
+                    "resource": "https://docs.wpilib.org/en/stable/docs/software/advanced-controls/introduction/introduction-to-feedforward.html",
+                    "title": "WPILib: Introduction to Feedforward"
+                },
+                {
+                    "resource": "https://docs.wpilib.org/en/stable/docs/software/advanced-controls/introduction/tuning-flywheel.html",
+                    "title": "WPILib: Tuning a Flywheel"
+                }
+            ],
+            "body": "# Feedforward, Open Loop and Closed Loop\n\n- **Feedforward** predicts the voltage needed for the motion you want: `kS + kV * v + kA * a`. It is a model of the mechanism, not a reaction to error.\n- **Feedback (PID)** reacts to error between the setpoint and the measurement. Use it to correct what the model cannot predict (friction changes, heavy game pieces, pushing).\n- **Open loop** means no sensor feedback — you command a duty cycle, voltage, or current directly. Good for rollers, intakes, and quick tests; not for holding a position.\n- **Closed loop** uses an encoder or other sensor to hold a position or velocity.\n- **Control modes:** Duty Cycle (`-1..1`, battery-voltage dependent), Voltage (`-12..12 V`, repeatable and best for most mechanisms), TorqueCurrent (`-Amps..Amps`, requires a Phoenix Pro licence).\n- **Units matter.** WPILib's `LinearVelocity`, `AngularVelocity`, `Voltage`, and `Distance` types carry units. Convert exported telemetry to the same units as your constants before comparing.\n- **Current limits:** supply current limits protect the battery and breakers; stator current limits protect the motor. Configure both in Tuner X and log the resulting currents."
+        },
+        {
+            "id": "logging/advantagekit-advantagescope",
+            "type": "Procedure",
+            "title": "Logging with AdvantageKit and AdvantageScope",
+            "description": "Record robot data, open it in AdvantageScope, and export a run for Robot Companion.",
+            "tags": [
+                "logging",
+                "advantagekit",
+                "advantagescope",
+                "telemetry"
+            ],
+            "sources": [
+                {
+                    "resource": "https://docs.advantagekit.org/",
+                    "title": "AdvantageKit Documentation"
+                },
+                {
+                    "resource": "https://docs.advantagescope.org/",
+                    "title": "AdvantageScope Documentation"
+                }
+            ],
+            "body": "# Logging with AdvantageKit and AdvantageScope\n\n1. **Log inputs in one place.** With AdvantageKit, every hardware read goes through an `IO` layer and `Logger.recordOutput` calls. Avoid logging from inside commands.\n2. **Log the signals Robot Companion looks for:**\n   - `timestamp` (seconds), `voltage` (battery volts),\n   - `loop_time_ms` (per-cycle loop time),\n   - `can_utilization_pct` (CAN bus utilization),\n   - `motor_current_<label>` (stator/measured current per motor).\n3. **Open the log in AdvantageScope.** Check battery voltage, loop times, CAN utilization, and per-motor current over the run.\n4. **Export a CSV or JSON** with one row per timestamp. Value channels are named with the suffixes above; Robot Companion maps them to roles automatically and reports any missing role in coverage.\n5. **Import into Robot Companion** with `robotics_import_run_data` (`format: advantagescope_csv` or `advantagescope_json`). Only metrics, coverage, and anomalies are stored — the raw log is never saved.\n6. **Summarize and compare** with `robotics_summarize_run` and `robotics_compare_runs`, then save a debrief with `robotics_pit_report`."
+        },
+        {
+            "id": "vision/photonvision",
+            "type": "Procedure",
+            "title": "PhotonVision Pose Estimation",
+            "description": "Camera calibration, AprilTags, multitag pose estimation, and filtering.",
+            "tags": [
+                "vision",
+                "photonvision",
+                "apriltag",
+                "pose"
+            ],
+            "sources": [
+                {
+                    "resource": "https://docs.photonvision.org/",
+                    "title": "PhotonVision Documentation"
+                },
+                {
+                    "resource": "https://docs.wpilib.org/en/stable/docs/software/vision-processing/introduction/index.html",
+                    "title": "WPILib: Vision Processing"
+                }
+            ],
+            "body": "# PhotonVision Pose Estimation\n\n1. **Calibrate the camera.** Capture a calibration board (or use the PhotonVision calibrator). Good intrinsics fix distortion and make pose estimates trustworthy.\n2. **Load the current-season field layout.** AprilTag IDs and field positions change every season; use the official WPILib/PhotonVision layout for the game.\n3. **Prefer multitag estimates.** Single-tag estimates are usable but noisier; use the ambiguity score — reject a target when ambiguity is above roughly 0.2.\n4. **Standard deviations.** PhotonVision reports distance-based standard deviations. Feed them into the WPILib pose estimator (`addVisionMeasurement(pose, timestamp, stdDevs)`) rather than trusting every frame equally.\n5. **Fuse with odometry carefully.** Use the camera timestamp, not the current time, and reject frames that are stale or jump the pose unrealistically.\n6. **Verify in AdvantageScope.** Plot estimated pose vs odometry and the vision measurements; check for drift and outliers after a push."
+        },
+        {
+            "id": "autonomous/pathplanner",
+            "type": "Procedure",
+            "title": "PathPlanner Autonomous Paths",
+            "description": "Building paths, named commands, and on-the-fly autonomous routines.",
+            "tags": [
+                "autonomous",
+                "pathplanner",
+                "commands"
+            ],
+            "sources": [
+                {
+                    "resource": "https://pathplanner.dev/",
+                    "title": "PathPlanner Documentation"
+                },
+                {
+                    "resource": "https://docs.wpilib.org/en/stable/docs/software/commandbased/commands.html",
+                    "title": "WPILib: Commands"
+                }
+            ],
+            "body": "# PathPlanner Autonomous Paths\n\n1. **Register named commands** with `NamedCommands.registerCommand(\"name\", command)`. The string must match the name used in the PathPlanner GUI exactly.\n2. **Build paths** with constraints (max velocity, acceleration, rotation speed) that the robot can actually achieve. Test in simulation first.\n3. **Auto routines** combine paths and named commands into a sequence. Validate each routine in simulation and on a blocks/practice field.\n4. **On-the-fly paths** need working localization (odometry + vision). Do not use them until pose estimation has been verified.\n5. **Log auto state.** Record which path and command is active so post-run analysis can correlate behavior with telemetry.\n6. **Keep paths in version control** with the robot project so code and paths ship together."
+        },
+        {
+            "id": "pit/tuner-x-checks",
+            "type": "Procedure",
+            "title": "Phoenix Tuner X Pre-Match Checks",
+            "description": "Firmware, CAN IDs, motor configuration, and current limits check in Tuner X.",
+            "tags": [
+                "pit",
+                "tuner-x",
+                "phoenix",
+                "can"
+            ],
+            "sources": [
+                {
+                    "resource": "https://api.ctr-electronics.com/phoenix6/release/java/",
+                    "title": "Phoenix 6 (CTR Electronics) Documentation"
+                },
+                {
+                    "resource": "https://docs.wpilib.org/en/stable/docs/hardware/hardware-basics/index.html",
+                    "title": "WPILib: Hardware Basics"
+                }
+            ],
+            "body": "# Phoenix Tuner X Pre-Match Checks\n\n1. **Firmware and device list.** Open Tuner X, confirm every Talon FX / Kraken / CANcoder appears and runs current firmware. Missing devices usually mean a CAN wiring or termination issue.\n2. **CAN IDs.** Verify each device's ID matches the constants in code. Label cables so a swapped motor is obvious.\n3. **Configuration matches code.** Check neutral mode (brake/coast), gear ratio, inverted flag, stator and supply current limits, and voltage limits. A mismatch between Tuner X and `Constants` causes strange closed-loop behavior.\n4. **Test each mechanism briefly** with the robot on blocks. Listen for grinding and check that reported positions/velocities are in the expected range.\n5. **Log the check.** Record robot revision, battery, and any anomaly in the run notes for the pit report."
+        },
+        {
+            "id": "pit/error-glossary",
+            "type": "Concept",
+            "title": "Driver Station and WPILib Error Glossary",
+            "description": "Common Driver Station / roboRIO messages and what to check first.",
+            "tags": [
+                "pit",
+                "errors",
+                "driverstation",
+                "troubleshooting"
+            ],
+            "sources": [
+                {
+                    "resource": "https://docs.wpilib.org/en/stable/docs/software/driverstation/driver-station-log-viewer.html",
+                    "title": "WPILib: Driver Station Log Viewer"
+                },
+                {
+                    "resource": "https://docs.wpilib.org/en/stable/docs/hardware/hardware-basics/preemptive-troubleshooting.html",
+                    "title": "WPILib: Preemptive Troubleshooting"
+                }
+            ],
+            "body": "# Driver Station and WPILib Error Glossary\n\n- **Loop time overrun** — the robot loop exceeded the period (usually 20 ms). Look for blocking calls, excessive logging, or CAN saturation.\n- **Brownout** — battery voltage sagged below the roboRIO brownout threshold (~6.8 V). Check the battery charge, main breaker connections, and current draw.\n- **CAN utilization high** — the CAN bus is saturated (typically above 80%). Reduce status frame rates, or split devices across CAN buses.\n- **CAN frame not received / too-stale** — a device stopped responding. Check power, CAN wiring, termination, and device ID.\n- **Watchdog not fed** — the robot code stopped running its periodic loop. Look for an infinite loop or deadlock.\n- **Command interrupted** — the scheduler cancelled a command because another command required the same subsystem. Check command requirements.\n- **Disabled / no robot code** — the roboRIO is not running matching code or is in disabled mode. Re-deploy and check the Driver Station status.\n- **PDP/PDH over current** — a breaker tripped or channel exceeded its limit. Inspect the mechanism for a stall.\n\nUse the pit assistant to search this bundle for the exact message text."
+        },
+        {
+            "id": "pit/pre-match-checklist",
+            "type": "Procedure",
+            "title": "Pre-Match Pit Checklist",
+            "description": "The quick pre-match sequence for a software student in the pit.",
+            "tags": [
+                "pit",
+                "checklist",
+                "match"
+            ],
+            "sources": [
+                {
+                    "resource": "https://docs.wpilib.org/en/stable/docs/hardware/hardware-basics/index.html",
+                    "title": "WPILib: Hardware Basics"
+                },
+                {
+                    "resource": "https://frc-qa.firstinspires.org/",
+                    "title": "FRC Q&A (current-season rules clarifications)"
+                }
+            ],
+            "body": "# Pre-Match Pit Checklist\n\n1. **Battery:** rested voltage above ~12.6 V, securely strapped, main breaker on, connections tight.\n2. **Radio and Driver Station:** radio linked, correct team number and station, Driver Station shows communications and robot code green.\n3. **Code:** latest commit deployed, matching roboRIO image, CAN devices listed with no errors.\n4. **Controls:** joystick bindings verified (deadband, triggers), auto mode selected and named correctly, robot on blocks test complete.\n5. **Safety:** bumpers and robot rules check (size, weight, bumpers), nothing loose, mechanism limits configured.\n6. **Logs:** logging enabled for the match; note battery and robot revision in the run record after the match.\n7. **Escalate** any electrical smell, smoke, or damaged wiring to a mentor immediately — do not power on."
+        },
+        {
+            "id": "pit/battery-and-brownout",
+            "type": "Concept",
+            "title": "Battery Voltage and Brownout",
+            "description": "What brownout is, how to spot it in telemetry, and how to avoid it.",
+            "tags": [
+                "pit",
+                "battery",
+                "brownout",
+                "voltage"
+            ],
+            "sources": [
+                {
+                    "resource": "https://docs.wpilib.org/en/stable/docs/hardware/hardware-basics/robot-battery.html",
+                    "title": "WPILib: Robot Battery Basics"
+                },
+                {
+                    "resource": "https://docs.wpilib.org/en/stable/docs/hardware/hardware-basics/preemptive-troubleshooting.html",
+                    "title": "WPILib: Preemptive Troubleshooting"
+                }
+            ],
+            "body": "# Battery Voltage and Brownout\n\n- **Brownout** is the roboRIO protecting itself when battery voltage drops below roughly **6.8 V** — the robot disables briefly and motors lose power.\n- **Common causes:** a weak or undercharged battery, loose battery terminals or breaker connections, a stalled mechanism drawing huge current, or too many motors accelerating at once.\n- **Telemetry signs:** a `voltage` channel that dips sharply (Robot Companion reports dips below the configured threshold, default 11.5 V, plus `voltage_min_v`), and high `motor_current_*` spikes at the same timestamp.\n- **Mitigation:** swap in a charged battery, tighten all high-current connections, set supply and stator current limits in Tuner X, and ramp acceleration in software.\n- **Note on thresholds:** 11.5 V (the Robot Companion default) is a coaching threshold to spot weak batteries or wiring early — it is not the roboRIO brownout threshold. Set the threshold in the toolkit settings to match team practice."
+        },
+        {
+            "id": "rules/robot-safety",
+            "type": "Concept",
+            "title": "Robot Safety and Robot Companion Boundaries",
+            "description": "Safety rules, pit behavior, and what Robot Companion will never do.",
+            "tags": [
+                "rules",
+                "safety",
+                "boundaries"
+            ],
+            "sources": [
+                {
+                    "resource": "https://www.firstinspires.org/robotics/frc/safety",
+                    "title": "FIRST: Safety"
+                },
+                {
+                    "resource": "https://frc-qa.firstinspires.org/",
+                    "title": "FRC Q&A (current-season rules)"
+                }
+            ],
+            "body": "# Robot Safety and Robot Companion Boundaries\n\n- **Robot Companion is advisory only.** It ingests exported logs and reports deterministic metrics. It never writes to NetworkTables, never sends commands to a robot, and never claims to control one.\n- **No unguarded writes.** Any robot-control code belongs in the robot project (WPILib + vendor libraries), reviewed by mentors — not in a chat tool.\n- **Pit safety:** follow the FIRST safety rules and the current season's Game Manual. Keep the robot disabled on the pit table unless a mentor is supervising a test. Keep fingers and loose clothing clear of moving mechanisms.\n- **Electrical safety:** never run a damaged battery or frayed wiring; report burns/smells immediately. Charge batteries in the designated area.\n- **Rule changes:** game and robot rules change every season — verify against the current Game Manual and FRC Q&A before relying on any rule summary here.\n- **Privacy:** trainee records stay on the WordPress site; Robot Companion stores only derived run metrics, never raw log payloads."
+        }
+    ]
+}

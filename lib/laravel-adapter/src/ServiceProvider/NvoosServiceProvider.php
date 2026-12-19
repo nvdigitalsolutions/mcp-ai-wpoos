@@ -17,6 +17,8 @@ namespace Nvoos\Laravel\ServiceProvider;
 
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Nvoos\Core\Application\Chat\ChatOrchestrator;
 use Nvoos\Core\Application\Crm\AssociationService;
 use Nvoos\Core\Application\Crm\ContactTimeline;
@@ -58,7 +60,9 @@ use Nvoos\Core\Domain\Contract\AudioTranscriptionInterface;
 use Nvoos\Core\Domain\Contract\AutonomousSessionStoreInterface;
 use Nvoos\Core\Application\Acp\AcpJsonRpcDispatcher;
 use Nvoos\Core\Application\Acp\AcpSessionManager;
+use Nvoos\Core\Application\Acp\ProjectingAcpSessionStore;
 use Nvoos\Core\Domain\Contract\AcpPermissionStoreInterface;
+use Nvoos\Core\Domain\Contract\AcpSessionProjectorInterface;
 use Nvoos\Core\Domain\Contract\AcpSessionStoreInterface;
 use Nvoos\Core\Domain\Contract\CacheStoreInterface;
 use Nvoos\Core\Domain\Contract\AssociationRegistryInterface;
@@ -200,6 +204,8 @@ use Nvoos\Laravel\Adapter\AuthProvider;
 use Nvoos\Laravel\Adapter\CacheAcpPermissionStore;
 use Nvoos\Laravel\Adapter\CacheAcpSessionStore;
 use Nvoos\Laravel\Adapter\CacheStore;
+use Nvoos\Laravel\Adapter\DatabaseAcpSessionStore;
+use Nvoos\Laravel\Adapter\TranscriptAcpSessionProjector;
 use Nvoos\Laravel\Adapter\ChunkedUploadService;
 use Nvoos\Laravel\Adapter\ChatProfileResolver;
 use Nvoos\Laravel\Adapter\ContentStore;
@@ -303,15 +309,58 @@ class NvoosServiceProvider extends ServiceProvider {
 		$this->app->bind( CacheStoreInterface::class, CacheStore::class );
 		$this->app->bind( SettingsStoreInterface::class, SettingsStore::class );
 
-		// ACP bridge stores (Proposal 208). Sessions and permission requests
-		// span two HTTP requests (the stream and the permission answer), so
-		// they live in the cache rather than in request memory.
+		// ACP bridge stores (Proposal 208; made durable by Proposal 209).
+		// Sessions span requests and must survive a cache flush, so they live in
+		// `nvoos_acp_sessions` when the table exists and the store is not forced
+		// to `cache`. The cache remains the fallback for installs that have not
+		// migrated yet. Inline writes project each session into `nvoos_transcripts`
+		// (best effort) so the console's conversation list surfaces ACP history.
+		$this->app->bind(
+			DatabaseAcpSessionStore::class,
+			static fn ( $app ) => new DatabaseAcpSessionStore(
+				(int) $app['config']->get( 'oos.acp.session_ttl', 2592000 ),
+				static fn (): string => TenantScope::current(),
+			),
+		);
+		$this->app->bind(
+			TranscriptAcpSessionProjector::class,
+			static fn ( $app ) => new TranscriptAcpSessionProjector(
+				$app->make( TranscriptStoreInterface::class ),
+				static fn (): string => TenantScope::current(),
+			),
+		);
+		$this->app->bind( AcpSessionProjectorInterface::class, TranscriptAcpSessionProjector::class );
 		$this->app->bind(
 			AcpSessionStoreInterface::class,
-			static fn ( $app ) => new CacheAcpSessionStore(
-				'',
-				(int) $app['config']->get( 'oos.acp.session_ttl', 86400 ),
-			),
+			static function ( $app ) {
+				$ttl    = (int) $app['config']->get( 'oos.acp.session_ttl', 2592000 );
+				$driver = (string) $app['config']->get( 'oos.acp.store', 'database' );
+
+				if ( 'cache' === $driver || ! Schema::hasTable( DatabaseAcpSessionStore::TABLE ) ) {
+					return new CacheAcpSessionStore( '', $ttl );
+				}
+
+				$store = $app->make( DatabaseAcpSessionStore::class );
+
+				if ( ! (bool) $app['config']->get( 'oos.acp.transcript_projection', true ) ) {
+					return $store;
+				}
+
+				return new ProjectingAcpSessionStore(
+					$store,
+					$app->make( AcpSessionProjectorInterface::class ),
+					static function ( string $sessionId, string $operation, \Throwable $error ): void {
+						Log::warning(
+							'ACP transcript projection failed',
+							array(
+								'session_id' => $sessionId,
+								'operation'  => $operation,
+								'exception'  => $error::class,
+							)
+						);
+					}
+				);
+			},
 		);
 		$this->app->bind( AcpPermissionStoreInterface::class, CacheAcpPermissionStore::class );
 

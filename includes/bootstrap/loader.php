@@ -154,6 +154,7 @@ if ( ! function_exists( 'wp_mcp_ai_autoload_side_effect_files' ) ) {
 			'includes/infrastructure/providers/class-wp-mcp-ai-cloudflare-provider-client.php' => true,
 			'includes/infrastructure/providers/class-wp-mcp-ai-nvidia-provider-client.php' => true,
 			'includes/infrastructure/providers/class-wp-mcp-ai-lm-studio-provider-client.php' => true,
+			'includes/infrastructure/providers/class-wp-mcp-ai-unsloth-provider-client.php' => true,
 			'includes/infrastructure/providers/class-wp-mcp-ai-openrouter-provider-client.php' => true,
 			'includes/infrastructure/providers/class-wp-mcp-ai-digitalocean-provider-client.php' => true,
 			'includes/infrastructure/providers/class-wp-mcp-ai-baseten-provider-client.php' => true,
@@ -857,6 +858,9 @@ if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/class-wp-
 if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-lm-studio-client.php' ) ) {
 	require_once WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-lm-studio-client.php';
 }
+if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-unsloth-client.php' ) ) {
+	require_once WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-unsloth-client.php';
+}
 if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-anthropic-client.php' ) ) {
 	require_once WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-anthropic-client.php';
 }
@@ -931,6 +935,9 @@ if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/infrastru
 }
 if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/infrastructure/providers/class-wp-mcp-ai-lm-studio-provider-client.php' ) ) {
 	require_once WP_MCP_AI_PATH . 'includes/infrastructure/providers/class-wp-mcp-ai-lm-studio-provider-client.php';
+}
+if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/infrastructure/providers/class-wp-mcp-ai-unsloth-provider-client.php' ) ) {
+	require_once WP_MCP_AI_PATH . 'includes/infrastructure/providers/class-wp-mcp-ai-unsloth-provider-client.php';
 }
 if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/infrastructure/providers/class-wp-mcp-ai-openrouter-provider-client.php' ) ) {
 	require_once WP_MCP_AI_PATH . 'includes/infrastructure/providers/class-wp-mcp-ai-openrouter-provider-client.php';
@@ -2255,3 +2262,48 @@ if ( wp_mcp_ai_should_load_integrations() ) {
 if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/tenant/init.php' ) ) {
 	require_once WP_MCP_AI_PATH . 'includes/tenant/init.php';
 }
+
+// ---------------------------------------------------------------------------
+// ACP transcript projection reconciliation (Proposal 209)
+// ---------------------------------------------------------------------------
+// Registered unconditionally so WP-Cron can run the sweep on requests that
+// never mount the REST controller. The callback lazy-loads the ACP files.
+add_action(
+	'wp_mcp_ai_acp_projection_reconcile',
+	static function () {
+		$acp_store_file     = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-session-store.php';
+		$acp_projector_file = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-transcript-projector.php';
+		$acp_manager_file   = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-session-manager.php';
+
+		if ( ! file_exists( $acp_store_file ) || ! file_exists( $acp_projector_file ) || ! file_exists( $acp_manager_file ) ) {
+			return;
+		}
+
+		require_once $acp_store_file;
+		require_once $acp_projector_file;
+		require_once $acp_manager_file;
+
+		if ( class_exists( 'WP_MCP_AI_ACP_Session_Manager' ) ) {
+			/** This filter is documented in includes/acp/README.md. */
+			$limit = max( 1, (int) apply_filters( 'wp_mcp_ai_acp_projection_reconcile_batch', 100 ) );
+			WP_MCP_AI_ACP_Session_Manager::reconcile_projections( $limit );
+		}
+	}
+);
+
+// Schedule the sweep after plugin updates too: the activation hook does not
+// run on updates, so wait for the lazy schema install before scheduling.
+add_action(
+	'init',
+	static function () {
+		if ( wp_next_scheduled( 'wp_mcp_ai_acp_projection_reconcile' ) ) {
+			return;
+		}
+
+		// Option written by WP_MCP_AI_ACP_Session_Store::install().
+		if ( (int) get_option( 'wp_mcp_ai_acp_sessions_schema_version', 0 ) >= 1 ) {
+			wp_schedule_event( time() + HOUR_IN_SECONDS, 'hourly', 'wp_mcp_ai_acp_projection_reconcile' );
+		}
+	},
+	45
+);

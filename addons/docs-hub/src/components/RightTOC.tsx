@@ -10,6 +10,7 @@
 
 import { useEffect, useState } from 'react';
 import type { TocItem } from '../api/manifest-client';
+import { __ } from '../i18n';
 
 interface RightTOCProps {
 	items: TocItem[];
@@ -60,8 +61,8 @@ export default function RightTOC( { items }: RightTOCProps ) {
 	}
 
 	return (
-		<nav className="dh-toc" aria-label="On this page">
-			<p className="dh-toc-title">On this page</p>
+		<nav className="dh-toc" aria-label={ __( 'On this page' ) }>
+			<p className="dh-toc-title">{ __( 'On this page' ) }</p>
 			<ul className="dh-toc-list">
 				{ items.map( ( item ) => (
 					<li

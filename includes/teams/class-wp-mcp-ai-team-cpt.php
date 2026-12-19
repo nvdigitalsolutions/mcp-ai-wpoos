@@ -890,6 +890,7 @@ class WP_MCP_AI_Team_CPT {
 					'anthropic'  => 'Claude',
 					'ollama'     => 'Ollama',
 					'lm_studio'  => 'LM Studio',
+					'unsloth'    => 'Unsloth',
 					'cloudflare' => 'Cloudflare',
 				);
 				echo esc_html( isset( $provider_labels[ $provider ] ) ? $provider_labels[ $provider ] : $provider );

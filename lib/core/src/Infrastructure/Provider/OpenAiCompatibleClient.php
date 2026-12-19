@@ -88,6 +88,7 @@ abstract class OpenAiCompatibleClient extends AbstractProviderClient
         // Model-specific parameter constraints — reasoning models (o-series)
         // and the gpt-5 family reject `max_tokens` and (o-series) `temperature`.
         $payload = $this->applyModelConstraints($payload, $model);
+        $payload = $this->applyProviderPayloadOptions($payload, $options);
 
         // Pre-flight context-window validation.
         $preflight = $this->validateContextWindow($payload, $model);
@@ -182,6 +183,7 @@ abstract class OpenAiCompatibleClient extends AbstractProviderClient
 
         // Model-specific parameter constraints (o-series / gpt-5 family).
         $payload = $this->applyModelConstraints($payload, $model);
+        $payload = $this->applyProviderPayloadOptions($payload, $options);
 
         // Pre-flight context-window validation.
         $preflight = $this->validateContextWindow($payload, $model);
@@ -482,6 +484,24 @@ abstract class OpenAiCompatibleClient extends AbstractProviderClient
             unset($payload['temperature']);
         }
 
+        return $payload;
+    }
+
+    /**
+     * Apply last-mile provider-specific payload adjustments.
+     *
+     * Subclasses override this to add or sanitise provider-specific fields
+     * without duplicating the chat()/stream() transport logic. The default is
+     * a no-op, so existing providers are unaffected.
+     *
+     * @since 3.9.0
+     *
+     * @param array<string, mixed> $payload Request payload.
+     * @param array<string, mixed> $options Request options.
+     * @return array<string, mixed>
+     */
+    protected function applyProviderPayloadOptions(array $payload, array $options): array
+    {
         return $payload;
     }
 

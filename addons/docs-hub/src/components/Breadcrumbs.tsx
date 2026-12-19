@@ -10,6 +10,7 @@
 
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { __ } from '../i18n';
 
 interface BreadcrumbsProps {
 	slug: string;
@@ -38,8 +39,8 @@ export default function Breadcrumbs( { slug, title }: BreadcrumbsProps ) {
 	}
 
 	return (
-		<nav aria-label="Breadcrumb" className="dh-breadcrumbs">
-			<Link to="/">Home</Link>
+		<nav aria-label={ __( 'Breadcrumb' ) } className="dh-breadcrumbs">
+			<Link to="/">{ __( 'Home' ) }</Link>
 			<span className="dh-breadcrumb-sep" aria-hidden="true">/</span>
 
 			{ crumbs.map( ( crumb ) => (

@@ -68,14 +68,14 @@ description: "Operational guide for the NV oOS MCP Gateway (addons/mcp-gateway �
   `status`; `/health/full` always reports everything. Unknown slugs are
   **boot warnings, never fatal** (a typo hides sites — the safe direction).
 - `PUBLIC_DEMO_KEY` (added 0.3.2, PR #7446): optional — when set, the
-  public landing page (`GET /`) renders the operator-published demo
-  credential in a "Try it now" block and substitutes it into the
-  copy-paste client configs (HTML-escaped). Unset = `YOUR_KEY`
-  placeholders. Public-by-design; the Velocity env is the source, mirrored
-  into the landing page, READMEs, and listing descriptions (the registry
-  `description` carries it — 94 chars, inside the 100-char limit). On
-  rotation update the env and every mirror, then bump + republish the
-  registry entry.
+  public landing page (`GET /`) renders the operator-published sandbox
+  credential in an optional "Sandbox — read-only key" section
+  (HTML-escaped) and never substitutes it into the primary OAuth /
+  API-key examples. Unset = the sandbox section is omitted. Public-by-design;
+  the Velocity env is the source, mirrored into the landing page, READMEs,
+  and listing descriptions (the registry `description` carries it — 94
+  chars, inside the 100-char limit). On rotation update the env and every
+  mirror, then bump + republish the registry entry.
 
 ## Upstream 401 playbook (the recurring failure)
 
@@ -204,7 +204,10 @@ GATEWAY_ACCESS_REQUIRED_HOSTS=mcp-private.nvoos.pro   # optional, recommended
 Live state: the gateway is **OAuth-configured** — Auth0 tenant
 `https://nvoos.us.auth0.com` wired via `GATEWAY_OAUTH_ISSUER` /
 `GATEWAY_OAUTH_JWKS_URI` / `GATEWAY_OAUTH_RESOURCE=https://mcp.nvoos.pro`
-(+ `GATEWAY_OAUTH_DEFAULT_SITES=demo`, PR #7373).
+(+ legacy `GATEWAY_OAUTH_DEFAULT_SITES=demo`, PR #7373 — a shared sandbox
+fallback only; directory deployments should bind accounts instead via
+`GATEWAY_OAUTH_USER_SITES` / `GATEWAY_OAUTH_USER_SITE_CLAIM` and advertise
+reviewable reach via `GATEWAY_OAUTH_PUBLIC_SITES`, gateway 0.5.0).
 `GET /.well-known/oauth-protected-resource` (root + `/mcp` variant) serves the
 RFC 9728 document; unauth 401s carry
 `WWW-Authenticate: Bearer, resource_metadata="…", scope="site:read site:demo …"`.
@@ -327,11 +330,14 @@ this is the directory discoverability layer). Plan doc:
   published 2026-12-10 (demo key in the description, WordPress-only copy —
   immutable) and **0.3.4 staged 2026-12-10** with the final `NV oOS WordPress
   and Laravel MCP gateway` description (95 chars). The repo now carries
-  **0.4.0** (protocol negotiation, `MCP-Protocol-Version` validation, key
-  labels/fingerprints, Cloudflare Access identity); publish 0.4.0 and mark the
-  superseded 0.3.3/0.3.4 versions `deprecated`. Re-run
-  `mcp-publisher login github` (the JWT expires) + `publish` from
-  `addons/mcp-gateway/` on every version bump.
+  **0.5.1** (0.4.0's protocol negotiation, `MCP-Protocol-Version` validation,
+  key labels/fingerprints and Cloudflare Access identity, plus 0.5.0's
+  per-user OAuth site binding, `GATEWAY_OAUTH_PUBLIC_SITES` and `tools/list`
+  titles, and the 0.5.1 OAuth-first landing page); no 0.4.0/0.5.x publish run
+  was verified in-window, so publish **0.5.1** and mark the superseded
+  0.3.3/0.3.4 versions `deprecated`. Re-run `mcp-publisher login github`
+  (the JWT expires) + `publish` from `addons/mcp-gateway/` on every version
+  bump.
 - **Walkthrough recording (D.2)**: gateway-side demo recorded
   `C:\Users\%USERNAME%\Videos\nvoos-gateway-walkthrough.mp4` (H.264, ~47 s: demo
   page live calls → `/health` → OAuth well-known → Pages listing). Recording
@@ -355,12 +361,12 @@ Two marketplace-installable distributions, both pointing at the same gateway:
 
 - **Gateway addon plugin** — `addons/mcp-gateway/.claude-plugin/`
   (`nvoos-mcp-gateway`; manifest `version` tracks the gateway release,
-  currently 0.4.0). Marketplace `nvoos-marketplace` ships in the same
+  currently 0.5.1). Marketplace `nvoos-marketplace` ships in the same
   folder, so the mirror installs by name:
   `/plugin marketplace add nvdigitalsolutions/nvoos-mcp-gateway` →
   `/plugin install nvoos-mcp-gateway@nvoos-marketplace`.
 - **Slim directory plugin** — `addons/claude-gateway-plugin/` (`nvoos-gateway`,
-  0.1.3; plugin-only files + icon + `docs/` privacy/terms Pages scaffold).
+  0.1.4; plugin-only files + icon + `docs/` privacy/terms Pages scaffold).
   Marketplace `nvoos-claude-marketplace`; mirror
   `nvdigitalsolutions/nvoos-claude-gateway-plugin` (sync via
   `sync-claude-gateway-plugin.yml` — subtree split + force-push, secret
@@ -393,10 +399,64 @@ and was refused for it. The listing icon must sit at
 **`.claude-plugin/icon.png`** (`.jpg` for JPEG) with `icon` pointing
 there — `assets/icon.png` also raised a finding.
 
+Directory text scan (0.1.4+, after the 2026-12-15 AUTO_REFUSED): the
+automated directory policy matches words and refuses **install wording**
+(including "install steps in plain words"), **shell commands** (`claude mcp
+add`, `/plugin marketplace add`, `/plugin install`), **package-manager or
+downloader names** (`npm`, `npx`, `curl`, ...), **variables such as
+`$TOKEN`** (except the sanctioned `${user_config.KEY}` binding in MCP
+server headers), and **settings/credentials file names** (`settings.json`,
+`.mcp.json`, `config.toml`, `.env`). It scans every shipped file, including
+README, skills, commands, docs and `plugin.json`. Keep raw web addresses
+out of shipped prose except the top-level README — only manifest link
+fields and the MCP endpoint URL belong in `plugin.json`; once live, an
+update that touches URLs elsewhere can be held. `node
+bin/validate-claude-plugin.mjs <dir> --strict` now scans the shipped text
+for these patterns and fails CI; the sync workflow's `validate` job runs
+it before mirroring.
+
 OAuth alternative: the gateway's RFC 9728 metadata + Auth0 DCR are what
 Claude Code's `/mcp` OAuth flow discovers — documented in the slim
 plugin's `connect` command. Verified live for the ChatGPT connector, not
 yet recorded end-to-end from Claude Code.
+
+## Claude Connector directory (Anthropic, refused 2026-12-15)
+
+The connector submission (not the Claude Code plugin, which was approved
+as 0.1.4) was auto-refused on 2026-12-15 for three reasons: a demo-style
+listing name (`NV oOS Demo MCP Gateway` / slug `nvoos-mcp-demo-gateway`),
+every OAuth user landing on the shared `demo` sample site, and
+`scopes_supported` declaring sites the reviewer could not exercise
+(`site:ideabits`, `site:sascha`). Re-submit after 2026-12-15 10:53 UTC.
+
+Gateway 0.5.0 (`addons/mcp-gateway`) supplies the fixes:
+
+- `GATEWAY_OAUTH_USER_SITES` (identity=slug list or JSON) and
+  `GATEWAY_OAUTH_USER_SITE_CLAIM` (claim carrying slugs) bind the signed-in
+  account to its own sites. An account binding intersects explicit
+  `site:<slug>` scopes; without one, scopes win over the
+  `GATEWAY_OAUTH_DEFAULT_SITES` fallback. Unverified emails are skipped
+  for map lookups.
+- `GATEWAY_OAUTH_PUBLIC_SITES` is the advertised-reach allowlist: only
+  those slugs appear in `scopes_supported` / 401 challenges. Unset =
+  every configured site (legacy).
+- `tools/list` emits a `title` on every tool (upstream title →
+  `annotations.title` → humanised tool name) beside the normalized
+  `readOnlyHint` / `destructiveHint` / `openWorldHint` booleans.
+- Gateway 0.5.1 rewrites the `GET /` landing page (`resource_documentation`)
+  to lead with OAuth sign-in and per-account site reach; the public sandbox
+  key sits in a separate "Sandbox — read-only key" section.
+
+Listing fields: Name **NV oOS Gateway**, slug `nvoos-mcp-gateway`, same URL
+`https://mcp.nvoos.pro/mcp`, auth **Always required → OAuth sign-in →
+Dynamic Client Registration (RFC 7591)**, author **NV Digital Solutions**,
+docs `https://mcp.nvoos.pro/`, support `support@nvdigitalsolutions.com`,
+privacy/terms on the `nvoos-claude-gateway-plugin` GitHub Pages site.
+Before resubmitting: set the Velocity env for per-user binding and public
+sites, remove `GATEWAY_OAUTH_DEFAULT_SITES=demo` if it would catch the
+reviewer, verify the live metadata, then connect as a custom connector and
+call every tool. Full pack:
+`docs/operations/deployment/mcp-gateway-directory-submission.md`.
 
 ## Registry publishing (mcp-publisher)
 

@@ -134,6 +134,12 @@ class Test_Embedded_Provider_Dropdown extends WP_UnitTestCase {
 			$this->markTestSkipped( 'Embedded LLM is not available in base version.' );
 		}
 
+		// While Pro is active get_embedded_provider_effective_settings() forces
+		// the embedded provider on, so the disabled state cannot be simulated.
+		if ( defined( 'WP_MCP_AI_PRO_VERSION' ) && WP_MCP_AI_PRO_VERSION ) {
+			$this->markTestSkipped( 'Embedded LLM is force-enabled while Pro is active; the disabled state only exists without Pro.' );
+		}
+
 		// Disable embedded even with model selected.
 		update_option(
 			'wp_mcp_ai_settings',
@@ -225,7 +231,11 @@ class Test_Embedded_Provider_Dropdown extends WP_UnitTestCase {
 		$providers = WP_MCP_AI_Model_Config::get_available_providers();
 		$this->assertArrayNotHasKey( 'embedded', $providers, 'Embedded should NOT appear when enabled without model' );
 
-		// Test 3: Disabled with model - should NOT appear.
+		// Test 3: Disabled with model.
+		// While Pro is active the embedded provider is force-enabled
+		// (get_embedded_provider_effective_settings()), so a stale
+		// enable_embedded=false must not hide it; without Pro the disabled
+		// state hides the provider.
 		update_option(
 			'wp_mcp_ai_settings',
 			array(
@@ -235,7 +245,11 @@ class Test_Embedded_Provider_Dropdown extends WP_UnitTestCase {
 		);
 
 		$providers = WP_MCP_AI_Model_Config::get_available_providers();
-		$this->assertArrayNotHasKey( 'embedded', $providers, 'Embedded should NOT appear when disabled' );
+		if ( defined( 'WP_MCP_AI_PRO_VERSION' ) && WP_MCP_AI_PRO_VERSION ) {
+			$this->assertArrayHasKey( 'embedded', $providers, 'Embedded should remain enabled under Pro even when the stale enable_embedded flag is false' );
+		} else {
+			$this->assertArrayNotHasKey( 'embedded', $providers, 'Embedded should NOT appear when disabled' );
+		}
 
 		// Test 4: Not set (defaults to true when Pro is active) - should appear with default model.
 		update_option( 'wp_mcp_ai_settings', array() );

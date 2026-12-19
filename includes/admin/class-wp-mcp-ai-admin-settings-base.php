@@ -258,7 +258,20 @@ if ( ! class_exists( 'WP_MCP_AI_Admin_Settings_Base' ) ) {
 			// every consumer (save, export, import, credential resolver) gets
 			// the complete merged settings without knowing about the split.
 			if ( count( $credentials ) > 0 ) {
-				$saved = array_merge( $saved, $credentials );
+				foreach ( $credentials as $cred_key => $cred_value ) {
+					// An empty credential entry must never shadow a real value in
+					// the settings option (older migrations copied empty defaults
+					// into wp_mcp_ai_credentials).
+					if ( ( '' === $cred_value || null === $cred_value )
+						&& array_key_exists( $cred_key, $saved )
+						&& '' !== $saved[ $cred_key ]
+						&& null !== $saved[ $cred_key ]
+					) {
+						continue;
+					}
+
+					$saved[ $cred_key ] = $cred_value;
+				}
 			}
 
 			$settings = wp_parse_args( $saved, $defaults );
@@ -381,6 +394,7 @@ if ( ! class_exists( 'WP_MCP_AI_Admin_Settings_Base' ) ) {
 				'gemini_api_key',
 				'google_maps_api_key',
 				'lm_studio_api_key',
+				'unsloth_api_key',
 				'brave_search_api_key',
 				'tavily_api_key',
 				'exa_api_key',
@@ -427,7 +441,7 @@ if ( ! class_exists( 'WP_MCP_AI_Admin_Settings_Base' ) ) {
 		 */
 		public static function get_default_settings() {
 			// Get dynamic provider list from Model Config.
-			$provider_list = array( 'openai', 'anthropic', 'gemini', 'huggingface', 'nvidia', 'deepseek', 'openrouter', 'digitalocean', 'kimi', 'baseten', 'ollama', 'lm_studio', 'cloudflare', 'embedded' );
+			$provider_list = array( 'openai', 'anthropic', 'gemini', 'huggingface', 'nvidia', 'deepseek', 'openrouter', 'digitalocean', 'kimi', 'baseten', 'ollama', 'lm_studio', 'unsloth', 'cloudflare', 'embedded' );
 			if ( class_exists( 'WP_MCP_AI_Model_Config' ) ) {
 				$configured_providers = WP_MCP_AI_Model_Config::get_all_provider_slugs();
 				if ( ! empty( $configured_providers ) ) {
@@ -459,6 +473,11 @@ if ( ! class_exists( 'WP_MCP_AI_Admin_Settings_Base' ) ) {
 				'lm_studio_model'                       => '',
 				'lm_studio_api_key'                     => '',
 				'lm_studio_use_native_api'              => false,
+				'unsloth_endpoint_url'                  => '',
+				'unsloth_model'                         => '',
+				'unsloth_api_key'                       => '',
+				'unsloth_thinking_mode'                 => 'auto',
+				'enable_unsloth'                        => false,
 				'default_assistant'                     => 0,
 				'enable_logging'                        => false,
 				'markup_enabled'                        => true,

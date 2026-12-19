@@ -1,0 +1,22 @@
+{
+  "model": "gemma-4-26B-A4B-it-GGUF",
+  "messages": [
+    {
+      "role": "user",
+      "content": [
+        {
+          "type": "text",
+          "text": "Describe this image"
+        },
+        {
+          "type": "image_url",
+          "image_url": {
+            "url": "data:image/png;base64,AAAA"
+          }
+        }
+      ]
+    }
+  ],
+  "stream": false,
+  "enable_tools": false
+}

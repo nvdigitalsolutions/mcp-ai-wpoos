@@ -37,6 +37,9 @@
                  php tests/pro/tools/food-beverage/validate-assistant-packs.php -->
             <exclude>tests/pro/tools/food-beverage/smoke-run.php</exclude>
             <exclude>tests/pro/tools/food-beverage/validate-assistant-packs.php</exclude>
+            <!-- Robotics Training standalone smoke harness (Proposal 210). Run directly:
+                 php tests/pro/tools/robotics-training/smoke-run.php -->
+            <exclude>tests/pro/tools/robotics-training/smoke-run.php</exclude>
             <exclude>tests/helpers</exclude>
             <!-- Shared corpus/harness helpers: plain functions, no TestCase
                  subclass, so discovery warns "Class <name> cannot be found".

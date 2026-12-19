@@ -167,6 +167,32 @@ class Test_Media_Studio_Canvas_Provenance extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A manifest built for a user omits references the user cannot read.
+	 */
+	public function test_manifest_skips_unreadable_references_for_user() {
+		$owner = self::factory()->user->create( array( 'role' => 'author' ) );
+		$actor = self::factory()->user->create( array( 'role' => 'author' ) );
+
+		$attachment_id = $this->create_png();
+		wp_update_post(
+			array(
+				'ID'          => $attachment_id,
+				'post_status' => 'private',
+				'post_author' => $owner,
+			)
+		);
+
+		$manifest = NV_oOS_Media_Studio_Provenance::build_canvas_manifest(
+			$this->document( $attachment_id ),
+			array(),
+			array(),
+			$actor
+		);
+
+		$this->assertSame( array(), $manifest['references'] );
+	}
+
+	/**
 	 * Without a signer the export still records IPTC and the manifest.
 	 */
 	public function test_record_export_without_signer() {

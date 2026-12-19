@@ -88,6 +88,7 @@ prerequisites are in [`e2e/README.md`](e2e/README.md).
 | `npm test` | unit tests, including nav↔route parity and the endpoint gate |
 | `npm run build` | `tsc`, Vite, then `node scripts/check-budgets.mjs` (entry ≤ 150 KB gzip) |
 | `npm run check:dist` | committed `dist/` is newer than `src/` and spa-v2 (two-bundle rule) |
+| `npm run notices:check` | `THIRD_PARTY_NOTICES.md` matches the lockfile runtime dependency closure |
 | `npm run lint:a11y` | jsx-a11y, zero warnings |
 
 Budgets are overridable per environment (`NVOOS_BUDGET_ENTRY_KB`,
@@ -202,6 +203,20 @@ NVOOS_CONNECTED_APPS='{
   disables it for a self-hosted product behind an internal CA.
 
 Never point `NVOOS_CONNECTED_APPS` at a host you do not control.
+
+## Licensing
+
+This app is **proprietary, source-available** (`LicenseRef-Proprietary`) — see
+[`LICENSE.txt`](LICENSE.txt). The prebuilt `dist/` bundle compiles in the
+proprietary NV oOS Pro SPA v2 (`addons/pro/assets/spa-v2`); making the
+repository or mirror public grants no usage rights beyond GitHub's Terms of
+Service.
+
+Third-party packages bundled into `dist/` keep their own licences; their
+licence and notice texts are reproduced in
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md), generated from the
+lockfile's runtime dependency closure by `npm run notices` (also run by
+`npm run sync:dist`). `npm run notices:check` fails if the file is stale.
 
 ## Open decisions
 

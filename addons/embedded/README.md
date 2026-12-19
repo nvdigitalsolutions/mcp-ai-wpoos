@@ -21,6 +21,7 @@ includes/
 │   ├── class-nvoos-embedded-backend-registry.php
 │   ├── class-nvoos-embedded-client-backend.php    (WebLLM, browser)
 │   ├── class-nvoos-embedded-server-backend.php    (llama.cpp, server)
+│   ├── class-nvoos-embedded-unsloth-backend.php   (Unsloth Local API, network backend)
 │   ├── class-wp-mcp-ai-embedded-client.php        (server internals)
 │   └── class-wp-mcp-ai-embedded-transcribe.php    (Gemma 4 STT)
 ├── abilities/                        ← WordPress Abilities (MCP-compatible)
@@ -48,8 +49,9 @@ Settings → NV oOS → Providers → Embedded AI
 |---------|------|--------------|-------------|
 | Client-Side WebLLM | `client_side` | User's browser (WebGPU) | Chrome 113+, Edge 113+, Safari 18+ |
 | Server-Side llama.cpp | `server_side` | WordPress server (CPU) | `shell_exec`, llama.cpp binary, 2-8GB RAM |
+| Unsloth Local API | `unsloth` | External local server (Unsloth Desktop/Studio/`unsloth run`) | Running Unsloth server + API key (`sk-unsloth-…`), configured under **Providers → Unsloth (Local AI)**; no `shell_exec`; no WordPress-hosted model files; delegates to `WP_MCP_AI_Unsloth_Client` |
 
-Auto mode prefers server-side when available; falls back to client-side on shared hosting.
+Auto mode prefers Unsloth when it is enabled, configured, and available; otherwise it prefers server-side llama.cpp and falls back to client-side WebLLM on shared hosting. The canonical selection is `nvoos_embedded_settings['inference_backend']` (`auto`, `unsloth`, `server_side`, `client_side`). See `docs/features/ai-providers/unsloth/unsloth-integration.md` for the Unsloth setup.
 
 ## AI Agent Discoverability
 

@@ -1,0 +1,11 @@
+data: {"id":"chatcmpl-unsloth-stream","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"role":"assistant","content":"Hel"}}]}
+
+data: {"id":"chatcmpl-unsloth-stream","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"content":"lo!"}}]}
+
+data: {"id":"chatcmpl-unsloth-stream","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"reasoning_content":"Thinking..."}}]}
+
+data: {"id":"chatcmpl-unsloth-stream","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"call_9","type":"function","function":{"name":"get_weather","arguments":"{\"city\":"}}]}}]}
+
+data: {"id":"chatcmpl-unsloth-stream","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"\"Paris\"}"}}]},"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":10,"completion_tokens":5,"total_tokens":15}}
+
+data: [DONE]

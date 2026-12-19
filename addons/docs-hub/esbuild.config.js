@@ -3,7 +3,9 @@
  * esbuild configuration for the NV oOS Docs Hub addon.
  *
  * Produces:
- *   assets/dist/docs-hub.js   — IIFE bundle (React, all dependencies)
+ *   assets/dist/docs-hub.js   — IIFE bundle (React/ReactDOM loaded from
+ *                                WordPress's `react` / `react-dom` script
+ *                                handles; all other dependencies bundled)
  *   assets/dist/docs-hub.css  — Extracted stylesheet
  *
  * Usage:
@@ -48,7 +50,10 @@ const buildOptions = {
 		'.tsx': 'tsx',
 	},
 
-	// Mark WordPress globals as external (available via wp.* on the page).
+	// React and ReactDOM are provided by WordPress's registered script handles
+	// (`react` and `react-dom`, enqueued as dependencies in the shortcode).
+	// This keeps the plugin compatible with WordPress's React upgrades (Plugin
+	// Check flags inlined react-dom) and shrinks the bundle substantially.
 	external: [],
 
 	define: {
@@ -80,6 +85,51 @@ const buildOptions = {
 	},
 
 	plugins: [
+		{
+			// Resolve React imports to tiny shims around the WordPress-provided
+			// globals (`window.React`, `window.ReactDOM`) instead of bundling
+			// our own copy. The jsx-runtime shim falls back to
+			// React.createElement so it works on every WordPress version that
+			// registers the `react` handle (5.0+), independent of whether the
+			// `react-jsx-runtime` vendor handle exists.
+			name:       'wp-react-externals',
+			setup( build ) {
+				const targets = /^(react|react-dom|react-dom\/client|react\/jsx-runtime|react\/jsx-dev-runtime)$/;
+				build.onResolve( { filter: targets }, ( args ) => ( {
+					path:      args.path,
+					namespace: 'wp-react-external',
+				} ) );
+				build.onLoad( { filter: /.*/, namespace: 'wp-react-external' }, ( args ) => {
+					let contents;
+					switch ( args.path ) {
+						case 'react':
+							contents = 'module.exports = window.React;';
+							break;
+						case 'react-dom':
+							contents = 'module.exports = window.ReactDOM;';
+							break;
+						case 'react-dom/client':
+							contents = [
+								'module.exports = {',
+								'  createRoot: function () { return window.ReactDOM.createRoot.apply( window.ReactDOM, arguments ); },',
+								'  hydrateRoot: function () { return window.ReactDOM.hydrateRoot.apply( window.ReactDOM, arguments ); },',
+								'};',
+							].join( '\n' );
+							break;
+						default:
+							contents = [
+								'var R = window.React;',
+								'function jsx( type, props, key ) {',
+								'  var config = key === undefined ? props : Object.assign( {}, props, { key: key } );',
+								'  return R.createElement( type, config );',
+								'}',
+								'module.exports = { Fragment: R.Fragment, jsx: jsx, jsxs: jsx };',
+							].join( '\n' );
+					}
+					return { contents: contents, loader: 'js' };
+				} );
+			},
+		},
 		{
 			name: 'css-extract',
 			setup( build ) {

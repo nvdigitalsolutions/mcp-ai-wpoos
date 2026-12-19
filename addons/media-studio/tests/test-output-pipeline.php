@@ -289,4 +289,72 @@ class Test_Media_Studio_Output_Pipeline extends WP_UnitTestCase {
 		$this->assertWPError( $result );
 		$this->assertSame( 'nvoos_ms_attachment_forbidden', $result->get_error_code() );
 	}
+
+	/**
+	 * A second export never overwrites an existing derived file at the
+	 * deterministic destination path.
+	 */
+	public function test_process_does_not_overwrite_existing_derived_file() {
+		if ( ! function_exists( 'imagecreatetruecolor' ) ) {
+			$this->markTestSkipped( 'GD is not available.' );
+		}
+
+		$owner = self::factory()->user->create( array( 'role' => 'author' ) );
+		$other = self::factory()->user->create( array( 'role' => 'editor' ) );
+
+		$source = $this->create_image_attachment( array( 255, 255, 255 ), 2000, 2000, 'shared-source-' . uniqid() );
+		wp_update_post(
+			array(
+				'ID'          => $source,
+				'post_author' => $owner,
+				'post_status' => 'inherit',
+			)
+		);
+
+		$first = NV_oOS_Media_Studio_Output_Pipeline::process( $source, 'web', array( 'alt_text' => false ), $owner );
+		$this->assertIsArray( $first );
+
+		$first_path = get_attached_file( $first['attachment_id'] );
+		$first_hash = hash_file( 'sha256', $first_path );
+
+		// Another uploader exports the same readable source with the same
+		// profile and variant; the deterministic name collides.
+		$second = NV_oOS_Media_Studio_Output_Pipeline::process( $source, 'web', array( 'alt_text' => false ), $other );
+		$this->assertIsArray( $second );
+
+		$second_path = get_attached_file( $second['attachment_id'] );
+
+		$this->assertNotSame( $first_path, $second_path );
+		$this->assertNotSame( $first['attachment_id'], $second['attachment_id'] );
+		$this->assertSame( $owner, (int) get_post_field( 'post_author', $first['attachment_id'] ) );
+		$this->assertSame( $other, (int) get_post_field( 'post_author', $second['attachment_id'] ) );
+		$this->assertFileExists( $first_path );
+		$this->assertSame( $first_hash, hash_file( 'sha256', $first_path ), 'The first derived file must not be overwritten.' );
+	}
+
+	/**
+	 * convert_format() writes to a unique filename rather than an occupied path.
+	 */
+	public function test_convert_format_uses_unique_destination() {
+		if ( ! function_exists( 'imagecreatetruecolor' ) ) {
+			$this->markTestSkipped( 'GD is not available.' );
+		}
+
+		$source    = $this->create_image_attachment( array( 200, 100, 50 ), 80, 80, 'convert-source-' . uniqid() );
+		$dir       = wp_upload_dir();
+		$dest_base = trailingslashit( $dir['path'] ) . 'occupied-dest-' . uniqid();
+		$sentinel  = $dest_base . '.jpg';
+
+		file_put_contents( $sentinel, 'existing-derived-image' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Test fixture.
+
+		$result = NV_oOS_Media_Studio_Output_Pipeline::convert_format( get_attached_file( $source ), 'image/jpeg', $dest_base );
+
+		$this->assertIsArray( $result );
+		$this->assertNotSame( $sentinel, $result['path'] );
+		$this->assertFileExists( $result['path'] );
+		$this->assertSame( 'existing-derived-image', file_get_contents( $sentinel ), 'The pre-existing file must not be overwritten.' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Test fixture.
+
+		wp_delete_file( $result['path'] );
+		wp_delete_file( $sentinel );
+	}
 }

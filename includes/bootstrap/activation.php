@@ -223,6 +223,14 @@ function wp_mcp_ai_migrate_credentials_to_split() {
 	$migrated_count = 0;
 	foreach ( $settings as $key => $value ) {
 		if ( WP_MCP_AI_Admin_Settings_Base::is_sensitive_setting_key( $key ) ) {
+			// Skip empty placeholders. Default settings carry empty strings for
+			// every credential field; copying them into the credentials option
+			// would let those empties shadow real values stored later in
+			// wp_mcp_ai_settings (get_settings() merges credentials last).
+			if ( '' === $value || null === $value ) {
+				continue;
+			}
+
 			$credentials[ $key ] = $value;
 			unset( $settings[ $key ] );
 			++$migrated_count;
@@ -315,6 +323,7 @@ if ( ! function_exists( 'wp_mcp_ai_auto_detect_env_keys' ) ) {
 			'tavily_api_key'       => array( 'TAVILY_API_KEY' ),
 			'perplexity_api_key'   => array( 'PERPLEXITY_API_KEY' ),
 			'lm_studio_api_key'    => array( 'LM_STUDIO_API_KEY' ),
+			'unsloth_api_key'      => array( 'UNSLOTH_API_KEY' ),
 			'nvidia_api_key'       => array( 'NVIDIA_API_KEY' ),
 			'huggingface_api_key'  => array( 'HUGGINGFACE_API_KEY', 'HF_API_KEY' ),
 			'cloudflare_api_token' => array( 'CLOUDFLARE_API_TOKEN' ),
@@ -467,6 +476,22 @@ if ( ! function_exists( 'wp_mcp_ai_activate_single_site' ) ) {
 		if ( file_exists( $thread_manager_file ) ) {
 			require_once $thread_manager_file;
 			WP_MCP_AI_Thread_Manager::create_tables();
+		}
+
+		// Create the ACP session table (Proposal 208) so updates get durable ACP
+		// session storage without a reactivation; the store also lazy-installs
+		// the table via WP_MCP_AI_ACP_Session_Store::maybe_install().
+		$acp_store_file = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-session-store.php';
+		if ( file_exists( $acp_store_file ) ) {
+			require_once $acp_store_file;
+			if ( class_exists( 'WP_MCP_AI_ACP_Session_Store' ) ) {
+				WP_MCP_AI_ACP_Session_Store::install();
+
+				// Proposal 209: hourly reconciliation of ACP transcript projections.
+				if ( ! wp_next_scheduled( 'wp_mcp_ai_acp_projection_reconcile' ) ) {
+					wp_schedule_event( time() + HOUR_IN_SECONDS, 'hourly', 'wp_mcp_ai_acp_projection_reconcile' );
+				}
+			}
 		}
 
 		// Track plugin activation for analytics.
@@ -687,6 +712,9 @@ if ( ! function_exists( 'wp_mcp_ai_deactivate_single_site' ) ) {
 			WP_MCP_AI_Metric_Retention::unschedule();
 		}
 
+		// Proposal 209: stop the ACP transcript projection reconciliation sweep.
+		wp_clear_scheduled_hook( 'wp_mcp_ai_acp_projection_reconcile' );
+
 		/*
 		 * Unschedule cron hooks registered by individual service classes.
 		 *
@@ -863,6 +891,7 @@ if ( ! function_exists( 'wp_mcp_ai_uninstall_single_site' ) ) {
 			$wpdb->prefix . 'mcp_ai_threads',
 			$wpdb->prefix . 'mcp_ai_thread_messages',
 			$wpdb->prefix . 'mcp_ai_thread_checkpoints',
+			$wpdb->prefix . 'mcp_ai_acp_sessions',
 		);
 
 		foreach ( $tables as $table ) {

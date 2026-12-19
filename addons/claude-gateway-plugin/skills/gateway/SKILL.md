@@ -42,23 +42,19 @@ fires for a plugin-bundled server.
 - The public demo key `4lwXNLl9xxzIsy1Jc87bxo398oCw6RArUKvMcQm5C-o` is
   bound to `demo` and exposes `demo_get_environment_status` +
   `demo_deep_research` — use it for smoke tests. The live value is always
-  at <https://mcp.nvoos.pro/>.
+  shown on the gateway website under "Try it now".
 
 ## OAuth 2.1 (alternative to API keys)
 
 The production gateway is also an RFC 9728 protected resource (Auth0
-tenant, live since 2026-11-01). To connect with OAuth instead of a key,
-add the server manually and sign in:
-
-```
-claude mcp add --transport http nvoos https://mcp.nvoos.pro/mcp
-# then run /mcp and select the server to complete the browser sign-in
-```
-
-Claude Code discovers the authorization server from the gateway's
-protected-resource metadata. Dynamic client registration is enabled on the
-Auth0 tenant, and the flow is the same one verified live for the ChatGPT
-connector (end-to-end from Claude Code: expected, not yet recorded).
+tenant, live since 2026-11-01). Claude Code discovers the authorization
+server from the gateway's protected-resource metadata; dynamic client
+registration is enabled on the Auth0 tenant. Because the plugin's `nvoos`
+server carries an `Authorization` header, Claude Code does not fall back
+to OAuth for that server — OAuth applies to a separate server entry
+configured without that header, and the sign-in completes from `/mcp`.
+The flow is the same one verified live for the ChatGPT connector
+(end-to-end from Claude Code: expected, not yet recorded).
 
 ## Long-running tools
 
@@ -67,11 +63,12 @@ client-side tool timeouts in immediate mode. Prefer:
 
 - `run_mode: "background"` — returns immediately; results are cached for
   one hour and served on the next call with the same topic, or
-- a raised client timeout (`MCP_TIMEOUT=180000` in Claude Code).
+- a raised client-side tool timeout for the session (Claude Code exposes a
+  timeout option for MCP tool calls).
 
 ## Health & errors
 
-- Public health: `GET https://mcp.nvoos.pro/health` (no auth).
+- Public health: the gateway's `/health` endpoint (no auth).
 - A failing upstream site degrades the tool list with a
   `_meta.gateway.errors` entry instead of failing the whole list.
 - `-32603` with "upstream timeout" means the site is slow or the gateway

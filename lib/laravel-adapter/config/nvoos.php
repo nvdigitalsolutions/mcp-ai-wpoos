@@ -1349,15 +1349,23 @@ return array(
 	),
 
 	/*
-	 * Agent Client Protocol bridge (Proposal 208).
+	 * Agent Client Protocol bridge (Proposal 208; durability + projection
+	 * Proposal 209).
 	 *
-	 * Sessions live in the Laravel cache behind the private HTTP bridge; the
-	 * TTL matches WordPress's 24-hour session lifetime. Permission requests are
+	 * Sessions live in `nvoos_acp_sessions` when the table exists; the cache
+	 * store remains an explicit fallback (`store=cache`) or for installs that
+	 * have not migrated yet. The default 30-day TTL matches the WordPress host's
+	 * table-backed retention so previous conversations stay loadable across days.
+	 * Inline writes project each session into `nvoos_transcripts` (best effort)
+	 * unless `transcript_projection` is disabled. Permission requests are
 	 * short-lived (the approval broker polls for 120 s).
 	 */
 	'acp'           => array(
-		'session_ttl'    => (int) env( 'NVOOS_ACP_SESSION_TTL', 86400 ),
-		'permission_ttl' => (int) env( 'NVOOS_ACP_PERMISSION_TTL', 180 ),
+		'session_ttl'           => (int) env( 'NVOOS_ACP_SESSION_TTL', 2592000 ),
+		'permission_ttl'        => (int) env( 'NVOOS_ACP_PERMISSION_TTL', 180 ),
+		'store'                 => (string) env( 'NVOOS_ACP_STORE', 'database' ),
+		'transcript_projection' => filter_var( env( 'NVOOS_ACP_TRANSCRIPT_PROJECTION', 'true' ), FILTER_VALIDATE_BOOLEAN ),
+		'reconcile_batch'       => (int) env( 'NVOOS_ACP_RECONCILE_BATCH', 100 ),
 	),
 
 );

@@ -446,6 +446,26 @@ test( 'tools/list appends a background-run hint to long-running tools', async ()
 	await siteA.close();
 } );
 
+test( 'tools/list adds a human-readable title to every tool', async () => {
+	const siteA = await startFakeSite( 'site-a', {
+		tools: [
+			{ name: 'get_environment_status', description: 'd', inputSchema: { type: 'object' } },
+			{ name: 'deep_research', title: 'Deep Research', description: 'r', inputSchema: { type: 'object' } },
+		],
+	} );
+	const { baseUrl, close } = await startTestServer( createApp( { config: gatewayConfig( { 'site-a': siteA } ) } ) );
+
+	const body = await (
+		await post( baseUrl, { jsonrpc: '2.0', id: 32, method: 'tools/list', params: {} }, KEY_MULTI )
+	).json();
+	const byName = Object.fromEntries( body.result.tools.map( ( t ) => [ t.name, t ] ) );
+	assert.strictEqual( byName[ 'site-a_get_environment_status' ].title, 'Get Environment Status' );
+	assert.strictEqual( byName[ 'site-a_deep_research' ].title, 'Deep Research' );
+
+	await close();
+	await siteA.close();
+} );
+
 test( 'tools/list overrides side-effect annotations for deep_research', async () => {
 	const siteA = await startFakeSite( 'site-a', {
 		tools: [

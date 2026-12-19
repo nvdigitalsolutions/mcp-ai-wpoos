@@ -1,0 +1,94 @@
+Valid-License-Identifier: LicenseRef-Proprietary
+License-Text:
+
+NV oOS Complete Console — Proprietary License (Source-Available)
+================================================================
+
+Copyright (c) 2025-2026 NV Digital Solutions (https://nvdigitalsolutions.com).
+All rights reserved.
+
+This application (the "Software"), including all first-party files contained
+in the `examples/nvoos-complete-velocity/` directory of the
+`nvdigitalsolutions/mcp-ai-wpoos` repository and in the assembled mirror at
+`nvdigitalsolutions/nvoos-complete-velocity` — namely the console host under
+`src/`, the build and server scripts under `scripts/` (including `serve.mjs`,
+`connected-apps.mjs` and `generate-third-party-notices.mjs`), `server.js`,
+`package.json`, the `README` and `THIRD_PARTY_NOTICES` files, this
+`LICENSE.txt`, and the prebuilt `dist/` bundle — is the proprietary
+intellectual property of NV Digital Solutions.
+
+The `dist/` bundle compiles in the NV oOS Pro SPA v2
+(`addons/pro/assets/spa-v2` in the parent repository), which is part of the
+proprietary NV oOS Pro add-on (`LicenseRef-Proprietary`; see
+`addons/pro/LICENSE`). Nothing in this file re-licenses that content.
+
+Notwithstanding any license terms ("GNU General Public License v3 or
+later" or otherwise) that apply to other parts of the
+`nvdigitalsolutions/mcp-ai-wpoos` repository, the Software in this
+directory is **NOT** licensed under the GPL and is **NOT** distributed
+under the terms of that repository's root `LICENSE` file. Where this file
+and the repository-root `LICENSE` conflict for files inside
+`examples/nvoos-complete-velocity/`, this file controls.
+
+1. SOURCE-AVAILABLE PUBLICATION
+
+   This directory and the `nvdigitalsolutions/nvoos-complete-velocity`
+   mirror are published publicly for transparency and review. Publication
+   grants no license or other rights beyond those GitHub's Terms of Service
+   afford to users of public repositories (viewing and forking within the
+   GitHub service). No right to use, reproduce, modify, deploy, distribute,
+   or create derivative works is granted by publication.
+
+2. RESERVATION OF RIGHTS
+
+   All rights, title, and interest in and to the Software — including all
+   copyrights, trademarks, trade secrets, patents, and other intellectual
+   property rights — are and shall remain the exclusive property of
+   NV Digital Solutions. No license or right is granted by implication,
+   estoppel, or otherwise except as expressly stated below.
+
+3. PERMITTED USE
+
+   No use, reproduction, modification, public performance, public display,
+   distribution, sublicensing, or creation of derivative works is permitted
+   without a prior, written, signed licensing agreement with NV Digital
+   Solutions. Internal evaluation by parties to whom NV Digital Solutions
+   has supplied a copy of the Software, and deployment by customers under a
+   current, paid-up commercial agreement with NV Digital Solutions covering
+   the Software, are permitted solely for the purpose of running the
+   NV oOS Complete Console against infrastructure owned or controlled by
+   that party.
+
+4. REDISTRIBUTION PROHIBITED
+
+   The Software MAY NOT be redistributed, repackaged, uploaded to a public
+   plugin or application repository, or otherwise made available to third
+   parties — in source or compiled form — without prior written
+   authorisation from NV Digital Solutions.
+
+5. THIRD-PARTY COMPONENTS
+
+   The prebuilt `dist/` bundle includes third-party open-source libraries.
+   Those libraries remain governed by their own upstream licenses, which are
+   reproduced in `THIRD_PARTY_NOTICES.md` alongside the bundle. Nothing in
+   this LICENSE re-licenses those components, and nothing in those
+   components' licenses re-licenses the proprietary code of NV Digital
+   Solutions.
+
+6. NO WARRANTY
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+   OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT.
+
+7. LIMITATION OF LIABILITY
+
+   IN NO EVENT SHALL NV DIGITAL SOLUTIONS BE LIABLE FOR ANY CLAIM, DAMAGES,
+   OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE,
+   ARISING FROM, OUT OF, OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+   OTHER DEALINGS IN THE SOFTWARE.
+
+8. CONTACT
+
+   For licensing enquiries: licensing@nvdigitalsolutions.com
+   https://nvdigitalsolutions.com/wpoos/license

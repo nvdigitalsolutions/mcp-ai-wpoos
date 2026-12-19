@@ -198,6 +198,15 @@ Velocity deployment history. `SHADOW_POLICY=1` and the
 recorded-call ring buffer) are the pre-flight checks before a policy
 redeploy.
 
+**Persistent storage (Cloudways deployment cleanup, Dec 2026):** the gateway is
+stateless (in-memory quotas, policy-eval ring buffer and audit outbox), so **no
+persistent storage folder is required**. Velocity deployments now delete files
+not in the repo: keep `POLICY_FILE` (if used) tracked in the mirror repo so it
+deploys with the code, or use inline `GATEWAY_POLICY`. A policy file placed
+only on the server will be deleted on the next deployment (the gateway then
+fails its config check / boots without the policy). See
+[`velocity-persistent-storage.md`](velocity-persistent-storage.md).
+
 **Client visibility:** every MCP response carries RFC 9558
 `RateLimit-Limit` / `RateLimit-Remaining` / `RateLimit-Reset` headers and a
 `traceparent`; `dryRun: true` on `tools/call` returns the full decision
