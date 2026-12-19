@@ -180,6 +180,11 @@ class Test_Model_Catalog extends WP_UnitTestCase {
 			'gemini-3.1-flash-image-preview',
 			'gemini-live-2.5-flash-preview',
 			'gpt-4.1-nano',
+			'gpt-5',
+			'gpt-5-mini',
+			'gpt-5-nano',
+			'gpt-5-pro',
+			'gemini-4-argon',
 			'nvidia/nemotron-3-super-120b-a12b',
 			'claude-3-opus-20240229',
 			'claude-mythos-preview',
@@ -306,6 +311,7 @@ class Test_Model_Catalog extends WP_UnitTestCase {
 		// dropdown; they must still exist in the catalog.
 		$dropdown_keys = array(
 			// OpenAI fallback list.
+			'gpt-6.3-astra',
 			'gpt-6.2-astra',
 			'gpt-6.2-sol',
 			'gpt-6-astra',
@@ -336,10 +342,10 @@ class Test_Model_Catalog extends WP_UnitTestCase {
 			'claude-haiku-5-5',
 			'claude-haiku-4-5',
 			// Gemini fallback list.
+			'gemini-helium',
 			'gemini-4-carbon',
 			'gemini-4-neon',
 			'gemini-4-hydrogen',
-			'gemini-4-argon',
 			'gemini-3.8-flash',
 			'gemini-3.7-flash',
 			'gemini-3.6-flash',
@@ -348,6 +354,13 @@ class Test_Model_Catalog extends WP_UnitTestCase {
 			'gemini-3.1-pro-preview',
 			'gemini-2.5-pro',
 			'gemini-2.5-flash',
+			'gemini-live-1',
+			'gemini-live-duplex-1',
+			'gemini-transcribe-1',
+			'gemini-transcribe-live-1',
+			'gemini-decision-2',
+			'gemini-decision-1',
+			'gemini-nano-banana-3',
 			// DeepSeek fallback list.
 			'deepseek-flash',
 			// Kimi fallback list.
@@ -369,7 +382,6 @@ class Test_Model_Catalog extends WP_UnitTestCase {
 			'gpt-4.1',
 			'gpt-4.1-mini',
 			'gpt-4o-mini',
-			'gemini-4-argon',
 			'gemini-3.7-flash',
 			'gemini-3.5-flash',
 			'gemini-2.5-pro',

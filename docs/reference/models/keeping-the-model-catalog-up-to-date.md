@@ -1,6 +1,6 @@
 # Keeping the Model Catalog Up to Date
 
-> Last reviewed: December 7, 2026
+> Last reviewed: December 20, 2026
 >
 > **See also**: [`model-update-process-2026-07.md`](model-update-process-2026-07.md) — complete step-by-step checklist covering all files that need updating when model lineups change.
 
@@ -14,6 +14,7 @@ The single source of truth is `includes/data/model-catalog.json`. Each entry is 
 | --- | --- |
 | `model_name` | Provider-side identifier (e.g., `gpt-4.1`, `claude-opus-4-7`). Used as the lookup key everywhere. |
 | `provider` | One of `openai`, `anthropic`, `gemini`, `nvidia`, `cloudflare`, `huggingface`, `ollama`, `lm_studio`, `azure`, `webllm`, `embedded`, `google`. |
+| `modality` | Optional. Omitted for chat models (implied `chat`). Non-chat entries carry an explicit value: `image`, `video`, `realtime`, `transcribe`, or `decision`. `Model_Config::get_models_by_provider()` filters to `chat` by default so non-chat models never reach chat-model dropdowns (pass `null` to list every modality). |
 | `name` | Human-readable label shown in dropdowns. |
 | `tpm` / `rpm` / `tpd` / `rpd` | Per-minute and per-day token / request limits. |
 | `context_window` / `max_output_tokens` | Limits used by the chunker and request builder. |

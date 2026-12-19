@@ -1,5 +1,14 @@
 # oOS – Changelog
 
+## [Unreleased]
+
+### Changed — December 20, 2026 model catalog refresh (`2026.12.20`)
+
+- **Catalog version `2026.12.20`, 266 models across 18 providers.** New: OpenAI `gpt-6.3-astra`; Google `gemini-helium`, `gemini-live-1`, `gemini-live-duplex-1`, `gemini-transcribe-1`, `gemini-transcribe-live-1`, `gemini-decision-1`/`-2` and `gemini-nano-banana-3`.
+- **Retirements processed:** `gpt-5`, `gpt-5-mini`, `gpt-5-nano` and `gpt-5-pro` (OpenAI shutdown 2026-12-11) and `gemini-4-argon` (Google shutdown 2026-12-15) are removed with migration entries (`gpt-5`/`gpt-5-pro` → `gpt-6.2-sol`, `gpt-5-mini` → `gpt-6.1-terra`, `gpt-5-nano` → `gpt-6-luna`, `gemini-4-argon` → `gemini-4-carbon`). `gemini-4-hydrogen` and `gemini-4-neon` fall back to `gemini-helium`.
+- **New `modality` field.** Non-chat entries (19: image, video, realtime, transcribe, decision) now carry an explicit `modality`; chat models omit it (implied `chat`). `Model_Config::get_models_by_provider()` filters to chat by default so non-chat models never reach chat dropdowns, and the Laravel `ModelConfigCatalogue::entries()` does the same. Pricing added for the new models across the cost calculator, usage tracker and token-budget service; the GDACS tool default moves from `gpt-5` to `gpt-6.2-sol`.
+- Laravel mirror regenerated (`bin/generate-laravel-model-catalog.php`, 266 models with `modality`) and `resources/settings/catalogue.json` updated; model docs refreshed in `docs/reference/models/`.
+
 ## [1.2.38] - 2026-12-19
 
 ### Added — Unsloth local AI provider (Proposal 213, #9037)

@@ -136,10 +136,10 @@ class WP_MCP_AI_Model_Pricing_Checker_Test extends WP_UnitTestCase {
 		$pricing = get_option( WP_MCP_AI_Model_Pricing_Checker::OPTION_LAST_CHECK );
 
 		// Models present in the bundled catalog must be tracked. o3-mini and
-		// o1-2024-12-17 were removed upstream; gpt-4.1-mini and gpt-5 remain.
+		// o1-2024-12-17 were removed upstream; gpt-4.1-mini and gpt-6.2-sol remain.
 		$this->assertArrayHasKey( 'gemini-2.5-flash', $pricing, 'gemini-2.5-flash should be tracked' );
 		$this->assertArrayHasKey( 'gpt-4.1-mini', $pricing, 'gpt-4.1-mini should be tracked' );
-		$this->assertArrayHasKey( 'gpt-5', $pricing, 'gpt-5 should be tracked' );
+		$this->assertArrayHasKey( 'gpt-6.2-sol', $pricing, 'gpt-6.2-sol should be tracked' );
 
 		// Verify correct pricing anchored to the bundled catalog for gpt-4.1-mini.
 		$catalog_models = WP_MCP_AI_Model_Rate_Limits_CCT::get_default_model_data();

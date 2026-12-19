@@ -457,54 +457,54 @@ class WP_MCP_AI_Usage_Tracker_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Test cost calculation for GPT-5 variant with version suffix.
+	 * Test cost calculation for GPT-6.2 Sol variant with version suffix.
 	 */
 	public function test_calculate_cost_gpt5_variant() {
-		$cost = WP_MCP_AI_Usage_Tracker::calculate_cost( 'openai', 'gpt-5-2025-08-07', 1000000, 500000 );
+		$cost = WP_MCP_AI_Usage_Tracker::calculate_cost( 'openai', 'gpt-6.2-sol-2025-08-07', 1000000, 500000 );
 
-		// gpt-5 pricing: input $0.00125/1K ($1.25/1M), output $0.01/1K ($10.00/1M).
-		// Expected: (1M / 1000) * 0.00125 + (500K / 1000) * 0.01 = 1.25 + 5 = $6.25.
-		$this->assertEquals( 6.25, $cost, 'gpt-5-2025-08-07 should match gpt-5 pricing' );
+		// gpt-6.2-sol pricing: input $0.002/1K ($2.00/1M), output $0.01/1K ($10.00/1M).
+		// Expected: (1M / 1000) * 0.002 + (500K / 1000) * 0.01 = 2.00 + 5 = $7.00.
+		$this->assertEquals( 7.00, $cost, 'gpt-6.2-sol-2025-08-07 should match gpt-6.2-sol pricing' );
 	}
 
 	/**
-	 * Test cost calculation for GPT-5-mini variant with version suffix.
+	 * Test cost calculation for GPT-6.1 Terra variant with version suffix.
 	 */
 	public function test_calculate_cost_gpt5_mini_variant() {
-		$cost = WP_MCP_AI_Usage_Tracker::calculate_cost( 'openai', 'gpt-5-mini-2025-08-07', 1000000, 1000000 );
+		$cost = WP_MCP_AI_Usage_Tracker::calculate_cost( 'openai', 'gpt-6.1-terra-2025-08-07', 1000000, 1000000 );
 
-		// gpt-5-mini pricing: input $0.00025/1K ($0.25/1M), output $0.002/1K ($2.00/1M).
-		// Expected: (1M / 1000) * 0.00025 + (1M / 1000) * 0.002 = 0.25 + 2 = $2.25.
-		$this->assertEquals( 2.25, $cost, 'gpt-5-mini-2025-08-07 should match gpt-5-mini pricing' );
+		// gpt-6.1-terra pricing: input $0.001/1K ($1.00/1M), output $0.005/1K ($5.00/1M).
+		// Expected: (1M / 1000) * 0.001 + (1M / 1000) * 0.005 = 1.00 + 5 = $6.00.
+		$this->assertEquals( 6.00, $cost, 'gpt-6.1-terra-2025-08-07 should match gpt-6.1-terra pricing' );
 	}
 
 	/**
-	 * Test that GPT-5 and GPT-5-mini have different costs (longest prefix matching).
+	 * Test that GPT-6.2 Sol and GPT-6.1 Terra have different costs (longest prefix matching).
 	 */
 	public function test_gpt5_mini_distinct_from_gpt5_in_usage_tracker() {
-		$cost_gpt5      = WP_MCP_AI_Usage_Tracker::calculate_cost( 'openai', 'gpt-5', 1000000, 1000000 );
-		$cost_gpt5_mini = WP_MCP_AI_Usage_Tracker::calculate_cost( 'openai', 'gpt-5-mini', 1000000, 1000000 );
+		$cost_gpt5      = WP_MCP_AI_Usage_Tracker::calculate_cost( 'openai', 'gpt-6.2-sol', 1000000, 1000000 );
+		$cost_gpt5_mini = WP_MCP_AI_Usage_Tracker::calculate_cost( 'openai', 'gpt-6.1-terra', 1000000, 1000000 );
 
-		// gpt-5: input $0.00125/1K, output $0.01/1K = $11.25 total.
-		$this->assertEquals( 11.25, $cost_gpt5, 'gpt-5 cost calculation incorrect' );
+		// gpt-6.2-sol: input $0.002/1K, output $0.01/1K = $12.00 total.
+		$this->assertEquals( 12.00, $cost_gpt5, 'gpt-6.2-sol cost calculation incorrect' );
 
-		// gpt-5-mini: input $0.00025/1K, output $0.002/1K = $2.25 total.
-		$this->assertEquals( 2.25, $cost_gpt5_mini, 'gpt-5-mini cost calculation incorrect' );
+		// gpt-6.1-terra: input $0.001/1K, output $0.005/1K = $6.00 total.
+		$this->assertEquals( 6.00, $cost_gpt5_mini, 'gpt-6.1-terra cost calculation incorrect' );
 
 		// They should be different.
-		$this->assertNotEquals( $cost_gpt5, $cost_gpt5_mini, 'gpt-5 and gpt-5-mini should have different costs' );
+		$this->assertNotEquals( $cost_gpt5, $cost_gpt5_mini, 'gpt-6.2-sol and gpt-6.1-terra should have different costs' );
 	}
 
 	/**
-	 * Test user total cost with GPT-5 variant usage.
+	 * Test user total cost with GPT-6.2 Sol variant usage.
 	 */
 	public function test_calculate_user_total_cost_with_gpt5_variant() {
 		$user_id = self::factory()->user->create();
 
-		// Simulate usage with gpt-5-2025-08-07.
+		// Simulate usage with gpt-6.2-sol-2025-08-07.
 		$totals = array(
 			'openai' => array(
-				'gpt-5-2025-08-07' => array(
+				'gpt-6.2-sol-2025-08-07' => array(
 					'requests'          => 248,
 					'prompt_tokens'     => 5688474,
 					'completion_tokens' => 249446,
@@ -518,11 +518,11 @@ class WP_MCP_AI_Usage_Tracker_Test extends WP_UnitTestCase {
 
 		$total_cost = WP_MCP_AI_Usage_Tracker::calculate_user_total_cost( $user_id );
 
-		// Expected cost for gpt-5:
-		// Input: 5,688,474 tokens / 1000 * $0.00125 = $7.1105925.
+		// Expected cost for gpt-6.2-sol:
+		// Input: 5,688,474 tokens / 1000 * $0.002 = $11.376948.
 		// Output: 249,446 tokens / 1000 * $0.01 = $2.49446.
-		// Total: $9.6050525.
-		$this->assertEqualsWithDelta( 9.6050525, $total_cost, 0.00001, 'gpt-5 variant cost calculation should work' );
+		// Total: $13.871408.
+		$this->assertEqualsWithDelta( 13.871408, $total_cost, 0.00001, 'gpt-6.2-sol variant cost calculation should work' );
 	}
 
 	/**

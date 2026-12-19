@@ -337,7 +337,7 @@ class Test_Tool_Token_Limits extends WP_UnitTestCase {
 		$this->assertArrayHasKey( 'label', $models['openai_group'] );
 		$this->assertArrayHasKey( 'options', $models['openai_group'] );
 		$this->assertArrayHasKey( 'gpt-4o-mini', $models['openai_group']['options'] );
-		$this->assertArrayHasKey( 'gpt-5', $models['openai_group']['options'] );
+		$this->assertArrayHasKey( 'gpt-6.3-astra', $models['openai_group']['options'] );
 
 		// Should include Anthropic models.
 		$this->assertArrayHasKey( 'anthropic_group', $models );
