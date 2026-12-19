@@ -1,5 +1,7 @@
 # Tools Manager UI Mockup
 
+ASCII mockups of the Tools Manager admin screens — the overview with WordPress core tools, the plugins category with unavailable tools, search results and the information footer — plus a legend of status badges and actions.
+
 ## Screenshot 1: Tools Manager - Overview with WordPress Core Tools
 
 ```text
