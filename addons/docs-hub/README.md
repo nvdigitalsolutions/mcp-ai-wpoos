@@ -19,6 +19,7 @@ This directory is subtree-synced to its standalone repository [`nvdigitalsolutio
 |---------|---------|
 | **Auto-discovery** | Scans `docs/` folders in the base plugin, every addon, and any configured root paths |
 | **React SPA** | Hash-router SPA with Sidebar → Content → Right-TOC three-column grid |
+| **Folder-tree navigation** | Nested, collapsible sidebar folders grouped by slug path (`features/ai-providers/gemini` → Features → AI Providers → Gemini); the active page's folders auto-expand |
 | **Full-text search** | Search 2.0: full-body, heading-aware, field-weighted search with phrases, prefixes, bounded typo tolerance, synonyms and boosts, highlighted snippets, source/tag/type filters and a results page + FlexSearch client-side fallback — see [`docs/search.md`](docs/search.md) |
 | **Markdown rendering** | GFM tables, task lists, fenced code blocks, `:::note/tip/warning/danger` callouts |
 | **Frontmatter metadata** | Descriptions, tags, verification badges, reading time, sidebar titles/icons — see [`docs/metadata-schema.md`](docs/metadata-schema.md) |

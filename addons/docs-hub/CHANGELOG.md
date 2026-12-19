@@ -1,5 +1,30 @@
 # NV oOS Docs Hub — Changelog
 
+## 0.14.0 — 2026-12-19
+
+Knowledge-base navigation — nested collapsible sidebar folder tree.
+
+- **Sidebar folder tree (`src/components/Sidebar.tsx`).** Page slugs are now
+  organised into nested collapsible folders per manifest group
+  (`features/ai-providers/gemini/overview` renders as Features → AI Providers →
+  Gemini → Overview) instead of a flat list. Root-level pages stay at the top
+  of each group, folders sort before pages alphabetically, and folder labels
+  are prettified with an acronym map (AI, API, MCP, REST, SPA, UI, UX, …).
+- **Progressive disclosure.** Folders start collapsed unless they contain the
+  active page; folders containing the current route auto-expand and clicking a
+  folder toggles it. Top-level plugin/source groups remain collapsible and
+  open by default. Accessible `aria-expanded` buttons with a focus-visible
+  outline and a caret hidden from screen readers.
+- **Styling (`src/styles/main.css`).** New folder-tree styles
+  (`.dh-sidebar-folder*`, `.dh-sidebar-list`) with indented children, a left
+  guide border and uppercase folder labels.
+- **Tests:** new `src/__tests__/sidebar.test.tsx` (4 tests: label prettifying,
+  tree building, collapsed-by-default + toggle, auto-expand of active
+  ancestors); `navigation.test.tsx` and `router-mode.test.tsx` updated to
+  expand the Features folder before navigating to nested pages.
+- Rebuilt `assets/dist/docs-hub.js` and `assets/dist/docs-hub.css`; version
+  0.14.0.
+
 ## 0.13.0 — 2026-12-18
 
 Knowledge-base parity — Phase 6.5: optional GitHub PR authoring mode (P6-10).

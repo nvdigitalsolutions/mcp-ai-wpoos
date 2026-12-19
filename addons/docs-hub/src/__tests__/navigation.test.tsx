@@ -165,7 +165,8 @@ describe( 'docs-hub SPA navigation (insertBefore repro)', () => {
 			expect( container.textContent ).toContain( 'Hello' );
 		} );
 
-		// Sidebar links exist.
+		// Sidebar links exist inside the collapsed Features folder — expand first.
+		fireEvent.click( screen.getByRole( 'button', { name: 'Features' } ) );
 		const codeLink = screen.getByRole( 'link', { name: 'Code Page' } );
 		expect( codeLink ).toBeTruthy();
 
@@ -195,6 +196,7 @@ describe( 'docs-hub SPA navigation (insertBefore repro)', () => {
 			expect( container.textContent ).toContain( 'Hello' );
 		} );
 
+		fireEvent.click( screen.getByRole( 'button', { name: 'Features' } ) );
 		fireEvent.click( screen.getByRole( 'link', { name: 'Anchors' } ) );
 
 		await waitFor( () => {
