@@ -85,6 +85,11 @@ foreach ( $document['models'] as $model ) {
 		'model_id'                   => $model_id,
 		'name'                       => $display_name( $model_id, (string) ( $model['notes'] ?? '' ) ),
 		'provider'                   => (string) $model['provider'],
+		// The canonical catalogue is a provider portfolio: chat models omit the
+		// key (implied `chat`), while image/video/realtime/transcribe/decision
+		// entries carry an explicit modality. The Laravel runtime's text table
+		// filters on this so non-chat models never reach its dropdowns.
+		'modality'                   => '' !== (string) ( $model['modality'] ?? '' ) ? (string) $model['modality'] : 'chat',
 		'context_window'             => max( 0, (int) ( $model['context_window'] ?? 0 ) ),
 		'max_output_tokens'          => max( 0, (int) ( $model['max_output_tokens'] ?? 0 ) ),
 		'tpm_limit'                  => max( 0, (int) ( $model['tpm_limit'] ?? 0 ) ),

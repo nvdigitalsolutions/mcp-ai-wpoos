@@ -619,7 +619,7 @@
       "files": [
         "app/Filament/Operator/Resources/Models/ModelConfigResource.php"
       ],
-      "notes": "Text/chat models from resources/model-catalog.json (251 models, 18 providers): context, TPM/RPM, per-1M input/output prices, fallback and lifecycle. Operator scope because rates and limits are provider reference data; an estate selects a model, it does not rewrite the price. Sync inserts missing models and never overwrites an edited row. Media models are a separate capability catalogue (media-model-catalog.json) with per-image/per-second prices and are not part of this surface."
+      "notes": "Text/chat models from resources/model-catalog.json (247 chat models, 18 providers; the mirror also carries non-chat modalities, which entries() filters out): context, TPM/RPM, per-1M input/output prices, fallback and lifecycle. Operator scope because rates and limits are provider reference data; an estate selects a model, it does not rewrite the price. Sync inserts missing models and never overwrites an edited row. Media models are a separate capability catalogue (media-model-catalog.json) with per-image/per-second prices and are not part of this surface."
     },
     {
       "id": "queue",

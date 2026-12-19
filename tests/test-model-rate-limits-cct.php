@@ -66,8 +66,8 @@ class WP_MCP_AI_Model_Rate_Limits_CCT_Test extends WP_UnitTestCase {
 		$this->assertContains( 'gpt-5.2', $model_names );
 		$this->assertContains( 'gpt-5.3-codex', $model_names );
 		$this->assertContains( 'gpt-5.1', $model_names );
-		$this->assertContains( 'gpt-5', $model_names );
-		$this->assertContains( 'gpt-5-mini', $model_names );
+		$this->assertContains( 'gpt-6.3-astra', $model_names );
+		$this->assertContains( 'gpt-6.2-sol', $model_names );
 	}
 
 	/**
@@ -397,7 +397,7 @@ class WP_MCP_AI_Model_Rate_Limits_CCT_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Test that GPT-5 models are included.
+	 * Test that GPT-6.2 models are included.
 	 */
 	public function test_default_models_include_gpt5() {
 		$reflection = new ReflectionClass( 'WP_MCP_AI_Model_Rate_Limits_CCT' );
@@ -409,17 +409,17 @@ class WP_MCP_AI_Model_Rate_Limits_CCT_Test extends WP_UnitTestCase {
 		$gpt5_models = array_filter(
 			$default_models,
 			function ( $model ) {
-				return in_array( $model['model_name'], array( 'gpt-5', 'gpt-5-mini' ), true );
+				return in_array( $model['model_name'], array( 'gpt-6.2-sol', 'gpt-6.1-terra' ), true );
 			}
 		);
 
 		$this->assertCount( 2, $gpt5_models );
 
-		// Check GPT-5 has high TPM.
+		// Check GPT-6.2 Sol has high TPM.
 		$gpt5 = array_filter(
 			$gpt5_models,
 			function ( $model ) {
-				return 'gpt-5' === $model['model_name'];
+				return 'gpt-6.2-sol' === $model['model_name'];
 			}
 		);
 

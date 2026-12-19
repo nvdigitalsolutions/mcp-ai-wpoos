@@ -241,13 +241,7 @@ class WP_MCP_AI_Model_Service {
 			$models['gpt-5.1-codex-mini'] = 'GPT-5.1 Codex Mini (Cost-Effective Coding)';
 		}
 
-		// GPT-5 series (Aug 2025).
-		$models['gpt-5']            = 'GPT-5';
-		$models['gpt-5-2025-08-07'] = 'GPT-5 (Aug 2025)';
-		$models['gpt-5-mini']       = 'GPT-5 Mini';
-		$models['gpt-5-nano']       = 'GPT-5 Nano';
-		$models['gpt-5-pro']        = 'GPT-5 Pro';
-
+		// GPT-5 series (Aug 2025) retired 2026-12-11 (sunset passed); GPT-6 covers these tiers.
 		// GPT-5 Codex variants (coding-optimized, text-only).
 		if ( ! $requires_vision && ! $requires_multimodal ) {
 			$models['gpt-5-codex']      = 'GPT-5 Codex';
@@ -354,11 +348,11 @@ class WP_MCP_AI_Model_Service {
 		$models             = array();
 		$requires_image_gen = isset( $args['requires_image_gen'] ) ? $args['requires_image_gen'] : false;
 
-		// Gemini 4 Carbon / Neon / Hydrogen (November-December 2026 GA).
+		// Gemini Helium / 4 Carbon / Neon / Hydrogen (November-December 2026 GA).
+		$models['gemini-helium']     = 'Gemini Helium (Efficient, GA Dec 2026)';
 		$models['gemini-4-carbon']   = 'Gemini 4 Carbon (Most Capable)';
 		$models['gemini-4-neon']     = 'Gemini 4 Neon (Fast Frontier)';
 		$models['gemini-4-hydrogen'] = 'Gemini 4 Hydrogen (Efficient)';
-		$models['gemini-4-argon']    = 'Gemini 4 Argon (Deprecated - routes to Carbon Dec 15)';
 
 		// Gemini 3.8/3.7/3.6 Flash (Jul-Sep 2026 - latest GA workhorses).
 		$models['gemini-3.8-flash']      = 'Gemini 3.8 Flash (Recommended)';
@@ -379,10 +373,16 @@ class WP_MCP_AI_Model_Service {
 		$models['gemini-2.5-flash-lite']            = 'Gemini 2.5 Flash Lite';
 		$models['gemini-2.5-flash-preview-09-2025'] = 'Gemini 2.5 Flash (Sep 2025 Preview)';
 
-		// Gemini 4 / 3.8 specialized models.
+		// Gemini 4 / Live 1 / 3.8 specialized models.
+		$models['gemini-live-1']                                = 'Gemini Live 1 (Voice, GA December 2026)';
+		$models['gemini-live-duplex-1']                         = 'Gemini Live Duplex 1 (Full-duplex, v1beta)';
 		$models['gemini-4-live']                                = 'Gemini 4 Live (Voice/Multimodal, GA December 2026)';
 		$models['gemini-4-live-translate']                      = 'Gemini 4 Live Translate (Speech-to-speech)';
 		$models['gemini-3.8-live']                              = 'Gemini 3.8 Live (Voice/Multimodal, GA September 2026)';
+		$models['gemini-transcribe-1']                          = 'Gemini Transcribe 1 (Speech-to-text)';
+		$models['gemini-transcribe-live-1']                     = 'Gemini Transcribe Live 1 (Streaming speech-to-text)';
+		$models['gemini-decision-2']                            = 'Gemini Decision 2 (Decisions API)';
+		$models['gemini-decision-1']                            = 'Gemini Decision 1 (Decisions API)';
 		$models['gemini-2.5-flash-preview-native-audio-dialog'] = 'Gemini 2.5 Native Audio Dialog';
 		$models['gemini-2.5-flash-preview-tts']                 = 'Gemini 2.5 Flash TTS';
 		$models['gemini-2.5-pro-preview-tts']                   = 'Gemini 2.5 Pro TTS';

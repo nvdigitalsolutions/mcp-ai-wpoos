@@ -5834,10 +5834,6 @@ if ( ! class_exists( 'WP_MCP_AI_Admin_Settings' ) ) {
 				'gpt-5.3-codex'                           => __( 'GPT-5.3 Codex (Agentic Coding)', 'mcp-ai-wpoos' ),
 				'gpt-5.3-codex-spark'                     => __( 'GPT-5.3 Codex Spark (Ultra-Fast)', 'mcp-ai-wpoos' ),
 				// Future flagship models.
-				'gpt-5'                                   => __( 'GPT-5', 'mcp-ai-wpoos' ),
-				'gpt-5-mini'                              => __( 'GPT-5 Mini', 'mcp-ai-wpoos' ),
-				'gpt-5-nano'                              => __( 'GPT-5 Nano', 'mcp-ai-wpoos' ),
-				'gpt-5-pro'                               => __( 'GPT-5 Pro', 'mcp-ai-wpoos' ),
 				'gpt-5-codex'                             => __( 'GPT-5 Codex (Coding)', 'mcp-ai-wpoos' ),
 				'gpt-5-codex-mini'                        => __( 'GPT-5 Codex Mini', 'mcp-ai-wpoos' ),
 				'gpt-4.5-preview'                         => __( 'GPT-4.5 Preview', 'mcp-ai-wpoos' ),
@@ -5976,10 +5972,7 @@ if ( ! class_exists( 'WP_MCP_AI_Admin_Settings' ) ) {
 				'gpt-5.4-codex'                           => __( 'GPT-5.4 Codex (Specialized Coding)', 'mcp-ai-wpoos' ),
 				'gpt-5.3-codex'                           => __( 'GPT-5.3 Codex (Agentic Coding)', 'mcp-ai-wpoos' ),
 				'gpt-5.3-codex-spark'                     => __( 'GPT-5.3 Codex Spark (Ultra-Fast)', 'mcp-ai-wpoos' ),
-				'gpt-5'                                   => __( 'GPT-5', 'mcp-ai-wpoos' ),
-				'gpt-5-mini'                              => __( 'GPT-5 Mini', 'mcp-ai-wpoos' ),
-				'gpt-5-nano'                              => __( 'GPT-5 Nano', 'mcp-ai-wpoos' ),
-				'gpt-5-pro'                               => __( 'GPT-5 Pro', 'mcp-ai-wpoos' ),
+				'gpt-6.3-astra'                           => __( 'GPT-6.3 Astra (Flagship - Dec 2026)', 'mcp-ai-wpoos' ),
 				'gpt-5-codex'                             => __( 'GPT-5 Codex (Coding)', 'mcp-ai-wpoos' ),
 				'gpt-5-codex-mini'                        => __( 'GPT-5 Codex Mini', 'mcp-ai-wpoos' ),
 				'gpt-4o'                                  => __( 'GPT-4o', 'mcp-ai-wpoos' ),
@@ -6034,6 +6027,8 @@ if ( ! class_exists( 'WP_MCP_AI_Admin_Settings' ) ) {
 			// Fallback to hardcoded choices if CCT is not available or empty.
 			if ( empty( $cct_models ) ) {
 				$choices = array(
+					// GPT-6.3 series (December 20, 2026 refresh).
+					'gpt-6.3-astra'                      => __( 'GPT-6.3 Astra (Flagship - Dec 2026)', 'mcp-ai-wpoos' ),
 					// GPT-6.2 series (December 2026 refresh).
 					'gpt-6.2-astra'                      => __( 'GPT-6.2 Astra (Flagship)', 'mcp-ai-wpoos' ),
 					'gpt-6.2-sol'                        => __( 'GPT-6.2 Sol (Balanced)', 'mcp-ai-wpoos' ),
@@ -6072,11 +6067,6 @@ if ( ! class_exists( 'WP_MCP_AI_Admin_Settings' ) ) {
 					'gpt-5.1-codex-max'                  => __( 'GPT-5.1 Codex Max (Advanced Coding)', 'mcp-ai-wpoos' ),
 					'gpt-5.1-codex-mini'                 => __( 'GPT-5.1 Codex Mini', 'mcp-ai-wpoos' ),
 					// GPT-5 series (Aug 2025).
-					'gpt-5'                              => __( 'GPT-5', 'mcp-ai-wpoos' ),
-					'gpt-5-2025-08-07'                   => __( 'GPT-5 (Aug 2025)', 'mcp-ai-wpoos' ),
-					'gpt-5-mini'                         => __( 'GPT-5 Mini', 'mcp-ai-wpoos' ),
-					'gpt-5-nano'                         => __( 'GPT-5 Nano', 'mcp-ai-wpoos' ),
-					'gpt-5-pro'                          => __( 'GPT-5 Pro', 'mcp-ai-wpoos' ),
 					'gpt-5-codex'                        => __( 'GPT-5 Codex (Coding)', 'mcp-ai-wpoos' ),
 					'gpt-5-codex-mini'                   => __( 'GPT-5 Codex Mini', 'mcp-ai-wpoos' ),
 					// Future placeholder models.

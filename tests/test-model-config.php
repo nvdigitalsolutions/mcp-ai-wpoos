@@ -51,7 +51,7 @@ class Test_Model_Config extends WP_UnitTestCase {
 		$this->assertArrayHasKey( 'gpt-5.2', $configs );
 		$this->assertArrayHasKey( 'gpt-6-sol', $configs );
 		$this->assertArrayHasKey( 'gpt-6-luna', $configs );
-		$this->assertArrayHasKey( 'gpt-5', $configs );
+		$this->assertArrayHasKey( 'gpt-6.3-astra', $configs );
 		$this->assertArrayHasKey( 'gpt-4.1', $configs );
 		$this->assertArrayHasKey( 'gpt-4.1-mini', $configs );
 		$this->assertArrayHasKey( 'gpt-4o', $configs );
@@ -171,9 +171,9 @@ class Test_Model_Config extends WP_UnitTestCase {
 	 */
 	public function test_prefix_matching_for_model_families() {
 		// Set config for base model.
-		$base_model = 'gpt-5';
+		$base_model = 'gpt-6.2-sol';
 		$config     = array(
-			'name'           => 'GPT-5 Base',
+			'name'           => 'GPT-6.2 Sol Base',
 			'provider'       => 'openai',
 			'tpm'            => 100000,
 			'rpm'            => 1000,
@@ -183,10 +183,10 @@ class Test_Model_Config extends WP_UnitTestCase {
 		WP_MCP_AI_Model_Config::set_model_config( $base_model, $config );
 
 		// Request variant model.
-		$variant_config = WP_MCP_AI_Model_Config::get_model_config( 'gpt-5-2025-08-07' );
+		$variant_config = WP_MCP_AI_Model_Config::get_model_config( 'gpt-6.2-sol-2025-08-07' );
 
 		$this->assertIsArray( $variant_config );
-		$this->assertEquals( 'GPT-5 Base', $variant_config['name'] );
+		$this->assertEquals( 'GPT-6.2 Sol Base', $variant_config['name'] );
 		$this->assertEquals( 100000, $variant_config['tpm'] );
 	}
 
@@ -196,26 +196,26 @@ class Test_Model_Config extends WP_UnitTestCase {
 	public function test_longest_prefix_match() {
 		// Set configs for base and variant.
 		WP_MCP_AI_Model_Config::set_model_config(
-			'gpt-5',
+			'gpt-6.2-sol',
 			array(
-				'name' => 'GPT-5 Base',
+				'name' => 'GPT-6.2 Sol Base',
 				'tpm'  => 50000,
 			)
 		);
 
 		WP_MCP_AI_Model_Config::set_model_config(
-			'gpt-5-nano',
+			'gpt-6.2-sol-2026-01-15',
 			array(
-				'name' => 'GPT-5 Nano',
+				'name' => 'GPT-6.2 Sol Variant',
 				'tpm'  => 100000,
 			)
 		);
 
-		// Request variant that should match nano.
-		$config = WP_MCP_AI_Model_Config::get_model_config( 'gpt-5-nano-2025-01-15' );
+		// Request variant that should match the longer id.
+		$config = WP_MCP_AI_Model_Config::get_model_config( 'gpt-6.2-sol-2026-01-15-extra' );
 
 		$this->assertIsArray( $config );
-		$this->assertEquals( 'GPT-5 Nano', $config['name'] );
+		$this->assertEquals( 'GPT-6.2 Sol Variant', $config['name'] );
 		$this->assertEquals( 100000, $config['tpm'] );
 	}
 
@@ -577,5 +577,31 @@ class Test_Model_Config extends WP_UnitTestCase {
 		$this->assertArrayNotHasKey( 'deepseek-v4-flash-vision-exp', $models, 'deepseek-v4-flash-vision-exp was retired from the API on 2026-09-10.' );
 		$this->assertArrayNotHasKey( 'deepseek-chat', $models, 'deepseek-chat was retired from the API on 2026-07-24.' );
 		$this->assertArrayNotHasKey( 'deepseek-reasoner', $models, 'deepseek-reasoner was retired from the API on 2026-07-24.' );
+	}
+
+	/**
+	 * Test that get_models_by_provider() defaults to chat-only and honours the
+	 * optional modality filter, so non-chat models never leak into dropdowns.
+	 */
+	public function test_get_models_by_provider_filters_by_modality() {
+		$chat_gemini = WP_MCP_AI_Model_Config::get_models_by_provider( 'gemini' );
+
+		$this->assertIsArray( $chat_gemini );
+		$this->assertArrayHasKey( 'gemini-helium', $chat_gemini );
+		$this->assertArrayNotHasKey( 'gemini-nano-banana-3', $chat_gemini, 'Image models are not chat modality and must be excluded by default.' );
+		$this->assertArrayNotHasKey( 'gemini-live-1', $chat_gemini, 'Realtime models are not chat modality and must be excluded by default.' );
+		$this->assertArrayNotHasKey( 'gemini-transcribe-1', $chat_gemini, 'Transcribe models are not chat modality and must be excluded by default.' );
+
+		$all_gemini = WP_MCP_AI_Model_Config::get_models_by_provider( 'gemini', null );
+		$this->assertArrayHasKey( 'gemini-live-1', $all_gemini, 'Modality null returns every modality.' );
+		$this->assertArrayHasKey( 'gemini-nano-banana-3', $all_gemini, 'Modality null returns every modality.' );
+
+		$image_gemini = WP_MCP_AI_Model_Config::get_models_by_provider( 'gemini', 'image' );
+		$this->assertArrayHasKey( 'gemini-nano-banana-3', $image_gemini );
+		$this->assertArrayNotHasKey( 'gemini-helium', $image_gemini, 'Chat models must not appear in the image filter.' );
+
+		$image_openai = WP_MCP_AI_Model_Config::get_models_by_provider( 'openai', 'image' );
+		$this->assertArrayHasKey( 'gpt-image-2.6-sunburst', $image_openai );
+		$this->assertArrayNotHasKey( 'gpt-6.3-astra', $image_openai );
 	}
 }

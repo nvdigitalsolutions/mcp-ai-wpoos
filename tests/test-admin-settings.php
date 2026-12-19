@@ -65,8 +65,9 @@ class WP_MCP_AI_Admin_Settings_Test extends WP_UnitTestCase {
 		$output = $this->capture_field_output( array( $admin_settings, 'render_default_model_field' ) );
 
 		$this->assertStringContainsString( 'datalist id="wp-mcp-ai-default-openai-models"', $output );
-		$this->assertStringContainsString( 'value="gpt-5"', $output );
-		$this->assertStringContainsString( 'label="GPT-5"', $output );
+		$this->assertStringContainsString( 'value="gpt-6.3-astra"', $output );
+		$this->assertStringContainsString( 'label="GPT-6.3 Astra (December 11, 2026)"', $output );
+		$this->assertStringContainsString( 'value="gpt-6.2-sol"', $output );
 		$this->assertStringContainsString( 'value="gpt-4o"', $output );
 		$this->assertStringContainsString( 'value="gpt-4.1-mini"', $output );
 		// Labels come from the bundled model catalog.
@@ -88,8 +89,8 @@ class WP_MCP_AI_Admin_Settings_Test extends WP_UnitTestCase {
 		$this->assertGreaterThanOrEqual( 15, count( $choices ) );
 
 		// Verify some key models are present.
-		$this->assertArrayHasKey( 'gpt-5', $choices );
-		$this->assertArrayHasKey( 'gpt-5-mini', $choices );
+		$this->assertArrayHasKey( 'gpt-6.3-astra', $choices );
+		$this->assertArrayHasKey( 'gpt-6.2-sol', $choices );
 		$this->assertArrayHasKey( 'gpt-6-sol', $choices );
 		$this->assertArrayHasKey( 'gpt-4o', $choices );
 		$this->assertArrayHasKey( 'gpt-4o-mini', $choices );
@@ -874,7 +875,7 @@ class WP_MCP_AI_Admin_Settings_Test extends WP_UnitTestCase {
 		$this->assertGreaterThanOrEqual( 15, count( $choices ) );
 
 		// Verify key models are present in fallback.
-		$this->assertArrayHasKey( 'gpt-5', $choices );
+		$this->assertArrayHasKey( 'gpt-6.3-astra', $choices );
 		$this->assertArrayHasKey( 'gpt-4o', $choices );
 		$this->assertArrayHasKey( 'gpt-4o-mini', $choices );
 		$this->assertArrayHasKey( 'o1-preview', $choices );

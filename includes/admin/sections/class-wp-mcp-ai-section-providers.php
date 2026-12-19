@@ -118,9 +118,6 @@ if ( ! class_exists( 'WP_MCP_AI_Section_Providers' ) ) {
 					'gpt-5.4-mini'  => 'GPT-5.4 Mini (Budget)',
 					'gpt-5.4-nano'  => 'GPT-5.4 Nano',
 					'gpt-5.5'       => 'GPT-5.5 (Flagship)',
-					'gpt-5'         => 'GPT-5',
-					'gpt-5-mini'    => 'GPT-5 Mini',
-					'gpt-5-nano'    => 'GPT-5 Nano',
 					'gpt-4.1'       => 'GPT-4.1',
 					'gpt-4.1-mini'  => 'GPT-4.1 Mini',
 					'gpt-4o'        => 'GPT-4o',
@@ -163,11 +160,11 @@ if ( ! class_exists( 'WP_MCP_AI_Section_Providers' ) ) {
 			// Fallback to minimal list.
 			if ( empty( $gemini_models ) ) {
 				$gemini_models = array(
-					'gemini-4-carbon'        => 'Gemini 4 Carbon (Most Capable)',
-					'gemini-4-neon'          => 'Gemini 4 Neon (Fast Frontier)',
-					'gemini-4-hydrogen'      => 'Gemini 4 Hydrogen (Efficient)',
-					'gemini-4-argon'         => 'Gemini 4 Argon (Deprecated — routes to Carbon Dec 15)',
-					'gemini-3.8-flash'       => 'Gemini 3.8 Flash (Recommended)',
+					'gemini-helium'           => 'Gemini Helium (Efficient, GA Dec 2026)',
+					'gemini-4-carbon'         => 'Gemini 4 Carbon (Most Capable)',
+					'gemini-4-neon'           => 'Gemini 4 Neon (Fast Frontier)',
+					'gemini-4-hydrogen'       => 'Gemini 4 Hydrogen (Efficient)',
+					'gemini-3.8-flash'        => 'Gemini 3.8 Flash (Recommended)',
 					'gemini-3.7-flash'       => 'Gemini 3.7 Flash (Deprecated)',
 					'gemini-3.6-flash'       => 'Gemini 3.6 Flash',
 					'gemini-3.5-flash'       => 'Gemini 3.5 Flash (Deprecated)',

@@ -437,64 +437,61 @@ class Test_Cost_Calculator extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Test GPT-5 variant matching with version suffix.
+	 * Test GPT-6.2 Sol variant matching with version suffix.
 	 */
 	public function test_gpt5_variant_matching() {
-		// Test that gpt-5-2025-08-07 matches gpt-5 pricing (not gpt-5-mini or gpt-5-nano).
-		$cost = WP_MCP_AI_Cost_Calculator::calculate_cost( 'openai', 'gpt-5-2025-08-07', 1000000, 500000 );
+		// Test that gpt-6.2-sol-2025-08-07 matches gpt-6.2-sol pricing.
+		$cost = WP_MCP_AI_Cost_Calculator::calculate_cost( 'openai', 'gpt-6.2-sol-2025-08-07', 1000000, 500000 );
 
-		// April 2026 gpt-5 pricing: input $1.25/1M, output $10/1M.
-		// Expected: (1M / 1M) * 1.25 + (500K / 1M) * 10 = 1.25 + 5.00 = $6.25.
-		$this->assertEquals( 6.25, $cost, 'gpt-5-2025-08-07 should match gpt-5 pricing' );
+		// GPT-6.2 Sol pricing: input $2/1M, output $10/1M.
+		// Expected: (1M / 1M) * 2 + (500K / 1M) * 10 = 2 + 5 = $7.00.
+		$this->assertEquals( 7.00, $cost, 'gpt-6.2-sol-2025-08-07 should match gpt-6.2-sol pricing' );
 	}
 
 	/**
-	 * Test GPT-5-mini is distinct from GPT-5.
+	 * Test GPT-6.2 Sol is distinct from GPT-6.1 Terra.
 	 */
 	public function test_gpt5_mini_distinct_from_gpt5() {
-		// Test that gpt-5-mini has its own pricing, not gpt-5.
-		$cost_gpt5      = WP_MCP_AI_Cost_Calculator::calculate_cost( 'openai', 'gpt-5', 1000000, 1000000 );
-		$cost_gpt5_mini = WP_MCP_AI_Cost_Calculator::calculate_cost( 'openai', 'gpt-5-mini', 1000000, 1000000 );
+		// Test that gpt-6.1-terra has its own pricing, not gpt-6.2-sol.
+		$cost_gpt5      = WP_MCP_AI_Cost_Calculator::calculate_cost( 'openai', 'gpt-6.2-sol', 1000000, 1000000 );
+		$cost_gpt5_mini = WP_MCP_AI_Cost_Calculator::calculate_cost( 'openai', 'gpt-6.1-terra', 1000000, 1000000 );
 
-		// April 2026 gpt-5 pricing: input $1.25/1M, output $10/1M = $11.25 total.
-		$this->assertEquals( 11.25, $cost_gpt5, 'gpt-5 cost calculation incorrect' );
+		// GPT-6.2 Sol pricing: input $2/1M, output $10/1M = $12.00 total.
+		$this->assertEquals( 12.00, $cost_gpt5, 'gpt-6.2-sol cost calculation incorrect' );
 
-		// April 2026 gpt-5-mini pricing: input $0.25/1M, output $2/1M = $2.25 total.
-		$this->assertEquals( 2.25, $cost_gpt5_mini, 'gpt-5-mini cost calculation incorrect' );
+		// GPT-6.1 Terra pricing: input $1/1M, output $5/1M = $6.00 total.
+		$this->assertEquals( 6.00, $cost_gpt5_mini, 'gpt-6.1-terra cost calculation incorrect' );
 
 		// They should be different.
-		$this->assertNotEquals( $cost_gpt5, $cost_gpt5_mini, 'gpt-5 and gpt-5-mini should have different costs' );
+		$this->assertNotEquals( $cost_gpt5, $cost_gpt5_mini, 'gpt-6.2-sol and gpt-6.1-terra should have different costs' );
 	}
 
 	/**
-	 * Test GPT-5-mini variant with version suffix.
+	 * Test GPT-6.1 Terra variant with version suffix.
 	 */
 	public function test_gpt5_mini_variant_matching() {
-		// Test that gpt-5-mini-2025-08-07 matches gpt-5-mini pricing (not gpt-5).
-		$cost = WP_MCP_AI_Cost_Calculator::calculate_cost( 'openai', 'gpt-5-mini-2025-08-07', 1000000, 1000000 );
+		// Test that gpt-6.1-terra-2025-08-07 matches gpt-6.1-terra pricing.
+		$cost = WP_MCP_AI_Cost_Calculator::calculate_cost( 'openai', 'gpt-6.1-terra-2025-08-07', 1000000, 1000000 );
 
-		// April 2026 gpt-5-mini pricing: input $0.25/1M, output $2/1M = $2.25 total.
-		$this->assertEquals( 2.25, $cost, 'gpt-5-mini-2025-08-07 should match gpt-5-mini pricing' );
+		// GPT-6.1 Terra pricing: input $1/1M, output $5/1M = $6.00 total.
+		$this->assertEquals( 6.00, $cost, 'gpt-6.1-terra-2025-08-07 should match gpt-6.1-terra pricing' );
 	}
 
 	/**
 	 * Test longest prefix matching ensures correct model selection.
 	 */
 	public function test_longest_prefix_matching() {
-		// When we have gpt-5, gpt-5-mini, and gpt-5-nano in the system,.
-		// gpt-5-2025-08-07 should match gpt-5 (not just any prefix).
-
 		// Get pricing for different variants to ensure longest match wins.
-		$pricing_gpt5           = WP_MCP_AI_Cost_Calculator::get_model_pricing( 'openai', 'gpt-5' );
-		$pricing_gpt5_mini      = WP_MCP_AI_Cost_Calculator::get_model_pricing( 'openai', 'gpt-5-mini' );
-		$pricing_gpt5_versioned = WP_MCP_AI_Cost_Calculator::get_model_pricing( 'openai', 'gpt-5-2025-08-07' );
+		$pricing_gpt5           = WP_MCP_AI_Cost_Calculator::get_model_pricing( 'openai', 'gpt-6.2-sol' );
+		$pricing_gpt5_mini      = WP_MCP_AI_Cost_Calculator::get_model_pricing( 'openai', 'gpt-6.1-terra' );
+		$pricing_gpt5_versioned = WP_MCP_AI_Cost_Calculator::get_model_pricing( 'openai', 'gpt-6.2-sol-2025-08-07' );
 
-		// Verify gpt-5 and gpt-5-mini have different pricing.
-		$this->assertNotEquals( $pricing_gpt5['input'], $pricing_gpt5_mini['input'], 'gpt-5 and gpt-5-mini should have different input costs' );
+		// Verify gpt-6.2-sol and gpt-6.1-terra have different pricing.
+		$this->assertNotEquals( $pricing_gpt5['input'], $pricing_gpt5_mini['input'], 'gpt-6.2-sol and gpt-6.1-terra should have different input costs' );
 
-		// Verify gpt-5-2025-08-07 matches gpt-5 pricing (longest prefix).
-		$this->assertEquals( $pricing_gpt5['input'], $pricing_gpt5_versioned['input'], 'gpt-5-2025-08-07 should match gpt-5 input cost' );
-		$this->assertEquals( $pricing_gpt5['output'], $pricing_gpt5_versioned['output'], 'gpt-5-2025-08-07 should match gpt-5 output cost' );
+		// Verify gpt-6.2-sol-2025-08-07 matches gpt-6.2-sol pricing (longest prefix).
+		$this->assertEquals( $pricing_gpt5['input'], $pricing_gpt5_versioned['input'], 'gpt-6.2-sol-2025-08-07 should match gpt-6.2-sol input cost' );
+		$this->assertEquals( $pricing_gpt5['output'], $pricing_gpt5_versioned['output'], 'gpt-6.2-sol-2025-08-07 should match gpt-6.2-sol output cost' );
 	}
 
 	/**

@@ -562,17 +562,9 @@ class WP_MCP_AI_Usage_Tracker {
 				'input_cost_per_1k'  => 0.00125, // $1.25/1M.
 				'output_cost_per_1k' => 0.01,    // $10.00/1M.
 			),
-			'gpt-5'                                        => array(
-				'input_cost_per_1k'  => 0.00125, // $1.25/1M.
-				'output_cost_per_1k' => 0.01,    // $10.00/1M.
-			),
-			'gpt-5-mini'                                   => array(
-				'input_cost_per_1k'  => 0.00025, // $0.25/1M.
-				'output_cost_per_1k' => 0.002,   // $2.00/1M.
-			),
-			'gpt-5-nano'                                   => array(
-				'input_cost_per_1k'  => 0.00005, // $0.05/1M.
-				'output_cost_per_1k' => 0.0004,  // $0.40/1M.
+			'gpt-6.3-astra'                                => array(
+				'input_cost_per_1k'  => 0.008,  // $8.00/1M.
+				'output_cost_per_1k' => 0.04,   // $40.00/1M.
 			),
 			// OpenAI GPT-4.1 series.
 			'gpt-4.1'                                      => array(
@@ -697,10 +689,33 @@ class WP_MCP_AI_Usage_Tracker {
 				'input_cost_per_1k'  => 0.0015, // $1.50/1M.
 				'output_cost_per_1k' => 0.0075, // $7.50/1M.
 			),
-			// Gemini 4 Argon (deprecated 2026-12-07; routes to Carbon from December 15).
-			'gemini-4-argon'                               => array(
-				'input_cost_per_1k'  => 0.004,  // $4.00/1M.
-				'output_cost_per_1k' => 0.02,   // $20.00/1M.
+			'gemini-helium'                                => array(
+				'input_cost_per_1k'  => 0.0015, // $1.50/1M.
+				'output_cost_per_1k' => 0.0075, // $7.50/1M.
+			),
+			'gemini-nano-banana-3'                         => array(
+				'input_cost_per_1k'  => 0.0015, // $1.50/1M (text/image/video).
+				'output_cost_per_1k' => 0.03,   // $30.00/1M images.
+			),
+			'gemini-live-1'                                => array(
+				'input_cost_per_1k'  => 0.00075, // $0.75/1M text; $3.00/1M audio.
+				'output_cost_per_1k' => 0.0045,  // $4.50/1M text; $12.00/1M audio.
+			),
+			'gemini-decision-2'                            => array(
+				'input_cost_per_1k'  => 0.0001, // $0.10/1M input; zero output tokens.
+				'output_cost_per_1k' => 0.0,
+			),
+			'gemini-decision-1'                            => array(
+				'input_cost_per_1k'  => 0.0001, // $0.10/1M input; zero output tokens.
+				'output_cost_per_1k' => 0.0,
+			),
+			'gemini-transcribe-1'                          => array(
+				'input_cost_per_1k'  => 0.00125, // $1.25/1M audio.
+				'output_cost_per_1k' => 0.0075,  // $7.50/1M text.
+			),
+			'gemini-transcribe-live-1'                     => array(
+				'input_cost_per_1k'  => 0.0025, // $2.50/1M audio.
+				'output_cost_per_1k' => 0.015,  // $15.00/1M text.
 			),
 			'gemini-4-live'                                => array(
 				'input_cost_per_1k'  => 0.00075, // $0.75/1M text; $3.00/1M audio.
