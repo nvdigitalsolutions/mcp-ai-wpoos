@@ -369,7 +369,7 @@ The validation system is fully backward compatible:
 - [Tool System](./tools/tool-system.md)
 - [Storage Service](./reference/storage-service.md)
 - [REST API](../reference/api/rest-api.md)
-- [Testing Guide](./testing/testing-guide.md)
+- [Testing Guide](../developer/testing-docs/TESTING_GUIDE.md)
 
 ## Troubleshooting
 
