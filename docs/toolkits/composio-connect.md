@@ -178,7 +178,7 @@ add_filter(
 
 ## References
 
-- User guide: [`docs/composio-connect.md`](../composio-connect.md)
+- User guide: [`docs/features/integrations/composio-connect.md`](../features/integrations/composio-connect.md)
 - Proposal: [`docs/project/proposals/030-composio-connect-integration-proposal.md`](../project/proposals/030-composio-connect-integration-proposal.md)
 - Implementation plan: [`docs/project/proposals/030-composio-connect-integration-implementation-plan.md`](../project/proposals/030-composio-connect-integration-implementation-plan.md)
 - Composio API reference: https://docs.composio.dev/reference/api-reference

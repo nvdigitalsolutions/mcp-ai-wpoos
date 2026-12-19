@@ -1742,7 +1742,7 @@ A refusal spike is the earliest signal that a scope is wrong, a prompt has drift
 - SaaS Controller setup: `docs/operations/deployment/saas-controller.md`.
 - DigitalOcean provider docs: `docs/features/ai-providers/digitalocean.md`.
 - Google Calendar integration: `docs/developer/architecture/integrations/google-calendar-connection.md`.
-- Composio Connect: `docs/composio-connect.md`.
+- Composio Connect: `docs/features/integrations/composio-connect.md`.
 - Vision Analysis: `docs/toolkits/vision-analysis-toolkit.md`.
 - Ecosystem ports: `docs/project/ecosystem-port-tracker.md`.
 - Compliance posture: `docs/operations/security/SECURITY_POSTURE.md`, `docs/operations/compliance/`.

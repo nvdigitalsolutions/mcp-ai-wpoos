@@ -210,7 +210,7 @@ Use current repo paths (verified 2026-11-30):
 - `docs/operations/security/SECURITY_POSTURE.md`
 - `docs/operations/compliance/WORDPRESS_ORG_COMPLIANCE_2026_05_19.md` (was `docs/WORDPRESS_ORG_COMPLIANCE_FINAL_STATUS.md`)
 - `docs/project/ecosystem-port-tracker.md`
-- `docs/composio-connect.md` ✓
+- `docs/features/integrations/composio-connect.md` ✓
 - `docs/toolkits/vision-analysis-toolkit.md` ✓
 - `docs/developer/architecture/integrations/google-calendar-connection.md` ✓
 - `docs/project/proposals/167-database-toolkit-scoped-access-proposal.md` ✓

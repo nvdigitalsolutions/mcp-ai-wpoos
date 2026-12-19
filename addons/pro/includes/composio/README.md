@@ -67,5 +67,5 @@ vendor/bin/phpunit addons/pro/tests/test-composio-webhook-controller.php
 
 - Parent folder: [`addons/pro/includes/`](../) — Remote Site Manager, module registry
 - Proposal + plan: [`docs/project/proposals/030-composio-connect-integration-proposal.md`](../../../../docs/project/proposals/030-composio-connect-integration-proposal.md) and [`...-implementation-plan.md`](../../../../docs/project/proposals/030-composio-connect-integration-implementation-plan.md)
-- End-user guide: `docs/composio-connect.md`
+- End-user guide: `docs/features/integrations/composio-connect.md`
 - Tools folder: [`addons/pro/includes/tools/composio/`](../tools/composio/)

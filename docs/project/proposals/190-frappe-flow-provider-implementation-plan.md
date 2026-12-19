@@ -3,7 +3,7 @@
 **Date:** 2026-12-05  
 **Status:** ✅ F0–F5 shipped.  
 **Implements:** [Proposal 190 — Frappe Flow provider](./190-frappe-flow-provider-proposal.md)
-**Companions:** [Proposal 189 plan](./189-frappe-product-suite-integration-plan.md) · [Frappe MCP runbook](../frappe-mcp-connect.md)
+**Companions:** [Proposal 189 plan](./189-frappe-product-suite-integration-plan.md) · [Frappe MCP runbook](../features/integrations/frappe-mcp-connect.md)
 
 ---
 
@@ -383,7 +383,7 @@ Knowledge configuration is verified against the target Flow build, because
 - **Load.** The feature suite proves the cap refuses a refused acquire with
   429; a live N-concurrent load test remains an operator step against a real
   deployment, because PHP-FPM concurrency is not observable from the suite.
-- **Docs:** [`docs/frappe-flow-provider.md`](../../frappe-flow-provider.md) —
+- **Docs:** [`docs/features/integrations/frappe-flow-provider.md`](../../features/integrations/frappe-flow-provider.md) —
   base URLs, the two Flow paths, model naming, tool semantics, hardening,
   troubleshooting and verification curls.
 

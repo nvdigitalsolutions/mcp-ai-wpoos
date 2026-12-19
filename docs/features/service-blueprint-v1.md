@@ -211,7 +211,7 @@ produces a new blueprint object for the create call.
   3. keep accepting v1 in `validateBlueprint` for a migration window;
   4. add seed round-trip tests before removing v1 support.
 - Bundle format changes follow the portability engine's own procedure
-  (`docs/assistant-import-export.md`); the Exchange only tracks
+  (`docs/features/assistant-import-export.md`); the Exchange only tracks
   `format_version`.
 
 ---
@@ -235,7 +235,7 @@ are skipped with a warning (never a boot failure).
 ## 7. References
 
 - Proposal 143 §3.2 (blueprint design) and the implementation plan §4
-- `docs/assistant-import-export.md` (bundle format + denylist)
+- `docs/features/assistant-import-export.md` (bundle format + denylist)
 - `includes/assistants/class-wp-mcp-ai-assistant-portability.php`
   (`FORMAT`, `FORMAT_VERSION`, `get_bundle_schema()`)
 - `.agents/skills/mcp-ai-wpoos-assistant-portability/SKILL.md`

@@ -16,6 +16,7 @@ checklists, and SaaS configuration.
   per-app actions and required folders (`velocity-persistent-storage.md`)
 - Private-plane pilots: MCP gateway × Tailscale/Aperture
   (`mcp-gateway-tailscale-aperture-setup.md`)
+- Frappe Cloud and Press operator runbook (`frappe-cloud-press-runbook.md`)
 - Gateway owner cutover: Velocity auto-deploy reconnect and the Cloudflare
   Access private plane (`mcp-gateway-owner-cutover-checklist.md`)
 

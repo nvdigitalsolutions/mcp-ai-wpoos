@@ -172,7 +172,7 @@ a 401 for an expired token, and a clear error for a realm mismatch.
 The three `quickbooks_disable_*` switches are resolved into the app config's
 `disabled_tool_prefixes`, which filters discovery and is re-checked by the Tool
 Bridge at execution time. Only the whitelisted `create_` / `update_` /
-`delete_` prefixes are honoured. Reference: `docs/quickbooks-mcp-connect.md` §5.
+`delete_` prefixes are honoured. Reference: `docs/features/integrations/quickbooks-mcp-connect.md` §5.
 
 ### `quickbooks_desktop`
 

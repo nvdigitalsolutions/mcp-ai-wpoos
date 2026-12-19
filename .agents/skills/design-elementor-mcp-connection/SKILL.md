@@ -165,7 +165,7 @@ storage), create it once in **NV oOS Pro → Remote Sites → Add Connection**:
    via `build_quickbooks_mcp_app_config()`, and the OAuth client now supports
    **pre-registered Intuit clients** (client ID + secret → HTTP Basic token
    requests per RFC 6749 §2.3.1, DCR skipped; client IDs keep their case).
-   Setup, auth modes, and troubleshooting: `docs/quickbooks-mcp-connect.md`.
+   Setup, auth modes, and troubleshooting: `docs/features/integrations/quickbooks-mcp-connect.md`.
    **(v1.2.25):** **Mailjet** connections use `connection_type: mailjet_mcp`
    with a dual shape — a **credential source** (no bridge) or an **MCP**
    connection (bridge URL set). The official server is **stdio only and
@@ -176,7 +176,7 @@ storage), create it once in **NV oOS Pro → Remote Sites → Add Connection**:
    `resolve_connection_ref()` → `build_mailjet_mcp_app_config()` maps the key
    pair onto `auth_type: basic` (`token = key:secret`). Bridge reference
    deployment: `examples/mailjet-mcp-http-bridge`. Setup and troubleshooting:
-   `docs/mailjet-mcp-connect.md`.
+   `docs/features/integrations/mailjet-mcp-connect.md`.
 
 ### Path B — inline MCP App (per-assistant)
 
