@@ -1,4 +1,4 @@
-# NV oOS Plugin Skill - Release Notes (v1.1.66 to v1.2.37)
+# NV oOS Plugin Skill - Release Notes (v1.1.66 to v1.2.38)
 
 Moved out of SKILL.md to stay under the Zed 100KB skill-size limit.
 Operational content stays in SKILL.md; append new per-version sections here.
@@ -9,6 +9,15 @@ Operational content stays in SKILL.md; append new per-version sections here.
 > Substitute the real values from the project settings when running commands.
 
 ---
+
+## Unsloth Local AI Provider, Docs Hub 0.13.0 & Graphic Editor Placement Engine (v1.2.38)
+
+- **Unsloth joins as the 19th chat provider (Proposal 213).** A local, runtime-discovered OpenAI-compatible server (Unsloth Desktop / Studio / `unsloth run`). `WP_MCP_AI_Unsloth_Client` + `WP_MCP_AI_Unsloth_Provider_Client` require an API key (`sk-unsloth-…`, stored encrypted, never echoed — AJAX exposes `has_key` only), normalise root and `/v1` endpoints (default `http://localhost:8888/v1`), and support SSE streaming, thinking mode (`auto`/`on`/`off`), vision and `GET /v1/models` (`loaded` metadata). The client always sends `enable_tools: false` and never emits `enabled_tools`/`session_id`. Registered across the router, model config slugs, cost calculator, logprob extractor, integrity verifier, rate limits, diagnostics/onboarding, CLI, REST, admin settings + AJAX (`wp_mcp_ai_test_unsloth_connection`, `wp_mcp_ai_fetch_unsloth_models`), the embedded addon backend registry (Unsloth → server-side llama.cpp → WebLLM), the Pro inference-backend selector and status card, `lib/core` (`UnslothClient`, `applyProviderPayloadOptions()`, router alias) and the Laravel/Craft/WordPress `SettingsStore` maps. Settings: `enable_unsloth`, `unsloth_endpoint_url`, `unsloth_model`, `unsloth_api_key`, `unsloth_thinking_mode`; LAN IPs need `wp_mcp_ai_allowed_ai_provider_hosts`. See `docs/features/ai-providers/unsloth/`.
+- **Docs Hub 0.5.3 → 0.13.0 (Proposal 212).** Knowledge-base parity: locked viewport app shell + NDS token bridge, route mode with server-rendered HTML, sitemap/SEO/JSON-LD and Markdown alternates; `llms.txt`, Markdown export, Docs MCP server and skill bundle, search 2.0; privacy-first analytics and feedback with an Insights screen; opt-in Ask AI assistant with citations; wp-admin docs editor (frontmatter, lint, preview, revisions, media, edit log, privacy export; `nvoos_docs_edit`); opt-in GitHub PR authoring (branch → commit → PR, never auto-merges, separate write token). Header now `Requires PHP: 7.4`.
+- **Graphic Editor Plus `add_logo` placement engine (#9029/#9031/#9032/#9033/#9035).** Content-aware 25-box candidate grid (9 anchors + 5×5 safe-rect points), vision priors and `logo_anchor`, busyness-driven size ladder (`logo_size_ladder`), `logo_role` (`primary`/`secondary`), anchor policy + `logo_allowed_anchors`, solid-patch rescue + `logo_avoid_boxes` co-brand separation; new result fields (`scale_reason`, `scale_ladder`, `anchor_policy`, `background`, `separation`).
+- **Media Studio 1.0.1 → 1.0.2 (#9036).** `wp_unique_filename()` destinations in `convert_format()`, `get_temp_dir()` temp path in `gd_resize()`, export authorizes `references[]` and the provenance manifest is user-scoped; rebuilt 32-file ZIP.
+- **Security/CI/tests (#9030/#9034/#9038).** Vite 8.2.6/8.3.8/7.3.8/6.4.6 and 21 semver override floors clear the advisories (three `glob` alerts stay open in #8866); Velocity sync `ready` gate output + token preflight (re-mint both Funiq PATs); Flowhub tests clean up with `self::commit_transaction()` and share `tests/fixtures/flowhub/wp-cli-stub.php`.
+- **Counts.** Tools **~413 base + ~1,453 Pro (~1,866 — unchanged)**; chat providers **19** (Unsloth); addons **34** (Docs Hub 0.13.0, Media Studio 1.0.2); packages 28; skills **100**; security classes 13; base REST controllers 37; model catalog **2026.12.07** unchanged (262 models, 18 catalog providers). Stale 1.2.36 build set (30 files) + superseded `nvoos-docs-hub-v0.5.3.zip` removed; 1.2.37 stays the fallback.
 
 ## Robotics Training, Flowhub Order Ahead, Durable ACP Sessions & Gateway 0.5.1 (v1.2.37)
 

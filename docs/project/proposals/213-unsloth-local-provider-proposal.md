@@ -1,6 +1,6 @@
 # Proposal 213 — Unsloth as a Local AI Provider (Unsloth Studio / Unsloth API + Embedded Addon Backend)
 
-**Status:** 📋 Proposed (2026-12-18)
+**Status:** ✅ Implemented (2026-12-18, PR #9037, shipped v1.2.38)
 **Scope:** Base plugin (`includes/`, `includes/admin/`, `includes/infrastructure/providers/`, `includes/bootstrap/`, `assets/js/`), embedded addon (`addons/embedded/`), Pro providers UI (`addons/pro/includes/admin/sections/`), shared core (`lib/core/`), Laravel/Craft adapters (`lib/laravel-adapter/`, `lib/craft-adapter/`), docs, tests.
 **Research date:** 2026-12-18 — all external sources fetched that day (see §15).
 **Supersedes:** none. Extends the local-provider family (Ollama, LM Studio) and the Embedded addon's pluggable backend registry (WebLLM, server-side llama.cpp).

@@ -6,7 +6,7 @@
  * concrete WP_MCP_AI_Unsloth_Client class.
  *
  * @package WP_MCP_AI
- * @since   1.0.0
+ * @since   1.2.38
  * @author    NV Digital Solutions
  * @copyright Copyright (c) 2025-2026 NV Digital Solutions
  * @license   GPL-3.0-or-later
@@ -23,7 +23,7 @@ require_once WP_MCP_AI_PATH . 'includes/interfaces/interface-wp-mcp-ai-provider-
 /**
  * Unsloth implementation of the Provider Client interface.
  *
- * @since 1.0.0
+ * @since 1.2.38
  */
 class WP_MCP_AI_Unsloth_Provider_Client implements Interface_WP_MCP_AI_Provider_Client {
 

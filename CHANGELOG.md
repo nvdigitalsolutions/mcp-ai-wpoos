@@ -1,5 +1,180 @@
 # oOS – Changelog
 
+## [1.2.38] - 2026-12-19
+
+### Added — Unsloth local AI provider (Proposal 213, #9037)
+
+- **Unsloth joins as the 19th chat provider — a local, runtime-discovered
+  OpenAI-compatible server.** New `WP_MCP_AI_Unsloth_Client`
+  (`includes/class-wp-mcp-ai-unsloth-client.php`) and
+  `WP_MCP_AI_Unsloth_Provider_Client` adapter: OpenAI-compatible chat/stream
+  client with a **required API key** (`sk-unsloth-…`, stored encrypted and
+  never echoed — AJAX responses expose `has_key` only), endpoint `/v1`
+  normalisation (root and `/v1` URLs both accepted; default
+  `http://localhost:8888/v1`), SSE streaming via cURL, thinking mode
+  (`auto`/`on`/`off`), vision support and model listing with `loaded`
+  metadata. **Tools are disabled by default:** the client always sends
+  `enable_tools: false` (unless the advanced
+  `wp_mcp_ai_unsloth_enable_server_tools` filter overrides it) and never
+  emits `enabled_tools` or `session_id`.
+- Provider registration across the language model router (priority list plus
+  draft/verification model maps), `WP_MCP_AI_Model_Config` provider slugs,
+  cost calculator, logprob extractor, model-integrity verifier, rate limits,
+  diagnostics and onboarding probes, CLI, REST (MCP controller + validator
+  `unsloth` enum), assistant/provider dropdowns, team and settings screens,
+  environment status, and admin settings + AJAX
+  (`wp_mcp_ai_test_unsloth_connection`, `wp_mcp_ai_fetch_unsloth_models`,
+  `wp_mcp_ai_get_models_for_provider`). Settings keys: `enable_unsloth`,
+  `unsloth_endpoint_url`, `unsloth_model`, `unsloth_api_key`,
+  `unsloth_thinking_mode`; LAN IPs require the
+  `wp_mcp_ai_allowed_ai_provider_hosts` filter.
+- **Embedded addon + Pro:** `NV_oOS_Embedded_Unsloth_Backend` joins the
+  embedded backend registry (`get_active_llm_backend()` order: Unsloth →
+  server-side llama.cpp → client-side WebLLM); the Pro providers section gains
+  an inference-backend selector (`auto`/`unsloth`/`server_side`/`client_side`),
+  an Unsloth status card (key value never printed) and a sanitize bridge
+  mirroring `nvoos_embedded_settings['inference_backend']`.
+- **Core / adapters / config:** `lib/core` gains `UnslothClient` (extends
+  `OpenAiCompatibleClient`, 3.9.0 package line), the
+  `OpenAiCompatibleClient::applyProviderPayloadOptions()` hook and
+  `ProviderRouter` alias normalisation; Laravel, Craft and WordPress
+  `SettingsStore` endpoint maps, provider registrar, and
+  `docker/laravel/app-skeleton/resources/settings/catalogue.json`
+  (`providers__unsloth`) plus the regenerated `coverage.json`.
+- Docs: `docs/features/ai-providers/unsloth/{README,unsloth-integration,unsloth-troubleshooting}.md`,
+  the providers README, the settings dashboard guide and the Proposal 213
+  documents.
+- Tests: `tests/test-unsloth-*.php` (11 base suites incl. provider lists,
+  security, router, settings), embedded suites, `lib/core` Unsloth/Cost tests,
+  Laravel and Craft `SettingsStoreUnslothTest`, and
+  `tests/js/admin-settings-unsloth.test.js`.
+
+### Added — Graphic Editor Plus `add_logo` placement engine (#9029/#9031/#9032/#9033/#9035)
+
+- **Content-aware candidate grid (#9029).** `add_logo` scores a 25-box
+  candidate grid (9 canonical anchors plus the 5×5 safe-rectangle points) on
+  clutter, logo-box collision and WCAG contrast, with interior penalties and
+  vision priors (`recommended_corner`, `corner_scores`, fractional
+  `recommended_anchor`); `logo_position` accepts `top-center`,
+  `bottom-center`, `middle-left`, `middle-right` and `custom`, and
+  `logo_anchor {x, y}` pins any spot. The result adds `placement.anchor`,
+  `anchor_key`, `candidate_scores` (top 5) and `candidates_evaluated`.
+- **Busyness-driven size ladder (#9031).** Auto placement evaluates the
+  requested `logo_scale` plus two smaller rungs (×0.8333, ×0.75) against
+  legibility gates (collision ≤ 10%, busyness ≤ 4.5/10, WCAG 4.5:1 preferred
+  with a 3.0:1 floor) and reports `scale_requested`, `scale_used`,
+  `scale_reason` and `scale_ladder`; `logo_size_ladder: false` opts out.
+- **Brand-hierarchy roles (#9032).** `logo_role` (`primary` default |
+  `secondary`) starts secondary marks 25% smaller, prefers the quiet lower
+  perimeter (top-row +0.35, interior +0.2 cost) and never receives the
+  mirror-lockup bonus; results add `logo_role`, `placement.role` and
+  `placement.scale_role_factor`.
+- **Anchor policy and whitelist (#9033).** Secondary marks try bottom-row
+  anchors (`LOGO_SECONDARY_ANCHORS`) at 4.5:1 then the 3:1 floor before any
+  top anchor; the new `logo_allowed_anchors` accepts named anchors or `"x,y"`
+  fractional grid keys; placement reports `anchor_policy` and
+  `allowed_anchors`.
+- **Solid-patch rescue and co-brand separation (#9035).**
+  `detect_logo_background()` classifies artwork as `whole`/`partial`/`none`
+  solid background and a solid-patch rescue can swap a colliding box for the
+  lowest-cost clean box; the new `logo_avoid_boxes` keeps a secondary mark off
+  the vendor row/box (`placement.separation` reports `enforced`/`relaxed`/`none`).
+- Schema, tool rules, usage guidance and
+  `docs/features/tools/graphic-editor-plus-tool.md` updated; tests grow to 58
+  cases.
+
+### Changed — Docs Hub 0.13.0 knowledge-base parity (Proposal 212, #9039)
+
+- **`addons/docs-hub` moves 0.5.3 → 0.13.0** (Proposal 212 Phases 0–6.5):
+  app shell and routing (locked viewport layout, pane-only scroll, NDS token
+  bridge, route mode with server-rendered HTML, sitemap/SEO/JSON-LD and
+  Markdown alternates), agent surface (`llms.txt`, Markdown export, Docs MCP
+  server and skill bundle, search 2.0 query expansion), privacy-first
+  analytics and feedback with a WP-admin Insights screen, an opt-in "Ask AI"
+  assistant with citations (nvoos / BYOK providers), a wp-admin docs editor
+  (frontmatter form, lint, sanitized preview, revisions/restore, media
+  upload, edit audit log, privacy exporter, capability `nvoos_docs_edit`),
+  and opt-in GitHub PR authoring (branch → commit → pull request, never
+  auto-merges, separate write token, off by default).
+- Docs and metadata (`docs/editor.md` and sibling docs, `readme.txt`,
+  `README.md`, `CHANGELOG.md`), the rebuilt `build/nvoos-docs-hub-v0.13.0.zip`
+  and Proposal 212 in `docs/project/proposals/README.md`. The addon header
+  now declares `Requires PHP: 7.4`.
+
+### Fixed — Media Studio 1.0.2 wp.org review findings (#9036)
+
+- **`addons/media-studio` moves 1.0.1 → 1.0.2:** `convert_format()` resolves
+  its destination through `wp_unique_filename()` before
+  `WP_Image_Editor::save()` so a derived image cannot overwrite an existing
+  file at the deterministic `<source>-<profile>-<variant>` path;
+  `gd_resize()` replaces `wp_tempnam()` (admin-only include, orphaned `.png`
+  path) with a `get_temp_dir()` + `wp_unique_filename()` path; canvas export
+  authorizes `references[].attachment_id` alongside `layers[]`, and the
+  provenance manifest takes the acting `$user_id` and skips unreadable
+  attachments. Rebuilt `build/nvoos-media-studio-v1.0.2.zip` (32 files); the
+  wp.org-submission skill's pass log (`plugin-passes.md`) and
+  `recurring-bug-classes.md` (§16 extended, §21 added) record the two new bug
+  classes.
+
+### Security — Vite and semver advisories cleared (#9038)
+
+- **Vite GHSA-p4f5-76q4-ffq7 (critical):** 10 trees to 8.2.6 (range
+  `>=8.2.6 <8.3`), `examples/nvoos-complete-velocity` and
+  `examples/nvoos-pro-spa-vite` to 8.3.8 (`>=8.3.7 <8.4`), `nvoos-astro-bridge`
+  to 7.3.8 via a new override, and three trees bumped proactively to 6.4.6.
+- **Semver GHSA-rfgr-cjwv-66j6 (medium):** per-major override floors in 21
+  npm trees (`^7` → `>=7.8.6 <8`, `^6` → `>=6.3.2 <7`, `^5` → `>=5.7.3 <6`)
+  and the vendored sharp copy refreshed to 7.8.6.
+- **Left open deliberately:** three `glob@7.2.3` alerts from
+  `@wordpress/scripts` / jest 29 — tracked in #8866; forcing glob 7 → 14 is a
+  cross-major API change.
+
+### Fixed — Flowhub test isolation, CLI stub and Velocity sync preflight (#9030/#9034)
+
+- **`sync-nvoos-funiq-velocity.yml`:** the gate now publishes a `ready` output
+  that guards every downstream step (previously `exit 0` alone never stopped
+  later steps), a token preflight probes both repos via the GitHub API (token
+  passed via curl stdin config) and fails with the token name, HTTP status and
+  expiry date, and the clone unsets the ambient
+  `http.https://github.com/.extraheader` with `GIT_TERMINAL_PROMPT: '0'`.
+  Owner action: re-mint `NVOOS_FUNIQ_PWA_READ_TOKEN` and
+  `NVOOS_FUNIQ_VELOCITY_REPO_TOKEN`.
+- **Flowhub PHPUnit isolation (#9030):** order-store transactions implicitly
+  committed the harness transaction and leaked
+  `wp_mcp_ai_flowhub_toolkit_settings`;
+  `test-remote-connections-assistant-scoping.php` `setUp()` now clears the
+  FlowHub/remote-sites/credentials options and resets the settings cache, and
+  the order tools/service/CLI suites clear rows in `tearDown()` with
+  `self::commit_transaction()`.
+- **Shared WP_CLI stub (#9034):** the Pro CLI test no longer defines its own
+  divergent `WP_CLI` class; it requires the shared
+  `tests/fixtures/flowhub/wp-cli-stub.php` fixture and resets
+  `WP_CLI::$lines`; `WP_MCP_AI_FlowHub_Connection_Helper` initialises
+  `$first = null`.
+
+### Versioning
+
+- Plugin 1.2.37 → **1.2.38** (header, `WP_MCP_AI_VERSION`,
+  `WP_MCP_AI_PRO_VERSION`, `package.json`, readme.txt Stable tag).
+- Tool count **unchanged**: ~413 base + ~1,453 Pro (~1,866; live registry
+  authoritative — zero registry diff; `graphic_editor_plus` only gains
+  parameters).
+- Chat providers **18 → 19** with the local, runtime-discovered Unsloth
+  provider (`WP_MCP_AI_Model_Config::get_all_provider_slugs()` appends
+  `unsloth`; the model catalog stays **2026.12.07** — 262 models / 18 catalog
+  providers, zero diff).
+- Addons **34** unchanged (Docs Hub 0.5.3 → 0.13.0, Media Studio 1.0.1 →
+  1.0.2); packages **28** unchanged (no version moved); coding-time skills
+  **100** unchanged (two `mcp-ai-wpoos-wporg-submission` reference files
+  updated in-window); security classes **13**; base REST controllers **37**.
+- Three in-window `@since 1.0.0` tags in the new Unsloth base files corrected
+  to **1.2.38**; docs-hub `0.6.0`–`0.13.0`, embedded `0.2.0` and `lib/core`
+  `3.9.0` tags are package/module conventions.
+- Stale **1.2.36** build set (**30 files** — 9 root incl. 4 `.sha256`, 2
+  optional-components, 19 toolkit-addons) and the superseded
+  `build/nvoos-docs-hub-v0.5.3.zip` removed; the 1.2.37 set stays as the
+  fallback.
+
 ## [1.2.37] - 2026-12-17
 
 ### Added — Robotics Training Pro Toolkit (Proposal 210, #9022/#9023)

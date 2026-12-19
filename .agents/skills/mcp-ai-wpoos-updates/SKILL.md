@@ -208,6 +208,29 @@ weekly (or on demand), independent of any release.
   providers live outside the catalog. When a media-provider PR lands, verify
   the catalog is untouched and keep the provider count unchanged (the v1.1.86
   Higgsfield pass is the precedent).
+- **A chat provider added ahead of the catalog still moves the chat-provider
+  count, and its surfaces.** The 1.2.38 Unsloth window (Proposal 213, #9037)
+  shipped the 19th chat provider while the model catalog stayed at 18 catalog
+  providers (v2026.12.07, 262 models): `get_all_provider_slugs()` appends
+  `unsloth` because its models are discovered at runtime. The surfaces that
+  moved: the plugin-header `Description` (`18 → 19 AI providers` **and** the
+  provider list — `tests/test-knowledge-base-facts-sync.php` parses that
+  header and asserts every name appears in the KB doc), the KB doc + playbook
+  + `technology.json` (`19 AI providers`, `Spec current as of v1.2.38`), the
+  README header/glance/System Architecture/repo-map, `readme.txt`
+  description and `FOR_REVIEWERS.md`. Read the chat-provider count from
+  `get_all_provider_slugs()` and the catalog-provider count from
+  `includes/data/model-catalog.json` separately; record both.
+- **Editing `includes/knowledge-base/professions/*.json` makes the Laravel
+  profession snapshot stale.** `bin/sync-professions.php` byte-copies the
+  base profession documents (`pro-*` packs excluded) into
+  `docker/laravel/app-skeleton/resources/professions/` and hashes them into
+  `manifest.json`; `tool-readiness.yml` (G5) runs `--check` and fails the PR
+  if either drifts. After any professions JSON edit (the catch-up pass
+  refreshes `technology.json` every release) run
+  `php bin/sync-professions.php` and commit the regenerated `technology.json`
+  + `manifest.json`; `--check` must report in step (the snapshot was
+  regenerated in the 1.2.23, 1.2.28, 1.2.33, 1.2.34 and 1.2.38 passes).
 - **Dual-layer tool PRs count the plugin registry only.** When a PR registers
   the same tools in `includes/class-wp-mcp-ai-tool-registry.php` **and** adds
   framework-agnostic wrappers under `lib/core/src/Tool/` via
@@ -502,6 +525,10 @@ Per `AGENTS.md` §6, when adding a skill under `.agents/skills/[slug]/`:
 - Re-run the README anchor check: every `](#...)` target must resolve under
   github-slugger rules (emoji stripped, spaces → hyphens, `&` → `--`), and the
   Release History section must hold exactly the last 12 releases.
+- `php bin/sync-professions.php --check` — the Laravel profession snapshot
+  (`docker/laravel/app-skeleton/resources/professions/`) must be in step
+  whenever a knowledge-base profession JSON changed (regenerate with
+  `php bin/sync-professions.php`; `tool-readiness.yml` G5 enforces it).
 
 ### A7. Branch + PR (required)
 
