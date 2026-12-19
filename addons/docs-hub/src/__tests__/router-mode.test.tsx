@@ -135,6 +135,8 @@ describe( 'route-mode BrowserRouter support', () => {
 			expect( container.textContent ).toContain( 'Hello' );
 		} );
 
+		// Nested folder links start collapsed — expand Features first.
+		fireEvent.click( screen.getByRole( 'button', { name: 'Features' } ) );
 		const anchorsLink = screen.getByRole( 'link', { name: 'Anchors' } );
 		expect( anchorsLink.getAttribute( 'href' ) ).toBe( '/docs/features/anchors' );
 

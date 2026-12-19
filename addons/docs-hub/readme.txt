@@ -4,7 +4,7 @@ Tags: documentation, markdown, github
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.13.0
+Stable tag: 0.14.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -43,6 +43,7 @@ remote server. See **External Services** below for the full disclosure.
 * Syntax-highlighted code blocks, last-modified dates, and "Edit on GitHub" links
 * Broken-link detection with one-click fix suggestions (local sources)
 * Frontmatter metadata: descriptions, tags, verification badges, reading time, sidebar titles and icons
+* Nested, collapsible sidebar folder tree grouped by page path, with the active page's folders auto-expanded
 * Read-access visibility: audience groups, drafts, hidden pages and per-user cache signatures
 * Content quality linter: WP-CLI, admin REST endpoint and a settings-page summary
 * Privacy-first, opt-in analytics: page views with human / agent / crawler classification, search queries and zero-result searches, search-click attribution and optional AI answer metrics — no IP addresses, user agents, cookies or visitor identifiers stored
@@ -555,6 +556,11 @@ and https://nvdigitalsolutions.com/refund-policy.
 
 == Changelog ==
 
+= 0.14.0 =
+* Changed: the documentation sidebar is now a nested, collapsible folder tree — page slugs are grouped into folders (e.g. Features → AI Providers → Gemini → Overview) with prettified labels, root-level pages listed first, folders sorted before pages, and folders collapsed until opened. Folders that contain the current page auto-expand, so deep pages stay discoverable while large doc sets stay scannable.
+* Added: accessible folder toggle buttons (`aria-expanded`, focus-visible outline, decorative caret hidden from screen readers) and folder-tree styles in the SPA stylesheet.
+* Tests: new sidebar folder-tree test suite; navigation and router-mode tests updated to expand the Features folder before selecting nested pages.
+
 = 0.13.0 =
 * Added: optional **GitHub PR authoring** (off by default) — editors can propose changes to documentation pages imported from GitHub repositories as pull requests: the plugin creates a branch, commits the updated Markdown file through the GitHub Contents API and opens a pull request against the repository's configured branch (or its default branch). Pull requests are never merged automatically.
 * Added: **Settings → NV oOS Docs Hub → GitHub PR Authoring** section — an opt-in toggle (`github_pr_mode_enabled`) and a write-scoped GitHub token field stored separately in the non-autoloaded option `nvoos_docs_hub_github_write_token` or the `NVOOS_DOCS_HUB_GITHUB_WRITE_TOKEN` constant (constant wins). The token is masked to the last 4 characters, never sent to the browser, never included in settings arrays, errors or logs, cleared with a checkbox and deleted on uninstall.
@@ -756,6 +762,9 @@ and https://nvdigitalsolutions.com/refund-policy.
 * Initial release.
 
 == Upgrade Notice ==
+
+= 0.14.0 =
+The docs sidebar now displays pages in a nested, collapsible folder tree grouped by path, with the active page's folders expanded automatically. No settings changes required.
 
 = 0.13.0 =
 Adds optional GitHub PR authoring: propose edits to imported GitHub pages as pull requests from the Docs Editor. Off by default — enable it under Settings → NV oOS Docs Hub → GitHub PR Authoring and save a write-scoped token. Never auto-merges.
