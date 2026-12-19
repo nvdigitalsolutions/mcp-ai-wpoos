@@ -4,7 +4,7 @@ Frappe Cloud and Press are **operational control planes**, not conversational
 data. They are deliberately outside the NV oOS Frappe toolkits: no chat tool can
 read sites, plans, backups or billing. This runbook covers the operator job.
 
-Related: [Proposal 189 — Frappe Product Suite Integration](project/proposals/189-frappe-product-suite-integration.md) §4.16.
+Related: [Proposal 189 — Frappe Product Suite Integration](../../project/proposals/189-frappe-product-suite-integration.md) §4.16.
 
 ---
 

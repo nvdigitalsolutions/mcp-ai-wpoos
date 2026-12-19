@@ -217,7 +217,7 @@ same prompt through Path A and Path B — content must match modulo sampling.
 
 ## 10. References
 
-- [Proposal 190](../project/proposals/190-frappe-flow-provider-proposal.md)
-- [Implementation plan](../project/proposals/190-frappe-flow-provider-implementation-plan.md)
+- [Proposal 190](../../project/proposals/190-frappe-flow-provider-proposal.md)
+- [Implementation plan](../../project/proposals/190-frappe-flow-provider-implementation-plan.md)
 - [Frappe MCP runbook](./frappe-mcp-connect.md)
 - [LiteLLM custom provider](https://docs.litellm.ai/docs/providers/custom_llm_server)
