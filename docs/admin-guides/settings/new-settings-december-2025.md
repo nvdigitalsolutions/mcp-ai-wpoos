@@ -142,6 +142,8 @@ Previously, these settings were defined in the codebase but not visible in the W
 
 **Location:** Settings → NV oOS → Integrations → Cloudways
 
+### Cloudways Credentials
+
 #### `cloudways_app_id`
 - **Type:** Text
 - **Description:** Cloudways application identifier

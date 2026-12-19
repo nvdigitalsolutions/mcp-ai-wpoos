@@ -526,24 +526,28 @@ class NV_oOS_Docs_Hub_Lint {
 				$anchors[]  = $anchor;
 			}
 
+			// Ignore inline code spans when detecting images so prose that
+			// mentions `<img>` or markdown image syntax is not flagged.
+			$line_no_inline_code = (string) preg_replace( '/``[^`]*``|`[^`]*`/', '', (string) $line );
+
 			// Markdown images without alt text.
-			if ( preg_match_all( '/!\[\s*\]\([^)]*\)/', $line, $im ) ) {
+			if ( preg_match_all( '/!\[\s*\]\([^)]*\)/', $line_no_inline_code, $im ) ) {
 				$images_missing += count( $im[0] );
 			}
 			// Raw HTML images without alt.
-			if ( preg_match_all( '/<img\b(?![^>]*\balt\s*=)[^>]*>/i', $line, $html_imgs ) ) {
+			if ( preg_match_all( '/<img\b(?![^>]*\balt\s*=)[^>]*>/i', $line_no_inline_code, $html_imgs ) ) {
 				$images_missing += count( $html_imgs[0] );
 			}
 
 			// Collect image sources for asset checks (Markdown + raw HTML).
-			if ( preg_match_all( '/!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/', $line, $ms ) ) {
+			if ( preg_match_all( '/!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/', $line_no_inline_code, $ms ) ) {
 				foreach ( $ms[1] as $src ) {
 					if ( count( $image_srcs ) < 50 ) {
 						$image_srcs[] = $src;
 					}
 				}
 			}
-			if ( preg_match_all( '/<img\b[^>]*\bsrc\s*=\s*["\']([^"\']+)["\'][^>]*>/i', $line, $hs ) ) {
+			if ( preg_match_all( '/<img\b[^>]*\bsrc\s*=\s*["\']([^"\']+)["\'][^>]*>/i', $line_no_inline_code, $hs ) ) {
 				foreach ( $hs[1] as $src ) {
 					if ( count( $image_srcs ) < 50 ) {
 						$image_srcs[] = $src;

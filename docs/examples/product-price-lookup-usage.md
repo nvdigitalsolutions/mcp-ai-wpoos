@@ -4,11 +4,9 @@
 
 1. [Image-Based Price Lookup](#image-based-price-lookup)
 2. [URL Price Comparison](#url-price-comparison)
-3. [Batch URL Processing](#batch-url-processing)
-4. [Enhanced scrape_product](#enhanced-scrape_product)
+3. [Enhanced scrape_product](#enhanced-scrape_product)
    - [Example 3: E-commerce Site with Schema.org](#example-3-e-commerce-site-with-schemaorg)
    - [Example 4: Customizing HTTP Request Headers](#example-4-customizing-http-request-headers)
-5. [Real-World Scenarios](#real-world-scenarios)
 
 ## Image-Based Price Lookup
 
@@ -84,4 +82,4 @@ add_filter( 'wp_mcp_ai_scrape_product_request_args', function( $request_args, $u
 
 **Note**: The tool automatically includes Accept-Language and browser-like User-Agent headers to reduce HTTP 403 errors from bot detection systems.
 
-See full documentation in `/docs/PRODUCT-PRICE-LOOKUP-GUIDE.md`
+See the full guide in [PRODUCT-PRICE-LOOKUP-GUIDE.md](../user-guides/assistants/PRODUCT-PRICE-LOOKUP-GUIDE.md).

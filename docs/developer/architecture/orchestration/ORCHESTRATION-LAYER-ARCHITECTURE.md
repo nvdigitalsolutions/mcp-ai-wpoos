@@ -1595,7 +1595,7 @@ $result = $team_orchestrator->execute_team_workflow(
 - `includes/rest/class-wp-mcp-ai-rest-teams-controller.php` - REST API for teams
 
 **Related Documentation:**
-- See README.md [Professional & Team Layers](#professional--team-layers) for Team CPT overview
+- See [Professional & Team Layers](../../../../README.md#-professional--team-layers) in the root README for the Team CPT overview
 - See DEEPSEEK-V4-USAGE-GUIDE.md for practical multi-agent workflow examples
 
 ### Example: Multi-Agent Research Workflow
