@@ -1185,6 +1185,32 @@ missing the WordPress/Craft entry is caught by `bin/check-endpoint-wiring.php`
 `enforced` — keep `resources/settings/coverage.json` in step with the catalogue
 or `AdminSettingsCoverageTest` fails.
 
+### Unsloth local provider (`unsloth`, v1.2.38, Proposal 213)
+
+The 19th chat provider — a local, **key-required** OpenAI-compatible server
+(Unsloth Desktop / Studio / `unsloth run`, default `http://localhost:8888/v1`).
+`Nvoos\Core\Infrastructure\Provider\UnslothClient` (`unsloth`, `@since 3.9.0`)
+extends `OpenAiCompatibleClient`; the base client gained the
+`applyProviderPayloadOptions()` hook that Unsloth overrides (always
+`enable_tools: false`; `unsloth_thinking_mode` payload shaping).
+`ProviderRegistrar` registers the client on `ProviderRouter` alongside the
+other providers. `WP_MCP_AI_Model_Config::get_all_provider_slugs()` appends
+`unsloth` (its models are discovered at runtime) — chat providers **19** while
+the model catalogue stays 18 providers / 262 models.
+
+Catalogue section `providers__unsloth` (tab `providers`): `enable_unsloth`,
+`unsloth_endpoint_url` (root or `/v1`, default `http://localhost:8888/v1`),
+`unsloth_model`, `unsloth_api_key` (required — not a no-key local provider;
+env fallback `UNSLOTH_API_KEY`), `unsloth_thinking_mode` (`auto`/`on`/`off`).
+`SettingsStore` maps the keys in **all three** adapters
+(`lib/laravel-adapter`, `lib/wordpress-adapter`, `lib/craft-adapter`); the
+gate now runs **59 checks** (`php bin/check-endpoint-wiring.php`, §16). Keep
+`resources/settings/coverage.json` in step with the catalogue
+(`AdminSettingsCoverageTest`). Tests:
+`lib/core/tests/Unit/Infrastructure/Provider/UnslothClientTest.php` +
+`SettingsStoreUnslothTest.php` in `lib/laravel-adapter` and
+`lib/craft-adapter`.
+
 Provider tests:
 
 ```sh

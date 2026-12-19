@@ -1,6 +1,6 @@
 # Proposal 213 — Implementation Plan: Unsloth Local Provider (Base Plugin + Embedded Addon Backend)
 
-**Status:** 📋 Ready for execution — Phase 0 can start once decisions D-1…D-15 are confirmed; recommended defaults are assumed below and recorded in Appendix F. Each phase is independently shippable behind the off-by-default `enable_unsloth` flag.
+**Status:** ✅ Executed (2026-12-18, PR #9037, shipped v1.2.38) — Phases 0–5 landed; Phase 6 (`/v1/responses`, `/v1/messages`, `/v1/embeddings`, `/v1/chat/count_tokens`, `/v1/props`, media endpoints) remains backlog.
 **Date:** 2026-12-18
 **Parent proposal:** [213 — Unsloth as a Local AI Provider](./213-unsloth-local-provider-proposal.md)
 **Scope:** Base plugin (`includes/`, `includes/admin/`, `includes/infrastructure/providers/`, `includes/interfaces/`, `includes/rest/`, `includes/services/`, `includes/cli/`, `includes/bootstrap/`, `assets/js/`), Embedded addon (`addons/embedded/`), Pro Providers UI (`addons/pro/includes/admin/sections/`), shared core (`lib/core/`), Laravel adapter (`lib/laravel-adapter/`), Craft adapter (`lib/craft-adapter/`), docs, and tests across all five surfaces.
