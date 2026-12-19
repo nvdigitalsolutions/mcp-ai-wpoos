@@ -216,7 +216,7 @@ rewrite.
 Keep `--dh-*` as the **component-facing** layer (so no component class churn) and make it a
 *derived* layer over NDS/plugin **semantic** tokens:
 
-```
+```text
 --nds-* (semantic, from Design System)  ──fallback──▶  literal defaults
         │
         ▼
@@ -258,10 +258,10 @@ the full array.
 - Extend `normalizeConfig` (`index.tsx`) and `data-config` (`shortcode`) with a small
   `brand` object: `{ name, logo_url, logo_dark_url, favicon_url, accent }`. All optional —
   absent means current behaviour (plain "Docs" text), so **no breaking change**.
-- `App.tsx` header: replace the literal span with a `<a className="dh-header-brand"
-  href={home} aria-label={name}>` that renders the logo `<img>` (light/dark via
-  `data-theme`/`prefers-color-scheme` or two `<picture>` sources) plus a text wordmark; when
-  no logo is configured, render the name as text (existing behaviour).
+- `App.tsx` header: replace the literal span with a brand link (an anchor carrying the
+  brand class and href) that renders the logo image (light/dark via `data-theme` or two
+  `<picture>` sources) plus a text wordmark; when no logo is configured, render the name
+  as text (existing behaviour).
 - Add `data-brand` hook on the root for CSS accent overrides (`--dh-accent-primary`).
 - ESLint/`jsx-a11y` already configured (`lint:a11y`); the logo must pass alt/role rules.
 
