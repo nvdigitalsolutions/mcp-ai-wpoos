@@ -85,7 +85,7 @@ Only do this if you want the read-only MCP tool surface (analytics/contacts
 reads through MCP Apps rather than through the native tools).
 
 Deploy the bridge in
-[`examples/mailjet-mcp-http-bridge`](../examples/mailjet-mcp-http-bridge/README.md),
+[`examples/mailjet-mcp-http-bridge`](../../examples/mailjet-mcp-http-bridge/README.md),
 then save its `/mcp` URL in **MCP Bridge URL**.
 
 Prerequisites and caveats:
