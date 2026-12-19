@@ -797,6 +797,25 @@ class NV_oOS_Docs_Hub_Indexer {
 				continue;
 			}
 
+			/**
+			 * Filters whether a broken link target is out of scope for this site.
+			 *
+			 * Some documentation corpora deliberately link to repository files that
+			 * are not part of the indexed docs tree (a root CHANGELOG.md, a
+			 * .context/ note, or an excluded docs/history/ snapshot). Return true
+			 * for such targets to keep them out of the broken-links report.
+			 *
+			 * @since 0.16.0
+			 *
+			 * @param bool   $out_of_scope Whether to ignore the link (default false).
+			 * @param string $href_path    Link target with any anchor stripped.
+			 * @param string $relative_path Source page relative path.
+			 * @param string $href         Full raw href (including any anchor).
+			 */
+			if ( apply_filters( 'nvoos_docs_hub_broken_link_out_of_scope', false, $href_path, $relative_path, $href ) ) {
+				continue;
+			}
+
 			$suggestions = $this->suggest_fix( $href_path, $file_path );
 
 			$entry = array(

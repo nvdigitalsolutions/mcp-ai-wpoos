@@ -4,7 +4,7 @@ Tags: documentation, markdown, github
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.15.0
+Stable tag: 0.16.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -556,6 +556,10 @@ and https://nvdigitalsolutions.com/refund-policy.
 
 == Changelog ==
 
+= 0.16.0 =
+* Added: filter `nvoos_docs_hub_broken_link_out_of_scope` — return `true` to keep links that point outside the indexed docs tree (for example `../CHANGELOG.md`, `../.context/*`, or excluded `docs/history/*` snapshots) out of the broken-links report and manifest count. Receives `$out_of_scope, $href_path, $relative_path, $href`. Default unchanged.
+* Tests: indexer broken-link scope coverage added.
+
 = 0.15.0 =
 * Changed: plain-text (`.txt`) pages are no longer linted with Markdown rules — `missing_title`, `multiple_h1`, `heading_hierarchy_skip`, `unlabeled_code_fence`, `image_missing_alt`, `broken_anchor`, image asset checks and frontmatter parse errors are skipped for `.txt` files (ASCII diagrams, narration scripts and config files).
 * Changed: `missing_description` now accepts the manifest-resolved description (frontmatter or the opening-paragraph excerpt derived by the indexer), including unsaved Docs Editor previews.
@@ -771,6 +775,9 @@ and https://nvdigitalsolutions.com/refund-policy.
 * Initial release.
 
 == Upgrade Notice ==
+
+= 0.16.0 =
+Adds the nvoos_docs_hub_broken_link_out_of_scope filter for links to repository files outside the indexed docs tree. No settings changes required.
 
 = 0.15.0 =
 Lint accuracy improvements for plain-text files, derived descriptions and owner/length filters. No settings changes required.
