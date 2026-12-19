@@ -1,5 +1,18 @@
 # NV oOS Docs Hub — Changelog
 
+## 0.16.0 — 2026-12-19
+
+Broken-link scope filter for links to repository files outside the indexed docs tree.
+
+- **`nvoos_docs_hub_broken_link_out_of_scope` filter.** New filter
+  `($out_of_scope, $href_path, $relative_path, $href)` allows a site to exclude
+  link targets that deliberately point outside the indexed documentation corpus
+  (for example `../CHANGELOG.md`, `../.context/*`, or excluded `docs/history/*`
+  snapshots) from the broken-links report and the manifest count. Defaults to
+  `false` — existing behaviour is unchanged.
+- **Tests:** `test-indexer.php` adds `test_broken_link_out_of_scope_filter`.
+- Docs: `README.md` filter table updated.
+
 ## 0.15.0 — 2026-12-19
 
 Content-lint accuracy — plain-text handling, derived descriptions, owner and length filters.
