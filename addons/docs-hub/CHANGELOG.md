@@ -1,5 +1,25 @@
 # NV oOS Docs Hub — Changelog
 
+## 0.17.0 — 2026-12-19
+
+Design system integration & branding.
+
+- **Brand resolution (`NV_oOS_Docs_Hub_Brand`).** New class resolves the effective
+  brand identity (logo light/dark, name, tagline, favicon, OG image, accent, social)
+  from a single precedence chain: `nvoos_docs_hub_brand` filter → Docs Hub settings
+  (`org_logo_url`, `site_title`, `site_description`, `og_image_default`) → NV oOS
+  Design System Brand Kit (`nvoos_nds_brand`) → theme custom logo/site icon/name.
+  Exposed to the SPA via `build_config()['brand']` (only present, non-empty keys).
+- **Branded header.** The header renders a brand link (logo + wordmark) that falls
+  back to the built-in “Docs” label; light/dark logo swap via `data-theme`, accent
+  override (`--dh-accent-brand`), and a branded footer (name/tagline/social).
+- **Expanded Design System token bridge.** `--dh-*` now maps status colours, text
+  secondary, typography sizes/line-height, spacing, radius, shadows, focus ring and
+  normal transition to `--nds-*` with literal fallbacks; adds a forced high-contrast
+  block (`prefers-contrast: more`).
+- **Tests:** `src/__tests__/brand.test.tsx`, `tests/test-brand.php`. SPA dist rebuilt.
+- Docs: `README.md` filter table (`nvoos_docs_hub_brand`).
+
 ## 0.16.0 — 2026-12-19
 
 Broken-link scope filter for links to repository files outside the indexed docs tree.

@@ -457,6 +457,10 @@ class NV_oOS_Docs_Hub_Shortcode {
 			$router = 'hash';
 		}
 
+		// Brand identity (0.17.0): resolved once and shipped to the SPA so the
+		// header logo/wordmark, footer, favicon and accent can match the site.
+		$brand = class_exists( 'NV_oOS_Docs_Hub_Brand' ) ? NV_oOS_Docs_Hub_Brand::to_config( NV_oOS_Docs_Hub_Brand::get() ) : array();
+
 		// Agent-ready surfaces for the Connect AI menu. Classes are loaded by the
 		// main bootstrap; the class_exists guards keep isolated shortcode tests
 		// (which only require plugin + shortcode) from fataling.
@@ -561,6 +565,7 @@ class NV_oOS_Docs_Hub_Shortcode {
 			'asset_base_url'          => esc_url_raw( $asset_base_url ),
 			'router'                  => $router,
 			'initial_route'           => (string) $args['initial_route'],
+			'brand'                   => $brand,
 			// Carried in data-config as well as the localized global so island
 			// hosts and tests that only read the mount div still get the map.
 			'strings'                 => self::get_strings(),

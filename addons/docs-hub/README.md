@@ -546,6 +546,8 @@ reference (settings, filters, template markup and status codes).
 | `nvoos_docs_hub_lint_max_words` | Word-count limit before a `page_too_long` lint warning is emitted (default `5000`; return `0` to disable; receives `$max_words, $slug, $relative_path`). |
 | `nvoos_docs_hub_lint_search_truncation_warning` | Whether a size-trimmed search bundle records the `search_index_truncated` manifest lint warning (default `true`; the bundle's `truncated` flag is unaffected). |
 | `nvoos_docs_hub_broken_link_out_of_scope` | Return `true` to ignore a broken link target that points outside the indexed docs tree (receives `$out_of_scope, $href_path, $relative_path, $href`; default `false`). |
+| `nvoos_docs_hub_brand` | Filter the fully resolved Docs Hub brand identity (logo light/dark, name, tagline, favicon, OG image, accent, social; receives `$brand, $args, $kit`). Resolved from the Design System brand kit + settings; use this to override everything. |
+| `nvoos_docs_hub_brand_accent` | Filter the brand accent colour (a validated hex/rgb/hsl value applied to `--dh-accent-brand`). |
 | `nvoos_docs_hub_can_read_section` | Return `false` or `WP_Error` to restrict public REST access to a specific slug |
 | `nvoos_docs_hub_can_render` | Return `false` to suppress the shortcode/block output entirely (e.g. for role-gating) |
 | `nvoos_docs_hub_manifest` | Filter the final manifest array before caching |
