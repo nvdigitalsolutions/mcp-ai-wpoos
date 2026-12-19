@@ -4,7 +4,7 @@ Tags: documentation, markdown, github
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.16.0
+Stable tag: 0.17.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -556,6 +556,15 @@ and https://nvdigitalsolutions.com/refund-policy.
 
 == Changelog ==
 
+= 0.17.0 =
+
+Design system integration and branding.
+
+* Brand identity (logo light/dark, name, tagline, favicon, OG image, accent) is resolved from the NV oOS Design System Brand Kit and Docs Hub settings via the new `nvoos_docs_hub_brand` filter, and shipped to the SPA.
+* Branded header (logo + wordmark link, light/dark logo swap), branded footer, and accent override.
+* Expanded Design System token bridge (status colours, typography, spacing, radius, shadows, focus ring, motion) with literal fallbacks, plus a forced high-contrast block.
+* Docs Hub settings/SEO/header now agree on the brand (single resolution chain).
+
 = 0.16.0 =
 * Added: filter `nvoos_docs_hub_broken_link_out_of_scope` — return `true` to keep links that point outside the indexed docs tree (for example `../CHANGELOG.md`, `../.context/*`, or excluded `docs/history/*` snapshots) out of the broken-links report and manifest count. Receives `$out_of_scope, $href_path, $relative_path, $href`. Default unchanged.
 * Tests: indexer broken-link scope coverage added.
@@ -775,6 +784,9 @@ and https://nvdigitalsolutions.com/refund-policy.
 * Initial release.
 
 == Upgrade Notice ==
+
+= 0.17.0 =
+Branding: the Docs Hub now shows a logo/wordmark from the NV oOS Design System brand kit (or Docs Hub settings), a branded footer, and an expanded Design System token bridge. No settings changes required — set the brand via Settings → NV oOS Docs Hub or the Design System brand kit.
 
 = 0.16.0 =
 Adds the nvoos_docs_hub_broken_link_out_of_scope filter for links to repository files outside the indexed docs tree. No settings changes required.

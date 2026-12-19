@@ -213,6 +213,15 @@ declare global {
 				top_offset?: string;
 				/** Theme token source: auto (default), nds, plugin. */
 				theme_source?: string;
+				/** Brand identity resolved on the server (0.17.0); absent = plugin defaults. */
+				brand?: {
+					name?: string;
+					tagline?: string;
+					logo_url?: string;
+					logo_dark_url?: string;
+					favicon_url?: string;
+					accent?: string;
+				};
 				/** 'true' renders the optional Focus mode (fullscreen) header toggle. */
 				fullscreen?: string;
 				/** Localized UI string map (fallback: English keys). */

@@ -59,6 +59,27 @@ function asRouterMode( value: unknown ): 'hash' | 'memory' | 'browser' | undefin
 }
 
 /**
+ * Normalize the optional brand identity object (0.17.0).
+ *
+ * Only string fields are kept; an absent or malformed object yields
+ * undefined so the SPA falls back to its built-in "Docs" brand.
+ */
+function asBrand( value: unknown ): Record< string, string > | undefined {
+	if ( ! value || typeof value !== 'object' ) {
+		return undefined;
+	}
+	const source = value as Record< string, unknown >;
+	const out: Record< string, string > = {};
+	( [ 'name', 'tagline', 'logo_url', 'logo_dark_url', 'favicon_url', 'accent' ] as const ).forEach( ( key ) => {
+		const item = source[ key ];
+		if ( typeof item === 'string' && item.trim() !== '' ) {
+			out[ key ] = item.trim();
+		}
+	} );
+	return Object.keys( out ).length ? out : undefined;
+}
+
+/**
  * Normalize the raw `data-config` JSON into the shape `window.NVOOS_DOCS_HUB.config`
  * expects. Unknown keys are dropped; scalar fields are type-checked so malformed
  * markup can never crash the app.
@@ -105,6 +126,7 @@ function normalizeConfig( raw: Record<string, unknown> ) {
 		route_base_url: asString( raw.route_base_url ),
 		asset_base_url: asString( raw.asset_base_url ),
 		initial_route: asString( raw.initial_route ),
+		brand: asBrand( raw.brand ),
 		strings: asStringMap( raw.strings ),
 	};
 }
