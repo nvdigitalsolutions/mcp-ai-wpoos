@@ -9,11 +9,10 @@ This document provides comprehensive guidance on using the three new AI-powered 
 1. [Quick Start](#quick-start)
 2. [Tool Overview](#tool-overview)
 3. [Detailed Tool Reference](#detailed-tool-reference)
-4. [WordPress Integration](#wordpress-integration)
-5. [AI Assistant Usage Examples](#ai-assistant-usage-examples)
-6. [Cost & Performance](#cost--performance)
-7. [Troubleshooting](#troubleshooting)
-8. [Best Practices](#best-practices)
+4. [AI Assistant Usage Examples](#ai-assistant-usage-examples)
+5. [Cost & Performance](#cost--performance)
+6. [Troubleshooting](#troubleshooting)
+7. [Best Practices](#best-practices)
 
 ---
 
@@ -387,6 +386,12 @@ All three tools are in the **`wordpress-core`** group:
 - Forget to communicate policy to users
 
 ---
+
+**Spam check example (medium sensitivity):**
+
+```json
+{
+  "tool": "analyze_comment_content",
   "arguments": {
     "comment_content": "Check out my website for great deals on products!",
     "sensitivity": "medium"
@@ -394,7 +399,7 @@ All three tools are in the **`wordpress-core`** group:
 }
 ```
 
-**Result**: 
+**Result**:
 - Spam: Yes
 - Confidence: 0.87
 - Recommended Action: spam

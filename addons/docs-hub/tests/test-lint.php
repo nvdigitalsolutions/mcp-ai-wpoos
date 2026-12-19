@@ -320,6 +320,27 @@ class Test_Docs_Hub_Lint extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Inline code mentioning <img> or Markdown image syntax must not be
+	 * reported as an image missing alt text, while raw HTML images without
+	 * alt text are still flagged.
+	 *
+	 * @return void
+	 */
+	public function test_inline_code_images_are_not_flagged_missing_alt() {
+		$map = $this->build_slug_map(
+			array(
+				'inline-code.md' => "---\ntitle: Inline Code Images\ndescription: d\nowner: o\n---\n\n# Inline Code Images\n\nRenders `<img>` tags for attachments.\n\nUse `![](no-alt.png)` syntax in examples.\n",
+				'raw-image.md'   => "---\ntitle: Raw Image\ndescription: d\nowner: o\n---\n\n# Raw Image\n\n<img src=\"example.png\">\n",
+			)
+		);
+
+		$result = NV_oOS_Docs_Hub_Lint::run( $map );
+
+		$this->assertNotContains( 'image_missing_alt', $this->codes_for( $result, 'inline-code' ) );
+		$this->assertContains( 'image_missing_alt', $this->codes_for( $result, 'raw-image' ) );
+	}
+
+	/**
 	 * Recursively remove a directory.
 	 *
 	 * @param string $dir Directory.

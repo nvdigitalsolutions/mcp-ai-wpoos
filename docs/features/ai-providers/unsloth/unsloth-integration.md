@@ -9,7 +9,7 @@ Key properties of the integration:
 - **Bearer auth on every request** — `GET /v1/models`, connection tests, model fetches, chat, and streaming all send `Authorization: Bearer sk-unsloth-…`. Unsloth is **not** a no-key provider; without a key the client fails fast with an actionable error and sends no HTTP.
 - **Exact model ids** — ids such as `unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL` and `gemma-4-26B-A4B-it-GGUF` keep their `/` and `:`; a blank model resolves to `default`.
 - **URL normalisation** — the endpoint may be entered as `http://127.0.0.1:8888` or `http://127.0.0.1:8888/v1`; the client normalises so requests always target `…/v1/models` and `…/v1/chat/completions` (never `/v1/v1`).
-- **Safety default** — chat requests always send `"enable_tools": false` and never `enabled_tools` / `session_id` (see [Safety defaults](#safety-defaults-and---disable-tools)).
+- **Safety default** — chat requests always send `"enable_tools": false` and never `enabled_tools` / `session_id` (see [Safety defaults](#4-safety-defaults-and---disable-tools)).
 - **Feature gate** — `enable_unsloth` defaults to **off**. Nothing changes for existing sites until you enable it and configure an endpoint.
 
 ---

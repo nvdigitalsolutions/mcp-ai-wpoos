@@ -25,15 +25,15 @@ After comprehensive analysis of the existing crawl4ai integration and assessment
 
 ## Table of Contents
 
-1. [Analysis Overview](#analysis-overview)
-2. [Current Architecture Assessment](#current-architecture-assessment)
-3. [Why NOT to Bundle](#why-not-to-bundle)
-4. [Alternative Recommendations](#alternative-recommendations)
-5. [Implementation Options](#implementation-options)
-6. [Deployment Guidance](#deployment-guidance)
-7. [Resource Requirements](#resource-requirements)
-8. [Security Considerations](#security-considerations)
-9. [Migration Path](#migration-path)
+1. [Analysis Overview](#1-analysis-overview)
+2. [Current Architecture Assessment](#2-current-architecture-assessment)
+3. [Why NOT to Bundle](#3-why-not-to-bundle)
+4. [Alternative Recommendations](#4-alternative-recommendations)
+5. [Implementation Options](#5-implementation-options)
+6. [Deployment Guidance](#6-deployment-guidance)
+7. [Resource Requirements](#7-resource-requirements)
+8. [Security Considerations](#8-security-considerations)
+9. [Migration Path](#9-migration-path)
 
 ---
 

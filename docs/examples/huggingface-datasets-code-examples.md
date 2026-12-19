@@ -11,8 +11,7 @@
 3. [REST API Examples](#rest-api-examples)
 4. [WordPress Integration Patterns](#wordpress-integration-patterns)
 5. [WooCommerce Examples](#woocommerce-examples)
-6. [Content Management Examples](#content-management-examples)
-7. [Complete Working Examples](#complete-working-examples)
+6. [Complete Working Examples](#complete-working-examples)
 
 ---
 
