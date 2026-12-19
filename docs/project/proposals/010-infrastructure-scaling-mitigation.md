@@ -366,7 +366,7 @@ public function health_check() {
 
 Each chat session opens an SSE connection:
 
-```
+```text
 Client (browser) ←──SSE──→ WordPress (Apache/Nginx) ←──→ AI Provider
 ```
 
@@ -395,7 +395,7 @@ With Apache `mod_php` (Cloudways Flexible default), each SSE connection **blocks
 
 The existing Cloudflare Worker (`addons/cloud-worker/`) already proxies `/v1/chat/completions`. Extend it to manage SSE connections:
 
-```
+```text
 Browser ──SSE──▶ Cloudflare Worker ──HTTP──▶ WordPress REST (stateless)
   │                  │                            │
   │   (persistent)    │   (short-lived)            │   (no SSE holding)
@@ -543,7 +543,7 @@ add_filter( 'site_status_tests', function ( $tests ) {
 
 ## 5. Dependency Order
 
-```
+```text
 Week 1:  Redis (Mitigation 3.5) ─── Easy win, Cloudways one-click
          │
          ▼

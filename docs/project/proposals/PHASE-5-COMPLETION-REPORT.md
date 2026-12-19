@@ -382,7 +382,7 @@ array(
 - ~0.25 at 14 days
 
 **Final Score:**
-```
+```text
 score = (relevance × weight_r) + (importance × weight_i) + (recency × weight_rec)
 ```
 

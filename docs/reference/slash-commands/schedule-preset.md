@@ -8,7 +8,7 @@
 
 ## Synopsis
 
-```
+```text
 /schedule-preset [--list] [--toolkit=<cat>] [--show=<id>] [--install=<id>] [--categories] [--json]
 ```
 

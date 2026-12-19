@@ -62,7 +62,7 @@ Request body: `{ "sessionId": "<id>", "prompt": [ ContentBlock, … ] }`.
 
 Response: `Content-Type: text/event-stream` with these SSE events:
 
-```
+```text
 event: update
 data: { "sessionUpdate": "agent_message_chunk", "messageId": "msg_agent_…", "content": { "type": "text", "text": "…" } }
 
@@ -75,7 +75,7 @@ data: { "stopReason": "end_turn" }
 
 or on failure:
 
-```
+```text
 event: error
 data: { "code": -32002, "message": "Resource not found", "data": { "sessionId": "…" } }
 ```

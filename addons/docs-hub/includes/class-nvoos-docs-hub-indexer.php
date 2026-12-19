@@ -140,6 +140,23 @@ class NV_oOS_Docs_Hub_Indexer {
 
 			$description = $this->derive_description( $content, $meta );
 
+			$owner = '' !== (string) $meta['owner'] ? (string) $meta['owner'] : '';
+			if ( '' === $owner ) {
+				/**
+				 * Filters the default owner applied to pages without a frontmatter `owner`.
+				 *
+				 * The lint engine applies the same filter, so defaulted owners clear
+				 * `missing_owner` warnings and populate audit/ownership surfaces.
+				 *
+				 * @since 0.15.0
+				 *
+				 * @param string $owner Default owner (empty string).
+				 * @param string $slug  Derived page slug.
+				 * @param string $rel   Entry relative path.
+				 */
+				$owner = trim( (string) apply_filters( 'nvoos_docs_hub_default_owner', '', $slug, $entry['relative_path'] ) );
+			}
+
 			$this->slug_map[ $slug ] = array(
 				'path'                 => $entry['path'],
 				'title'                => $title,
@@ -159,7 +176,7 @@ class NV_oOS_Docs_Hub_Indexer {
 				'searchable'           => $meta['searchable'],
 				'boost'                => $meta['boost'],
 				'audience'             => $meta['audience'],
-				'owner'                => $meta['owner'],
+				'owner'                => $owner,
 				'sidebarTitle'         => $meta['sidebarTitle'],
 				'icon'                 => $meta['icon'],
 				'aliases'              => $meta['aliases'],

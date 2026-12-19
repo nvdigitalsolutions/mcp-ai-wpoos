@@ -26,7 +26,7 @@ This directory contains visual documentation for the NV oOS WordPress plugin. Us
 
 *Admin pages exceed original target with comprehensive coverage including multiple views of key features
 
-## 📸 Current Screenshots
+## Current Screenshots
 
 ### WordPress Admin Pages
 
@@ -57,7 +57,7 @@ This directory contains visual documentation for the NV oOS WordPress plugin. Us
 
 ## 📁 Documentation Structure
 
-```
+```text
 docs/screenshots/
 ├── INDEX.md                    # This file - overview and navigation
 ├── README.md                   # Complete guide with 71-item checklist

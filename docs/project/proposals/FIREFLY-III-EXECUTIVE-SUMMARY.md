@@ -66,7 +66,7 @@ Integrate **Firefly III** (open-source personal finance manager) with NV oOS to 
 - **Market Expansion:** Opens B2C segment (beyond business users)
 
 ### Financial Projections
-```
+```text
 Development Investment:    $40k - $75k
 Annual Maintenance:        $25k - $45k
 Break-Even:               6-9 months
@@ -109,7 +109,7 @@ Break-Even:               6-9 months
 ## Technical Overview
 
 ### Architecture
-```
+```text
 WordPress User
     ↓ (asks AI)
 NV oOS AI Assistant

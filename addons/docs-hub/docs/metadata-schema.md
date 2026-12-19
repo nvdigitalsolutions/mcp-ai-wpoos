@@ -141,24 +141,30 @@ wp nvoos-docs lint --strict       # Exit non-zero when warnings are present
 as JSON. The manifest includes `lint_summary` (`errors`, `warnings`, `by_code`)
 for the settings card.
 
+Markdown structure rules (`missing_title`, `multiple_h1`, `heading_hierarchy_skip`,
+`unlabeled_code_fence`, `image_missing_alt`, `broken_anchor`, image asset checks
+and frontmatter parse errors) apply to Markdown pages only. `.txt` files are
+treated as plain text — ASCII diagrams, narration scripts and config files are
+not parsed for Markdown headings, fences, images or anchors.
+
 | Code | Level | Trigger |
 |------|-------|---------|
-| `frontmatter_parse_error` | error | The frontmatter block contains unsupported or malformed syntax. |
-| `missing_title` | error | No `title` and no usable H1. |
+| `frontmatter_parse_error` | error | The frontmatter block contains unsupported or malformed syntax (Markdown pages only). |
+| `missing_title` | error | No `title` and no usable H1 (Markdown pages only). |
 | `invalid_type` | error | `type` is present but not one of the four content types. |
 | `invalid_status` | error | `status` is present but not `published`, `draft` or `deprecated`. |
-| `missing_description` | warning | No `description`. |
+| `missing_description` | warning | No `description` in frontmatter and no opening paragraph to derive an excerpt from (the manifest description counts). |
 | `invalid_boost` | warning | `boost` is not numeric or outside `0.1`–`10`. |
 | `duplicate_title` | warning | Another page shares the same title. |
-| `multiple_h1` | warning | More than one level-1 heading. |
-| `heading_hierarchy_skip` | warning | A heading jumps more than one level (e.g. H1 → H3). |
-| `unlabeled_code_fence` | warning | A fenced code block has no language identifier. |
-| `image_missing_alt` | warning | Markdown image without alt text. |
-| `broken_anchor` | warning | In-page link targets a heading that does not exist. |
+| `multiple_h1` | warning | More than one level-1 heading (Markdown pages only). |
+| `heading_hierarchy_skip` | warning | A heading jumps more than one level, e.g. H1 → H3 (Markdown pages only). |
+| `unlabeled_code_fence` | warning | A fenced code block has no language identifier (Markdown pages only). |
+| `image_missing_alt` | warning | Markdown image without alt text (Markdown pages only). |
+| `broken_anchor` | warning | In-page link targets a heading that does not exist; inline code spans are ignored (Markdown pages only). |
 | `verification_expired` | warning | `verification.expiresAt` is in the past. |
-| `missing_owner` | warning | The top-level `owner` field is not set. |
+| `missing_owner` | warning | The top-level `owner` field is not set and `nvoos_docs_hub_default_owner` returns no fallback. |
 | `stale_page` | warning | The file has not been modified within `review_interval_days` (or the site's configured review interval). |
-| `page_too_long` | warning | The page exceeds 5,000 words. |
+| `page_too_long` | warning | The page exceeds 5,000 words (filterable with `nvoos_docs_hub_lint_max_words`; `0` disables the check). |
 
 ## Backward compatibility
 

@@ -104,7 +104,7 @@ This procedure applies to:
 
 ### 5.1 Process Overview
 
-```
+```text
 ┌─────────────────────────────────────────────────────────┐
 │ 1. Change Request                                        │
 │    └─ Issue created in GitHub                          │
@@ -215,7 +215,7 @@ This procedure applies to:
 ### 5.3 Assessment
 
 **Security Impact Analysis:**
-```
+```text
 Security Assessment Checklist:
 □ Does this change affect authentication?
 □ Does this change affect authorization?
@@ -294,7 +294,7 @@ gh pr create --title "Add new functionality" --body "Fixes #123"
 - `chore/` - Maintenance tasks
 
 **Commit Message Format:**
-```
+```text
 <type>(<scope>): <subject>
 
 <body>
@@ -321,7 +321,7 @@ gh pr create --title "Add new functionality" --body "Fixes #123"
 - No self-merge allowed
 
 **Review Checklist:**
-```
+```text
 Code Quality:
 □ Code follows WordPress coding standards
 □ Code is well-documented
@@ -403,7 +403,7 @@ gh release create v1.2.0 \
 ```
 
 **Deployment Checklist:**
-```
+```text
 Pre-Deployment:
 □ All tests passing
 □ Code review approved

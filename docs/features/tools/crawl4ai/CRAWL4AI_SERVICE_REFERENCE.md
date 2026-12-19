@@ -20,7 +20,7 @@ Comprehensive reference for the Crawl4AI remote service integration with NV oOS 
 
 ### Base URL
 
-```
+```text
 http://localhost:8000
 ```
 

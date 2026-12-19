@@ -17,7 +17,7 @@ The Sync Log Manager (`WP_MCP_AI_Sync_Log_Manager`) provides a centralized audit
 
 ## Architecture
 
-```
+```text
 EZuite Sync Engine ─────┐
 FlowHub Sync Engine ────┼──▶ Sync Log Manager ──▶ JetEngine CCT (sync_log)
 Shopify Sync Engine ────┘              │

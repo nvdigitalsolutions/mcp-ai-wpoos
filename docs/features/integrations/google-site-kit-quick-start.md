@@ -27,7 +27,7 @@ Instead of navigating dashboards, just ask:
 
 The AI doesn't just retrieve data—it analyzes and explains it:
 
-```
+```text
 You: "How's my website doing?"
 
 AI: "Your website is performing well this month! Here's what I found:
@@ -88,7 +88,7 @@ on 'wordpress plugins' is paying off—you're now ranking in position
 
 Go to your NV oOS chat interface and try these commands:
 
-```
+```text
 "Show me my analytics for this month"
 "What are my top search keywords?"
 "How fast is my site loading?"
@@ -167,7 +167,7 @@ Access monetization metrics (if you use AdSense):
 
 **Goal:** Find which blog posts perform best and need updates
 
-```
+```text
 You: "Which of my blog posts are getting the most traffic?"
 
 AI: [Analyzes Analytics + Search Console]
@@ -203,7 +203,7 @@ AI: [Generates optimized metadata based on insights]
 
 **Goal:** Find keywords to target and content gaps to fill
 
-```
+```text
 You: "What search queries am I getting impressions for but not ranking well?"
 
 AI: [Analyzes Search Console]
@@ -229,7 +229,7 @@ Would you like me to:
 
 **Goal:** Monitor site speed and get optimization recommendations
 
-```
+```text
 You: "Check my site's performance"
 
 AI: [Uses PageSpeed Insights]
@@ -264,7 +264,7 @@ Would you like me to help implement these optimizations?"
 
 **Goal:** Understand traffic changes and get alerts for anomalies
 
-```
+```text
 You: "Why did my traffic drop last week?"
 
 AI: [Analyzes multi-day Analytics + Search Console data]
@@ -416,19 +416,19 @@ Example Prompts:
 ## Best Practices
 
 ### 1. **Use Specific Date Ranges**
-```
+```text
 ❌ "Show me traffic"  
 ✅ "Show me traffic for the last 7 days"
 ```
 
 ### 2. **Combine Multiple Data Sources**
-```
+```text
 ✅ "Compare my search rankings with actual traffic for top posts"
 ```
 AI will intelligently combine Search Console + Analytics data
 
 ### 3. **Ask Follow-Up Questions**
-```
+```text
 You: "What are my top keywords?"
 AI: [Shows data]
 You: "Which of those keywords have the best conversion rate?"
@@ -436,13 +436,13 @@ AI: [Combines Search Console + Analytics]
 ```
 
 ### 4. **Request Actionable Insights**
-```
+```text
 ❌ "Show me pageviews"
 ✅ "Analyze my pageviews and tell me what actions I should take"
 ```
 
 ### 5. **Set Up Regular Check-Ins**
-```
+```text
 "Give me a weekly performance summary every Monday"
 ```
 Configure an assistant to provide automated reports

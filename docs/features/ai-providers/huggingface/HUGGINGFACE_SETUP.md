@@ -31,7 +31,7 @@ Hugging Face Inference API provides access to thousands of open-source language 
 2. **Click on the "Hugging Face" subtab**
 3. **Configure the settings**:
 
-```
+```text
 Enable Hugging Face Provider: ✓ Checked
 Hugging Face API Key: hf_xxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 Hugging Face Endpoint URL: https://api-inference.huggingface.co/v1
@@ -128,7 +128,7 @@ When creating or editing an assistant:
 
 ### Example Assistant Configuration
 
-```
+```text
 Name: Code Helper
 Provider: Hugging Face
 Model: meta-llama/Llama-3.3-70B-Instruct

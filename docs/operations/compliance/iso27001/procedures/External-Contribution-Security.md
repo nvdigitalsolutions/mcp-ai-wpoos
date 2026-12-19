@@ -215,7 +215,7 @@ jobs:
 ### 4.2 Branch Protection Rules
 
 **Main Branch Protection:**
-```
+```text
 ✓ Require pull request reviews before merging (2 reviewers)
 ✓ Dismiss stale pull request approvals when new commits are pushed
 ✓ Require review from Code Owners
@@ -328,7 +328,7 @@ jobs:
 **Review Checklist:**
 
 **1. Code Origin and Attribution**
-```
+```text
 ☐ Contributor identity verified
 ☐ CLA signed and verified
 ☐ Code appears to be original work (not copy-pasted)
@@ -338,7 +338,7 @@ jobs:
 ```
 
 **2. Input Validation**
-```
+```text
 ☐ All user input sanitized (sanitize_text_field, etc.)
 ☐ All database queries use prepared statements
 ☐ No direct SQL queries with user input
@@ -348,7 +348,7 @@ jobs:
 ```
 
 **3. Output Encoding**
-```
+```text
 ☐ All output escaped (esc_html, esc_url, esc_js, etc.)
 ☐ Context-appropriate escaping used
 ☐ No unescaped variables in HTML
@@ -357,7 +357,7 @@ jobs:
 ```
 
 **4. Authentication and Authorization**
-```
+```text
 ☐ Capability checks before privileged operations
 ☐ Nonce verification for state-changing actions
 ☐ User input validated against permissions
@@ -367,7 +367,7 @@ jobs:
 ```
 
 **5. Data Security**
-```
+```text
 ☐ Sensitive data encrypted at rest
 ☐ Passwords hashed (bcrypt/Argon2)
 ☐ No sensitive data in logs
@@ -377,7 +377,7 @@ jobs:
 ```
 
 **6. API Security**
-```
+```text
 ☐ REST API endpoints authenticated
 ☐ Rate limiting implemented where appropriate
 ☐ Input validation for API parameters
@@ -387,7 +387,7 @@ jobs:
 ```
 
 **7. Third-Party Dependencies**
-```
+```text
 ☐ New dependencies justified and documented
 ☐ Dependencies from trusted sources
 ☐ Dependency versions pinned (not *, ^, ~)
@@ -397,7 +397,7 @@ jobs:
 ```
 
 **8. Error Handling**
-```
+```text
 ☐ Errors logged appropriately
 ☐ No sensitive information in error messages
 ☐ Graceful degradation
@@ -406,7 +406,7 @@ jobs:
 ```
 
 **9. Suspicious Patterns**
-```
+```text
 ☐ No obfuscated code
 ☐ No unexpected network requests
 ☐ No eval() or create_function()
@@ -417,7 +417,7 @@ jobs:
 ```
 
 **10. WordPress Best Practices**
-```
+```text
 ☐ Follows WordPress Coding Standards
 ☐ Uses WordPress functions (not PHP equivalents)
 ☐ Properly enqueues scripts and styles
@@ -619,7 +619,7 @@ jobs:
 - Community engagement
 
 **Metrics:**
-```
+```text
 Contributor: __________
 Total Contributions: __________
 Security Issues Found: __________
@@ -666,7 +666,7 @@ Trust Level: 1 / 2 / 3 / 4
 ### 9.2 Security Review Documentation
 
 **For Each External Contribution:**
-```
+```text
 PR Number: __________
 Contributor: __________
 Date: __________

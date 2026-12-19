@@ -274,7 +274,7 @@ The MCP security guidance reviewed:
 
 A read-only check against the production public gateway, using the published demo key:
 
-```
+```text
 GET https://mcp.nvoos.pro/health
 → {"status":"ok","service":"design-mcp-gateway","version":"0.3.4","sites":{"demo":"ok"}}
 
@@ -323,7 +323,7 @@ against its AS-side effects (client registration records, consent flow).
 **Handshake blocker: legacy standalone SSE.** A first save produced
 `TOOLS: None`. Diagnosis:
 
-```
+```text
 GET /mcp  Accept: text/event-stream
 → HTTP 200, Content-Type: application/json
    {"name":"NV oOS Gateway","version":"0.3.4","protocolVersion":"2026-07-28",...}
@@ -359,7 +359,7 @@ but the chat surface exposed only one:
 `nvdigitalsolutions@github`) called `demo_get_environment_status` and returned
 live data:
 
-```
+```text
 WordPress 7.2 · PHP 8.2.36 · https://nvoos.pro
 ```
 

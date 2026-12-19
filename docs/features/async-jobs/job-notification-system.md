@@ -13,7 +13,7 @@ The job notification system provides:
 
 ## Architecture
 
-```
+```text
 Async Job → WordPress Action → Job Notifier → [SSE | Webhooks]
                                                  ↓       ↓
                                             Frontend  External
@@ -160,7 +160,7 @@ All webhook deliveries now include automatic retry handling with intelligent bac
 - **Jitter:** ±20% randomness (prevents thundering herd)
 
 **Example Timeline:**
-```
+```text
 Attempt 1: Immediate                 (fails)
 Attempt 2: ~10s later (8-12s)       (fails)
 Attempt 3: ~20s later (16-24s)      (fails)

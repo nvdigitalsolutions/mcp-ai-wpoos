@@ -108,7 +108,7 @@ rabbitmqctl set_permissions -p / username ".*" ".*" ".*"
 
 ### System Components
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │                              NV oOS Plugin                                   │
 │                                                                              │
@@ -167,7 +167,7 @@ rabbitmqctl set_permissions -p / username ".*" ".*" ".*"
 
 ### Message Flow
 
-```
+```text
 User Request ──▶ REST API ──▶ Chat Service
                                     │
                                     ▼
@@ -265,7 +265,7 @@ $retry_config = array(
 
 Use RabbitMQ + SSE for real-time workflow progress:
 
-```
+```text
 User                Chat Service           RabbitMQ              Workers
  │                       │                     │                     │
  │   Send Message        │                     │                     │
@@ -560,7 +560,7 @@ $queue_permissions = array(
 
 ### 1. Health Check Endpoint
 
-```
+```text
 GET /wp-json/mcp-ai/v1/rabbitmq/health
 
 Response:

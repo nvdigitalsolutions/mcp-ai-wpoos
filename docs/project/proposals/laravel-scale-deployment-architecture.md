@@ -24,7 +24,7 @@
    - [4.6 Central Laravel Orchestrator with Federation](#46-central-laravel-orchestrator-with-federation)
    - [4.7 Graphify OOS Federation Driver Enhancement](#47-graphify-oos-federation-driver-enhancement)
    - [4.8 Mesh Router Intelligent Peer Selection](#48-mesh-router-intelligent-peer-selection)
-5. [Migration Strategy — Strangler Fig Pattern](#5-migration-strategy)
+5. [Migration Strategy — Strangler Fig Pattern](#5-migration-strategy--strangler-fig-pattern)
 6. [Infrastructure & DevOps](#6-infrastructure--devops)
 7. [Testing & Quality Strategy](#7-testing--quality-strategy)
 8. [Risk Analysis & Mitigation](#8-risk-analysis--mitigation)
@@ -154,7 +154,7 @@ Deploy the oOS Core on **Laravel Octane** with:
 
 ## 3. Target Architecture
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │                    CLIENT LAYER                                   │
 │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────────────┐ │
@@ -227,7 +227,7 @@ Deploy the oOS Core on **Laravel Octane** with:
 
 ### 3.1 Data Flow for a Chat Request
 
-```
+```text
 1. Client → Reverb WebSocket: { type: "chat", message: "...", assistant_id: 42 }
 2. Reverb → Redis pub/sub: channel "oos-chat.42"
 3. Octane worker picks up → ChatOrchestrator::handle()
@@ -1094,7 +1094,7 @@ The migration follows the same **Strangler Fig** pattern already proven by the c
 
 ### 5.2 Phase 1: Shadow Mode (Week 1–4)
 
-```
+```text
 [WordPress Plugin] ——— Primary ———→ [AI Providers]
        │
        └——— Mirror ———→ [Laravel Orchestrator] ——— Shadow ———→ [Log Only]
@@ -1107,7 +1107,7 @@ The migration follows the same **Strangler Fig** pattern already proven by the c
 
 ### 5.3 Phase 2: Async Offload (Week 4–8)
 
-```
+```text
 [WordPress Plugin] ——— Primary ———→ [AI Providers]
        │
        ├——— Async Jobs ———→ [Redis Queue] ———→ [Laravel Workers]
@@ -1121,7 +1121,7 @@ The migration follows the same **Strangler Fig** pattern already proven by the c
 
 ### 5.4 Phase 3: Streaming Migration (Week 8–12)
 
-```
+```text
 [WordPress Plugin]
        │
        ├——— Chat ———→ [Laravel Orchestrator] ———→ [AI Providers]
@@ -1138,7 +1138,7 @@ The migration follows the same **Strangler Fig** pattern already proven by the c
 
 ### 5.5 Phase 4: Full Migration (Week 12–16)
 
-```
+```text
 [WordPress Sites] — Content + Admin + Graphify
         │
         └——— Federation ———→ [Laravel Orchestrator]
@@ -1292,7 +1292,7 @@ volumes:
 
 ## 9. Timeline & Milestones
 
-```
+```text
 Week 1–2   Phase 1: Scaffold Laravel app, Octane install, DI wiring
 Week 2–3   Phase 1: config/oos.php, NvoosServiceProvider, Supervisor configs
 Week 3–4   Phase 2: Horizon install, queue partitions, job classes, ShouldBeUnique

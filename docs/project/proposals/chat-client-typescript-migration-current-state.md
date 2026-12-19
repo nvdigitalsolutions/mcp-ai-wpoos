@@ -16,7 +16,7 @@ This is the **frontend mirror** of the PHP cross-platform extraction: a Strangle
 
 ## Current Architecture: Three Layers
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │ Layer 1: NPM Packages (packages/)                            │
 │ ✅ 17 framework-agnostic ES modules                           │
@@ -176,7 +176,7 @@ The base `chat-spa` addon is also TypeScript/React but for a standalone admin pa
 
 The **PHP orchestrator layer** has been **fully migrated** to `lib/core`:
 
-```
+```text
 lib/core/src/
 ├── Domain/
 │   ├── Contract/     ✅ 9 domain interfaces
@@ -241,7 +241,7 @@ Several new Pro services exist outside `lib/core`:
 
 ### Current
 
-```
+```text
 chat.js ─────────────┐
 chat-storage-service.js ─┤
 chat-markdown-service.js ─┤
@@ -252,7 +252,7 @@ chat-memory-drawer.js ────┘
 
 ### Target
 
-```
+```text
 assets/js/src/
 ├── shared/*.ts ──────────┐
 ├── services/*.ts ────────┤

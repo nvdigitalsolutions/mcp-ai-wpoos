@@ -265,7 +265,7 @@ New files under `packages/nvoos-mcp-bridge/`:
 
 ## File Manifest
 
-```
+```text
 packages/nvoos-mcp-bridge/           ← NEW
 ├── package.json
 ├── LICENSE

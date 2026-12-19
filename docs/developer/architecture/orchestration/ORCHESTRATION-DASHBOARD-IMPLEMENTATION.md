@@ -16,7 +16,7 @@ This document provides a comprehensive implementation guide for the NV oOS Orche
 
 ### Component Hierarchy
 
-```
+```text
 WP_MCP_AI_Settings_Dashboard (Main Dashboard)
     ├── WP_MCP_AI_Section_Orchestration (Orchestration Tab)
     │   ├── Configuration Controls
@@ -38,7 +38,7 @@ WP_MCP_AI_Settings_Dashboard (Main Dashboard)
 
 ### File Structure
 
-```
+```text
 includes/
 ├── admin/
 │   ├── class-wp-mcp-ai-settings-dashboard.php     # Main dashboard controller

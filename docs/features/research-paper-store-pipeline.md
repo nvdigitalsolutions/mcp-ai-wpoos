@@ -17,7 +17,7 @@ The pipeline bridges them, enabling **Research → Stage (Paper Store) → Revie
 
 ## Data Flow
 
-```
+```text
 User/AI Agent
     │
     ├─ web_search(query, save_to_paper_store=true)

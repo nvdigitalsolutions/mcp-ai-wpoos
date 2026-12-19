@@ -32,7 +32,7 @@ The NV oOS Pro Schedule Manager (`WP_MCP_AI_Pro_Schedule_Manager`) runs automate
 
 ### 2.1 Schedule Manager — What Works
 
-```
+```text
 Schedule Lifecycle
 ┌─────────────────────────────────────────────────────────┐
 │  CREATE  →  SCHEDULE (WP-Cron)  →  DISPATCH  →  RECORD │
@@ -221,7 +221,7 @@ flowchart TD
 
 ### 4.2 Class Hierarchy
 
-```
+```text
 WP_MCP_AI_Pro_Schedule_Manager  (existing — gains delivery wiring)
     │
     ├── dispatch()                        (existing — calls delivery service post-run)
@@ -402,7 +402,7 @@ Proposed collection naming for research schedules:
 
 When a Paper Store collection accumulates research records, the assistant gains a growing knowledge base:
 
-```
+```text
 User: "What were our top content opportunities last month?"
 
 Assistant:
@@ -477,7 +477,7 @@ Presets gain a `result_delivery` key. When a preset is installed and `result_del
 
 ## 11. Files Changed — Summary
 
-```
+```text
 NEW:
   addons/pro/includes/services/class-wp-mcp-ai-result-delivery-service.php
 

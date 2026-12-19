@@ -59,7 +59,7 @@ The following production packages are installed and committed:
 
 The following packages are **NOT** included in production:
 
-```
+```text
 cweagans/composer-patches              - Composer patches plugin
 cweagans/composer-configurable-plugin  - Configuration plugin
 dealerdirect/phpcodesniffer-composer-installer - PHPCS installer
@@ -133,7 +133,7 @@ The `--classmap-authoritative` flag provides:
 
 ## Files Modified
 
-```
+```text
 vendor/composer/installed.json  (-131 lines)
 vendor/composer/installed.php   (dev flag: false, -24 lines)
 ```

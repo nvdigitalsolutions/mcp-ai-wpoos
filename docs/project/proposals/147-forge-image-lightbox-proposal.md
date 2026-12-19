@@ -16,7 +16,7 @@ section): "supported hardware", 7 brand logos in a Brando/WPBakery owl
 carousel. It is the page's **only** slider (`querySelectorAll('.owl-carousel,
 .ds-carousel, .ds-gallery, .ds-marquee')` → one match).
 
-```
+```text
 <div id="image-carousel-1" class="owl-carousel … brando-image-carousel">
   <div class="titlelightboxgallery">
     <a href="https://virtuallyjamaica.com/wp-content/uploads/2017/09/9.png"

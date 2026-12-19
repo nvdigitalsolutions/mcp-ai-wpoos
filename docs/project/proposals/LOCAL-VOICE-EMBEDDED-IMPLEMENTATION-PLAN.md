@@ -27,7 +27,7 @@
 
 ### 1.1 Target Architecture
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────────────┐
 │                           BROWSER                                     │
 │                                                                        │
@@ -852,7 +852,7 @@ This file mirrors `chat-voice-mode-integration.js` but is specialized for the em
 
 **State machine:**
 
-```
+```text
 MODE_TEXT ──→ MODE_EMBEDDED (local STT active)
 MODE_EMBEDDED ──→ MODE_TEXT (voice off)
 ```
@@ -1194,7 +1194,7 @@ This ensures the routes only exist when the embedded addon is active and its tra
 
 ### 7.1 Dependency Graph
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │  chat-voice-mode-integration.js (MODIFIED)                       │
 │  • Adds MODE_EMBEDDED                                            │

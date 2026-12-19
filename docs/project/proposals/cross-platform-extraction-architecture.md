@@ -10,7 +10,7 @@
 
 > **📌 Implementation Status (v1.1.35):** Phases 0–2 are **complete**. The `nvoos/core` package with 9 domain contracts, 10 entities, 8 events, 4 application services, 12 provider clients, and 43 migrated base tools lives at `lib/core/`. All 8 WordPress adapters (`lib/wordpress-adapter/`), plus full Laravel and Craft adapter implementations, are complete. Phase 3 (tool migration) is at ~22% (43/~195 base tools). Pro tool migration (0/~810+) is the next frontier. The extraction runs behind a feature flag (`?engine=oos`). See [`cross-platform-extraction-gap-analysis.md`](./cross-platform-extraction-gap-analysis.md) for detailed current-state assessment.
 >
-> **📌 Related Proposals (2026-07-01):** This extraction is the foundation for multiple deployment architectures and companion systems. See the [Related Proposals Index](#related-proposals-index) at the bottom of this document for the full cross-reference map across all 16 linked proposals.
+> **📌 Related Proposals (2026-07-01):** This extraction is the foundation for multiple deployment architectures and companion systems. See the [Related Proposals Index](./RELATED_PROPOSALS_INDEX.md) for the full cross-reference map across all 16 linked proposals.
 
 ---
 
@@ -62,7 +62,7 @@ Extract the AI orchestration engine into a **framework-agnostic Composer package
 
 **Core principle:** The application's business logic (the "domain") lives at the center of a hexagon. All external concerns — databases, web frameworks, file systems, third-party APIs — connect through **ports** (interfaces defined by the domain) and **adapters** (concrete implementations of those interfaces).
 
-```
+```text
                   ┌──────────────────────┐
                   │    External World     │
                   │  ┌──────┐ ┌────────┐ │
@@ -137,7 +137,7 @@ The core `composer.json` requires only `php: ^8.1`. Adapters bring their own HTT
 
 The current plugin inverts this: high-level tools and the agentic loop *import* low-level WordPress functions. After extraction:
 
-```
+```text
 BEFORE (current):                      AFTER (proposed):
 ┌──────────────┐                      ┌──────────────┐
 │  Agentic     │                      │  Agentic     │
@@ -192,7 +192,7 @@ Instead of a "big bang" rewrite, the extraction follows this pattern:
 
 ### 3.1 Layer Diagram
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────────┐
 │                     PRESENTATION LAYER                               │
 │  ┌───────────────┐  ┌───────────────┐  ┌─────────────────────────┐  │
@@ -930,7 +930,7 @@ interface ErrorFactoryInterface
 
 ### 5.1 Monorepo Layout
 
-```
+```text
 o-os/
 ├── packages/
 │   ├── core/                          # nvoos/core — Composer package
@@ -1351,7 +1351,7 @@ class WP_MCP_AI_REST {
 
 ### 7.1 Testing Pyramid for Extracted Core
 
-```
+```text
        ┌──────────┐
        │   E2E    │  5% — Full chat flow on each platform with real LLM (optional)
        │          │
@@ -1560,7 +1560,7 @@ During the migration, the existing WordPress plugin must continue to function:
 
 ### 8.4 Contribution Guidelines
 
-```
+```text
 Core package:
   - Domain interface changes require 2 reviewers + architecture sign-off
   - Provider client changes require integration test update
@@ -1596,7 +1596,7 @@ WordPress plugin:
 
 ### 10.1 Gantt Chart Summary
 
-```
+```text
 Phase 0: Monorepo Setup            ██░░░░░░░░░░░░░░░░░░░░░░░  Weeks 1–2
 Phase 1: WordPress Adapters        ░░██████░░░░░░░░░░░░░░░░░  Weeks 3–8
 Phase 2: Core Services Extraction  ░░░░░░░░████████████░░░░░  Weeks 9–20

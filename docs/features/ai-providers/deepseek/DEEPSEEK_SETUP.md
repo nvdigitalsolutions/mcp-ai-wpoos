@@ -130,7 +130,7 @@ DeepSeek's models do not all accept the same output-token key:
 
 Sending the wrong key is rejected with:
 
-```
+```text
 Unsupported parameter: 'max_tokens' is not supported with this model. Use 'max_completion_tokens' instead.
 ```
 

@@ -75,7 +75,7 @@ The `canvas` npm package provides HTML5 Canvas API for Node.js, used by the pro 
 ### 2.2 The Current 3-Step Install Process
 
 For users needing Tesseract PDF OCR, the current process is:
-```
+```text
 Step 1: Install NV oOS Base Plugin (mcp-ai-wpoos.php)
 Step 2: Install NV oOS Pro Addon (mcp-ai-wpoos-pro.php)
 Step 3: SSH into server → install Node.js → apt-get install libcairo2-dev ... → npm install canvas@2
@@ -99,7 +99,7 @@ There is currently no single distribution artifact that delivers the full capabi
 
 ### 3.1 Plugin Architecture
 
-```
+```text
 Current distribution:
 ├── mcp-ai-wpoos.zip          (Base Plugin — ~5 MB)
 │   ├── mcp-ai-wpoos.php      Main entry point
@@ -120,7 +120,7 @@ Current distribution:
 
 ### 3.2 What's Missing
 
-```
+```text
 ❌ canvas native binaries    (excluded — too large, platform-specific)
 ❌ Single-package install    (requires two separate plugin installs)
 ❌ Platform-aware delivery   (no mechanism to serve platform-optimized builds)
@@ -174,7 +174,7 @@ Research into leading npm packages that ship native binaries reveals the followi
 
 #### Strategy A: Prebuildify (All Platforms in One Package)
 Used by: `sharp`, `better-sqlite3`, `canvas`  
-```
+```text
 package/
 └── prebuilds/
     ├── linux-x64/    canvas.node (compiled for Linux x64 Node 18)
@@ -190,7 +190,7 @@ package/
 
 #### Strategy B: Platform Sub-packages (esbuild model)
 Used by: `esbuild`, `Sentry CLI`, `@swc/core`  
-```
+```text
 "optionalDependencies": {
   "@canvas/linux-x64": "2.11.x",
   "@canvas/linux-arm64": "2.11.x",
@@ -250,7 +250,7 @@ Create a new top-level plugin `nvoos-app` with a GitHub Actions build matrix tha
 | `nvoos-app-cross-platform.zip` | All platforms | ~38 MB | ❌ Excluded | Managed WP hosts, Windows, macOS |
 
 Each ZIP contains:
-```
+```text
 nvoos-app/
 ├── nvoos-app.php             (Umbrella plugin entry point)
 ├── bundled/
@@ -297,7 +297,7 @@ A Docker Compose setup with:
 
 ### 6.2 Build Decision Tree for End Users
 
-```
+```text
 User needs NV oOS App?
     │
     ├─ What server OS?
@@ -331,7 +331,7 @@ The NV Digital Solutions download page will:
 
 ### 7.1 Directory Layout
 
-```
+```text
 nvoos-app/
 ├── nvoos-app.php                   # Main entry point (WP Plugin header)
 ├── README.txt                      # WordPress plugin readme
@@ -570,7 +570,7 @@ if ( process.env.INCLUDE_CANVAS === 'true' ) {
 
 The pro plugin's OCR service already handles the case where canvas is unavailable. For the App plugin, add a platform capability banner in the admin UI:
 
-```
+```text
 Settings → NV oOS → System Status
 
 Platform Build: Linux x64 (canvas enabled)  ✅
@@ -580,7 +580,7 @@ Tesseract OCR:  Available                   ✅
 
 vs. for cross-platform build:
 
-```
+```text
 Platform Build: Cross-Platform              ℹ️
 Canvas Status:  Not installed               ⚠️
 PDF OCR Method: AI Vision models (GPT-4o)   ✅
@@ -663,7 +663,7 @@ The App plugin build pins canvas to a specific version to ensure reproducible bu
 
 ### 11.2 File Structure (Final)
 
-```
+```text
 app-plugin/                         ← New top-level directory in repo
 ├── nvoos-app.php
 ├── README.txt
@@ -694,7 +694,7 @@ Three options for how the App plugin checks for updates:
 
 Add the following to `.distignore` to exclude the app-plugin source directory from the base/pro plugin builds (it is a separate distribution artifact):
 
-```
+```text
 app-plugin/
 ```
 
@@ -714,7 +714,7 @@ app-plugin/
 
 ### 12.2 WordPress Installation Impact
 
-```
+```text
 wp-content/plugins/nvoos-app/       ~290 MB (Linux x64 uncompressed)
   └─ bundled/mcp-ai-wpoos/          ~15 MB
   └─ bundled/mcp-ai-wpoos-pro/      ~103 MB
@@ -740,7 +740,7 @@ This is comparable to other large WordPress plugins (Elementor: ~30 MB, WPML: ~4
 
 App plugin versions are independent of base/pro versions:
 
-```
+```text
 nvoos-app v1.0.0  ← bundles mcp-ai-wpoos v1.1.5 + mcp-ai-wpoos-pro v1.1.2
 nvoos-app v1.0.1  ← bundles mcp-ai-wpoos v1.1.6 + mcp-ai-wpoos-pro v1.1.2
 nvoos-app v1.1.0  ← bundles mcp-ai-wpoos v1.1.6 + mcp-ai-wpoos-pro v1.2.0
@@ -750,7 +750,7 @@ The bundled versions are documented in `CHANGELOG.md` and the plugin `Descriptio
 
 ### 13.3 Download Page UX
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │  NV oOS App v1.0.0 — Download                                    │
 │                                                                  │

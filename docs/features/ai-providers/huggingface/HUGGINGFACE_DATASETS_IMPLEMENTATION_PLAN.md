@@ -353,7 +353,7 @@ class WP_MCP_AI_Tool_Huggingface_Dataset_Search {
 - Build search interfaces
 
 **Example Query**:
-```
+```text
 Dataset: squad
 Query: "Notre Dame"
 Returns: All rows where "Notre Dame" appears
@@ -402,7 +402,7 @@ class WP_MCP_AI_Tool_Huggingface_Dataset_Filter {
 - Complex data queries
 
 **Example Queries**:
-```
+```text
 where: "label = 'positive'"
 where: "score > 0.8"
 where: "length(text) > 100"
@@ -923,5 +923,4 @@ return array(
 **Scenario**: Assistant needs examples for few-shot learning
 
 **Conversation**:
-```
 User: Show me examples of sentiment analysis tasks

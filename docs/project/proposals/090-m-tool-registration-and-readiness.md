@@ -139,7 +139,7 @@ Why a manifest and not attributes or reflection:
 
 ### 5.3 Registration pipeline
 
-```
+```text
 manifest → resolve class → assert constructible → assert readiness ∈ {ready, pure, delegated} → register
 ```
 
@@ -689,7 +689,7 @@ check.
 
 Proven by injecting a bad pointer into a synthetic manifest:
 
-```
+```text
 G2 replaced_by names a slug no host serves (1):
   - demo_replacement => replaced_by 'no_such_wordpress_slug' is not a WordPress tool or a manifest row
 ```
@@ -715,7 +715,7 @@ controller and the `/admin` resource would otherwise have been two
 implementations of the same five invariants — so this is the **third transport
 onto that path**, not a second writer:
 
-```
+```text
 tool ──► AssistantWriteInterface ──► LaravelAssistantWriter ──► AssistantWriter ──► Assistant
 REST ──────────────────────────────────────────────────────────► AssistantWriter
 /admin ────────────────────────────────────────────────────────► AssistantWriter
@@ -793,7 +793,7 @@ survive a transport this operation never touches.
 This is a read-then-create **inside one estate**, on the same writer §16 put in
 place:
 
-```
+```text
 tool ──► AssistantWriteInterface::duplicate() ──► LaravelAssistantWriter ──► AssistantWriter::create()
 ```
 
@@ -875,7 +875,7 @@ already export the estate from `AssistantPortabilityController` and from the
 
 The tool is a third transport onto the one engine, not a third bundle builder:
 
-```
+```text
 tool ──► AssistantExportInterface ──► LaravelAssistantExporter ──► AssistantPortability::export()
 REST  ────────────────────────────────────────────────────────────► AssistantPortability::export()
 /admin ───────────────────────────────────────────────────────────► AssistantPortability::export()
@@ -982,7 +982,7 @@ could not.
 
 The tool is a third transport onto `App\Services\AssistantPortability`:
 
-```
+```text
 tool ──► AssistantImportInterface ──► LaravelAssistantImporter ──► AssistantPortability::importJson()
 REST  ────────────────────────────────────────────────────────────► AssistantPortability::importJson()
 /admin ───────────────────────────────────────────────────────────► AssistantPortability::importJson()
@@ -1681,7 +1681,7 @@ to tell advice from a refusal.
 
 ### One invariant
 
-```
+```text
 suitable === (warnings === [])
 ```
 
@@ -2353,7 +2353,7 @@ constructor parameter types are read.
 End-to-end, with a fixture manifest holding two rows on one final FQCN
 (`shadow_of_a_final_tool` sharing `AutoCategorizeContentCompletionTool`):
 
-```
+```text
 before the fix : no 'slug disagrees' finding at all
                  (224 findings, all unclassified noise from the fixture manifest)
 after the fix  : G2 manifest slug disagrees with the class (1):

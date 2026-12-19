@@ -136,7 +136,7 @@ The People Controls are critical because:
 - Acknowledges GPL v3 license terms
 
 #### Contract Security Clauses Template
-```
+```text
 Security Responsibilities:
 - Comply with organization's information security policies
 - Report security incidents within 4 hours of discovery

@@ -214,7 +214,7 @@ echo $playbook; // Check "Recommended Tools" section
 
 ## Quick Reference: File Locations
 
-```
+```text
 includes/services/class-wp-mcp-ai-profession-tool-recommender.php
     ├── get_core_tools()               # Tools for ALL professions
     ├── get_category_tools()           # Tools by category

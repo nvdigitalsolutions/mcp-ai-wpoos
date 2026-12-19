@@ -109,7 +109,7 @@ CREATE TABLE {$prefix}wp_mcp_ai_gen_log (
 - `get_last_hash()` — Get the most recent row_hash for chain continuity
 
 **Hash chain algorithm:**
-```
+```text
 row_hash = sha256( prompt_hash || response_hash || previous_hash || created_at || id )
 ```
 For the first row, `previous_hash` is empty string. Each subsequent row includes the previous row's hash, creating a tamper-evident chain. Verifying walks from oldest to newest and recalculates every hash.

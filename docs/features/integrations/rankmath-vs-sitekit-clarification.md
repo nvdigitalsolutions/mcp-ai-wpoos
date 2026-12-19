@@ -69,7 +69,7 @@ The integrations are **complementary, not competitive**. Here's why you'd still 
 ### Scenario 1: Content Optimization
 
 **Without Both:**
-```
+```text
 User: "How is my blog post about WordPress performing?"
 AI: [Only has Site Kit] "I can see traffic stats but not SEO configuration"
 OR
@@ -77,7 +77,7 @@ AI: [Only has Rank Math] "I can see SEO score but not actual traffic"
 ```
 
 **With Both:**
-```
+```text
 User: "How is my blog post about WordPress performing?"
 AI: [Uses BOTH]
 "Your post has a Rank Math SEO score of 87/100 (Great) with focus 
@@ -91,7 +91,7 @@ The SEO setup is solid AND it's performing well in search."
 ### Scenario 2: SEO Audit
 
 **With Both Integrations:**
-```
+```text
 User: "Which posts need SEO improvement?"
 
 AI: [Combines Rank Math + Site Kit]
@@ -115,7 +115,7 @@ Recommendation: Fix #1 first - it has traffic but needs optimization.
 ### Scenario 3: Content Strategy
 
 **With Both:**
-```
+```text
 User: "What content should I create next?"
 
 AI: [Uses Site Kit for keyword data + Rank Math to check coverage]
@@ -169,7 +169,7 @@ Create new content for #1, optimize existing for #2."
 - Meta Description: Missing
 
 **AI Analysis (using BOTH):**
-```
+```text
 "Your post is getting impressions but not ranking because:
 
 1. KEYWORD MISMATCH (Rank Math shows):

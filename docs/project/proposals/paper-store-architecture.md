@@ -42,7 +42,7 @@ The Paper Store synthesizes these patterns into the NV oOS architecture, using t
 
 ## 3. Storage Layout
 
-```
+```text
 wp-content/uploads/mcp-ai-wpoos/paper-store/
 ├── assistants/
 │   ├── sales-agent.json
@@ -134,7 +134,7 @@ We accept returns within 30 days of purchase...
 
 ### 4.1 Namespace & file layout
 
-```
+```text
 includes/paper-store/                              ← Base (PHP 7.4+)
 ├── README.md
 ├── paper-store-init.php                            ← Bootstrap: hooks into wp_mcp_ai_bootstrapped

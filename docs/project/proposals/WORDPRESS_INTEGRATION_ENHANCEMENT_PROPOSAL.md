@@ -392,7 +392,7 @@ class WP_MCP_AI_Site_Health {
 
 **Implementation Structure:**
 
-```
+```text
 includes/blocks/
 ├── ai-chat/
 │   ├── block.json
@@ -1136,7 +1136,7 @@ class WP_MCP_AI_Multisite {
    - Error handling
 
 **New Test Files:**
-```
+```text
 tests/
 ├── integration/
 │   ├── test-site-health.php

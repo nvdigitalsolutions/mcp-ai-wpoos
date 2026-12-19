@@ -16,7 +16,7 @@ A pattern for **autonomous AI development loops** that enables continuous improv
 - Continues until completion or safety limits reached
 
 ### 🚪 Dual-Condition Exit Gates
-```
+```text
 Exit ONLY when BOTH conditions are true:
 1. Completion indicators ≥ 2 (semantic analysis)
 2. EXIT_SIGNAL: true (explicit confirmation)
@@ -107,7 +107,7 @@ See [CLI-INTEGRATION-STRATEGY.md](CLI-INTEGRATION-STRATEGY.md) for complete deta
 ## Quick Start (Post-Implementation)
 
 ### 1. Create a Task Plan
-```
+```text
 User: "Create a task plan for building a contact form plugin"
 AI: [Uses create_task_plan tool]
 "I've created task plan #123 with 8 tasks:
@@ -125,7 +125,7 @@ AI: [Uses create_task_plan tool]
 5. Save
 
 ### 3. Start Autonomous Session
-```
+```text
 User: "Start autonomous work on task plan #123"
 AI: [Uses manage_autonomous_session tool with action='start']
 "Session abc123 started. I'll work through the task plan and 
@@ -141,7 +141,7 @@ report back when complete or if I need assistance."
 - Review health metrics
 
 ### 5. Natural Completion
-```
+```text
 Iteration 18:
 AI: "All tasks in the plan are complete. The contact form plugin
 is functional and tested. EXIT_SIGNAL: true"
@@ -191,7 +191,7 @@ System: [Checks exit conditions]
 ## Exit Conditions Explained
 
 ### Natural Exit (Good ✅)
-```
+```text
 Condition 1: Completion Indicators ≥ 2
 - "task complete" detected
 - "all requirements met" detected
@@ -206,7 +206,7 @@ Result: BOTH conditions met → Graceful exit
 ```
 
 ### Premature Exit Prevention (Good ✅)
-```
+```text
 Condition 1: Completion Indicators = 3
 - "phase complete" detected
 - "moving to next feature" detected
@@ -219,7 +219,7 @@ Result: Only 1 condition met → Continue iteration
 ```
 
 ### Emergency Exit (Safety 🛑)
-```
+```text
 Forced exit when:
 - Max iterations reached (e.g., 50)
 - Circuit breaker triggered (stuck loop detected)
@@ -313,7 +313,7 @@ Report EXIT_SIGNAL: true when:
 ### Session Health Dashboard
 
 **Healthy Session:**
-```
+```text
 Session ID: abc123xyz
 Status: Active
 Task Plan: Contact Form Plugin (#123)
@@ -326,7 +326,7 @@ Time Remaining: 22.5 hours
 ```
 
 **Warning Session:**
-```
+```text
 Session ID: def456uvw
 Status: Active ⚠️
 Task Plan: E-commerce Integration (#456)
@@ -343,7 +343,7 @@ Time Remaining: 3.2 hours
 ```
 
 **Critical Session:**
-```
+```text
 Session ID: ghi789rst
 Status: Paused 🛑
 Task Plan: Database Migration (#789)

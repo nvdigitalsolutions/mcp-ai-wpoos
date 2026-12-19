@@ -1,4 +1,4 @@
-# Tool Status Labels
+# Tool Status Map
 #
 # This file defines status labels for tools displayed in the Tools Manager.
 # Format: tool_slug = status_label

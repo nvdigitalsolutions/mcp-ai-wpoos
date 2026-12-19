@@ -177,7 +177,7 @@ Approach:
 
 #### 3.2 Create Comprehensive ASYCUDA Playbook
 Structure:
-```
+```text
 1) Role boundaries
    - ASYCUDA system administration and configuration
    - Customs data processing and declaration filing
@@ -294,14 +294,14 @@ Structure:
 ### Standard Region Section Structure
 
 Add to **Section 2) Quick intake questions**:
-```
+```text
 - What is your primary region or jurisdiction?
 - Are there specific regional regulations or standards that apply?
 - [Profession-specific region question]
 ```
 
 Add **NEW Section 1.5) Regional Variations**:
-```
+```text
 Regional Considerations:
 
 **North America (United States):**
@@ -333,7 +333,7 @@ Regional Considerations:
 ```
 
 Update **Section 8) Vocabulary and standards**:
-```
+```text
 Regional Standards & Frameworks:
 - **North America**: [Regional standards]
 - **Europe**: [Regional standards]

@@ -41,7 +41,7 @@ Every AI request uses tokens from five different sources:
 
 For a **16,000 token** context window on a high-tier workload:
 
-```
+```text
 System Prompt:        500 tokens  (  3%)
 Conversation History: 2,000 tokens (12.5%)
 User Input:          1,000 tokens ( 6.25%)

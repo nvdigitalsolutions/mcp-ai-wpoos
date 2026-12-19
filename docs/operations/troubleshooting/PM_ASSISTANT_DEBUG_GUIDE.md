@@ -15,7 +15,7 @@ https://bots.nvdigital.solutions/wp-admin/post.php?post=8684&action=edit
 
 ### 2. Check Initial Load Messages
 Look for these console messages:
-```
+```text
 [PM AI Assistant] Script loaded: [timestamp]
 [PM AI Assistant] Initializing...
 [PM AI Assistant] ✓ All elements found, attaching event handlers
@@ -28,7 +28,7 @@ Look for these console messages:
 
 ### 3. Select an Assistant from Dropdown
 After selecting an assistant, you should see:
-```
+```text
 [PM AI Assistant] Assistant selected: [ID] [Name]
 [PM AI Assistant] Rendering chat inline for assistant: [ID]
 [PM AI Assistant] Base configuration: { ... }
@@ -39,21 +39,21 @@ After selecting an assistant, you should see:
 ### 4. Check for Critical Errors
 
 #### Missing wpMcpAiChat Global
-```
+```text
 [PM AI Assistant] wpMcpAiChat global not found, using defaults
 [PM AI Assistant] Available globals: [list of MCP globals]
 ```
 **Fix**: The chat script isn't properly localized. Check if `wp-mcp-ai-chat` script is enqueued.
 
 #### Missing Nonce
-```
+```text
 [PM AI Assistant] REST nonce is missing! Authentication will fail.
 [PM AI Assistant] wpMcpAiChat contents: { ... }
 ```
 **Fix**: The nonce isn't being passed. This will cause all API calls to return 401/403 errors.
 
 #### Chat Init Not Available
-```
+```text
 [PM AI Assistant] Chat init not ready, retrying... (1/10)
 [PM AI Assistant] Chat init not ready, retrying... (2/10)
 ...

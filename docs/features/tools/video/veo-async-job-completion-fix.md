@@ -81,7 +81,7 @@ array(
 
 ### Before Fix (Broken Flow)
 
-```
+```text
 Chat Client Request
     ↓
 Async Executor creates async_123
@@ -109,7 +109,7 @@ Fire hook for veo_456 ✓
 
 ### After Fix (Working Flow)
 
-```
+```text
 Chat Client Request
     ↓
 Async Executor creates async_123

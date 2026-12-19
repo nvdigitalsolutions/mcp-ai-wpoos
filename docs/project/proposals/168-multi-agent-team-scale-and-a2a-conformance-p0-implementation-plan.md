@@ -46,7 +46,7 @@ The one rule that matters: **a tool call is a request; a board row is a fact.** 
 
 ## Deliverables and file map
 
-```
+```text
 includes/run-board/
   README.md                                              (folder README — repo convention)
   class-wp-mcp-ai-run-board-schema.php                   DDL, version option, install/upgrade/uninstall

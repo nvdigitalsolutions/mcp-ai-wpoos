@@ -4,7 +4,7 @@
 
 ## Synopsis
 
-```
+```text
 /status [--json]
 ```
 
@@ -18,7 +18,7 @@ Aggregated system health report combining cron health, job counts, and tool-regi
 
 ## Examples
 
-```
+```text
 /status
 /status --json
 ```

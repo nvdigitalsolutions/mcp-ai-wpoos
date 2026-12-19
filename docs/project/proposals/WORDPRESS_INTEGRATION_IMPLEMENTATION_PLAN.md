@@ -648,7 +648,7 @@ class WP_MCP_AI_Multisite {
 #### A. Unit Tests
 
 **Create test files:**
-```
+```text
 tests/test-privacy-api.php
 tests/test-site-health.php
 tests/test-wp-cli-commands.php

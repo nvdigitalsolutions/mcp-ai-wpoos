@@ -98,7 +98,7 @@ saveConversationToCCT(state, { silent: true });
 
 ### Normal Message Flow (With Content)
 
-```
+```text
 User Message → API Call → Assistant Response with Content
     ↓
 Assistant Message Created (role: 'assistant', content: '...')
@@ -114,7 +114,7 @@ saveConversationToStorage()
 
 ### Empty Response Flow (No Content, No Tools)
 
-```
+```text
 User Message → API Call → Filtered/Empty Response
     ↓
 No Display Content && No Tool Calls
@@ -133,7 +133,7 @@ saveConversationToStorage()
 
 ### Tool Execution Flow (With Tool Results)
 
-```
+```text
 User Message → API Call → Assistant with Tool Calls
     ↓
 Assistant Message with tool_calls

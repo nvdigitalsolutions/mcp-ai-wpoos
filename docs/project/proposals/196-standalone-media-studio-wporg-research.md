@@ -293,7 +293,7 @@ Verified in the running WordPress 7.2 container:
 
 esbuild resolves four specifiers to virtual modules that re-export the WordPress globals:
 
-```
+```text
 react                 → window.React
 react/jsx-runtime     → window.ReactJSXRuntime
 react/jsx-dev-runtime → window.ReactJSXRuntime

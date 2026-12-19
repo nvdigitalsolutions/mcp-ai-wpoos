@@ -158,7 +158,7 @@ When using network interface binding with private network addresses, you should 
    - WordPress blocks private network requests by default for security
 
 **Recommended Configuration for Local AI Services:**
-```
+```text
 ✅ Enable Loopback/Private Network SSL Bypass
 ✅ Allow Private Network Requests
 ```

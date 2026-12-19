@@ -422,7 +422,7 @@ Use certified destruction services that provide:
 
 **Disposal Form Template:**
 
-```
+```text
 EQUIPMENT DISPOSAL FORM
 
 Device Information:

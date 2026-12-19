@@ -15,7 +15,7 @@ The NV oOS profession system uses **three interconnected knowledge base director
 **Purpose:** Source of truth for profession metadata that populates the WordPress profession custom post type (CPT).
 
 **Structure:**
-```
+```text
 professions/
 ├── agriculture-natural-resources.json  (10 professions)
 ├── art-media-entertainment.json        (24 professions)
@@ -86,7 +86,7 @@ professions/
 **Purpose:** Rich reference material that populates the **Knowledge Base Content** field in the profession CPT. This is what assistants use as foundational knowledge.
 
 **Structure:**
-```
+```text
 profession-documents/
 ├── accountant.txt
 ├── software_engineer.txt
@@ -104,7 +104,7 @@ profession-documents/
 - Default tools list
 
 **Example (`accountant.txt`):**
-```
+```text
 Accountant — Profession Knowledge Pack
 
 Slug: accountant
@@ -195,7 +195,7 @@ Default Tools
 **Purpose:** **Authorable playbooks** with specific instructions, SOPs, checklists, and templates. These are **action-oriented** vs. the reference nature of profession-documents. **Creates attachment files** that are included in assistant memory.
 
 **Structure:**
-```
+```text
 profession-playbooks/
 ├── global.txt                      # Universal guidelines (all professions)
 ├── categories/                     # Category-specific workflows
@@ -226,7 +226,7 @@ Structured with actionable guidance:
 - Templates and checklists
 
 **Example (`professions/accountant.txt`):**
-```
+```text
 Profession Playbook — Accountant
 Slug: accountant
 Category: financial
@@ -302,7 +302,7 @@ The `WP_MCP_AI_Profession_Playbook_Loader` class assembles playbooks in this ord
 7. **Footer** - Generation info
 
 **Assembled Playbook Example:**
-```
+```text
 # Accountant - Professional Playbook
 Generated: 2025-12-19 16:30:00 UTC
 Primary Region/Jurisdiction: United States
@@ -430,7 +430,7 @@ When an admin creates an assistant and selects a profession as a primary role:
 
 ### Correct Data Flow Diagram
 
-```
+```text
 JSON Files (professions/*.json)
     ↓
 [Profession Seeder] → Creates CPT Posts

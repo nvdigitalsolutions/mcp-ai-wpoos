@@ -258,7 +258,7 @@ activation is always the last step.
 
 ## Architecture
 
-```
+```text
 addons/nvoos-design-system/
 ├── nvoos-design-system.php                    # entry point (ABSPATH guard, constants, autoloader)
 ├── uninstall.php                              # cleanup (both old + new option keys)
@@ -401,7 +401,7 @@ wp_mail( $user->user_email, $subject, $message, $headers );
 
 ### After (email module active, Letterhead template)
 
-```
+```text
 [600px branded card — dark letterhead + logo + gold rule]
 [token-resolved body from the original message]
 [sign-off, footer: site domain · admin email · CONFIDENTIAL]

@@ -179,7 +179,7 @@ $all_settings = $repo->get_all();
 
 ### Architecture Flow
 
-```
+```text
 Controller (REST/AJAX)
     ↓
 Service (Business Logic)
@@ -299,7 +299,7 @@ The repository layer is being added **incrementally**:
 4. **Backward Compatibility**: Existing code continues to work during transition
 
 **Current Architecture State**:
-```
+```text
 ✅ Service Layer: 6 services (complete)
 ⚠️  Repository Layer: 3 of ~8 repositories (38% complete)
 ✅ DI Container: Fully implemented

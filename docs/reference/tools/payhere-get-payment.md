@@ -103,13 +103,13 @@ Each payment record includes:
 
 ### Basic Payment Retrieval
 
-```
+```text
 Get payment details for order LP8006126139
 ```
 
 ### With Custom Timeout
 
-```
+```text
 Retrieve PayHere payment information for order LP8006126139 with a timeout of 45 seconds
 ```
 

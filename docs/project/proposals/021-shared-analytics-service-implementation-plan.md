@@ -51,7 +51,7 @@
 
 ### 2.1 Layer Diagram
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────┐
 │                     TOOL LAYER (Phase 4)                      │
 │  get_social_analytics  track_hashtag  competitor  influencer │
@@ -94,7 +94,7 @@
 
 ### 2.2 Data Flow (Social Analytics Request)
 
-```
+```text
 1. Tool: get_social_analytics({platforms:['instagram','twitter'], date_from:'2026-08-01', ...})
 2.   └─ Analytics_Service::get_social_analytics($params)
 3.       ├─ Rate_Limiter::check('instagram') → OK

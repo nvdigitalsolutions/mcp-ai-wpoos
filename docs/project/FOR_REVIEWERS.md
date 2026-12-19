@@ -53,7 +53,7 @@ The repo is a **monorepo** containing:
 ## 3. Repository Map (What Matters for Review)
 
 ### Base plugin (critical path — this is what .org would review)
-```
+```text
 mcp-ai-wpoos.php              ← Main entry point (v1.2.36)
 includes/                     ← 1,060 PHP files
 ├── class-wp-mcp-ai-plugin.php ← Kernel / DI container / singleton
@@ -72,7 +72,7 @@ includes/                     ← 1,060 PHP files
 ```
 
 ### Pro addon (commercial — not shipped to .org)
-```
+```text
 addons/pro/
 ├── mcp-ai-wpoos-pro.php       ← Pro entry point (modular registry)
 ├── includes/tools/            ← ~1,376 pro tool classes
@@ -82,7 +82,7 @@ addons/pro/
 ```
 
 ### Extracted AI engine (framework-agnostic — lib/core/)
-```
+```text
 lib/core/                      ← ~1,060 first-party PHP files under src/, Hexagonal Architecture
 ├── src/Domain/Contract/       ← 123 domain contracts (ports)
 ├── src/Application/           ← ChatOrchestrator, ProviderRouter, ToolRegistry, SkillRegistry
@@ -93,7 +93,7 @@ lib/core/                      ← ~1,060 first-party PHP files under src/, Hexa
 **Important:** `lib/core/` is the extracted AI orchestration engine — it uses Hexagonal Architecture (Ports & Adapters) and is framework-agnostic. It has its own test suite and PHPStan linting. The WordPress bindings live in `includes/bridge/`. This is NOT the same as the standalone `core/` plugin below.
 
 ### Standalone Core plugin (separate product, lightweight — core/)
-```
+```text
 core/
 ├── mcp-ai-wpoos-core.php      ← Standalone MCP server framework
 ├── includes/                  ← Baseline tools (posts, media, users, taxonomies)

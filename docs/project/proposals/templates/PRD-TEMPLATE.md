@@ -141,7 +141,7 @@
 
 ## Story Sequencing
 
-```
+```text
 Story 1.1 (no deps)
     ↓
 Story 1.2 (requires 1.1)

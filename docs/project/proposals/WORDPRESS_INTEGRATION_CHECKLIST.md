@@ -8,7 +8,7 @@
 
 ## 📋 Quick Status
 
-```
+```text
 Progress: [████████░░░░░░░░░░░░░░░░░░░░] 32%
 ```
 
@@ -29,7 +29,7 @@ Progress: [████████░░░░░░░░░░░░░░░
 - [ ] PHPCS scan clean with WPCS rules
 
 **Files Needing Work:**
-```
+```text
 includes/admin/class-wp-mcp-ai-admin-media-library-columns.php
 includes/admin/class-wp-mcp-ai-pro-dashboard-diagnostic.php
 includes/admin/class-wp-mcp-ai-admin-orchestration-dashboard.php
@@ -51,7 +51,7 @@ includes/admin/sections/class-wp-mcp-ai-section-advanced.php
 - [ ] Performance maintained or improved
 
 **Files Needing Work:**
-```
+```text
 includes/admin/class-wp-mcp-ai-pro-dashboard.php (5 instances)
 includes/admin/class-wp-mcp-ai-pro-dashboard-diagnostic.php
 includes/admin/class-wp-mcp-ai-admin-dlq-manager.php

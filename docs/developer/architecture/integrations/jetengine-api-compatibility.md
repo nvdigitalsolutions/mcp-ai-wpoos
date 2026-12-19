@@ -145,7 +145,7 @@ A comprehensive test suite has been added in `tests/test-performance-monitor-cct
 
 If you encounter this error:
 
-```
+```text
 Fatal error: Uncaught Error: Call to undefined method Jet_Engine\Modules\Custom_Content_Types\Item_Handler::query_items()
 ```
 
@@ -169,7 +169,7 @@ JetEngine 3.8.0 introduces a native MCP Server at `/wp-json/jet-engine/v1/mcp/` 
 
 ### Architecture
 
-```
+```text
 NV oOS Plugin → WP_MCP_AI_JetEngine_MCP_Client → JetEngine MCP Server
                    (JSON-RPC 2.0)                 (/wp-json/jet-engine/v1/mcp/)
 ```
@@ -199,7 +199,7 @@ NV oOS Plugin → WP_MCP_AI_JetEngine_MCP_Client → JetEngine MCP Server
 
 ### Fallback Strategy
 
-```
+```text
 JetEngine 3.8+ detected  →  MCP Server (JSON-RPC 2.0)
 JetEngine 3.7+           →  REST v2 API (legacy)
 JetEngine < 3.7          →  Graceful degradation

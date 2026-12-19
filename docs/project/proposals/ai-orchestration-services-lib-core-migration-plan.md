@@ -65,7 +65,7 @@ The same pattern that successfully migrated `ChatOrchestrator`, `ProviderRouter`
 
 Analyzing the ~81 orchestration/AI services in `includes/services/` reveals 5 dependency tiers:
 
-```
+```text
 Tier 0: Zero dependencies (pure computation, no WordPress APIs)
 Tier 1: Only depends on Tier 0 + domain contracts already in lib/core
 Tier 2: Depends on Tier 1 + provider clients already in lib/core
@@ -75,7 +75,7 @@ Tier 4: Orchestrators — depend on everything
 
 ### 2.2 Dependency Graph (Simplified)
 
-```
+```text
                                     ┌─────────────────────┐
                                     │ ChatService          │ Tier 4
                                     │ ToolExecutionOrch    │
@@ -254,7 +254,7 @@ Each new domain contract needs a WordPress adapter:
 
 ### 4.1 Target Directory Structure
 
-```
+```text
 lib/core/src/
 ├── Domain/
 │   ├── Contract/           (existing 11 + new 8 = 19 interfaces)
@@ -524,7 +524,7 @@ Each wave gets its own activation flag for isolated canary testing:
 
 Add a WordPress admin page showing per-wave migration status:
 
-```
+```text
 ┌─────────────────────────────────────────────────────────┐
 │ oOS Service Migration Dashboard                          │
 │                                                          │
@@ -561,7 +561,7 @@ function wp_mcp_ai_execute_with_fallback( callable $oos, callable $legacy, strin
 
 ### 7.1 Test Pyramid per Wave
 
-```
+```text
        ┌──────────┐
        │ E2E      │ 5%  — Full chat flow with OOS engine
        ├──────────┤
@@ -633,7 +633,7 @@ Legacy tests continue to pass throughout migration. No existing test is modified
 
 ### 8.1 Critical Path
 
-```
+```text
 Wave 1 → Wave 2 → Wave 3 → Wave 4 → Wave 5 (ChatService)
                                         ↑
                                    Blocked until
@@ -666,7 +666,7 @@ Assumes **1 dedicated engineer** per wave. With 2 engineers, timeline compresses
 
 Each wave deploys behind feature flag to staging → 5% production → 50% production → 100% production over 1 week:
 
-```
+```text
 Week 1: Code complete + tests
 Week 2: Staging validation
 Week 3: 5% canary → 50% → 100% (monitor error rates)

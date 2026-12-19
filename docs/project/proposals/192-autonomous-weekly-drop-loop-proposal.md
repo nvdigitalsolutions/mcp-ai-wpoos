@@ -124,7 +124,7 @@ echo is_wp_error( $r ) ? "ERR: " . $r->get_error_message() : "created:" . $r;
 
 ### 2.1 Chosen: Woo-native product, order-time fulfilment
 
-```
+```text
  Research ──► Top 10 concepts ──► AI design (print-ready)
                                         │
                      ┌──────────────────┼──────────────────┐
@@ -293,7 +293,7 @@ Spindle City result: concept render (896 × 1200 JPEG, no alpha, 13 bands) → m
 
 Printful's file guideline is **at least 150 DPI at print size** for apparel, 300 for paper and fine detail, and it explicitly warns against enlarging a small image. A trace cannot change that: VTracer converts a raster to curves; it does not recover detail the raster never had. The measurable ceiling is:
 
-```
+```text
 effective DPI = source width in px / printed width in inches
 upscale       = target art width in px / source width in px
 ```

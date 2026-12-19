@@ -404,7 +404,7 @@ The final response matches the OpenAI-compatible format:
 
 The underlying API returns Server-Sent Events (SSE):
 
-```
+```text
 data: {"candidates":[{"content":{"parts":[{"text":"Hello, "}]}}]}
 data: {"candidates":[{"content":{"parts":[{"text":"how can I help you?"}]}}],"usageMetadata":{"promptTokenCount":10,"candidatesTokenCount":20}}
 data: [DONE]

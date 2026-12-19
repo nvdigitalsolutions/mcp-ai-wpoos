@@ -47,7 +47,7 @@ Response:
 
 ## Architecture
 
-```
+```text
 ┌─────────────────────────────────────────────────────────┐
 │                  NV oOS Plugin (AI Assistant)            │
 │                                                         │
@@ -151,7 +151,7 @@ The TTL is configurable via `Settings → NV oOS → Tools → JetEngine Integra
 
 ## Fallback Strategy
 
-```
+```text
 1. Check: Is JetEngine 3.8+ active with MCP module?
    ├── YES → Use MCP Server (JSON-RPC 2.0)
    │         If MCP call fails → Fall back to REST v2

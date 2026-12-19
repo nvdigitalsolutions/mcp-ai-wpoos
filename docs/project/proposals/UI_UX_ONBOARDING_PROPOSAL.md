@@ -92,7 +92,7 @@ The plugin was built feature-first with expert users in mind. Each powerful feat
 
 ## Proposed Solution Architecture
 
-```
+```text
 Plugin Activation
       │
       ▼
@@ -122,7 +122,7 @@ All wizard changes are **additive**. The existing settings dashboard, menu struc
 
 The wizard uses a **full-admin-page layout** without the standard WordPress sidebar and footer (hidden via CSS). It renders inside `<div class="wrap">` with a custom card-based container.
 
-```
+```text
 ┌─────────────────────────────────────────────────────────┐
 │  🤖 NV oOS — Welcome                          [Skip →]  │
 ├─────────────────────────────────────────────────────────┤
@@ -255,7 +255,7 @@ array(
 
 Shown on all admin pages until the wizard is completed or dismissed:
 
-```
+```text
 ┌───────────────────────────────────────────────────────────────┐
 │ 🤖 Welcome to NV oOS! Complete the 2-minute setup wizard to   │
 │ configure your first AI assistant.  [Start Setup →]  [✕]      │

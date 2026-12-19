@@ -6,7 +6,7 @@
 
 ## Navigation Path
 
-```
+```text
 WordPress Admin Dashboard
   └─ NV oOS (sidebar menu)
       └─ Advanced (tab at top)
@@ -17,7 +17,7 @@ WordPress Admin Dashboard
 
 ### Settings Management Dashboard Layout
 
-```
+```text
 ┌────────────────────────────────────────────────────────────┐
 │ Advanced Settings                                          │
 │ Performance tuning, debugging options, and advanced config │
@@ -86,7 +86,7 @@ WordPress Admin Dashboard
 ### 1. Settings Health Check
 
 **Before Check**:
-```
+```text
 ┌─────────────────────────────────────────┐
 │ ❤️  Settings Health                     │
 │                                         │
@@ -98,12 +98,12 @@ WordPress Admin Dashboard
 ```
 
 **During Check** (Button changes):
-```
+```text
 [⏳ Checking...]  (disabled, gray)
 ```
 
 **After Check - GOOD Status**:
-```
+```text
 ┌─────────────────────────────────────────┐
 │ Health check complete. Status: GOOD     │
 │                                         │
@@ -118,7 +118,7 @@ WordPress Admin Dashboard
 ```
 
 **After Check - WARNING Status**:
-```
+```text
 ┌─────────────────────────────────────────┐
 │ Health check complete. Status: WARNING  │
 │                                         │
@@ -137,7 +137,7 @@ WordPress Admin Dashboard
 ```
 
 **After Check - CRITICAL Status**:
-```
+```text
 ┌─────────────────────────────────────────┐
 │ Health check complete. Status: CRITICAL │
 │                                         │
@@ -156,7 +156,7 @@ WordPress Admin Dashboard
 ### 2. Export Settings
 
 **Normal State**:
-```
+```text
 [⬇️ Export Settings (JSON)]
 ```
 
@@ -168,7 +168,7 @@ WordPress Admin Dashboard
 ### 3. Import Settings
 
 **Step 1 - No File Selected**:
-```
+```text
 ⬆️ Import Settings:
 [Choose File] No file chosen
 [Upload & Import] (disabled, gray)
@@ -179,7 +179,7 @@ import.
 ```
 
 **Step 2 - File Selected**:
-```
+```text
 ⬆️ Import Settings:
 [Choose File] nv-oos-settings-2025-01-20.json
 [Upload & Import] (enabled, blue)
@@ -190,12 +190,12 @@ import.
 ```
 
 **Step 3 - Uploading**:
-```
+```text
 [⏳ Importing...] (disabled, gray)
 ```
 
 **Step 4 - Success**:
-```
+```text
 ┌─────────────────────────────────────────┐
 │ ✅ Settings imported successfully!      │
 │ (247 fields)                            │
@@ -205,7 +205,7 @@ import.
 ```
 
 **Step 4 - Error**:
-```
+```text
 ┌─────────────────────────────────────────┐
 │ ❌ Settings validation failed:          │
 │ Critical field "default_provider" is    │
@@ -218,17 +218,17 @@ import.
 ### 4. Clear Cache
 
 **Normal State**:
-```
+```text
 [🗑️ Clear All Caches]
 ```
 
 **During Clear**:
-```
+```text
 [⏳ Clearing...] (disabled, gray)
 ```
 
 **After Success**:
-```
+```text
 ┌─────────────────────────────────────────┐
 │ ✅ All settings caches cleared          │
 │ successfully!                           │
@@ -240,12 +240,12 @@ import.
 ### 5. Reset to Defaults
 
 **Normal State**:
-```
+```text
 [↩️ Reset All Settings]
 ```
 
 **Confirmation Dialog**:
-```
+```text
 ┌───────────────────────────────────────────┐
 │ Confirmation Required                     │
 ├───────────────────────────────────────────┤
@@ -259,12 +259,12 @@ import.
 ```
 
 **During Reset**:
-```
+```text
 [⏳ Resetting...] (disabled, gray)
 ```
 
 **After Success**:
-```
+```text
 ┌─────────────────────────────────────────┐
 │ ✅ Settings reset to defaults           │
 │ successfully!                           │
@@ -278,22 +278,22 @@ import.
 ### Status Messages
 
 **Success** (Green background):
-```
+```text
 ✅ Settings imported successfully!
 ```
 
 **Error** (Red background):
-```
+```text
 ❌ Settings validation failed
 ```
 
 **Info** (Blue background):
-```
+```text
 ℹ️ Total settings fields: 247
 ```
 
 **Warning** (Orange background):
-```
+```text
 ⚠️  Critical field "default_provider" is missing
 ```
 
@@ -354,7 +354,7 @@ import.
 
 ### Typical Backup Workflow
 
-```
+```text
 ┌─────────────┐
 │ Open Page   │
 └──────┬──────┘
@@ -379,7 +379,7 @@ import.
 
 ### Typical Import Workflow
 
-```
+```text
 ┌─────────────┐
 │ Choose File │
 └──────┬──────┘
@@ -409,7 +409,7 @@ import.
 
 ### Troubleshooting Workflow
 
-```
+```text
 ┌──────────────┐
 │ Problem?     │
 └──────┬───────┘

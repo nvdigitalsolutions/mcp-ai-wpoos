@@ -56,7 +56,7 @@ count.
 
 ## Observer lifecycle
 
-```
+```text
 wp_mcp_ai_before_chat_request (priority 5)
     └── push { assistant_id, started_at, redacted_options }
 

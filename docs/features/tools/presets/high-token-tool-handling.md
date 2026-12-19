@@ -16,7 +16,7 @@ When used in an agentic loop (where the AI automatically calls tools), these lar
 
 ### Example Scenario
 
-```
+```text
 Initial request: User asks to crawl a website
 ↓
 First API call: AI decides to use run_crawl4ai_job tool (tokens: ~1,000)
@@ -122,7 +122,7 @@ You can configure different fallback models for each AI model directly in the se
 - You need fine-grained control over model switching behavior
 
 **Example Configuration:**
-```
+```text
 Global Fallback: gemini-2.0-flash-exp
 gpt-4o-mini → gpt-4o (upgrade to full model when exceeds 200k TPM)
 gpt-4o → gemini-1.5-pro (switch to high-capacity when exceeds tier limit)
@@ -227,7 +227,7 @@ Enable logging in **Settings → NV oOS → Enable Logging** to see:
 The system logs these events:
 
 #### Model Switch Event
-```
+```text
 Event: model_switched_to_high_capacity
 Message: "Automatically switched to configured high-capacity fallback model."
 Context:
@@ -244,7 +244,7 @@ Context:
 - `global`: Global fallback setting from Settings → NV oOS
 
 #### Agentic Model Switch Event
-```
+```text
 Event: agentic_model_switched
 Message: "Switched to higher-capacity model due to token limits"
 Context:
@@ -255,7 +255,7 @@ Context:
 ```
 
 #### Message Truncation Event
-```
+```text
 Event: agentic_messages_truncated
 Message: "Messages truncated to fit within TPM limits during agentic loop"
 Context:
@@ -266,7 +266,7 @@ Context:
 ```
 
 #### Error Event
-```
+```text
 Error: wp_mcp_ai_tpm_limit_exceeded
 Message: "Agentic tool execution loop failed: Messages exceed TPM limit even after truncation"
 Context:

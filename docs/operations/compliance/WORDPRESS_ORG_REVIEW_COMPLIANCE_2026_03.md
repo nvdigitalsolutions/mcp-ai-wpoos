@@ -827,7 +827,7 @@ PR #4082 added native Retrieval-Augmented Generation (RAG) to the Gemini chat cl
 
 The Corpus methods (`create_corpus`, `list_corpora`, `get_corpus`, `delete_corpus`, `query_corpus`) make HTTP calls to a distinct sub-endpoint of the Google Generative Language API:
 
-```
+```text
 https://generativelanguage.googleapis.com/v1beta/corpora
 ```
 
@@ -2180,7 +2180,7 @@ These references are retained as development conveniences for the bundled/combin
 Full proactive re-audit of the base plugin (`includes/`, `assets/`, root PHP files) against all 13 WordPress.org guideline categories. No WP.org review trigger; initiated to keep the compliance record current before the next release.
 
 ### Linter Result
-```
+```text
 composer run lint:base
 # phpcs --error-severity=1 --warning-severity=8 --ignore=vendor,node_modules,addons/pro,...
 # 721 files scanned — Time: 2 mins, 21.52 secs; Memory: 236MB

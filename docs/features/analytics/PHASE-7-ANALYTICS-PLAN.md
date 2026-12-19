@@ -157,7 +157,7 @@ class WP_MCP_AI_Analytics_Dashboard {
 
 **1.4 File Structure**
 
-```
+```text
 includes/admin/
 ├── class-wp-mcp-ai-analytics-dashboard.php  (NEW)
 ├── widgets/
@@ -1136,7 +1136,7 @@ CREATE TABLE IF NOT EXISTS {$wpdb->prefix}wp_mcp_ai_anomalies (
 
 ### Cost Endpoints
 
-```
+```text
 GET  /wp-json/mcp-ai/v1/users/{id}/cost-breakdown?start_date={date}&end_date={date}
 GET  /wp-json/mcp-ai/v1/cost/total?start_date={date}&end_date={date}
 GET  /wp-json/mcp-ai/v1/cost/by-provider
@@ -1145,7 +1145,7 @@ GET  /wp-json/mcp-ai/v1/cost/by-project/{project_id}
 
 ### Analytics Endpoints
 
-```
+```text
 GET  /wp-json/mcp-ai/v1/analytics/trends/{user_id}?days={n}
 GET  /wp-json/mcp-ai/v1/analytics/patterns/{user_id}
 GET  /wp-json/mcp-ai/v1/analytics/compare?user_ids={id1,id2,id3}
@@ -1154,7 +1154,7 @@ GET  /wp-json/mcp-ai/v1/analytics/anomalies?severity={level}
 
 ### Recommendation Endpoints
 
-```
+```text
 GET  /wp-json/mcp-ai/v1/recommendations/tier/{user_id}
 POST /wp-json/mcp-ai/v1/recommendations/apply/{user_id}
 GET  /wp-json/mcp-ai/v1/recommendations/all

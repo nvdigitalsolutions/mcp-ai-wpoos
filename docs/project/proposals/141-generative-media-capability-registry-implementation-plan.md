@@ -38,7 +38,7 @@ Out (deliberate, see proposal §4): merging into `model-catalog.json`, rewriting
 
 ### 1.1 Ordering
 
-```
+```text
 P1 registry JSON ──▶ P2 catalog service ──▶ P4 tools ──▶ P5 registration
                             │                              │
                             └──▶ P3 prompt craft ──────────┘

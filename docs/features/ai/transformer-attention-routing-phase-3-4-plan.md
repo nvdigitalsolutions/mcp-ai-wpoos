@@ -15,7 +15,7 @@
 
 **Solution:** A `WP_MCP_AI_Context_Assembly_Engine` (singleton, `includes/data/class-wp-mcp-ai-context-assembly-engine.php`, ~600 lines) that treats each agent's context window as a **projection** assembled from persistent substrate on demand.
 
-```
+```text
 Persistent Substrate                    Ephemeral Projection (per agent)
 ────────────────────────────            ─────────────────────────────
 System prompt (cached)         ┌─PINNED (stable, cacheable)
@@ -36,7 +36,7 @@ Knowledge graph nodes          │  • Within token budget
 
 **Layout (cache-aware):**
 
-```
+```text
 ┌──────────────────────────────────────┐ ← cache breakpoint 1
 │ PINNED (stable prefix)               │   System prompt, tools
 │ → hits KV cache on every call        │
@@ -92,7 +92,7 @@ The Planner gets more pinned context (system instructions matter most for planni
 
 **Scoring formula (Generative Agents-inspired):**
 
-```
+```text
 cross_attention_score = α · recency + β · importance + γ · relevance
 
 where:
@@ -139,7 +139,7 @@ class WP_MCP_AI_Agent_Cross_Attention {
 
 **Cross-agent flow:**
 
-```
+```text
 Planner
   │
   │ produces: [PlanStep₁(score=0.9), PlanStep₂(0.7), PlanStep₃(0.3)]
@@ -222,7 +222,7 @@ class WP_MCP_AI_Positional_Context {
 
 The current exponential decay is additive (a simple weight multiplier). A RoPE-inspired approach would encode position multiplicatively into the attention score:
 
-```
+```text
 attention_score(i, j) = relevance(i, j) · e^(i·θ_j)
 
 where θ_j is a learned or heuristically-set rotation angle per position.
@@ -259,7 +259,7 @@ class WP_MCP_AI_Prompt_Optimizer {
 
 **Self-attention pass algorithm:**
 
-```
+```text
 1. Embed each prompt component (system prompt, memory docs, tool defs, conversation)
 2. Compute attention scores: component_embedding · query_embedding
 3. Sort components by descending attention score
@@ -271,7 +271,7 @@ class WP_MCP_AI_Prompt_Optimizer {
 
 **Layout after self-attention:**
 
-```
+```text
 ┌──────────────────────────────────────────┐
 │ Top-1: Most relevant component            │ ← attended first
 ├──────────────────────────────────────────┤

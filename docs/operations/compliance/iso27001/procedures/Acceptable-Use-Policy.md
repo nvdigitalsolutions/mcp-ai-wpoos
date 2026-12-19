@@ -1,4 +1,4 @@
-# Acceptable Use Policy (AUP)
+# Acceptable Use Policy (AUP) — Procedures
 ## Open Operator System (NV oOS) WordPress Plugin
 
 **Document Classification:** Internal  

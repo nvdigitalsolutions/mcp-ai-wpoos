@@ -101,7 +101,7 @@ Two structural facts make the fix non-trivial:
 New table `nvoos_bridge_native_woo_map` (custom table, `dbDelta` on
 activation like the bridge's other tables; indexed lookups, no autoload):
 
-```
+```text
 native_id  BIGINT PK   — the funiq_product post id
 woo_id     BIGINT      — the shadow product id
 sku        VARCHAR(64) — "NV-<native_id>" (namespaced business key)

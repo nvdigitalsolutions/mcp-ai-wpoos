@@ -42,7 +42,7 @@ no QMS code paths execute and there is no overhead.
 
 ## State machine
 
-```
+```text
    ┌────────┐ submit  ┌───────────┐ approve ┌──────────┐ release ┌──────────┐
 ──▶│ draft  │────────▶│ in_review │────────▶│ approved │────────▶│ released │
    └────────┘◀────────└───────────┘         └──────────┘         └──────────┘
@@ -68,7 +68,7 @@ Signing requires the user's WordPress password (re-prompt). The signature is
 SHA-256 hashed against the document content hash, binding the signature to the
 exact content at sign time. Each signature row contains:
 
-```
+```text
 { user_id, user_login, role, intent, timestamp, ip, content_hash, signature_hash }
 ```
 

@@ -25,7 +25,7 @@
 
 ## Two-Stage Pipeline
 
-```
+```text
                     ~830 registered tools
                           │
                           ▼

@@ -214,7 +214,7 @@ in-scope file carries its manifest licence (0 missing, 0 wrong).
 
 `src-tauri`-style fixtures under `tests/fixtures/headers/`:
 
-```
+```text
 php/{input,expected}.php
 ts/{input,expected}.ts
 ts-shebang/{input,expected}.mjs
@@ -544,7 +544,7 @@ emits declarations. TypeDoc validation stays a report, not a gate.
 
 The Rust job already runs:
 
-```
+```text
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test

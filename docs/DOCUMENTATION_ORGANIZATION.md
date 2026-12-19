@@ -62,7 +62,7 @@ The root directory contains **3 essential markdown documentation files** that ev
 
 All documentation is organized in `docs/` using Unix-theory separation of concerns:
 
-```
+```text
 docs/
 ├── README.md                       # Documentation overview
 ├── DOCUMENTATION_INDEX.md          # Comprehensive file index

@@ -911,7 +911,7 @@ The Pro addon for NV oOS provides 20 specialized toolkits with 300+ additional t
 
 Each toolkit has an independent checkbox:
 
-```
+```text
 ☐ Enable Media Toolkit
 ☐ Enable Document Generation Toolkit  
 ☐ Enable Project Management

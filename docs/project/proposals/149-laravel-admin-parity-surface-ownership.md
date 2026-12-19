@@ -47,7 +47,7 @@ Four sources decide the shape of the artifact. Each contributes a column, not a 
 
 The earlier framing — "the console covers 45 keys, the admin covers the rest" — is a **coverage** statement. It is not an authority statement. Authority has two independent axes:
 
-```
+```text
                         operator (NV staff)        customer (tenant)
 full entitlement        /ops   cross-estate         /admin   own estate, everything
                         licences, DLQ, creds,       assistants, teams, settings,

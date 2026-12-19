@@ -110,7 +110,7 @@ proposal §10).
 
 ## 4. File Inventory
 
-```
+```text
 addons/pro/includes/tools/food-beverage/
 ├── init.php                                  # toolkit registration
 ├── README.md                                 # per-folder README convention

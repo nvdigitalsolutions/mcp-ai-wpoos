@@ -51,7 +51,7 @@ This architecture enables:
 
 ### Architecture Diagram
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────┐
 │                    End-User Layer                            │
 │                                                              │

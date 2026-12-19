@@ -26,7 +26,7 @@ The charter is a single hard rule:
 
 **Design (additive only):** extend the existing option chain in `trait-wp-mcp-ai-media-worker-client.php`:
 
-```
+```text
 1. WP_MEDIA_WORKER_TOKEN constant            (unchanged, highest priority)
 2. wp_mcp_ai_media_worker_token_<blog_id>    (NEW per-blog option)
 3. wp_mcp_ai_media_worker_token              (unchanged network/site option)

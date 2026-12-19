@@ -100,7 +100,7 @@ The plan delivers, in phases: (1) a server-side AI bridge REST surface for the S
 
 ## 4. Target Architecture
 
-```
+```text
 ┌────────────────────────────────────────────────────────────────────┐
 │  Media Studio SPA (addons/media-studio/src)                        │
 │   modes: image-editor · media-player · audio-waveform ·            │

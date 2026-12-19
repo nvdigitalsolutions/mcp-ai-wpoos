@@ -123,7 +123,7 @@ const result = await client.chatWithImages(messages, [imageUrl]);
 ## Current Architecture
 
 ### File Structure
-```
+```text
 assets/js/
 ├── embedded-llm-client.js           # Base client (existing)
 ├── webllm-loader.js                 # CDN loader (existing)
@@ -270,7 +270,7 @@ update_option( 'wp_mcp_ai_enable_langchain_orchestration', true );
 ```
 
 **Architecture:**
-```
+```text
 Browser Client:
 ├── langchain-orchestration.js (5.9KB minified)
 ├── langchain-tool-adapter.js (3.8KB minified)

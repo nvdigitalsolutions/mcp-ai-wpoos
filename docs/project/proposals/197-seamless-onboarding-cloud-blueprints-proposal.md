@@ -338,7 +338,7 @@ If the user enters a URL that is not the current site:
 
 The recommender scores each blueprint against the Site Brief:
 
-```
+```text
 score = goal_match * 3
       + integration_match * 2
       + content_signal * 1
@@ -1167,7 +1167,7 @@ For each blueprint, define expected monthly usage units:
 - Research: deep-research runs per month.
 - Speech: characters or minutes per month.
 
-```
+```text
 estimate = chat_input_tokens * input_rate
          + chat_output_tokens * output_rate
          + embedding_tokens * embedding_rate

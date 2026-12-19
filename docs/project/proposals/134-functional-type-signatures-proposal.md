@@ -35,7 +35,7 @@ change**, because 1,072 Pro files implement `WP_MCP_AI_Tool_Interface` directly.
 
 ## 2. The problem, measured
 
-```
+```text
 lib/core/composer.json     "php": "^8.1"          → full 8.1 vocabulary available
 lib/core/phpstan.neon.dist level: 5  (target 8)   → ~251 errors, all "bare array"
 ```

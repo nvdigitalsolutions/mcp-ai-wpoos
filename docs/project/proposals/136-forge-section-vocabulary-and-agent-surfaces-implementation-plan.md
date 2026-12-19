@@ -18,7 +18,7 @@ CSS.
 
 ### 1.1 Ordering (do not reorder)
 
-```
+```text
 P1 (data-section)  ──▶ P2 (kinds) ──▶ P3 (structured data + gate)
                           │
                           └────────▶ P4 (specimen + export-system)
@@ -126,7 +126,7 @@ Add kind signals before the shape ladder, after structured-item extraction
 
 Extend `SEEDED_WIDGET_ROLES` / `SEEDED_BLOCK_ROLES`:
 
-```
+```text
 price-table|pricing-table|price-list → pricing
 counter|odometer|stat-counter        → stats
 process|steps|timeline               → steps
@@ -245,7 +245,7 @@ declares no other facts`.
 1. **Remove `FAQPage`.** Delete the builder and the branch; leave the band and
    its `<details>` markup untouched. A dated comment:
 
-   ```
+   ```text
    // FAQ rich results were removed by Google on 2026-05-07 (docs deleted
    // 2026-06-15). FAQPage markup no longer produces a search feature, so we
    // do not emit it. The visible <details> accordion is unaffected.
@@ -469,7 +469,7 @@ asserted equal by a test):
 
 ### 3.15 `examples/nvoos-astro-forge/scripts/forge.mjs`
 
-```
+```text
 forge export-system <profile.json> --target <dir> [--slug <name>] [--name "Display"]
 ```
 

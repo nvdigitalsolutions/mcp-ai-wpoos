@@ -62,7 +62,7 @@ The following was the original plan. All items marked ✅ have been completed.
 ### Week 1: Enhanced Tool Calling (CDN-First Approach)
 
 #### File Structure
-```
+```text
 assets/js/
 ├── webllm-function-calling-client.js    # NEW: Thin wrapper (5KB)
 ├── webllm-tool-adapter.js               # NEW: WP→WebLLM adapter (3KB)

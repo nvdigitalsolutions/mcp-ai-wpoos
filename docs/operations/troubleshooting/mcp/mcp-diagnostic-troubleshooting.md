@@ -7,7 +7,7 @@ The MCP Server Diagnostic page provides an interface for testing the Model Conte
 ## Accessing the Diagnostic Page
 
 The MCP diagnostic page is located at:
-```
+```text
 /wp-admin/tools.php?page=wp-mcp-ai-mcp-diagnostic
 ```
 

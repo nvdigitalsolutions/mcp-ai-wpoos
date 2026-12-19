@@ -59,7 +59,7 @@ slash command).
 
 ## New Files
 
-```
+```text
 addons/pro/includes/admin/
   class-wp-mcp-ai-pro-toolkit-mcp-servers-page.php   ← main page class
 
@@ -80,7 +80,7 @@ adjacent to where `WP_MCP_AI_Pro_Schedule_Manager_Page` is instantiated.
 
 ## Page Class: `WP_MCP_AI_Pro_Toolkit_MCP_Servers_Page`
 
-```
+```text
 PAGE_SLUG  = 'nvoos-pro-toolkit-mcp-servers'
 parent     = 'nvoos-pro-dashboard'
 priority   = 26 (matches Schedule Manager / Workflow Builder)
@@ -182,7 +182,7 @@ Key JS behaviours:
 A thin `WP_MCP_AI_Pro_Toolkit_MCP_Server_Toggle` admin-post handler
 (`action=wp_mcp_ai_toggle_toolkit_mcp_server`) for the enable/disable form:
 
-```
+```text
 capability  check: manage_options
 nonce       check: wp_mcp_ai_pro_mcp_servers_toggle
 sanitize:   sanitize_key( $_POST['server_slug'] ), (bool) intval( $_POST['enable'] )

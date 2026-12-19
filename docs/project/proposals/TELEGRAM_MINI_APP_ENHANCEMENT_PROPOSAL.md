@@ -172,7 +172,7 @@ The bot's chat interface and the Mini App are **complementary**: chat handles co
 
 ### 3.1 Enhanced Tab Structure
 
-```
+```text
 ┌──────────────────────────────────────────┐
 │  NV oOS Mini App                         │
 │  ┌─────────────────────────────────────┐ │
@@ -300,7 +300,7 @@ The bot's chat interface and the Mini App are **complementary**: chat handles co
 
 ### 3.2 Communication Flow
 
-```
+```text
 User in Telegram Chat                Mini App (Web View)
        │                                    │
        │  "Generate a sales report"         │
@@ -327,7 +327,7 @@ User in Telegram Chat                Mini App (Web View)
 
 ### 3.3 Authentication Enhancement
 
-```
+```text
 Current:  initData → validate → cookie + TMA token → REST calls
 Enhanced: initData → validate → cookie + TMA token → REST calls
                                                    → Stars payment session
@@ -365,7 +365,7 @@ Enhanced: initData → validate → cookie + TMA token → REST calls
 
 Each toolkit opens a **sub-view** with consistent structure:
 
-```
+```text
 ┌──────────────────────────────────────┐
 │  ← Back    📝 Content & Publishing   │
 │  ─────────────────────────────────── │
@@ -396,7 +396,7 @@ Each toolkit opens a **sub-view** with consistent structure:
 
 #### Tool Execution Flow
 
-```
+```text
 User taps [Execute] on a tool
         │
         ▼
@@ -448,7 +448,7 @@ The form fields are **auto-generated from the tool's `get_parameters_schema()`**
 #### Payment Flows
 
 **Stars Payment (Digital Goods):**
-```
+```text
 User taps "Buy 1000 Credits" (500 ⭐)
     │
     ▼
@@ -477,7 +477,7 @@ Server credits user account → sends confirmation
 ```
 
 **Third-Party Payment (Physical Goods / WooCommerce):**
-```
+```text
 User browses WooCommerce products in Shop tab
     │
     ▼
@@ -551,7 +551,7 @@ How each of the 23 Pro toolkits maps to Mini App features:
 
 Each toolkit can contribute **inline query results** for cross-chat sharing:
 
-```
+```text
 @your_bot latest posts       → Returns recent WordPress posts as inline articles
 @your_bot product shoes      → Returns WooCommerce products with Buy buttons
 @your_bot contact John       → Returns CRM contact card
@@ -618,7 +618,7 @@ WordPress stores subscription state via user meta:
 **New capability:** Parameterized URLs that open the bot or Mini App with context.
 
 **URL patterns:**
-```
+```text
 t.me/bot_name?start=toolkit_crm         → Opens Mini App to CRM toolkit
 t.me/bot_name?start=tool_create_post    → Opens Mini App to Create Post form
 t.me/bot_name?start=shop_product_123    → Opens Mini App to product detail

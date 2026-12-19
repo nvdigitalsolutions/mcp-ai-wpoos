@@ -28,7 +28,7 @@
 
 **Live baseline (verified 2026-12-14):**
 
-```
+```text
 GET https://mcp.nvoos.pro/health
 → {"status":"ok","service":"design-mcp-gateway","version":"0.3.4","sites":{"demo":"ok"}}
 
@@ -234,7 +234,7 @@ Connector ID rules: letters and digits only; `nvoos` is valid. The connector ID 
 
 Use the grant from §3.2. The exact pattern is:
 
-```
+```text
 nvoos/tools/demo_get_environment_status
 ```
 
@@ -301,7 +301,7 @@ In the Velocity env:
 
 Example shape (single line):
 
-```
+```text
 GATEWAY_PUBLIC_KEYS=<existing>=...;<aperture-pilot-key>=demo
 ```
 

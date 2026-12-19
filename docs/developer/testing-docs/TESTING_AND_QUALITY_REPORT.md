@@ -398,7 +398,7 @@ Multiple authentication methods supported:
 The `WP_MCP_AI_REST_MCP_Controller` class was missing a general `permissions_check()` method referenced in three route registrations.
 
 #### Error Message
-```
+```text
 TypeError: call_user_func(): Argument #1 ($callback) must be a valid callback, 
 class WP_MCP_AI_REST_MCP_Controller does not have a method "permissions_check"
 ```

@@ -577,7 +577,7 @@ Short-term exceptions (e.g., during incident response):
 ### Windows Configuration
 
 **Group Policy Settings:**
-```
+```text
 Computer Configuration > Policies > Windows Settings > Security Settings > Local Policies > Security Options
 - Interactive logon: Machine inactivity limit: 300 seconds (5 minutes)
 

@@ -70,7 +70,7 @@ GSD is a lightweight, AI-native development framework designed for solo develope
 
 ### GSD Workflow
 
-```
+```text
 ┌─────────────┐    ┌──────────────┐    ┌──────────────┐    ┌─────────────┐
 │   Capture    │───►│    Plan      │───►│   Execute    │───►│   Verify    │
 │    Spec      │    │   Phases     │    │   Tasks      │    │  & Ship     │
@@ -128,7 +128,7 @@ BMAD (Breakthrough Method for Agile AI-Driven Development) is a comprehensive fr
 
 ### BMAD Workflow
 
-```
+```text
 ┌──────────┐    ┌──────────┐    ┌──────────┐    ┌──────────┐    ┌──────────┐
 │ Analysis │───►│ Planning │───►│  Design  │───►│  Build   │───►│ Validate │
 │ (Mary)   │    │ (John)   │    │(Winston) │    │ (Amelia) │    │ (Quinn)  │
@@ -210,7 +210,7 @@ NV oOS already has strong development practices that align well with GSD + BMAD 
 
 The hybrid GSD × BMAD workflow for NV oOS combines BMAD's structured planning with GSD's execution efficiency. The full workflow spans **10 phases (0–9)**, extending the original 6 with a pre-phase context initialization, a release management phase, a post-release monitoring phase, and a retrospective phase.
 
-```
+```text
 Phase 0        Phase 1        Phase 2        Phase 3        Phase 4
 Context Init → Discovery   → Planning    → Architecture → Story Breakdown
 (GSD)          (BMAD)         (BMAD)         (BMAD)         (BMAD)
@@ -231,7 +231,7 @@ Retrospective← Monitoring  ← Release     ← Validation  ← Implementation
 - Establish token budget and context window targets (GSD 0–30% rule)
 
 **NV oOS Application:**
-```
+```text
 Context initialization order:
 1. .context/conventions.md       ← Always loaded (naming, code style)
 2. .context/security-checklist.md ← Always loaded (security requirements)
@@ -262,7 +262,7 @@ Context Budget Target: < 30% of context window (GSD principle)
 - Produce a **Project Brief** with goals, constraints, and assumptions
 
 **NV oOS Application:**
-```
+```text
 docs/proposals/[FEATURE]-PROJECT-BRIEF.md
 ├── Problem Statement
 ├── Target Users
@@ -281,7 +281,7 @@ docs/proposals/[FEATURE]-PROJECT-BRIEF.md
 - Map to NV oOS tool system, REST API, or UI
 
 **NV oOS Application:**
-```
+```text
 docs/proposals/[FEATURE]-PRD.md
 ├── Goals & Success Metrics
 ├── Functional Requirements
@@ -302,7 +302,7 @@ docs/proposals/[FEATURE]-PRD.md
 - Produce **Architecture Specification**
 
 **NV oOS Application:**
-```
+```text
 docs/proposals/[FEATURE]-ARCHITECTURE.md
 ├── System Overview
 ├── Component Diagram
@@ -325,7 +325,7 @@ docs/proposals/[FEATURE]-ARCHITECTURE.md
 - Sequence stories for parallel or serial execution
 
 **NV oOS Application:**
-```
+```text
 Each story includes:
 ├── Story ID & Title
 ├── User Story (As a [role], I want [action], so that [value])
@@ -347,7 +347,7 @@ Each story includes:
 - Automatic documentation and atomic commits
 
 **NV oOS Application:**
-```
+```text
 For each story:
 1. Load story spec + relevant architecture sections (context engineering)
 2. Execute in isolated AI context (GSD style)
@@ -370,7 +370,7 @@ For each story:
 - Documentation completeness check
 
 **NV oOS Application:**
-```
+```text
 QA Checklist:
 - [ ] All acceptance criteria met
 - [ ] PHPUnit tests pass (composer run test)
@@ -394,7 +394,7 @@ QA Checklist:
 - Verify WordPress.org compliance if base plugin is affected
 
 **NV oOS Application:**
-```
+```text
 Release checklist (from docs/RELEASE_PROCESS.md):
 ├── Version bump: plugin header, composer.json, package.json
 ├── composer run build:autoload (regenerate classmap for production)
@@ -430,7 +430,7 @@ Release checklist (from docs/RELEASE_PROCESS.md):
 - Confirm JetEngine CCT database migrations completed successfully (if applicable)
 
 **NV oOS Application:**
-```
+```text
 Post-release monitoring points:
 ├── PHP error log: no new warnings or errors after deploy
 ├── Tool execution success rate > 95% (first 48 hours)
@@ -463,7 +463,7 @@ Post-release monitoring points:
 - Feed learnings back into the next cycle's Phase 0 initialization
 
 **NV oOS Application:**
-```
+```text
 Post-cycle context updates:
 ├── Archive: .context/active/[feature].md → .context/archive/[feature]-vX.Y.Z.md
 ├── Update subsystem context files with new patterns discovered
@@ -781,7 +781,7 @@ NV oOS has 570+ documentation files and a complex codebase. When AI agents work 
 
 Create lightweight context files that can be loaded at the start of each AI session:
 
-```
+```text
 .context/
 ├── conventions.md          # NV oOS coding conventions and naming rules
 ├── security-checklist.md   # Security requirements for all code changes
@@ -820,7 +820,7 @@ NV oOS's tool registry system is uniquely suited for GSD + BMAD adoption because
 
 ### Tool Development Workflow (GSD × BMAD)
 
-```
+```text
 1. BMAD Architect: Define tool spec (slug, description, params, capability)
          ▼
 2. BMAD Scrum Master: Create implementation story with full context
@@ -843,7 +843,7 @@ NV oOS's tool registry system is uniquely suited for GSD + BMAD adoption because
 > As a site administrator, I want to use a `manage_redirects` tool so that I can create and manage URL redirects through the AI assistant.
 
 **Context Package (loaded into AI session):**
-```
+```text
 .context/conventions.md       (naming, code style)
 .context/security-checklist.md (security requirements)
 .context/tool-registry.md     (tool patterns, base class API)
@@ -896,7 +896,7 @@ The Pro addon includes dedicated **Architect Agent** tools (`addons/pro/includes
 
 The `create_task_plan`, `update_task_plan`, and `get_task_plan` tools provide **persistent, structured task management** directly aligned to BMAD story breakdown in Phase 4:
 
-```
+```text
 Story Breakdown via Task Plan Tools:
 
 1. Phase 4 — Create:
@@ -922,7 +922,7 @@ Story Breakdown via Task Plan Tools:
 
 `manage_autonomous_session` bridges GSD's "isolated context execution" principle with the plugin's autonomous infrastructure:
 
-```
+```text
 GSD Execute Phase (5) via Autonomous Sessions:
 
 Per-story session:
@@ -1004,7 +1004,7 @@ team:
 
 ### Instantiating the Team via NV oOS
 
-```
+```text
 # Instantiate the BMAD team using NV oOS Pro tools:
 create_agent_team({
   "team_name":          "GSD-BMAD Feature Team",
@@ -1044,7 +1044,7 @@ For larger features spanning multiple development sessions, the **Autonomous Dev
 
 ### Loop Architecture
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────┐
 │                  Autonomous Development Loop                  │
 │                                                               │

@@ -781,7 +781,7 @@ page renders from an uptime-monitor curl.
 
 **Worker (`addons/media-worker/`):**
 
-```
+```text
 src/status/config.js            # STATUS_* env parsing + per-site overrides
 src/status/validate.js          # payload v1 allowlist validation
 src/status/store.js             # Redis/in-memory state + history store
@@ -799,7 +799,7 @@ bin/load-test/status-check.js   # k6 scenario (Phase 5)
 
 **Plugin (`includes/`):**
 
-```
+```text
 includes/class-wp-mcp-ai-media-worker-config.php
 includes/class-wp-mcp-ai-status-heartbeat.php
 includes/class-wp-mcp-ai-status-alert-poller.php
@@ -814,13 +814,13 @@ tests/test-status-alert-poller.php
 
 **Pro (`addons/pro/includes/`):**
 
-```
+```text
 addons/pro/includes/class-wp-mcp-ai-pro-status-alerts.php
 ```
 
 ### Modified Files
 
-```
+```text
 addons/media-worker/src/index.js                    # mount statusRouter + sweeper + public /status
 addons/media-worker/.env.example                    # STATUS_* table
 addons/media-worker/README.md                       # endpoints + env + enrollment
@@ -845,7 +845,7 @@ docs/reference/tools/tool-reference.md              # new tools + count bump
 
 ### Existing Files to Reference (Do Not Modify)
 
-```
+```text
 includes/interfaces/interface-wp-mcp-ai-service-status-source.php   # taxonomy contract
 includes/services/class-wp-mcp-ai-service-status-registry.php       # aggregation contract
 includes/bootstrap/cron.php                                         # five-minute tick (subscribed, not edited)

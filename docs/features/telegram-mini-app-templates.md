@@ -28,7 +28,7 @@ Activate a template globally via **NV oOS → Settings → Telegram → Mini App
 
 ### Data Flow
 
-```
+```text
 Page load → resolve SERVER_MEMBER_ID (PHP, server-side)
          → read localStorage ("hw_member_id")
          → if member known: hide picker, load data
@@ -54,7 +54,7 @@ Page load → resolve SERVER_MEMBER_ID (PHP, server-side)
 
 ### Data Flow
 
-```
+```text
 Page load → resolve SERVER_MEMBER_ID (PHP, server-side)
          → read localStorage ("mv_member_id")
          → if member known: hide picker, mvRefresh() from cache
@@ -105,7 +105,7 @@ function wp_mcp_ai_get_member_id_by_user_id( int $user_id ): int
 
 ### Inside Telegram
 
-```
+```text
 1. Page renders for unauthenticated user
    → SERVER_MEMBER_ID = 0 (user not logged in yet)
    → Member picker shows with "Loading…"
@@ -127,7 +127,7 @@ function wp_mcp_ai_get_member_id_by_user_id( int $user_id ): int
 
 ### Outside Telegram (browser, logged-in WP user)
 
-```
+```text
 1. Page renders for authenticated WordPress user
    → SERVER_MEMBER_ID = linked member ID (or 0 for editors+)
    → If subscriber + member found: picker skipped, dashboard loads immediately

@@ -142,7 +142,7 @@ baseline and should not be relaxed:
 Introduce a distinction between the **shell** (the hosted Pro SPA) and the
 **surfaces** that live inside it, and split delivery into two tracks.
 
-```
+```text
                         ┌─────────────────────────────────────────────┐
                         │  nvoos-dictate webview (Tauri, thin)         │
                         │  App.tsx → AssistantView (single sandboxed   │
@@ -374,4 +374,3 @@ content-graph precedent. Suggested sequencing:
 - Skills: `mcp-ai-wpoos-content-graph-spa`, `mcp-ai-wpoos-spa-ui`,
   `mcp-ai-wpoos-dictation-app`
 - Proposals 060, 065; PRs #6998, #7000, #7002, #7063
-```

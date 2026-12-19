@@ -246,7 +246,7 @@ const inference = new HfInference(wpMcpAi.guestToken);
 
 ## Architecture: How Both Work Together
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │                     WordPress Plugin                         │
 │                                                              │
@@ -277,7 +277,7 @@ const inference = new HfInference(wpMcpAi.guestToken);
 ### Use Case Flow
 
 #### Scenario 1: AI Assistant Queries Dataset (Dataset Viewer)
-```
+```text
 1. User: "Show me examples from SQUAD dataset"
 2. Assistant calls: huggingface_dataset_preview_rows
 3. PHP client queries: datasets-server.huggingface.co
@@ -286,7 +286,7 @@ const inference = new HfInference(wpMcpAi.guestToken);
 ```
 
 #### Scenario 2: User Uploads Image (HuggingFace.js)
-```
+```text
 1. User uploads image in chat
 2. JavaScript detects upload
 3. Calls HuggingFace.js imageToText()
@@ -295,7 +295,7 @@ const inference = new HfInference(wpMcpAi.guestToken);
 ```
 
 #### Scenario 3: Admin Tests Model (HuggingFace.js)
-```
+```text
 1. Admin opens Model Playground
 2. Selects model from Hub
 3. Enters test input
@@ -428,7 +428,7 @@ function wp_mcp_ai_hf_guest_token_endpoint() {
 ```
 
 **Option 3: Proxy Pattern (Most Secure)**
-```
+```text
 Frontend → WordPress Proxy Endpoint → HuggingFace API
                 ↑
          (API key stored here)
@@ -460,14 +460,14 @@ Never expose API key directly - always proxy through WordPress backend.
 ## Bundle Size Impact
 
 ### Current Plugin (Minified)
-```
+```text
 chat.min.js: ~150KB
 admin-settings.min.js: ~80KB
 Total: ~230KB
 ```
 
 ### With HuggingFace.js
-```
+```text
 @huggingface/inference: ~180KB (minified)
 @huggingface/hub: ~90KB (minified)
 Total added: ~270KB

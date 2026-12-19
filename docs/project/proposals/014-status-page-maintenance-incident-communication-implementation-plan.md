@@ -872,7 +872,7 @@ array(
 
 **Phase-aware message templates:**
 
-```
+```text
 detected:      "We are investigating reports of {issue}. More information to follow."
 investigating: "Investigation update: {message}"
 identified:    "The issue has been identified: {message}. A fix is being prepared."
@@ -1011,7 +1011,7 @@ composer run ci:all
 
 ## Risk & Dependency Map
 
-```
+```text
 Phase 1 (Status Page)
 │
 ├── Depends on: Nothing new

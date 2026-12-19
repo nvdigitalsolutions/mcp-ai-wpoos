@@ -354,6 +354,68 @@ class Test_Docs_Hub_Search_Indexer extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The search-truncation lint warning can be acknowledged via filter.
+	 *
+	 * @return void
+	 */
+	public function test_finalize_staged_truncation_warning_filter() {
+		$cache = new NV_oOS_Docs_Hub_Cache();
+		$cache->use_staging( true );
+		$cache->set_manifest(
+			array(
+				'cache_version' => 'staged-cv',
+				'lint_summary'  => array(
+					'errors'   => 0,
+					'warnings' => 0,
+					'by_code'  => array(),
+				),
+				'slug_map'      => array(),
+			)
+		);
+		$big   = str_repeat( 'foo bar baz ', 200 );
+		$cache->set_search_bundle(
+			array(
+				'schema' => 2,
+				'docs'   => array(
+					array(
+						'slug'   => 'one',
+						'title'  => 'One',
+						'chunks' => array(
+							array(
+								'text'   => $big,
+								'anchor' => '',
+							),
+						),
+					),
+				),
+			)
+		);
+
+		$budget_cb = static function () {
+			return 500;
+		};
+		$ack_cb    = static function () {
+			return false;
+		};
+		add_filter( 'nvoos_docs_hub_search_index_max_bytes', $budget_cb );
+		add_filter( 'nvoos_docs_hub_lint_search_truncation_warning', $ack_cb );
+
+		$bundle = NV_oOS_Docs_Hub_Search_Indexer::finalize_staged( $cache );
+
+		remove_filter( 'nvoos_docs_hub_search_index_max_bytes', $budget_cb );
+		remove_filter( 'nvoos_docs_hub_lint_search_truncation_warning', $ack_cb );
+
+		$this->assertIsArray( $bundle );
+		$this->assertTrue( $bundle['truncated'] );
+
+		$manifest = $cache->get_manifest();
+		$this->assertSame( 0, (int) $manifest['lint_summary']['warnings'] );
+		$this->assertArrayNotHasKey( 'search_index_truncated', $manifest['lint_summary']['by_code'] );
+
+		$cache->use_staging( false );
+	}
+
+	/**
 	 * Sync rebuild writes both the legacy rows (with chunks) and the v2 bundle.
 	 *
 	 * @return void

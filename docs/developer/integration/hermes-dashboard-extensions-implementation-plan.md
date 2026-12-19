@@ -41,7 +41,7 @@ dashboard (stays on the WP side), WP-side `WP_MCP_AI_HEADLESS_ADMIN` constant.
 
 ## 2. Repo layout (source of truth)
 
-```
+```text
 extensions/
 ├── README.md                      # operator docs: install, verify, security
 ├── install.sh                     # copies plugin + theme into ~/.hermes

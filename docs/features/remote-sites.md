@@ -197,7 +197,7 @@ When a `connection_id` is provided, the operation is proxied through the Remote 
 
 ### Connection Flow
 
-```
+```text
 AI Tool call with connection_id="conn_XXXX"
   │
   ├─ Remote Site Manager validates connection
@@ -214,7 +214,7 @@ AI Tool call with connection_id="conn_XXXX"
 
 ### CPT Auto-Discovery
 
-```
+```text
 Admin page renders
   │
   ├─ get_post_types(['public' => true]) fetches all public CPTs

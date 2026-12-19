@@ -88,7 +88,7 @@ In the **Shopify Sync → Configuration** tab:
 3. The toolkit registers webhooks automatically via the Admin GraphQL API
 
 The webhook endpoint URL is:
-```
+```text
 https://yoursite.com/wp-json/mcp-ai/v1/shopify/webhook
 ```
 

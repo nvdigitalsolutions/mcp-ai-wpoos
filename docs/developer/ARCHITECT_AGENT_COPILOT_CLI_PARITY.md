@@ -136,7 +136,7 @@ The Architect Agent has been enhanced to achieve feature parity with GitHub Copi
 
 ### Example 1: Adding a New Tool
 
-```
+```text
 User: Add a new tool for generating QR codes
 
 Agent workflow:
@@ -165,7 +165,7 @@ Agent workflow:
 
 ### Example 2: Debugging a Test Failure
 
-```
+```text
 User: Tests are failing for the manage_files tool
 
 Agent workflow:
@@ -199,7 +199,7 @@ Agent workflow:
 
 ### Example 3: Code Refactoring
 
-```
+```text
 User: Refactor the git_operations tool to use DRY principles
 
 Agent workflow:
@@ -227,7 +227,7 @@ Agent workflow:
 
 ### Example 4: Stash Workflow for Feature Development
 
-```
+```text
 User: I need to switch to a hotfix branch, but I have uncommitted work on my feature
 
 Agent workflow:
@@ -263,7 +263,7 @@ Agent workflow:
 
 ### Example 5: Creating Branch from Experimental Stash
 
-```
+```text
 User: I want to create a separate branch for my experimental UI changes that I stashed
 
 Agent workflow:

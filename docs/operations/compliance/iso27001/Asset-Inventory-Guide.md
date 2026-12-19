@@ -148,7 +148,7 @@ The system automatically discovers:
 ## REST API Documentation
 
 ### Base URL
-```
+```text
 /wp-json/mcp-ai/v1/assets
 ```
 

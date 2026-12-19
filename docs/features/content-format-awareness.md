@@ -22,7 +22,7 @@ The helper solves this with detection, conversion, and preservation logic.
 
 ## Architecture
 
-```
+```text
 AI Model (Markdown/HTML/Plain)
     │
     ▼

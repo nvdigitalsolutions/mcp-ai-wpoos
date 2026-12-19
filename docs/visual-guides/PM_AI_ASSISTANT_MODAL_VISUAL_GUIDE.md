@@ -2,7 +2,7 @@
 
 ## BEFORE (Broken - Inline Display)
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │ WordPress Admin - Edit Project                              │
 ├─────────────────────────────────────────────────────────────┤
@@ -48,7 +48,7 @@ CSS Issue:
 
 ## AFTER (Fixed - Overlay Display)
 
-```
+```text
 Step 1: Page loads normally with hidden modal
 ┌─────────────────────────────────────────────────────────────┐
 │ WordPress Admin - Edit Project                              │

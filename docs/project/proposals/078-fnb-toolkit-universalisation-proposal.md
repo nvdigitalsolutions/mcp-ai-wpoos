@@ -93,7 +93,7 @@ assistant behaviour with zero per-tenant code changes.
 
 ### 3.1 Target architecture
 
-```
+```text
 Tenant Profile ──┬──▶ Canonical packs seeder ─────▶ Assistant CPTs (via Portability)
 (venue, currency, │                                  wp mcp-ai pro fnb seed-assistants
  locale, type)    │

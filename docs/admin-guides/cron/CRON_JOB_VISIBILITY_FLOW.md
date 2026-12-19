@@ -4,7 +4,7 @@ This document explains the complete flow of how test jobs show up in the NV oOS 
 
 ## Visual Flow Diagram
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────────┐
 │                     User Creates Test Job                            │
 │  (via AI Assistant, REST API, or WP-CLI)                            │
@@ -69,7 +69,7 @@ This document explains the complete flow of how test jobs show up in the NV oOS 
 
 ## Job Lifecycle States
 
-```
+```text
 ┌───────────────┐
 │ Job Created   │
 │ (recorded in  │
@@ -120,7 +120,7 @@ This document explains the complete flow of how test jobs show up in the NV oOS 
 
 ## Retention Period Settings
 
-```
+```text
 Settings → Orchestration Layer → Cron Job History Retention
 
 ┌─────────────────────────────────────────────────────────┐
@@ -142,7 +142,7 @@ Effect: Jobs with "Executed" status remain visible
 ## One-Time vs Recurring Jobs
 
 ### One-Time Job Flow
-```
+```text
 Create → Active → Execute → Executed → [Wait retention] → Removed
   ↓        ↓         ↓          ↓                             ↓
 DB: ✓     ✓         ✓          ✓                             ✗
@@ -156,7 +156,7 @@ UI = Visible in Cron Manager
 ```
 
 ### Recurring Job Flow
-```
+```text
 Create → Active → Execute → Active again → Execute → ...
   ↓        ↓         ↓          ↓             ↓
 DB: ✓     ✓         ✓          ✓             ✓
@@ -168,7 +168,7 @@ UI: ✓     ✓         ✓          ✓             ✓
 
 ## Database Storage
 
-```
+```text
 Option: wp_mcp_ai_cron_jobs
 Type: Array of job objects
 
@@ -189,7 +189,7 @@ Structure:
 
 ## Admin UI Components
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │  NV oOS Cron Manager                                            │
 ├─────────────────────────────────────────────────────────────────┤

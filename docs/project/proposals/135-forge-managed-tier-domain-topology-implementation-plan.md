@@ -111,7 +111,7 @@ writes).
 The original design used Astro 7's `src/fetch.ts`. A runtime smoke test showed
 Astro warning that a custom fetch handler bypasses its feature middleware:
 
-```
+```text
 [WARN] [router] Your project uses sessions, but your custom src/fetch.ts
                does not call the sessions() handler.
 [WARN] [router] Your project uses cache, but your custom src/fetch.ts

@@ -6,7 +6,7 @@
 
 > **Status:** 🚧 Research only (v1.1.29) — Knowledge base still bundled; size reduction not implemented
 
-### Phase 1: Exclude Vectorizer Library ⭐ PRIORITY
+## Phase 1: Exclude Vectorizer Library ⭐ PRIORITY
 
 **Action**: Remove `assets/js/vendor/neplex-vectorizer` from base build
 

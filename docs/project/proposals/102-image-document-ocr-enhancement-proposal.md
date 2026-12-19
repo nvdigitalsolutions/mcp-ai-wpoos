@@ -220,7 +220,7 @@ deferred in Proposal 100), cloud OCR, any network egress.
 
 ## 5. Architecture
 
-```
+```text
 snippet/
 ├── capture.rs          (existing — live screen)
 ├── ocr_winrt.rs        (existing — WinRT, per-word boxes)

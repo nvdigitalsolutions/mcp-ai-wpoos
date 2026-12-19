@@ -32,7 +32,7 @@ This enhanced plan integrates OpenMed into the NV oOS Pro **Healthcare Vitals To
 
 ### Defense-in-Depth Security Model
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────────┐
 │ LAYER 5: Audit Trail (immutable, forwardable to SIEM)            │
 │   WP_MCP_AI_Healthcare_Audit :: record()                         │
@@ -793,7 +793,7 @@ public function get_slug(): string {
 
 ### New Files
 
-```
+```text
 addons/pro/includes/tools/healthcare/
 ├── class-wp-mcp-ai-openmed-client.php                 # Phase 1 — HTTP client (singleton)
 ├── class-wp-mcp-ai-vitals-measurement-registry.php     # Phase 4 — declarative registry
@@ -808,7 +808,7 @@ addons/pro/includes/tools/healthcare/
 
 ### Modified Files
 
-```
+```text
 addons/pro/includes/tools/healthcare/
 ├── init.php                                    # Phase 1 — load OpenMed client
 ├── vitals/class-wp-mcp-ai-tool-log-vital-signs.php    # Phase 4 — refactor assess_* to registry

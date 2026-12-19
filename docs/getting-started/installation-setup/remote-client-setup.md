@@ -46,7 +46,7 @@ Before connecting any MCP client, ensure:
 
 Your MCP server base URL follows this format:
 
-```
+```text
 https://your-site.com/wp-json/mcp-ai/v1
 ```
 
@@ -271,7 +271,7 @@ wp mcp-ai remote https://your-site.com/wp-json/mcp-ai/v1 \
 ```
 
 Expected output:
-```
+```text
 +-----------------+---------+------+--------------------------------------------------+
 | step            | status  | http | message                                          |
 +-----------------+---------+------+--------------------------------------------------+

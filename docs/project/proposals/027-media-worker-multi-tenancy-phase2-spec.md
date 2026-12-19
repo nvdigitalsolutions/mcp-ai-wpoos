@@ -70,7 +70,7 @@ The only per-site error behavior today is Midjourney's `503` when its key is uns
 
 One new env var carries the per-site map (single variable keeps Velocity env limits and the Sensitive toggle manageable — see §3):
 
-```
+```text
 SITE_PROVIDER_KEYS={"site-a":{"openai":"sk-...","gemini":"AIza...","twitter_access_token":"..."},"site-b":{...}}
 ```
 
@@ -94,7 +94,7 @@ SITE_PROVIDER_KEYS={"site-a":{"openai":"sk-...","gemini":"AIza...","twitter_acce
 
 **Site-scoped health:** `/api/health/full` gains per-site provider availability:
 
-```
+```text
 tenants.sites: {
   "site-a": { providers: { openai: true, gemini: false, ... }, social: { twitter: true, ... } },
   ...

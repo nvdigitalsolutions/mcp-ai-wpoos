@@ -72,7 +72,7 @@ fi
 ```
 
 **Result:** The base version ZIP now has the correct structure:
-```
+```text
 mcp-ai-wpoos-base/
 ├── mcp-ai-wpoos-base.php    ← Main plugin file (matches folder name)
 ├── mcp-ai-wpoos.php          ← Core plugin logic

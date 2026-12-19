@@ -43,7 +43,7 @@ This guide provides step-by-step instructions for implementing the **research_pr
 
 Study the reference implementation first:
 
-```
+```text
 /addons/pro/includes/tools/class-wp-mcp-ai-tool-research-product.php
 ```
 
@@ -55,7 +55,7 @@ This is the canonical example of the research pattern.
 
 ### The 4-Step Pipeline
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │ 1. WEB SEARCH (Information Gathering)                      │
 │    - Generate dynamic search queries                        │

@@ -16,17 +16,16 @@
 3. [Phase 2: JetBooking Adapter (Week 2–3)](#3-phase-2-jetbooking-adapter)
 4. [Phase 3: Enhanced Calendar Tools (Week 3–4)](#4-phase-3-enhanced-calendar-tools)
 5. [Phase 4: Places ↔ Booking Bridge (Week 4–5)](#5-phase-4-places--booking-bridge)
-6. [Phase 5: Settings & Administration (Week 5)](#5-phase-5-settings--administration)
-7. [Phase 6: Testing & Validation (Week 5–6)](#6-phase-6-testing--validation)
-8. [File Manifest](#7-file-manifest)
-9. [Testing Strategy](#8-testing-strategy)
-10. [Rollback Plan](#9-rollback-plan)
+6. [Phase 5: Settings & Administration (Week 5)](#6-phase-5-settings--administration)
+7. [File Manifest](#7-file-manifest)
+8. [Testing Strategy](#8-testing-strategy)
+9. [Rollback Plan](#9-rollback-plan)
 
 ---
 
 ## 1. Story Map
 
-```
+```text
 Week 1          Week 2          Week 3          Week 4          Week 5          Week 6
 ─────┬─────────────┬─────────────┬─────────────┬─────────────┬─────────────┬─────────────▶
 
@@ -54,7 +53,7 @@ Week 1          Week 2          Week 3          Week 4          Week 5          
 
 **`README.md`** — Follows the folder README convention (purpose, public surface, neighbors, conventions). declare:
 
-```
+```text
 # Adapters
 
 ## Purpose
@@ -1501,7 +1500,7 @@ $place_data['jetbooking_info']     = $this->get_linked_jetbooking_data( $place_i
 
 **New UI section:** "Booking Adapter Status" with cards for each adapter:
 
-```
+```text
 ┌─────────────────────────────────┐  ┌─────────────────────────────────┐
 │ JetAppointment                  │  │ JetBooking                      │
 │ Status: ✅ Connected            │  │ Status: ⚠️ Degraded             │
@@ -1564,7 +1563,7 @@ wp nvoos booking import jetbooking-units --instance-id=42
 
 ### New Files (20 total)
 
-```
+```text
 addons/pro/includes/adapters/
 ├── README.md                                          ← Story 1.1
 ├── interface-wp-mcp-ai-booking-adapter.php             ← Story 1.1
@@ -1602,7 +1601,7 @@ addons/pro/tests/tools/calendar-booking/
 
 ### Modified Files (13 total)
 
-```
+```text
 addons/pro/includes/calendar-booking-toolkit-init.php    ← Stories 1.4, 2.4
 addons/pro/includes/tools/calendar-booking/init.php     ← Story 3.8
 addons/pro/includes/tools/calendar-booking/

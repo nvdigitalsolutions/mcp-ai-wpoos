@@ -967,7 +967,9 @@ Acceptance: PHPUnit for writer path containment/symlink refusal/atomic write/rev
 
 ---
 
-## 8. Quick wins (each < 1 day, ship before/inside Phase 0)
+## 8. Quick wins
+
+_Each win is under a day and should ship before or inside Phase 0._
 
 1. Include `description` and `tags` in page payload + manifest tree entries + search index (fixes the TS/interface drift and makes FlexSearch useful).
 2. Fix `extract_frontmatter()` for quoted values/quoted colons and flow arrays (`tags: [a, b]`) — small parser patch with tests.

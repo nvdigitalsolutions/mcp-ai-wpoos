@@ -3,7 +3,7 @@
 ## Before vs After Comparison
 
 ### BEFORE Enhancement ❌
-```
+```text
 ┌─────────────────────────────────────────────┐
 │ ⚙️  Orchestration Modes                     │
 │                                             │
@@ -20,7 +20,7 @@
 ```
 
 ### AFTER Enhancement ✅
-```
+```text
 ┌─────────────────────────────────────────────┐
 │ ⚙️  Orchestration Modes ⓘ                   │
 │    (hover for tooltip)                      │
@@ -46,7 +46,7 @@
 ## Example Displays for Different Scenarios
 
 ### Scenario 1: No Teams
-```
+```text
 ┌─────────────────────────────────────────────┐
 │ ⚙️  Orchestration Modes ⓘ                   │
 │          0/4                                │
@@ -55,7 +55,7 @@
 ```
 
 ### Scenario 2: Single Mode Type (Multiple Teams)
-```
+```text
 ┌─────────────────────────────────────────────┐
 │ ⚙️  Orchestration Modes ⓘ                   │
 │          1/4                                │
@@ -64,7 +64,7 @@
 ```
 
 ### Scenario 3: Mixed Modes
-```
+```text
 ┌─────────────────────────────────────────────┐
 │ ⚙️  Orchestration Modes ⓘ                   │
 │          3/4                                │
@@ -73,7 +73,7 @@
 ```
 
 ### Scenario 4: All Modes in Use
-```
+```text
 ┌─────────────────────────────────────────────┐
 │ ⚙️  Orchestration Modes ⓘ                   │
 │          4/4                                │

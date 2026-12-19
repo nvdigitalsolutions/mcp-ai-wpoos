@@ -274,7 +274,7 @@ Jukebox is **extremely compute-intensive**. Generation times vary based on:
 
 **Solution:** Configure the installation path in NV oOS settings.
 
-```
+```text
 Settings → NV oOS → Tools → Jukebox
 ```
 

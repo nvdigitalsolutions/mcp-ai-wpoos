@@ -108,7 +108,7 @@ first one trustworthy.
 
 ## 5. Enforcement
 
-```
+```text
 assertWithinBudget(assistantId = 0): void
     estate = TenantContext::current()
     for each enabled budget of the estate, tightest scope first:

@@ -44,7 +44,7 @@ OpenRouter itself documents: *"chat completions SDKs will not work with it."*
 
 ### New seam: decision clients (separate from chat clients)
 
-```
+```text
 Interface_WP_MCP_AI_Decision_Client        (new) — decide( $state, $questions, $opts )
 ├── WP_MCP_AI_Typesafe_Client              (new) — native  POST {base}/v1/systemone
 └── WP_MCP_AI_OpenRouter_Client::create_decision()  (extended) — OpenRouter Decisions route

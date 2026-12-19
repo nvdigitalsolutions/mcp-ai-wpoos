@@ -11,7 +11,7 @@ URL: `wp-admin/admin.php?page=nvoos-pro-dashboard&tab=overview`
 ## Chart 1: Control Implementation (Doughnut)
 
 ### Visual Appearance
-```
+```text
     Control Implementation Status
     
          ╔══════════════╗
@@ -46,7 +46,7 @@ URL: `wp-admin/admin.php?page=nvoos-pro-dashboard&tab=overview`
 ## Chart 2: Security Metrics (Line)
 
 ### Visual Appearance
-```
+```text
     Security Metrics Trends (Last 6 Months)
     
     15 │
@@ -76,7 +76,7 @@ URL: `wp-admin/admin.php?page=nvoos-pro-dashboard&tab=overview`
 ## Chart 3: Risk Distribution (Bar)
 
 ### Visual Appearance
-```
+```text
     Risk Distribution by Severity
     
     15 │
@@ -110,7 +110,7 @@ URL: `wp-admin/admin.php?page=nvoos-pro-dashboard&tab=overview`
 
 ## Overall Layout
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │                     NV oOS Pro Dashboard                    │
 │  [ISO 27001] [Overview] [Reports] [Monitoring] [Risk] [MF] │
@@ -225,7 +225,7 @@ Open console (F12) and look for these messages in order:
 If Chart.js fails to load, you should see **tables instead of charts**:
 
 ### Control Implementation Table
-```
+```text
 ┌──────────────┬───────┐
 │ Implemented  │  83   │
 │ Partial      │   0   │
@@ -235,13 +235,13 @@ If Chart.js fails to load, you should see **tables instead of charts**:
 ```
 
 ### Security Metrics Summary
-```
+```text
 Recent Incidents: 2
 Vulnerabilities Fixed: 12
 ```
 
 ### Risk Distribution Table
-```
+```text
 ┌──────────┬───────┐
 │ Critical │   0   │
 │ High     │   3   │

@@ -21,7 +21,7 @@ This guide covers the tool-backed command set. A full table lives in
 
 ### Basic Command Structure
 
-```
+```text
 /command-name --parameter="value" --flag
 ```
 
@@ -33,7 +33,7 @@ Every command also accepts `--json` for a JSON envelope of the result.
 
 ### Finding Available Commands
 
-```
+```text
 /help                     # List all commands
 /help video-compress      # Detailed help for a command
 /help --detailed          # Detailed information for all commands

@@ -11,7 +11,7 @@ The Abilities API provides machine-readable plugin operations with JSON Schema c
 
 ## Architecture
 
-```
+```text
 includes/abilities/
 ├── abilities-init.php              # Bootstrap (49 lines)
 ├── class-wp-mcp-ai-ability-registrar.php        # Registration & lifecycle (188 lines)

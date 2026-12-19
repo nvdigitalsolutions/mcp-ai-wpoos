@@ -3,7 +3,7 @@
 ## Before the Fix ❌
 
 ### WordPress Post Edit Screen Structure
-```
+```text
 <form name="post" method="post">  ← WordPress Post Form
   │
   ├─ Title Field
@@ -46,7 +46,7 @@ chatContainer.innerHTML = '<form class="wp-mcp-ai-chat__form">...</form>';
 ## After the Fix ✅
 
 ### Updated HTML Structure
-```
+```text
 <form name="post" method="post">  ← WordPress Post Form
   │
   ├─ Title Field
@@ -169,19 +169,19 @@ if (form.tagName === 'FORM') {
 ## Testing Scenarios
 
 ### Scenario 1: Modal in Post Edit Screen (Fixed)
-```
+```text
 WordPress Admin → Projects → Edit Project → AI Assistant Metabox → Open Modal
 └─ ✅ All buttons work
 ```
 
 ### Scenario 2: Shortcode Chat (Still Works)
-```
+```text
 Frontend Page → [ai_chat] shortcode
 └─ ✅ Uses real <form>, everything works as before
 ```
 
 ### Scenario 3: Gutenberg Block (Still Works)
-```
+```text
 Block Editor → AI Chat Block
 └─ ✅ Uses real <form>, everything works as before
 ```

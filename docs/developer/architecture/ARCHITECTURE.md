@@ -104,7 +104,7 @@ graph LR
 
 ### High-Level Architecture
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────────────┐
 │                         Frontend Layer                               │
 │  ┌───────────┐  ┌───────────┐  ┌───────────┐  ┌───────────────────┐ │
@@ -297,7 +297,7 @@ See [orchestration/ORCHESTRATION-LAYER-ARCHITECTURE.md](orchestration/ORCHESTRAT
 
 ### Chat Request Flow
 
-```
+```text
  1. User sends message via frontend (shortcode / Elementor / chat bubble / TMA)
     ↓
  2. JavaScript chat.js validates and bundles message
@@ -333,7 +333,7 @@ See [REQUEST-FLOW-WALKTHROUGH.md](REQUEST-FLOW-WALKTHROUGH.md) for the full anno
 
 ### Tool Execution Flow
 
-```
+```text
  1. AI model requests tool execution (tool_calls array in response)
     ↓
  2. extract_tool_calls_from_response() normalises format
@@ -565,7 +565,7 @@ See [../features/performance/PERFORMANCE-OPTIMIZATION.md](../features/performanc
 
 ### Test Suite Structure
 
-```
+```text
 tests/
 ├── bootstrap.php              # PHPUnit bootstrap
 ├── test-*.php                # Unit tests (60+ files)
@@ -588,7 +588,7 @@ See [../../CONTRIBUTING.md](../../CONTRIBUTING.md) for testing guidelines.
 
 ## Directory Structure
 
-```
+```text
 mcp-ai-wpoos/
 ├── includes/                  # Core plugin code (761 PHP files)
 │   ├── a2a/                  # Agent-to-Agent protocol

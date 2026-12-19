@@ -152,7 +152,7 @@ Use headings, lists, and code blocks to convey the expected behaviour clearly.
 
 At inference time, the selected skills are combined into a single block prepended to the system prompt:
 
-```
+```text
 # Active Skills
 
 You have the following specialized skills loaded. Use them when relevant to the user's request:
@@ -286,7 +286,7 @@ Manifests are cached in WordPress transients (24-hour TTL by default; filterable
 
 ## File System Layout
 
-```
+```text
 wp-content/
 └── uploads/
     └── mcp-ai-skills/

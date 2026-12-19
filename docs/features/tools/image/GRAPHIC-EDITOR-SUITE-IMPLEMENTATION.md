@@ -69,7 +69,7 @@ Created `WP_MCP_AI_Tool_Image_Base` abstract class providing:
 - Easy to add new tools without breaking existing ones
 
 **Example of Chaining:**
-```
+```text
 User: "Make this image square, rotate it 90 degrees, and convert to WebP"
 
 AI executes:

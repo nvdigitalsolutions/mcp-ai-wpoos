@@ -4,7 +4,7 @@
 
 The cron status badge appears in the chat controls area, between the quota monitor and the control buttons:
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │  Chat Interface                                                 │
 ├─────────────────────────────────────────────────────────────────┤
@@ -27,14 +27,14 @@ The cron status badge appears in the chat controls area, between the quota monit
 ### Hidden State (No Jobs)
 When there are no cron jobs, the badge is completely hidden:
 
-```
+```text
 Quota: 50%                             💾 📤 📋 ➕
 ```
 
 ### Pending Jobs Only
 When there are pending jobs scheduled to run:
 
-```
+```text
 Quota: 50%   [Jobs: ⏳ 2]             💾 📤 📋 ➕
                     ▲
                     Blue badge with hourglass emoji
@@ -44,7 +44,7 @@ Quota: 50%   [Jobs: ⏳ 2]             💾 📤 📋 ➕
 ### Completed Jobs Only
 When there are completed jobs:
 
-```
+```text
 Quota: 50%   [Jobs: ✓ 5]              💾 📤 📋 ➕
                     ▲
                     Green badge with checkmark
@@ -54,7 +54,7 @@ Quota: 50%   [Jobs: ✓ 5]              💾 📤 📋 ➕
 ### Both Pending and Completed
 When there are both types of jobs:
 
-```
+```text
 Quota: 50%   [Jobs: ⏳ 2 ✓ 5]        💾 📤 📋 ➕
                     ▲      ▲
                     Blue   Green
@@ -64,7 +64,7 @@ Quota: 50%   [Jobs: ⏳ 2 ✓ 5]        💾 📤 📋 ➕
 ## Color Coding
 
 ### Light Mode
-```
+```text
 ┌────────────────────────────────┐
 │ Jobs: ⏳ 2  ✓ 5               │  <- Gray background
 │       ▲      ▲                 │
@@ -83,7 +83,7 @@ Quota: 50%   [Jobs: ⏳ 2 ✓ 5]        💾 📤 📋 ➕
 - Icon: ✓ (checkmark)
 
 ### Dark Mode
-```
+```text
 ┌────────────────────────────────┐
 │ Jobs: ⏳ 2  ✓ 5               │  <- Dark gray background
 │       ▲      ▲                 │
@@ -99,7 +99,7 @@ Quota: 50%   [Jobs: ⏳ 2 ✓ 5]        💾 📤 📋 ➕
 
 On smaller screens, the layout adjusts:
 
-```
+```text
 ┌───────────────────────────────┐
 │ Chat Interface                │
 ├───────────────────────────────┤
@@ -123,7 +123,7 @@ On smaller screens, the layout adjusts:
 ## Update Behavior
 
 ### Initial Load
-```
+```text
 1. Chat loads
 2. Status badge hidden (default)
 3. After 500ms delay:
@@ -133,7 +133,7 @@ On smaller screens, the layout adjusts:
 ```
 
 ### Polling Updates
-```
+```text
 Every 30 seconds:
 1. Fetch latest status from API
 2. Update badge counts
@@ -152,7 +152,7 @@ Every 30 seconds:
 
 Hovering over each badge shows a tooltip:
 
-```
+```text
 [Jobs: ⏳ 2 ✓ 5]
         ▲
         │
@@ -167,7 +167,7 @@ Hovering over each badge shows a tooltip:
 ## Accessibility
 
 ### Screen Reader Announcement
-```
+```text
 <div role="status" aria-live="polite" aria-atomic="true">
   Jobs: 2 pending, 5 completed
 </div>
@@ -177,7 +177,7 @@ When status changes, screen readers announce:
 ```
 
 ### High Contrast Mode
-```
+```text
 ┌────────────────────────────────┐
 │ Jobs: ⏳ 2  ✓ 5               │  <- Border added
 │  ┌──────┐  ┌──────┐            │
@@ -200,7 +200,7 @@ When status changes, screen readers announce:
 ```
 
 ### Display:
-```
+```text
 [Jobs: ⏳ 2 ✓ 5]
         │    │
         │    └─ counts.completed
@@ -229,7 +229,7 @@ When status changes, screen readers announce:
 ## User Flow Example
 
 ### Creating a Job
-```
+```text
 User types: "Create a cron job to email me daily"
 
 1. AI processes request
@@ -241,7 +241,7 @@ User types: "Create a cron job to email me daily"
 ```
 
 ### Job Execution
-```
+```text
 After 24 hours, job runs:
 
 1. WordPress executes the job
@@ -252,7 +252,7 @@ After 24 hours, job runs:
 ```
 
 ### Job Retention
-```
+```text
 After 24 hours (default retention):
 
 1. Cron manager prunes old jobs
@@ -282,7 +282,7 @@ After 24 hours (default retention):
 ## Browser DevTools View
 
 ### Network Tab
-```
+```text
 GET /wp-json/mcp-ai/v1/cron-status?limit=10
 Status: 200 OK
 Size: 487 bytes
@@ -291,7 +291,7 @@ Frequency: Every 30s
 ```
 
 ### Console (with logging)
-```
+```text
 [Cron Status] Polling started for container: wp-mcp-ai-chat-123
 [Cron Status] Status updated: {pending: 2, completed: 5}
 [Cron Status] Badge shown

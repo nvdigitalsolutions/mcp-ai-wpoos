@@ -96,7 +96,7 @@ Phase B so Phase A lands reviewable first.
 
 ### P1 — CascadeRouter (lib/core, framework-agnostic)
 
-```
+```text
 CascadeRouter (new, Application/Provider)
 ├── wraps ProviderRouter (passthrough when disabled or unconfigured)
 ├── ComplexityClassifierInterface  (new contract) — classify(messages, options)

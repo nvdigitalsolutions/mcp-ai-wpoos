@@ -163,7 +163,7 @@ confidence intervals.
 
 ### 2.1 The spine
 
-```
+```text
 Portal capture ──┐
                  ├──→ Identity & Consent ──→ Session ──→ Access Policy
 Controller ──────┤                              │
@@ -217,7 +217,7 @@ enforced mechanically (§6), not by code review.
 
 `lib/` already proves the pattern with **four hosts**:
 
-```
+```text
 lib/core                 ← framework-agnostic engine
 lib/wordpress-adapter    ← WP host
 lib/laravel-adapter      ← Laravel host
@@ -270,7 +270,7 @@ That is exactly the decoupling an addon needs.
 Chosen because it is the closest structural analogue — a `nvoos-`-prefixed addon
 with its own tooling:
 
-```
+```text
 addons/nvoos-astro-bridge/
 ├── nvoos-astro-bridge.php     ← plugin header + bootstrap
 ├── composer.json              ← own PSR-4, own PHP req
@@ -311,7 +311,7 @@ addons/nvoos-astro-bridge/
 
 ### 5.1 Target tree
 
-```
+```text
 addons/nvoos-wifi/
 ├── nvoos-wifi.php                     Plugin header, bootstrap, version constants
 ├── uninstall.php                      Data-removal (opt-in; see §9.4)
@@ -383,7 +383,7 @@ most important structural consequence of portability, and it is easy to get wron
 The Laravel side is **not** a copy of the WordPress side. It is a thin host over the
 same `domain/` and `services/`:
 
-```
+```text
 laravel app
 ├── composer.json          require "nvoos/wifi": "*" (path repo, type: library)
 ├── routes/wifi.php        Route::get('/wifi/venues/{id}/kpis', [WifiController::class, 'kpis'])
@@ -411,7 +411,7 @@ calling `get_option()`.
 
 **Now:**
 
-```
+```text
 composer run quality:domain-purity          # strict + advisory report, exit 1 on strict
 composer run quality:domain-purity:strict   # exit 1 on advisory too
 php bin/check-domain-purity.php --report    # never fails

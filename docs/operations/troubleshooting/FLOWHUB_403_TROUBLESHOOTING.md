@@ -161,12 +161,12 @@ FlowHub supports multi-location dispensaries. Some API endpoints may require or 
 ## API Documentation Research
 
 ### Endpoint Being Used
-```
+```text
 GET https://api.flowhub.co/v0/inventoryNonZero
 ```
 
 ### Expected Headers
-```
+```text
 clientId: <your-client-id>
 key: <your-api-key>
 Accept: application/json

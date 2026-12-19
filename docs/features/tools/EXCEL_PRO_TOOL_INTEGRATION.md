@@ -7,7 +7,7 @@ The Excel Pro tool (`pro_excel_document`) is properly integrated with the Docume
 ## Tool Details
 
 ### File Location
-```
+```text
 addons/pro/includes/tools/document-generation/class-wp-mcp-ai-tool-pro-excel-document.php
 ```
 
@@ -82,7 +82,7 @@ The settings page provides status indicators for:
 2. **NPM packages status**: Verifies all three packages (pdfkit, docx, exceljs) are installed
 
 If packages are missing, the page shows:
-```
+```text
 ⚠ Not Installed
 cd /path/to/addons/pro/ && npm install
 ```

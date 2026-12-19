@@ -60,7 +60,7 @@ FlowHub is the leading cannabis dispensary POS in the US, serving 1,000+ dispens
 
 ## Understanding the Architecture
 
-```
+```text
 FlowHub API ──(Action Scheduler, 1–60 min)──▶ JetEngine CCT (flowhub_inventory)
                                                       │
                     ┌─────────────────────────────────┼──────────────────┐

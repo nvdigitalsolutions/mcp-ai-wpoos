@@ -245,7 +245,7 @@ wp profession orchestration-stats
 ```
 
 Expected output:
-```
+```text
 Orchestration Statistics:
 
 Agent Roles:

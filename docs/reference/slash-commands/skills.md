@@ -4,7 +4,7 @@
 
 ## Synopsis
 
-```
+```text
 /skills [--list] [--install=<slug>] [--show=<slug>] [--json]
 ```
 
@@ -21,7 +21,7 @@ List, inspect, and install agent skill packs. Falls back to scanning `includes/b
 
 ## Examples
 
-```
+```text
 /skills
 /skills --show=pdf
 /skills --install=brand-guidelines

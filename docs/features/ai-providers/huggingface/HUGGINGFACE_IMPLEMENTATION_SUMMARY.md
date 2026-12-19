@@ -188,7 +188,7 @@ Standard Hugging Face approach:
 
 ### 4. Default Endpoint
 Public Inference API:
-```
+```text
 https://api-inference.huggingface.co/v1
 ```
 

@@ -85,7 +85,7 @@ SLA-based prioritization ensures critical operations get resources first while b
 
 ### The Formula
 
-```
+```text
 L = λ × W
 
 Where:
@@ -150,7 +150,7 @@ workers = ceil(ρ) = ceil(1.0) = 1 worker minimum
 
 ## Architecture
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │                         Tool Registry                            │
 │  Each tool declares capabilities:                                │

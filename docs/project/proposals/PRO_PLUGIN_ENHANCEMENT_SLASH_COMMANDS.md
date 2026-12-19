@@ -89,7 +89,7 @@ Implement a user-friendly slash command interface accessible from:
 **Purpose:** Complete task-to-production automation for WordPress content and development.
 
 **Workflow:**
-```
+```text
 1. Task Discovery → Analyze site needs (drafts, updates, SEO issues)
 2. Context Analysis → Deep site/content exploration
 3. Planning → Generate implementation strategy
@@ -140,7 +140,7 @@ class WP_MCP_AI_Tool_Next_Task extends WP_MCP_AI_Tool_Base {
 **Purpose:** Automated content review, optimization, and publishing.
 
 **Workflow:**
-```
+```text
 1. Pre-flight → Check content readiness (featured image, meta, categories)
 2. SEO Check → Verify Rank Math/Yoast optimization
 3. Quality Review → Grammar, readability, brand consistency
@@ -161,7 +161,7 @@ class WP_MCP_AI_Tool_Next_Task extends WP_MCP_AI_Tool_Base {
 **Purpose:** Detect and remove low-quality content artifacts (WordPress-specific deslop).
 
 **Detection Phases:**
-```
+```text
 Phase 1: Regex Patterns (HIGH certainty)
 - Placeholder text ("Lorem ipsum", "Coming soon")
 - Draft markers ("[DRAFT]", "[TODO]")
@@ -188,7 +188,7 @@ Phase 3: AI Review (LOW certainty)
 **Purpose:** Automated performance investigation and optimization.
 
 **10-Phase Investigation:**
-```
+```text
 1. Baseline Measurement → Current performance metrics
 2. Database Analysis → Query optimization opportunities
 3. Cache Strategy → Redis/object cache configuration
@@ -319,7 +319,7 @@ wp mcp-ai slash audit-site --output=json
 #### Architecture
 
 **Core Components:**
-```
+```text
 ┌─────────────────────────────────────────────────┐
 │         Workflow Orchestration Engine           │
 ├─────────────────────────────────────────────────┤
@@ -886,7 +886,7 @@ class WP_MCP_AI_Tool_Optimize_Performance extends WP_MCP_AI_Tool_Base {
 
 ### File Structure
 
-```
+```text
 addons/pro/
 ├── includes/
 │   ├── slash-commands/

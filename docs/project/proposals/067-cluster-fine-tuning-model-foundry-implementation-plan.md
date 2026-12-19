@@ -87,7 +87,7 @@ Files:
 
 Pipeline order (R1) enforced by `WP_MCP_AI_Corpus_Governance::build_corpus()`:
 
-```
+```text
 format filter → exact dedup → semantic dedup → heuristic caps (per-case char
 cap, skip reasons) → PII scrub → decontamination vs holdout → split
 (train / holdout 80/20) → provenance manifest + sharded JSONL

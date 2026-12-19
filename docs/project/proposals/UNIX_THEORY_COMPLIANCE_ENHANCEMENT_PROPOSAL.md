@@ -116,7 +116,7 @@ NV oOS has grown to ~830 tools across Base and Pro. As the tool count expands, s
 
 Guiding rule:
 
-```
+```text
 if count(action_enum_values) > 4:
     split into dedicated tool classes
 ```

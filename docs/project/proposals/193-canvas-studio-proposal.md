@@ -177,7 +177,7 @@ Canva Magic Layers, Adobe Firefly, Figma Weave, and Penpot each cover part of th
 
 #### 1) Precision Loop
 
-```
+```text
 1K draft (minimal/medium) → approve → 2K final → approve → 4K/8K master (upscale last)
 ```
 
@@ -190,7 +190,7 @@ Canva Magic Layers, Adobe Firefly, Figma Weave, and Penpot each cover part of th
 
 Every operation is a node with prompt hash, mask hash, references, model, thinking level, size, cost, status, actor, and provenance.
 
-```
+```text
 op_01 generate ──► op_02 mask-edit ──► op_03 recolor (#C86D49)
                         │
                         ├──► op_04 branch (relight) ──► op_05 upscale 4K
@@ -575,7 +575,7 @@ flowchart TB
 
 ### 6.4 Frontend module map
 
-```
+```text
 addons/media-studio/src/canvas/
 ├── CanvasStudio.tsx          ← shell, toolbar, status bar
 ├── CanvasStage.tsx           ← Konva stage, layers, zoom/pan

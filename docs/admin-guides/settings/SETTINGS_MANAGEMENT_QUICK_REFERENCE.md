@@ -53,7 +53,7 @@
 ### Daily Operations
 
 **Before Making Changes**:
-```
+```text
 1. Export Settings (backup)
 2. Make changes
 3. Save
@@ -61,7 +61,7 @@
 ```
 
 **Settings Not Working**:
-```
+```text
 1. Clear Cache
 2. Test
 3. If still broken: Check Health
@@ -71,7 +71,7 @@
 ### Migration
 
 **Staging → Production**:
-```
+```text
 1. Configure on staging
 2. Export from staging
 3. Import to production
@@ -82,7 +82,7 @@
 ### Troubleshooting
 
 **Step-by-Step**:
-```
+```text
 1. Check Health → Identify issues
 2. Clear Cache → Remove stale data
 3. Export Settings → Create backup

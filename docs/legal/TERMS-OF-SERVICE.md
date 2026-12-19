@@ -45,12 +45,12 @@ bind that entity. More than one Part of these Terms may apply to you.
 
 ---
 
-# Part A — NV oOS Paid Products
+## Part A — NV oOS Paid Products
 
 The Products are sold by **NV Digital Unlocked LLC**, under license from
 NV Digital Solutions, the developer and owner of the NV oOS software.
 
-## 1. The Products
+### 1. The Products
 
 1.1. The **NV oOS Complete** bundle is a separately distributed WordPress
 plugin containing the full NV oOS system (base plugin plus Pro add-ons). A
@@ -64,7 +64,7 @@ disclaimers. Your payment is for the license key, updates, support, and
 distribution convenience of the paid Products — GPL-covered components remain
 licensed under the GPL.
 
-## 2. Important: Testing Status and Destructive Capabilities
+### 2. Important: Testing Status and Destructive Capabilities
 
 2.1. **The Products are under active development and are provided for
 testing.** They may contain bugs, defects, incomplete features, and
@@ -93,7 +93,7 @@ The full risk catalogue and mitigation checklist is published in the
 [Warranty, Liability, and Safe Use Notice](../../WARRANTY.md), which forms
 part of these Terms by reference.
 
-## 3. Orders, Acceptance, and Account
+### 3. Orders, Acceptance, and Account
 
 3.1. Orders are placed through our checkout service and processed by Stripe,
 our payment processor. A purchase is complete when Stripe confirms your
@@ -108,7 +108,7 @@ have the legal capacity to enter into these Terms.
 publishing, or transferring your license key is a breach of these Terms and
 may result in revocation.
 
-## 4. License Grant and Restrictions
+### 4. License Grant and Restrictions
 
 4.1. Subject to these Terms and your payment, we grant you a personal,
 non-exclusive, non-transferable license to install and use the purchased
@@ -127,7 +127,7 @@ provided at checkout). One license covers one WordPress installation.
 4.3. Nothing in these Terms restricts rights you retain under the GPLv3 with
 respect to GPL-covered components of the Products.
 
-## 5. Fees and Payment
+### 5. Fees and Payment
 
 5.1. Fees are displayed at checkout and are charged in the listed currency
 (USD by default) as a one-time payment. Prices may change at any time;
@@ -140,7 +140,7 @@ applicable to your purchase.
 secure elements. We never receive or store your card data. Stripe's own terms
 and privacy policy apply to their processing.
 
-## 6. Refunds — 30-Day Money-Back Guarantee
+### 6. Refunds — 30-Day Money-Back Guarantee
 
 6.1. We offer a **30-day, no-questions-asked, money-back guarantee** on all
 Products. If you are unhappy with your purchase for any reason within 30 days
@@ -155,7 +155,7 @@ your purchase reference.
 and remove the Product from your site. Continuing to use a refunded license
 is a breach of these Terms.
 
-## 7. Updates and Support
+### 7. Updates and Support
 
 7.1. Your license includes updates for **one (1) year** from the date of
 purchase. During that period, and while we continue to maintain the Product,
@@ -170,7 +170,7 @@ custom development, third-party services, or issues arising from
 misconfiguration, unauthorised modification, or use contrary to these Terms
 or the warranty notice.
 
-## 8. Third-Party Services and AI Providers
+### 8. Third-Party Services and AI Providers
 
 8.1. The Products integrate with third-party services, including AI
 providers (such as OpenAI, Google Gemini, Anthropic, and others), payment
@@ -201,7 +201,7 @@ law (including FTC rules) requires it. The Products are not designed or
 suitable for safety-critical, life-support, medical-device, or critical
 infrastructure uses, and such uses are prohibited.
 
-## 9. Your Responsibilities
+### 9. Your Responsibilities
 
 You are responsible for:
 
@@ -214,7 +214,7 @@ You are responsible for:
 - complying with the [Acceptable Use Policy](ACCEPTABLE-USE-POLICY.md),
   which forms part of these Terms.
 
-## 10. No Warranty
+### 10. No Warranty
 
 10.1. **The Products are provided "AS IS" and "AS AVAILABLE", without
 warranty of any kind**, express or implied, including warranties of
@@ -224,7 +224,7 @@ or information obtained from us creates any warranty not stated in these
 Terms. The formal warranty disclaimer is also set out in the GPLv3
 (Sections 15–16) and the [Warranty, Liability, and Safe Use Notice](../../WARRANTY.md).
 
-## 11. Limitation of Liability
+### 11. Limitation of Liability
 
 11.1. To the maximum extent permitted by applicable law, in no event shall
 NV Digital Unlocked LLC, NV Digital Solutions, their contributors, or their
@@ -243,7 +243,7 @@ rise to the claim.
 liability. In those jurisdictions, our liability is limited to the maximum
 extent permitted by law.
 
-## 12. Termination and Suspension
+### 12. Termination and Suspension
 
 12.1. We may suspend or revoke a license without prior notice if we
 reasonably determine that you have breached these Terms, misused the
@@ -254,7 +254,7 @@ chargeback or payment dispute.
 provided by the Refund Policy. Sections 2, 4, 8, 10, 11, 12, 13, 14, and 15
 survive termination.
 
-## 13. Changes to These Terms
+### 13. Changes to These Terms
 
 13.1. We may update these Terms from time to time. Updated Terms are
 effective when published at their canonical URL, and the version in force at
@@ -262,7 +262,7 @@ the time of your purchase applies to that purchase. Your continued use of the
 Products after a change constitutes acceptance of the updated Terms, except
 where applicable law requires otherwise.
 
-## 14. Governing Law and Disputes
+### 14. Governing Law and Disputes
 
 14.1. These Terms are governed by the laws of the State of Florida, United
 States, without regard to conflict-of-law rules, and you consent to the
@@ -274,7 +274,7 @@ that we may attempt to resolve the matter informally. Nothing in these Terms
 limits your rights under mandatory consumer-protection laws of your
 jurisdiction.
 
-## 15. General
+### 15. General
 
 15.1. These Terms, together with the Refund Policy, the Acceptable Use
 Policy, the Privacy Policy, and the Warranty Notice, constitute the entire
@@ -286,7 +286,7 @@ provisions remain in full force and effect.
 
 15.3. Our failure to enforce any provision is not a waiver of that provision.
 
-## 16. Contact
+### 16. Contact
 
 - **Sales, support, and refunds (handled on behalf of NV Digital Unlocked LLC):**
   [support@nvdigitalsolutions.com](mailto:support@nvdigitalsolutions.com)
@@ -295,20 +295,20 @@ provisions remain in full force and effect.
 
 ---
 
-# Part B — Website, Services, and Training
+## Part B — Website, Services, and Training
 
 Part B governs your use of the NV Digital Solutions website, digital
 services, consulting, and training programs (the "Services"). Part A governs
 the paid NV oOS Products and Part C governs the NV Digital Unlocked
 marketplace. Nothing in Part B limits or modifies Part A or Part C.
 
-## 17. Scope of Services
+### 17. Scope of Services
 
 17.1. **NV Digital Solutions** provides digital services, consulting, and
 training. Service descriptions on our website, in proposals, and in program
 materials form part of the scope of each engagement.
 
-## 18. Programs and Consulting
+### 18. Programs and Consulting
 
 18.1. All training programs (e.g., AI Learner, CX Essentials) and consulting
 services are delivered by NV Digital Solutions founders.
@@ -318,7 +318,7 @@ unless otherwise stated in the program materials for the specific program or
 engagement. This does not affect the 30-day money-back guarantee that
 applies to the paid Products under Part A, Section 6.
 
-## 19. Intellectual Property
+### 19. Intellectual Property
 
 19.1. All digital resources — including templates, toolkits, courses, and
 program materials — remain the property of NV Digital Solutions. You may not
@@ -328,7 +328,7 @@ resell, distribute, or copy them without written consent.
 Section 4. This Section 19 applies to all other digital resources and
 Services content.
 
-## 20. Liability, Disclaimers, and Modifications (Services)
+### 20. Liability, Disclaimers, and Modifications (Services)
 
 20.1. NV Digital Solutions is not responsible for third-party tools or
 service interruptions caused by external providers (including hosting,
@@ -345,13 +345,13 @@ applicable law requires otherwise.
 
 ---
 
-# Part C — NV Digital Unlocked Marketplace
+## Part C — NV Digital Unlocked Marketplace
 
 Part C governs the NV Digital Unlocked marketplace, which is operated by
 **NV Digital Unlocked LLC**. Part A governs the paid NV oOS Products and Part
 B governs the Services. Nothing in Part C limits or modifies Part A or Part B.
 
-## 21. The Marketplace
+### 21. The Marketplace
 
 21.1. **NV Digital Unlocked LLC** operates a marketplace where independent
 vendors list and sell merchandise, fulfilled by Printful. NV Digital Unlocked
@@ -361,7 +361,7 @@ merchandise listed by vendors.
 21.2. By listing products on the marketplace, vendors agree to this Part C
 and to any vendor terms published on the marketplace.
 
-## 22. Marketplace Vendor Responsibilities
+### 22. Marketplace Vendor Responsibilities
 
 22.1. Vendors on the NV Digital Unlocked marketplace:
 
@@ -371,7 +371,7 @@ and to any vendor terms published on the marketplace.
 - are charged a **5% service fee** by NV Digital Unlocked LLC for showcasing
   products.
 
-## 23. Marketplace Customer Responsibilities
+### 23. Marketplace Customer Responsibilities
 
 23.1. Customers purchasing products through the marketplace acknowledge
 that **NV Digital Unlocked LLC is not the seller of record** for physical
@@ -381,7 +381,7 @@ products.
 delivery, refunds) should be directed to the vendor (e.g., NV Digital
 Unlocked or other listed vendors).
 
-## 24. Marketplace Liability, Disclaimers, and Modifications
+### 24. Marketplace Liability, Disclaimers, and Modifications
 
 24.1. NV Digital Unlocked LLC is not responsible for vendor products,
 third-party tools, or service interruptions caused by external providers
@@ -395,7 +395,7 @@ it received in connection with the transaction giving rise to the claim.
 marketplace constitutes acceptance of any changes, except where applicable
 law requires otherwise.
 
-## 25. Marketplace Governing Law and Contact
+### 25. Marketplace Governing Law and Contact
 
 25.1. Part C is governed by the laws of the State of Florida, United States,
 without regard to conflict-of-law rules, and you consent to the exclusive

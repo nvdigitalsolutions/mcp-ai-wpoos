@@ -46,7 +46,7 @@ Based on your site URL (e.g., `https://bots.nvdigital.solutions`), configure the
 
 ##### **Authorized JavaScript origins**
 Add your site's base URL without any path:
-```
+```text
 https://bots.nvdigital.solutions
 ```
 
@@ -54,7 +54,7 @@ https://bots.nvdigital.solutions
 
 ##### **Authorized redirect URIs**
 Add the exact callback URL that Google will redirect to after authentication:
-```
+```text
 https://bots.nvdigital.solutions/wp-admin/admin.php?wp_mcp_ai_oauth=gmail_callback
 ```
 
@@ -86,7 +86,7 @@ https://bots.nvdigital.solutions/wp-admin/admin.php?wp_mcp_ai_oauth=gmail_callba
 If you encounter a "400 Bad Request" error or "Parameter not allowed for this message type: action" error when clicking the Connect button:
 
 1. **Verify the redirect URI** in Google Cloud Console exactly matches:
-   ```
+   ```text
    https://YOUR-SITE-URL/wp-admin/admin.php?wp_mcp_ai_oauth=gmail_callback
    ```
 2. Make sure there are no extra spaces or characters

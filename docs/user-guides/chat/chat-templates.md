@@ -113,19 +113,19 @@ When using the NV oOS Chat block in the WordPress block editor:
 
 When using the `[mcp_ai_chat]` shortcode:
 
-```
+```text
 [mcp_ai_chat assistant="123" template="speech-bubbles"]
 ```
 
-```
+```text
 [mcp_ai_chat assistant="123" template="compact"]
 ```
 
-```
+```text
 [mcp_ai_chat assistant="123" template="sidebar"]
 ```
 
-```
+```text
 [mcp_ai_chat assistant="123"] <!-- Defaults to "classic" -->
 ```
 

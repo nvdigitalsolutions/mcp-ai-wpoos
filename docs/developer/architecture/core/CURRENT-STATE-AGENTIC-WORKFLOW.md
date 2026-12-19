@@ -44,7 +44,7 @@ Open Operator System (NV oOS) implements a sophisticated **agentic workflow** wh
 
 ### High-Level Component Diagram
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │                         FRONTEND LAYER                           │
 │                                                                  │
@@ -544,7 +544,7 @@ get_profession_stats()
 
 ### Complete Request Flow
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │ 1. USER INPUT                                                    │
 │    User types message in chat UI                                │
@@ -767,7 +767,7 @@ return response;
 
 **User Request**: "What are my recent posts and what's the current time?"
 
-```
+```text
 Iteration 0:
   User: "What are my recent posts and what's the current time?"
   
@@ -828,7 +828,7 @@ The loop has a maximum iteration limit to prevent:
    ```
 
 2. **Admin Setting** (General Settings → Custom AI Settings subtab)
-   ```
+   ```text
    Settings → NV oOS → General Settings → Custom AI Settings (Filters) → Max Agentic Iterations
    ```
 
@@ -941,7 +941,7 @@ class WP_MCP_AI_Tool_Get_Recent_Posts implements WP_MCP_AI_Tool_Interface {
 
 ### Tool Execution Flow
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │ 1. TOOL CALL RECEIVED                                            │
 │    From LLM response: tool_calls array                          │
@@ -1204,7 +1204,7 @@ class WP_MCP_AI_Agentic_Workflow_Optimizer {
 
 ### Message Flow Diagram
 
-```
+```text
 User Message
      ↓
 ┌────────────────────────────────────────┐

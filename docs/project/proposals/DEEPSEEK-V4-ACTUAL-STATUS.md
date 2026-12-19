@@ -11,7 +11,7 @@
 ### Fixed: Fatal Error in Orchestration Overview Page
 
 **Issue:** Fatal error when accessing the orchestration layer overview page:
-```
+```text
 Fatal error: Call to undefined method WP_MCP_AI_Tool_Registry::instance()
 ```
 

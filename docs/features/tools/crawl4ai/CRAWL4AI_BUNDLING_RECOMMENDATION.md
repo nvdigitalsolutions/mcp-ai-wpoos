@@ -43,7 +43,7 @@ After comprehensive analysis of the existing crawl4ai integration and assessment
 
 The plugin currently implements a **hybrid dual-mode architecture**:
 
-```
+```text
 ┌────────────────────────────────────────────────────────────┐
 │                WordPress Plugin (NV oOS)                   │
 │  ┌──────────────────────────────────────────────────────┐  │
@@ -160,7 +160,7 @@ The plugin currently implements a **hybrid dual-mode architecture**:
 #### A. Resource Overhead
 
 **Crawl4AI Dependencies:**
-```
+```text
 Python 3.8+                  ~50MB
 FastAPI + Uvicorn            ~30MB
 Playwright Browser Binaries  ~900MB (Chromium)
@@ -168,7 +168,7 @@ Total Base Install          ~1GB
 ```
 
 **Per-Instance Resource Usage:**
-```
+```text
 Memory per browser:  200-500MB
 Typical pool (5):    1-2.5GB RAM
 Concurrent jobs:     1-2 CPU cores
@@ -183,7 +183,7 @@ Concurrent jobs:     1-2 CPU cores
 #### B. Compatibility Issues
 
 **Platform Requirements:**
-```
+```text
 Operating System:
   ✅ Linux (Ubuntu 20.04+, Debian 11+)
   ⚠️  macOS (local development only)
@@ -227,7 +227,7 @@ Hosting:
 #### D. Maintenance Burden
 
 **Update Complexity:**
-```
+```text
 WordPress Plugin Update Cycle:
   - PHP code changes only
   - Standard WordPress update mechanism
@@ -254,7 +254,7 @@ Bundled Crawl4AI Update Cycle:
 #### A. Target Market Misalignment
 
 **NV oOS User Profile:**
-```
+```text
 Primary Users:
   - Small to medium businesses (SMB)
   - WordPress site owners
@@ -268,7 +268,7 @@ Typical Hosting:
 ```
 
 **Crawl4AI Requirements:**
-```
+```text
 Ideal Users:
   - Enterprise organizations
   - Data scraping operations
@@ -305,7 +305,7 @@ Required Hosting:
 #### C. Support Complexity
 
 **Current Support Tickets (Estimated):**
-```
+```text
 WordPress Plugin Issues:       90%
   - Configuration problems
   - API key setup
@@ -319,7 +319,7 @@ Remote Service Issues:         10%
 ```
 
 **With Bundled Service (Projected):**
-```
+```text
 WordPress Plugin Issues:       40%
 Python/Playwright Issues:      30%
   - Installation failures
@@ -828,7 +828,7 @@ WantedBy=multi-user.target
 ### Minimum VPS Specifications
 
 **For Light Usage (1-100 jobs/day):**
-```
+```text
 CPU:     1 vCPU
 RAM:     2 GB
 Disk:    20 GB SSD
@@ -843,7 +843,7 @@ Providers:
 ```
 
 **For Medium Usage (100-1000 jobs/day):**
-```
+```text
 CPU:     2 vCPU
 RAM:     4 GB
 Disk:    40 GB SSD
@@ -858,7 +858,7 @@ Providers:
 ```
 
 **For Heavy Usage (1000+ jobs/day):**
-```
+```text
 CPU:     4 vCPU
 RAM:     8 GB
 Disk:    80 GB SSD
@@ -1285,7 +1285,7 @@ class WP_MCP_AI_Tool_Run_Crawl4AI_Job extends WP_MCP_AI_Tool_Base {
 ### Why Playwright/Python Cannot Be Bundled Easily
 
 **1. Binary Dependencies**
-```
+```text
 Playwright requires:
 - Chromium browser binary (~900MB)
 - System libraries (libX11, libglib, etc.)
@@ -1300,7 +1300,7 @@ PHP cannot:
 ```
 
 **2. Process Model Incompatibility**
-```
+```text
 WordPress/PHP:
 - Single-threaded per request
 - Short-lived processes (30-60s)
@@ -1320,7 +1320,7 @@ Conflict:
 ```
 
 **3. Deployment Complexity**
-```
+```text
 Required for bundling:
 1. Detect OS/architecture
 2. Download appropriate Playwright binary

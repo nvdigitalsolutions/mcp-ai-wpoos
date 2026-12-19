@@ -221,7 +221,7 @@ Why Tier 1: it is the only **client product** in the family, the only surface wh
 
 ### 1. File architecture (3 files, one family)
 
-```
+```text
 NV oOS — SPA Toolkit · Tokens        ← variables only (federated collections + modes)
 NV oOS — SPA Toolkit · UI Kit        ← published library (primitives + per-family pattern sets)
 NV oOS — SPA Toolkit · App Flows     ← per-surface screens, prototypes, annotations (tiered)

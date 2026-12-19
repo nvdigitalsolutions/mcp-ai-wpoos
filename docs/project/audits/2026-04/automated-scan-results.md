@@ -32,13 +32,13 @@ vendor/bin/phpcs --error-severity=1 --warning-severity=8 \
 
 ### Root (`./`)
 
-```
+```text
 No security vulnerability advisories found.
 ```
 
 ### Pro (`addons/pro/`)
 
-```
+```text
 No security vulnerability advisories found.
 ```
 
@@ -67,7 +67,7 @@ Auto-fix path: `npm audit fix` (non-breaking) for `yaml`; `npm audit fix --force
 
 Scanned **902** PHP files (base + addons except pro), errors-only.
 
-```
+```text
 A TOTAL OF 330 ERRORS AND 0 WARNINGS WERE FOUND IN 73 FILES
 PHPCBF CAN FIX 168 OF THESE SNIFF VIOLATIONS AUTOMATICALLY
 ```
@@ -90,7 +90,7 @@ Top sniffs by count:
 
 ### 4.1 Prepared-SQL findings (security-relevant)
 
-```
+```text
 addons/graphify/includes/class-nvoos-graphify-db.php
   152 | ERROR | Use placeholders and $wpdb->prepare(); found self
   152 | ERROR | Use placeholders and $wpdb->prepare(); found edges_table
@@ -126,7 +126,7 @@ These are quick `grep`-based sweeps, not exhaustive but representative.
 
 ### 5.2 TLS verification disabled
 
-```
+```text
 includes/tools/class-wp-mcp-ai-tool-trigger-all-import.php:161        sslverify => false
 includes/tools/class-wp-mcp-ai-tool-schedule-all-import.php:239       sslverify => false
 addons/pro/includes/src/Tools/class-wp-mcp-ai-pro-tool-validate-image-for-product.php:457   sslverify => false
@@ -175,7 +175,7 @@ The full audit of all 120 `innerHTML` sites (especially in `addons/pro/build/`) 
 
 ### 5.6 Eval / `Function()` constructors in JS
 
-```
+```text
 addons/algorave/assets/js/algorave-pattern-engine.js:917
     const fn = new Function( 'Tone', code );
 ```

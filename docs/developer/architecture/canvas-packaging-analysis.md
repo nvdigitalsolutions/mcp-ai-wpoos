@@ -12,7 +12,7 @@
 ## Detailed Size Analysis
 
 ### Current State: 33 MB ✅
-```
+```text
 Pro ZIP: 33 MB
 Canvas: Not included
 OCR Method: AI vision models (OpenAI/Anthropic/Google) - no canvas needed
@@ -20,7 +20,7 @@ Fallback: Users install canvas manually for Tesseract PDF OCR
 ```
 
 ### Option 1: Include Full Canvas Package (~83 MB)
-```
+```text
 Pro ZIP: ~83 MB
 Canvas uncompressed: 181 MB
 Canvas compressed: ~50 MB
@@ -39,7 +39,7 @@ Size increase: +150% (33 MB → 83 MB)
 5. **Wrong binaries anyway** - Native modules MUST be compiled for target platform
 
 ### Option 2: Include Canvas JavaScript Only (~33 MB)
-```
+```text
 Pro ZIP: ~33 MB (negligible increase of ~64 KB)
 Canvas/lib: 60 KB (JavaScript wrapper code)
 Canvas/build: EXCLUDED (native binaries)
@@ -167,7 +167,7 @@ So you gain nothing by bundling binaries - users STILL need to install system li
 If you want to make it easier for users needing canvas:
 
 **In WordPress Admin:**
-```
+```text
 Settings → NV oOS → OCR Settings
 
 [Canvas Status: Not Installed]

@@ -39,7 +39,7 @@ The NV oOS SaaS Controller addon currently manages Cloudflare infrastructure (Wo
 
 ## 3. Current State: SaaS Controller Architecture
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────┐
 │                    WP Admin (SaaS Controller UI)               │
 │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌─────────────┐  │
@@ -83,7 +83,7 @@ The NV oOS SaaS Controller addon currently manages Cloudflare infrastructure (Wo
 
 ## 4. Target State: Hybrid PHP + OpenTofu
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────────┐
 │                        GitHub Repository                          │
 │  ┌──────────────────────────────────────────────┐                │
@@ -189,7 +189,7 @@ No OpenTofu provider exists for OpenRouter. Key management stays in PHP permanen
 
 ## 6. OpenTofu Directory Structure
 
-```
+```text
 mcp-ai-wpoos/
 ├── infra/                              # NEW — Infrastructure as Code
 │   ├── main.tf                         # Provider config, backend, encryption

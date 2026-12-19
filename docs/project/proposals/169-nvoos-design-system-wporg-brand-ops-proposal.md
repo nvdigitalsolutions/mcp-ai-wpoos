@@ -397,7 +397,7 @@ Estimates assume one engineer with repo familiarity; review time is separate.
 
 ### 7.1 Readme header (proposed)
 
-```
+```text
 === NV oOS Design System — Brand Tokens & Emails ===
 Contributors: nvdigitalsolutions
 Tags: design tokens, brand kit, theme.json, accessibility, email templates

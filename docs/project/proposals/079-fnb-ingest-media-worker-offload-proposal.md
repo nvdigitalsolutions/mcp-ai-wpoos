@@ -173,7 +173,7 @@ exactly as today — same errors, same fallbacks, same dry-run output.
 
 ## 5. Target Architecture
 
-```
+```text
 Owner file (Drive export, upload, source folder)
                     │
                     ▼

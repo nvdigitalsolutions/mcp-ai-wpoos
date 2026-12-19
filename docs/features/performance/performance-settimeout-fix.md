@@ -11,7 +11,7 @@ This document details the performance optimizations made to eliminate setTimeout
 
 ### Symptoms
 Browser DevTools Console showing performance violations during chat interactions:
-```
+```text
 [Violation] 'setTimeout' handler took 71ms
 [Violation] Forced reflow while executing JavaScript took 33ms
 load-scripts.php?c=1&... [Violation] 'setTimeout' handler took 103ms
@@ -46,7 +46,7 @@ load-scripts.php?c=1&... [Violation] 'setTimeout' handler took 103ms
 
 The fix maintains clear separation between timing logic and DOM manipulation:
 
-```
+```text
 ┌─────────────────────────────────────────────────┐
 │          Timing Logic Layer                     │
 │  (setTimeout/setInterval - WHEN to update)      │

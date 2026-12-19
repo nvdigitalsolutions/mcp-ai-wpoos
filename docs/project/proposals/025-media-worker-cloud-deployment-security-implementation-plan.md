@@ -96,7 +96,7 @@ Applicable Node libraries found: `ssrf-req-filter`, `request-filtering-agent`, `
 
 ## Target Architecture (Post-Implementation)
 
-```
+```text
 WordPress (PHP)                     Cloudways Velocity (DigitalOcean)
 ────────────────                    ──────────────────────────────────────
 WP_MCP_AI_Media_Worker_Client ──HTTPS──▶ NGINX (terminates TLS,

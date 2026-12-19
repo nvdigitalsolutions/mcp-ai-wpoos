@@ -93,7 +93,7 @@ UI Components:
 
 ### 3. Architecture
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │                    WordPress Admin UI                       │
 │  Settings → NV oOS → Tools → External Tools → Bitwarden    │
@@ -157,7 +157,7 @@ UI Components:
 ### 5. Use Cases
 
 #### Use Case 1: Automated Deployment Credentials
-```
+```text
 User: "Deploy the staging site to production"
 
 Assistant uses:
@@ -168,7 +168,7 @@ Assistant uses:
 ```
 
 #### Use Case 2: Password Rotation
-```
+```text
 User: "Rotate all database passwords older than 90 days"
 
 Assistant uses:
@@ -180,7 +180,7 @@ Assistant uses:
 ```
 
 #### Use Case 3: Team Onboarding
-```
+```text
 User: "Create accounts for new team member John on all our services"
 
 Assistant uses:
@@ -191,7 +191,7 @@ Assistant uses:
 ```
 
 #### Use Case 4: Compliance Reporting
-```
+```text
 User: "Show me all credentials accessed in the last 30 days"
 
 Assistant uses:

@@ -28,7 +28,7 @@ This plan identifies **16 actionable enhancements** organized into **4 work stre
 
 ### Architecture Overview
 
-```
+```text
 addons/embedded/
 ├── nvoos-embedded.php                    ← Entry point (constants, class loader)
 ├── includes/
@@ -113,7 +113,7 @@ addons/embedded/
 **Why the contradiction exists:** The original concern was about **base plugin size** — bundling llama.cpp binaries would make a WordPress.org-distributed plugin 200MB+. But the embedded addon is a **separate, proprietary addon** not distributed on WordPress.org. No size constraint applies. The server-side path is a legitimate, well-implemented feature for dedicated servers and VPS environments.
 
 **The right pattern** (from the STT proposal's Architecture Integration diagram, Section 1.1):
-```
+```text
 ┌─────────────────────────────────────────────────────────┐
 │              Embedded LLM Backend Registry               │
 │                                                          │
@@ -330,7 +330,7 @@ interface NV_oOS_Embedded_LLM_Backend {
 | `README.md` | "Don't use server-side" | Replace with: "Choose the backend that matches your hosting." |
 
 **New consolidated docs structure:**
-```
+```text
 addons/embedded/docs/
 ├── README.md                          ← Quick start (keep, update)
 ├── architecture.md                    ← NEW: backend registry, dual-path diagram, STT comparison
@@ -543,7 +543,7 @@ Add OpenMed health status to WordPress Site Health:
 
 ### Recommended Execution Order
 
-```
+```text
 Week 1:       Stream A (Architecture) — backend registry, settings, doc fixes
 Week 2-3:     Stream B (Voice UX) — complete partially-implemented feature
 Week 4-6:     Stream C (OpenMed) — new healthcare capability
@@ -587,7 +587,7 @@ Week 6-7:     Stream D (Quality) — polish, harden, benchmark
 ## Appendix A: File Manifest (Net Changes)
 
 ### New Files (Stream A — Architecture)
-```
+```text
 addons/embedded/includes/embedded/interface-nvoos-embedded-llm-backend.php
 addons/embedded/includes/embedded/class-nvoos-embedded-server-backend.php
 addons/embedded/includes/embedded/class-nvoos-embedded-client-backend.php
@@ -595,7 +595,7 @@ addons/embedded/includes/embedded/class-nvoos-embedded-backend-registry.php
 ```
 
 ### New Files (Stream C — OpenMed)
-```
+```text
 addons/pro/includes/tools/healthcare/class-wp-mcp-ai-openmed-client.php
 addons/pro/includes/tools/healthcare/class-wp-mcp-ai-tool-deidentify-health-record.php
 addons/pro/includes/tools/healthcare/class-wp-mcp-ai-tool-extract-clinical-entities.php
@@ -605,7 +605,7 @@ addons/pro/includes/admin/class-wp-mcp-ai-openmed-settings.php
 ```
 
 ### New Files (All Streams — Documentation)
-```
+```text
 addons/embedded/docs/architecture.md
 addons/embedded/docs/configuration.md
 addons/embedded/docs/backends/client-side-webllm.md
@@ -616,7 +616,7 @@ addons/embedded/docs/security.md
 ```
 
 ### Modified Files
-```
+```text
 addons/embedded/nvoos-embedded.php                              ← Load backend classes + registry
 addons/embedded/includes/class-nvoos-embedded.php               ← Wire registry, settings, Site Health
 addons/embedded/includes/embedded/class-wp-mcp-ai-embedded-client.php  ← Streaming + health checks (internal impl)
@@ -630,7 +630,7 @@ docker-compose.yml                                               ← OpenMed ser
 ```
 
 ### Archived Files (Documentation)
-```
+```text
 addons/embedded/docs/features/ai-providers/embedded/EMBEDDED_LLM_COMPARISON.md
 addons/embedded/docs/features/ai-providers/embedded/BUNDLING_BINARIES_ANALYSIS.md
 addons/embedded/docs/features/ai-providers/embedded/SHELL_EXEC_REQUIREMENTS.md

@@ -520,12 +520,12 @@ the fallback path either way.
    - Example: Video generation via Gemini Veo 3.1 takes 60-120 seconds
    
    **Without `background-only`**:
-   ```
+   ```text
    User: Generate a video → Tool runs sync → HTTP timeout after 30-60s → Error
    ```
    
    **With `background-only`**:
-   ```
+   ```text
    User: Generate a video → Tool queued async → job_id returned → Cron executes → Client polls → Success
    ```
 

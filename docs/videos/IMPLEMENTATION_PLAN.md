@@ -15,7 +15,7 @@
 5. [Target Video Catalog](#target-video-catalog)
 6. [File Structure & Deliverables](#file-structure--deliverables)
 7. [Implementation Phases](#implementation-phases)
-    - [Phase 0: Hardening (Week 1)](#phase-0-hardening-foundation--selector-stability-week-1)
+    - [Phase 0: Hardening — Foundation & Selector Stability (Week 1)](#phase-0-hardening--foundation--selector-stability-week-1)
     - [Phase 1: Silent Pipeline — Complete & Polish (Week 1–2)](#phase-1-silent-pipeline--complete--polish-week-12)
     - [Phase 2: Pro Plugin Videos — Interactions (Week 2)](#phase-2-pro-plugin-videos--interactions-week-2)
     - [Phase 3: Narration Pipeline (Week 3)](#phase-3-narration-pipeline-week-3)
@@ -99,7 +99,7 @@ Create an end-to-end automated pipeline that:
 
 Based directly on the PurpleOwl pattern, adapted for our WordPress environment:
 
-```
+```text
 narration/<video-name>.txt          ← Single source of truth
         │
         ▼
@@ -203,7 +203,7 @@ Using Playwright v1.59's `page.screencast` API where available, falling back to 
 
 ## File Structure & Deliverables
 
-```
+```text
 # ── Existing (committed) ──
 
 bin/

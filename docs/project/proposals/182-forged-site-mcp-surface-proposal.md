@@ -54,7 +54,7 @@ build; replacing `/manage`.
 
 ## 4. Architecture
 
-```
+```text
 managed front controller (server.js)
   ├── /api/*      → existing CMS proxy (owns credentials)
   ├── /media/*    → existing media proxy

@@ -17,7 +17,7 @@ queue.
 
 ### 1.1 Ordering
 
-```
+```text
 P1 mail.ts ──▶ P2 forge direct endpoint ──▶ P4 parity gate
                      │                          │
                      └────────┬─────────────────┘

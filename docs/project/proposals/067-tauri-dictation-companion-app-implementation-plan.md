@@ -62,7 +62,7 @@ phase boundaries below. Status:
 
 ## Repo placement & scaffold
 
-```
+```text
 examples/nvoos-dictate/
 ├── package.json                # scripts: dev, build, test:ui; deps mirror spa-vite conventions (React+TS)
 ├── tsconfig.json / vite.config.ts

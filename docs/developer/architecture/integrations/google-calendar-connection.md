@@ -4,7 +4,7 @@
 
 Google Calendar is exposed through **two independent connection surfaces** that share **one foundation** in `includes/google/`. The base plugin ships a single-connection surface under Tools → Connections; NV oOS Pro ships a multi-connection surface under Remote Sites. Neither surface re-implements OAuth, retry policy, or scope handling — both delegate to the shared classes.
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │                    TWO CONNECTION SURFACES                       │
 ├──────────────────────────────┬──────────────────────────────────┤
@@ -164,7 +164,7 @@ Sync state is keyed per `connection_id` + `calendar_id` pair (`WP_MCP_AI_Google_
 
 `WP_MCP_AI_Google_Calendar_Credentials::resolve()` walks three sources and stops at the first that yields a usable credential set. The winning source is reported back as `SOURCE_CONNECTION`, `SOURCE_SETTINGS`, or `SOURCE_FILTER`.
 
-```
+```text
 resolve( $connection_id, $context, $arguments )
    │
    ├─ 1. CONNECTION  (Pro only)
@@ -191,7 +191,7 @@ resolve( $connection_id, $context, $arguments )
 
 Incremental sync is the transport for all change detection. Push notifications are only a trigger.
 
-```
+```text
                     ┌──────────────────────┐
                     │  no sync_token yet?  │
                     └──────┬───────────────┘
@@ -279,7 +279,7 @@ Cron hooks: `wp_mcp_ai_google_calendar_sync` (sync pass) and `wp_mcp_ai_google_c
 
 ## Push Notification Lifecycle
 
-```
+```text
 1. WATCH        POST /calendars/{id}/events/watch
                 → channel_id, resource_id, expiration
                 → persisted to wp_mcp_ai_google_calendar_channels
@@ -435,7 +435,7 @@ A failure in phase 2 returns `wp_mcp_ai_pro_google_calendar_test_failed`.
 
 The Google Cloud OAuth consent screen is still in **Testing** publishing status, so refresh tokens expire after **7 days**.
 
-```
+```text
 Google Cloud Console → APIs & Services → OAuth consent screen
   Publishing status: Testing   ← refresh tokens die after 7 days
 ```
@@ -503,7 +503,7 @@ Remember that a small percentage of notifications are dropped by design. If data
 
 The Calendar-specific keys in the allowlist are:
 
-```
+```text
 calendar_id  scope_profile  granted_scopes  sync_token
 channel_id   channel_resource_id            channel_expiration
 ```

@@ -219,7 +219,7 @@ The OCR service also includes `convert_pdf_to_images()`, `determine_best_provide
 
 ### 5.1 Data Flow
 
-```
+```text
 WordPress Admin / AI Assistant / REST API
     │
     ├─ Tool: extract_image_text(provider="unlimited_ocr")

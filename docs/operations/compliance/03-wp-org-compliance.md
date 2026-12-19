@@ -8,7 +8,7 @@ reviews and the exact code changes made to resolve each one.
 
 ---
 
-# Pre-Submission Self-Audit — April 17, 2026
+## Pre-Submission Self-Audit — April 17, 2026
 
 **Audit type:** Complete codebase review against all 13 WordPress.org Plugin Developer Guidelines  
 **Plugin version:** 1.1.8  
@@ -16,7 +16,7 @@ reviews and the exact code changes made to resolve each one.
 
 ---
 
-## SA-1. Missing `wp_unslash()` on 64 `sanitize_key()` calls
+### SA-1. Missing `wp_unslash()` on 64 `sanitize_key()` calls
 
 All 64 instances of `sanitize_key( $_GET['key'] )` or `sanitize_key( $_POST['key'] )` across
 30 PHP files were missing `wp_unslash()`. While `sanitize_key()` strips special characters
@@ -25,7 +25,7 @@ superglobal reads.
 
 **Fix:** All 64 instances changed to `sanitize_key( wp_unslash( $_POST['field'] ) )`.
 
-## SA-2. Unescaped URL output in trait-wp-mcp-ai-tool-content-media.php
+### SA-2. Unescaped URL output in trait-wp-mcp-ai-tool-content-media.php
 
 `wp_get_attachment_image_url()` output was used in `<img src>` without `esc_url()`.
 
@@ -33,21 +33,21 @@ superglobal reads.
 |------|------|-----|
 | `includes/tools/trait-wp-mcp-ai-tool-content-media.php` | 219 | Added `esc_url()` |
 
-## SA-3. Erlang C tool capability flags incorrect
+### SA-3. Erlang C tool capability flags incorrect
 
 | Tool | Issue | Fix |
 |------|-------|-----|
 | `class-wp-mcp-ai-tool-erlang-c-staffing-advisor.php` | `'local-only'` but uses `wp_remote_get()` for WFM | → `'external-api'` |
 | `class-wp-mcp-ai-tool-erlang-c-queue-health.php` | No `'external-api'` but uses `wp_remote_get()` for WFM | Added `'external-api'` |
 
-## SA-4. Hardcoded DB queries upgraded to `$wpdb->prepare()`
+### SA-4. Hardcoded DB queries upgraded to `$wpdb->prepare()`
 
 | File | Lines | Change |
 |------|-------|--------|
 | `class-wp-mcp-ai-tool-calculate-orchestration-capacity.php` | 269, 296 | LIKE → `$wpdb->prepare()` + `$wpdb->esc_like()` |
 | `class-wp-mcp-ai-tool-newsletter-get-subscriber-stats.php` | 129 | Status literal → `$wpdb->prepare()` |
 
-## SA-5. Undocumented external services added to readme.txt
+### SA-5. Undocumented external services added to readme.txt
 
 | Service # | Service |
 |-----------|---------|
@@ -57,34 +57,34 @@ superglobal reads.
 
 ---
 
-# Review 2 — April 2026
+## Review 2 — April 2026
 
 **Review ID:** AUTO nvdigital-open-operator-system-oos/vsamtani/25Dec25/T17 9Apr26/3.9.1RC1 (P0TDX269399HGN)  
 **Date received:** 2026-04-09  
 
 ---
 
-## R2-1. Invalid / 404 URLs in readme.txt
+### R2-1. Invalid / 404 URLs in readme.txt
 
 **Issue:** Two URLs in the External Services section returned HTTP 404:
 - `https://www.trade.gov/privacy` (ITA Tariff Rates API — Privacy Policy)
 - `https://www.mailjet.com/legal/terms-of-use/` (Mailjet API — Terms of Service)
 
-### Changes made
+#### Changes made
 
 | File | Old (404) | New (working) |
 |------|-----------|---------------|
 | `readme.txt` (line 810) | `https://www.trade.gov/privacy` | `https://www.trade.gov/privacy-program` |
 | `readme.txt` (line 880) | `https://www.mailjet.com/legal/terms-of-use/` | `https://www.mailjet.com/legal/terms/` |
 
-### Verification
+#### Verification
 
 - Both replacement URLs were confirmed to return HTTP 200 at the time of this change.
 - A full audit of all Terms/Privacy URLs in readme.txt was performed — no other 404s found.
 
 ---
 
-## R2-2. Undocumented Use of a Third-Party / External Service
+### R2-2. Undocumented Use of a Third-Party / External Service
 
 **Issue:** The reviewer's automated tools flagged two instances:
 
@@ -93,7 +93,7 @@ superglobal reads.
 2. **GDACS API** — `includes/tools/class-wp-mcp-ai-tool-get-gdacs-events.php:114-120`
    makes requests to `https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP`.
 
-### Resolution
+#### Resolution
 
 Both services were **already documented** in the `== External Services ==` section of
 `readme.txt`:
@@ -106,7 +106,7 @@ Both services were **already documented** in the `== External Services ==` secti
 No readme changes were required for this item. The automated tools did not cross-reference
 the existing documentation.
 
-### Additional fix — GDACS capability flag
+#### Additional fix — GDACS capability flag
 
 The GDACS tool's `get_capability_flags()` method incorrectly declared `'local-only'` despite
 making external HTTP calls. This was corrected:
@@ -115,7 +115,7 @@ making external HTTP calls. This was corrected:
 |------|--------|
 | `includes/tools/class-wp-mcp-ai-tool-get-gdacs-events.php` | `'local-only'` → `'external-api'` in `get_capability_flags()` |
 
-### Additional fix — Comprehensive capability flag audit
+#### Additional fix — Comprehensive capability flag audit
 
 A full audit revealed **12 additional base tools** that declared `'local-only'` but actually
 make external HTTP requests via `wp_remote_get()` / `wp_remote_post()`. All were corrected:
@@ -145,7 +145,7 @@ section; no new service disclosures were needed.
 
 ---
 
-## R2-3. Saving Data in the Plugin Folder
+### R2-3. Saving Data in the Plugin Folder
 
 **Issue:** The reviewer flagged:
 `includes/cli/class-wp-mcp-ai-cli-assistant-command.php:443 file_put_contents($file, $json);`
@@ -153,7 +153,7 @@ section; no new service disclosures were needed.
 The concern was that the CLI export command accepted a user-supplied file path that could
 potentially write anywhere within the uploads directory.
 
-### Changes made
+#### Changes made
 
 | File | Change |
 |------|--------|
@@ -162,7 +162,7 @@ potentially write anywhere within the uploads directory.
 | `includes/cli/class-wp-mcp-ai-cli-assistant-command.php` | The export directory is created via `wp_mkdir_p()` if it doesn't exist |
 | `includes/cli/class-wp-mcp-ai-cli-assistant-command.php` | Updated PHPDoc: `[--file=<path>]` → `[--file=<filename>]` with docs explaining the restriction |
 
-### Additional fix — sync-docs auto-fix
+#### Additional fix — sync-docs auto-fix
 
 `includes/slash-commands/commands/class-wp-mcp-ai-slash-command-sync-docs.php` contained an
 `elseif` branch that wrote auto-fixed content back to README files in plugin/theme directories
@@ -173,7 +173,7 @@ WordPress.org directory guidelines.
 |------|--------|
 | `class-wp-mcp-ai-slash-command-sync-docs.php` | Removed the `elseif ('file' === $doc['type'])` branch. Auto-fix only applies to post-type docs (saved via `wp_update_post()`). Added explanatory comment. |
 
-### Full audit of file write operations
+#### Full audit of file write operations
 
 All `file_put_contents()`, `fopen()`, and `fwrite()` calls in the base plugin (`includes/`)
 were audited. Results:
@@ -197,12 +197,12 @@ directory, temp directories, or standard output streams.
 
 ---
 
-## R2-4. Additional findings from full code review (2026-04-11)
+### R2-4. Additional findings from full code review (2026-04-11)
 
 A complete code review of the base plugin (`includes/` directory) was performed to proactively
 identify and fix issues before re-submission. The following items were found and resolved.
 
-### R2-4a. Unescaped `do_shortcode()` output in AJAX response
+#### R2-4a. Unescaped `do_shortcode()` output in AJAX response
 
 **File:** `includes/class-wp-mcp-ai-professional-selector-shortcode.php`
 
@@ -225,7 +225,7 @@ detailed justification comment explaining the escaping strategy. See
 [`WORDPRESS_ORG_COMPLIANCE_2026_04_15.md` § 13g](compliance/WORDPRESS_ORG_COMPLIANCE_2026_04_15.md)
 for the full file-by-file breakdown.
 
-### R2-4b. Missing `get_capability_flags()` on tools with external HTTP calls
+#### R2-4b. Missing `get_capability_flags()` on tools with external HTTP calls
 
 Two base tools made external HTTP requests but had no `get_capability_flags()` method, meaning
 they were not declared as `'external-api'`:
@@ -235,7 +235,7 @@ they were not declared as `'external-api'`:
 | `class-wp-mcp-ai-tool-2fa-setup-assistant.php` | `api.qrserver.com` (QR code generation) | Added `get_capability_flags()` returning `'external-api'`, `'state-changing'`, `'requires-capability'` |
 | `class-wp-mcp-ai-tool-responsive-image-validator.php` | User-provided URLs via `wp_remote_get()` | Added `get_capability_flags()` returning `'read-only'`, `'external-api'`, `'requires-capability'` |
 
-### R2-4c. `trigger-all-import` capability flag correction
+#### R2-4c. `trigger-all-import` capability flag correction
 
 The WP All Import trigger tool uses `wp_remote_get( home_url() )` which is an HTTP loopback
 request. While the compliance doc previously classified this as `'local-only'`, the automated
@@ -245,7 +245,7 @@ reviewer treats any `wp_remote_*` call as an external request.
 |------|--------|
 | `class-wp-mcp-ai-tool-trigger-all-import.php` | `'local-only'` → `'external-api'` in `get_capability_flags()` |
 
-### R2-4d. Undocumented external services in readme.txt
+#### R2-4d. Undocumented external services in readme.txt
 
 Two services used by base tools were not listed in the `== External Services ==` section:
 
@@ -257,7 +257,7 @@ Two services used by base tools were not listed in the `== External Services ==`
 Both are self-hosted by default (no data leaves the user's server), but WordPress.org requires
 all external HTTP calls to be documented regardless.
 
-### R2-4e. AJAX dismiss handlers missing `current_user_can()` capability check
+#### R2-4e. AJAX dismiss handlers missing `current_user_can()` capability check
 
 Two AJAX handlers that dismiss admin notices verified nonces but did not check
 `current_user_can()`. While these handlers only modify the calling user's own meta
@@ -269,7 +269,7 @@ all state-changing AJAX handlers.
 | `includes/bootstrap/hooks.php` | `wp_mcp_ai_dismiss_directory_notice_ajax()` | Added `current_user_can( 'manage_options' )` check before `update_user_meta()` |
 | `includes/class-wp-mcp-ai-model-pricing-checker.php` | `dismiss_price_notice()` | Replaced `is_user_logged_in()` with `current_user_can( 'manage_options' )` — only admins see pricing notices |
 
-### R2-4f. Unsanitised `$_POST` iteration in settings diagnostic logging
+#### R2-4f. Unsanitised `$_POST` iteration in settings diagnostic logging
 
 `includes/admin/sections/abstract-wp-mcp-ai-settings-section.php` iterated raw `$_POST`
 keys and values when logging subtab diagnostics. While output went only to `error_log()`
@@ -279,7 +279,7 @@ via `wp_json_encode()`, raw superglobal access is flagged by automated reviewers
 |------|------|--------|
 | `abstract-wp-mcp-ai-settings-section.php` | 201–204 | Added `sanitize_key()` on `$key` and `sanitize_text_field( wp_unslash() )` on `$value` |
 
-### R2-4g. Full code review — verified clean areas
+#### R2-4g. Full code review — verified clean areas
 
 The following areas were audited and confirmed clean (no issues found):
 
@@ -302,7 +302,7 @@ The following areas were audited and confirmed clean (no issues found):
 
 ---
 
-## R2 — Summary checklist
+### R2 — Summary checklist
 
 - [x] Two broken URLs in readme.txt corrected (Trade.gov, Mailjet)
 - [x] All external services verified as documented in readme.txt (Auth0, GDACS)
@@ -323,20 +323,20 @@ The following areas were audited and confirmed clean (no issues found):
 ---
 ---
 
-# Review 1 — March 2026
+## Review 1 — March 2026
 
 **Review ID:** AUTO nvdigital-open-operator-system-oos/vsamtani/25Dec25/T14 24Mar26/3.9A7 (P0TDX269399HGN)  
 **Date received:** 2026-03-24  
 
 ---
 
-## R1-1. Phoning Home / Collecting User Data Without Opt-In Consent
+### R1-1. Phoning Home / Collecting User Data Without Opt-In Consent
 
 **Issue:** Activation/deactivation telemetry was sent to `nvdigitalsolutions.com` by default
 (opt-out model). WordPress.org guideline 7 & 9 require tracking to be disabled by default
 with explicit opt-in.
 
-### Changes made
+#### Changes made
 
 | File | Change |
 |------|--------|
@@ -345,7 +345,7 @@ with explicit opt-in.
 | `includes/admin/sections/class-wp-mcp-ai-section-general.php` | Renamed setting `disable_activation_tracking` → `enable_activation_tracking`; updated label to "Enable Activation Tracking"; set `default => false` |
 | `readme.txt` | Updated service #26 description: "opt-out available" → "disabled by default — explicit opt-in required" |
 
-### Verification
+#### Verification
 
 - `track_activation()` now reads `$settings['enable_activation_tracking']`; if the key is absent
   or falsy (the default for any fresh install), `$opted_in = false` and tracking is skipped.
@@ -356,12 +356,12 @@ with explicit opt-in.
 
 ---
 
-## R1-2. Invalid / 404 URLs in readme.txt
+### R1-2. Invalid / 404 URLs in readme.txt
 
 **Issue:** 15 URLs in readme.txt returned HTTP 404. WordPress.org requires all documented
 links to be accessible.
 
-### URL corrections
+#### URL corrections
 
 | Old (404) | New (working) |
 |-----------|---------------|
@@ -383,18 +383,18 @@ links to be accessible.
 
 ---
 
-## R1-3. Out-of-Date Libraries
+### R1-3. Out-of-Date Libraries
 
 **Issue:** `symfony/cache` and `symfony/validator` pinned to 6.4.34; 6.4.35 was available.
 
-### Changes made
+#### Changes made
 
 | File | Change |
 |------|--------|
 | `composer.json` | `"symfony/validator": "^6.4\|^7.0"` → `">=6.4.35 <7.0\|^7.0"` |
 | `composer.json` | `"symfony/cache": "^6.4\|^7.0"` → `">=6.4.35 <7.0\|^7.0"` |
 
-### Action required
+#### Action required
 
 Run `composer update symfony/cache symfony/validator` with network access to update
 `composer.lock` and the installed packages. The version constraints in `composer.json` now
@@ -402,12 +402,12 @@ enforce the minimum of 6.4.35.
 
 ---
 
-## R1-4. Undocumented Use of Third-Party / External Services
+### R1-4. Undocumented Use of Third-Party / External Services
 
 **Issue:** QuickBooks, Cloudways, and the NV Digital Solutions license server were not clearly
 documented in readme.txt.
 
-### Verification
+#### Verification
 
 These services were already documented in the `== External services ==` section of readme.txt
 before this review (services #27–#30). The review has been addressed by:
@@ -421,19 +421,19 @@ No new code changes were required for this item beyond the URL fixes in item 2.
 
 ---
 
-## R1-5. Sanitization for `register_setting()`
+### R1-5. Sanitization for `register_setting()`
 
 **Issue:** `sanitize_settings_callback()` returned the input array unchanged, providing no
 sanitization at the `register_setting()` level.
 
-### Changes made
+#### Changes made
 
 | File | Change |
 |------|--------|
 | `includes/admin/class-wp-mcp-ai-settings-dashboard.php` | Replaced pass-through return with call to new `sanitize_settings_array_recursive()` private method |
 | `includes/admin/class-wp-mcp-ai-settings-dashboard.php` | Added `sanitize_settings_array_recursive()`: type-safe recursion over the settings array |
 
-### Design decisions (why these specific functions)
+#### Design decisions (why these specific functions)
 
 - **Keys are preserved exactly as-is.** `sanitize_key()` is intentionally NOT applied to array
   keys because the settings array contains mixed-case and camelCase keys (`backgroundColor`,
@@ -460,13 +460,13 @@ sanitization at the `register_setting()` level.
 
 ---
 
-## R1-6. Base Version vs Pro Addon — "Pro Only Adds New Functionality"
+### R1-6. Base Version vs Pro Addon — "Pro Only Adds New Functionality"
 
 **Issue (WP.org):** The plugin marketed already-present capabilities as a Pro upgrade.  
 **User requirement:** Make it clear and enforce in code that the Pro addon only adds
 genuinely new functionality; the base plugin must not restrict any of its own included tools.
 
-### Root cause
+#### Root cause
 
 The tool registry's `is_base_version()` method contained a Pro-addon presence check:
 
@@ -485,7 +485,7 @@ plugin's capabilities.
 Similarly, `wp_mcp_ai_should_load_integrations()` returned `false` in base mode unless Pro was
 present, preventing the OAuth handler classes (GitHub, QuickBooks, Cloudways, etc.) from loading.
 
-### Tool sets as the real differentiator
+#### Tool sets as the real differentiator
 
 Since the 8.1 baseline (Proposal 133) the base plugin and the Pro addon share a
 single PHP floor of **8.1+**, so the PHP version is no longer what separates
@@ -497,7 +497,7 @@ them. The differentiator is the tool set:
 - **Pro addon (PHP 8.1+):** Adds genuinely NEW tools. It does not unlock, gate, or
   restrict anything that is already in the base plugin.
 
-### Changes made
+#### Changes made
 
 | File | Change |
 |------|--------|
@@ -507,7 +507,7 @@ them. The differentiator is the tool set:
 | `includes/bootstrap/constants.php` | `WP_MCP_AI_BASE_VERSION` default changed from `true` to `false`; the docblock documents the tool-set distinction (both distributions are PHP 8.1+, so PHP version gates nothing) |
 | `readme.txt` | Rewrote "= Versions =" section to explain the base vs Pro **tool-set** distinction (shared PHP 8.1+ floor) |
 
-### Safety verification
+#### Safety verification
 
 All extended tools that depend on third-party WordPress plugins have proper `is_available()`
 guards (e.g. `return class_exists('WooCommerce')` for WooCommerce tools). If the dependency is
@@ -526,7 +526,7 @@ WordPress.org build artefact.
 
 ---
 
-## R1 — Summary checklist
+### R1 — Summary checklist
 
 - [x] Telemetry changed from opt-out to **opt-in** (disabled by default)
 - [x] 15 broken URLs in readme.txt corrected

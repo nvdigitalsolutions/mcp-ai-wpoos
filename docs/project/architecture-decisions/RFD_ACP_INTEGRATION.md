@@ -36,7 +36,7 @@ Adding ACP completes the protocol suite by adding a standardized "Client-to-Agen
 
 ACP will be implemented as a new protocol surface alongside the existing A2A and Chat REST controllers.
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │  External ACP Clients (Zed, JetBrains, Neovim, custom UIs)      │
 └─────────────────────────────────────────────────────────────────┘

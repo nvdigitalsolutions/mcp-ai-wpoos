@@ -11,7 +11,7 @@ The **Tools Manager** is a comprehensive interface for viewing and managing all 
 3. The **Tools Manager** subtab is shown by default
 
 Alternatively, you can access it directly via URL:
-```
+```text
 /wp-admin/admin.php?page=wp-mcp-ai-dashboard&tab=tools&subtab=tools_manager
 ```
 

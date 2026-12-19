@@ -102,7 +102,7 @@ Use the address associated with your GitHub account if you want commits to
 count toward your profile. If you keep your email private, use the GitHub
 `noreply` address from **Settings → Emails**:
 
-```
+```text
 123456+your-username@users.noreply.github.com
 ```
 
@@ -156,7 +156,7 @@ git commit --amend
 Correct form — one line per co-author, at the end of the message, after a blank
 line, using an address linked to that person's GitHub account:
 
-```
+```text
 Add scoped database access toolkit
 
 Co-authored-by: Jane Doe <123456+jane@users.noreply.github.com>

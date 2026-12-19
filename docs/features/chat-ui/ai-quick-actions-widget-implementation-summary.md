@@ -205,7 +205,7 @@ Successfully implemented a comprehensive AI Quick Actions Widget for the NV oOS 
 
 ## User Experience Flow
 
-```
+```text
 1. User opens Elementor → Adds AI Quick Actions widget
 2. Selects category from dropdown
 3. Views available tools in grid/list

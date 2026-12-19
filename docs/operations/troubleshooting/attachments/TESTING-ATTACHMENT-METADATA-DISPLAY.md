@@ -5,12 +5,12 @@ This guide explains how to test the attachment metadata display fix that ensures
 ## What Was Fixed
 
 **Before:** File attachments displayed only basic metadata
-```
+```text
 189.8 KB • image/jpeg
 ```
 
 **After:** File attachments now display complete metadata including attachment_id
-```
+```text
 189.8 KB • image/jpeg • ID: 123
 ```
 
@@ -59,7 +59,7 @@ This makes the display consistent with how image generation tools (`edit_gemini_
 3. **Verify Metadata Display**
    - Look at the attachment display in your message bubble
    - You should see metadata in this format:
-     ```
+     ```text
      [filename] – 189.8 KB • image/jpeg • ID: 123
      ```
    - The **ID: 123** part is the new addition
@@ -77,7 +77,7 @@ This makes the display consistent with how image generation tools (`edit_gemini_
 
 2. **Verify Consistent Display**
    - The tool result should show metadata in the same format:
-     ```
+     ```text
      Successfully edited image "filename.jpg" (ID: 456).
      [filename] – 400 KB • image/png • ID: 456 • 1:1 • PNG
      ```
@@ -88,17 +88,17 @@ This makes the display consistent with how image generation tools (`edit_gemini_
 Test with various file types to ensure metadata displays consistently:
 
 - **Images:** JPG, PNG, GIF, WebP
-  ```
+  ```text
   200 KB • image/jpeg • ID: 123
   ```
 
 - **Documents:** PDF, DOCX
-  ```
+  ```text
   512 KB • application/pdf • ID: 456
   ```
 
 - **Videos:** MP4, WebM
-  ```
+  ```text
   5 MB • video/mp4 • ID: 789
   ```
 
@@ -114,7 +114,7 @@ Test with various file types to ensure metadata displays consistently:
 
 3. **Backward Compatibility**
    - If any legacy data exists without attachment_id, it should display gracefully:
-     ```
+     ```text
      189.8 KB • image/jpeg
      ```
      (ID is omitted if not available)
@@ -163,7 +163,7 @@ npm test -- tests/js/attachment-metadata-display.test.js
 ```
 
 Expected output:
-```
+```text
 PASS tests/js/attachment-metadata-display.test.js
   Attachment Metadata Display
     buildAttachmentMeta with attachment_id

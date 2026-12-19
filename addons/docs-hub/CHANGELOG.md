@@ -1,5 +1,41 @@
 # NV oOS Docs Hub — Changelog
 
+## 0.15.0 — 2026-12-19
+
+Content-lint accuracy — plain-text handling, derived descriptions, owner and length filters.
+
+- **Plain-text pages (`.txt`).** Lint detects the `.txt` extension and skips
+  Markdown-only rules (`missing_title`, `multiple_h1`, `heading_hierarchy_skip`,
+  `unlabeled_code_fence`, `image_missing_alt`, `broken_anchor`, asset checks and
+  frontmatter parse errors). ASCII diagrams, narration scripts and config files
+  are no longer reported as malformed Markdown.
+- **Derived descriptions satisfy `missing_description`.** The lint engine reads
+  each manifest entry's `description` (frontmatter or excerpt derived by the
+  indexer) and mirrors the indexer's opening-paragraph fallback for unsaved
+  editor previews. Warning message is now "Page has no description (frontmatter
+  description or opening paragraph)."
+- **`nvoos_docs_hub_default_owner` filter.** New filter
+  `($owner, $slug, $relative_path)` supplies the default owner for pages without
+  a frontmatter `owner`. Applied by both the indexer (stored on the manifest
+  entry and reflected in audit ownership counts) and the lint engine (clears
+  `missing_owner`).
+- **`nvoos_docs_hub_lint_max_words` filter.** New filter
+  `($max_words, $slug, $relative_path)` adjusts the `page_too_long` word limit
+  (default 5,000); return `0` to disable the check for a page.
+- **`nvoos_docs_hub_lint_search_truncation_warning` filter.** New filter
+  `($record, $summary)` lets a site acknowledge an expected search-bundle
+  truncation and omit the manifest `search_index_truncated` lint warning; the
+  bundle's `truncated` flag and `nvoos_docs_hub_search_index_truncated` action
+  are unchanged.
+- **Inline-code anchor false positives fixed.** In-page anchor detection runs on
+  the line with inline code spans removed, so prose documenting `](#...)` is no
+  longer reported as a broken anchor.
+- **Tests:** `test-lint.php` covers plain-text skipping, retained Markdown rules,
+  inline-code anchors, derived descriptions, the default-owner filter (lint and
+  manifest) and the max-words filter; `test-editor-rest.php` preview lint
+  expectation updated.
+- Docs: `docs/metadata-schema.md` lint table and `README.md` filter table updated.
+
 ## 0.14.0 — 2026-12-19
 
 Knowledge-base navigation — nested collapsible sidebar folder tree.

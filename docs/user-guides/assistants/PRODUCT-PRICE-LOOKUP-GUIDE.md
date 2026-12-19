@@ -11,7 +11,7 @@ The **Lookup Product Price** tool (Pro addon) provides industry-standard product
 
 The tool orchestrates multiple data sources and extraction methods to provide comprehensive price lookup:
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │              lookup_product_price (Pro Tool)                │
 └─────────────────────────────────────────────────────────────┘
@@ -178,25 +178,25 @@ $result = $assistant->call_tool( 'lookup_product_price', [
 
 ### Example: Image Price Lookup
 
-```
+```text
 Please upload a photo of the product you'd like to price check.
 ```
 
 Then call:
-```
+```text
 lookup_product_price with image_attachment_id from the uploaded image
 ```
 
 ### Example: URL Comparison
 
-```
+```text
 Compare prices for this product across retailers:
 https://www.amazon.com/Apple-AirPods-Pro-2nd-Generation/dp/B0D123XYZ
 ```
 
 ### Example: Multi-URL Batch
 
-```
+```text
 Find the best price for these items:
 1. https://www.amazon.com/product/A
 2. https://www.walmart.com/ip/B
@@ -205,12 +205,12 @@ Find the best price for these items:
 
 ### Example: Document Processing (Invoice/Quote)
 
-```
+```text
 Please upload your invoice/quote document and I'll check current market prices for all items.
 ```
 
 Then the assistant calls:
-```
+```text
 lookup_product_price with document_attachment_id from the uploaded document
 ```
 
@@ -477,7 +477,7 @@ The tool uses a two-step LLM process:
 **Example extraction from invoice:**
 
 Input document:
-```
+```text
 Invoice #12345
 Date: 2025-01-15
 

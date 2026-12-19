@@ -40,7 +40,7 @@
 
 Every task and every phase runs the same seven-step loop. Do not skip steps; a task is "done" only when the loop closes.
 
-```
+```text
 ┌───────────────────────────────────────────────────────────────────────┐
 │ 1 PLAN   → restate task ID, acceptance criteria, files, tests, gate   │
 │ 2 RED    → write/adjust failing tests first (PHPUnit/Vitest/E2E)     │
@@ -185,7 +185,7 @@ Registration: every new class is required/instantiated from the plugin bootstrap
 
 ### 2.4 Cache & visibility rule (the invariant every phase must preserve)
 
-```
+```text
 visibility_signature = 'public'                                  if request has no groups and docs are public
                      | 'auth'                                    if logged-in with no audience groups
                      | 'g:' + substr( md5( implode(',', sorted groups) ), 0, 12 )
@@ -1073,7 +1073,7 @@ Rule (Guideline 15): every release bumps header `Version`, `NVOOS_DOCS_HUB_VERSI
 
 ### 15.1 Critical path
 
-```
+```text
 Phase 0 (6–8)
    ├─► Phase 1 (6–8) ──► Phase 4 (7–11)  [MVP parity after Phase 4]
    ├─► Phase 2 (7–10) ──► Phase 5 (9–14) [needs Phase 3 search]

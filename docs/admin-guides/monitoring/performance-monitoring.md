@@ -256,7 +256,7 @@ Execute performance tests directly from pages:
 - Auto-refresh results
 
 **Usage:**
-```
+```text
 Drag "NV oOS Performance Test Runner" widget to page
 Configure which tests to show
 Users can click buttons to get test execution instructions

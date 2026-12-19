@@ -25,7 +25,7 @@ All compliance issues resolved:
 
 ### Repository Structure
 
-```
+```text
 mcp-ai-wpoos/
 ├── mcp-ai-wpoos.php          # Main plugin file
 ├── includes/                  # Core plugin classes (701 files)

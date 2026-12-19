@@ -4,7 +4,7 @@
 
 ## Synopsis
 
-```
+```text
 /diagnose [--json]
 ```
 
@@ -18,7 +18,7 @@ Generate a diagnostic bundle for support — plugin version, WordPress version, 
 
 ## Examples
 
-```
+```text
 /diagnose
 /diagnose --json
 ```

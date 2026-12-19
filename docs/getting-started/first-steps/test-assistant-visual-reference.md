@@ -3,7 +3,7 @@
 ## Before vs After Enhancements
 
 ### BEFORE (Limited Features)
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │ Test AI Assistants                                          │
 ├─────────────────────────────────────────────────────────────┤
@@ -40,7 +40,7 @@ CONFIG:
 ```
 
 ### AFTER (Full Features) ✅
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │ Test AI Assistants                                          │
 ├─────────────────────────────────────────────────────────────┤
@@ -165,7 +165,7 @@ toolShortcuts: [
 
 ## Data Flow Diagram
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │                   USER CLICKS "TEST" BUTTON                  │
 └─────────────────┬───────────────────────────────────────────┘
@@ -241,7 +241,7 @@ toolShortcuts: [
 
 ## Security Architecture
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │                      SECURITY LAYERS                         │
 ├─────────────────────────────────────────────────────────────┤
@@ -288,17 +288,17 @@ toolShortcuts: [
 ### Admin Testing Workflow
 
 1. **Navigate to Test Assistant**
-   ```
+   ```text
    WordPress Admin → AI Assistants → Test Assistant
    ```
 
 2. **Select Assistant to Test**
-   ```
+   ```text
    Click [Test] button next to any assistant
    ```
 
 3. **Modal Opens with Full Features**
-   ```
+   ```text
    ✅ Tool shortcuts displayed (if configured)
    ✅ File upload button active
    ✅ Transcripts auto-saving
@@ -306,7 +306,7 @@ toolShortcuts: [
    ```
 
 4. **Test Scenarios**
-   ```
+   ```text
    A. Test file upload:
       - Click 📎 Attach File
       - Select image/document

@@ -415,7 +415,7 @@ each release to verify all automated checks passed.
 
 Run these tool calls in the Orchestrator (Scrum Master) AI session during Phase 8:
 
-```
+```text
 check_workflow_health()                    ← overall workflow health
 get_session_status()                       ← confirm active sessions completed
 analyze_data_patterns(timeframe: "72h")    ← detect usage spikes or anomalies

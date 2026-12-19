@@ -120,7 +120,7 @@ Pure over inputs (no fs) so it unit-tests without a build.
 
 Ordering inside `<head>` (the invariant):
 
-```
+```text
 meta → verification meta → #nvoos-tracking-config (JSON)
      → #nvoos-consent-default (inline gtag defaults + stored decision + GPC)
      → #nvoos-tracking-events (JSON)

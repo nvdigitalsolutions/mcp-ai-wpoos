@@ -89,7 +89,7 @@ This is a **significantly more ambitious** undertaking than a simple client inte
 **Concept:** WordPress plugin acts as a management layer and proxy to a separate Vaultwarden (lightweight Bitwarden-compatible server written in Rust) instance.
 
 **Architecture:**
-```
+```text
 ┌─────────────────────────────────────────────────────────┐
 │           Bitwarden Clients                             │
 │  (Browser Extension, Desktop, Mobile)                   │
@@ -390,7 +390,7 @@ wp_mcp_ai_vault_backups
 ### API Endpoints
 
 **Admin REST API:**
-```
+```text
 GET  /wp-json/mcp-ai/v1/vault/status
 POST /wp-json/mcp-ai/v1/vault/install
 POST /wp-json/mcp-ai/v1/vault/start
@@ -402,7 +402,7 @@ GET  /wp-json/mcp-ai/v1/vault/users
 ```
 
 **Vault Proxy Endpoints:**
-```
+```text
 All Bitwarden API endpoints proxied through:
 /wp-json/mcp-ai/v1/vault/api/*
 ```

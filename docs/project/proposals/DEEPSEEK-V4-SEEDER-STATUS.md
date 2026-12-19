@@ -314,7 +314,7 @@ if ( $result['success'] ) {
 
 ### Current Architecture (All Pieces Ready)
 
-```
+```text
 Profession CPT (✅ 100%)
     ↓ has
 8 Orchestration Meta Fields (✅ 100%)

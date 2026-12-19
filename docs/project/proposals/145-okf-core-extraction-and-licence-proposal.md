@@ -46,7 +46,7 @@ port (604) if the console ever needs writes.
 
 ### 2.1 Provenance — first party
 
-```
+```text
 $ git log --format='%an <%ae>' -- includes/okf/ | sort -u
 NV Digital Solutions <85486977+nvdigitalsolutions@users.noreply.github.com>
 ```
@@ -130,7 +130,7 @@ flowchart TD
 
 ## 4. Target design
 
-```
+```text
 lib/core/src/Domain/Okf/                 # MIT — no WordPress, no Laravel
   OkfDocument.php                        # frontmatter + body value object
   OkfFrontmatter.php                     # parsed, typed frontmatter

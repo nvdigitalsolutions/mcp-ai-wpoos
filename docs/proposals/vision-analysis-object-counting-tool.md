@@ -29,7 +29,7 @@ bring-your-own-endpoint option (Phase 3), never the default.
 
 ## 3. Design
 
-```
+```text
 resolve source (attachment_id / file_id / url / image_url / image_data)
         │
         ├─ validate: SSRF URL guard, MIME allowlist, payload size

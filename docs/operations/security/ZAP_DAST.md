@@ -102,7 +102,7 @@ docker run --network host -v $(pwd):/zap ghcr.io/zaproxy/zaproxy:stable \
 
 The `.zap-rules.tsv` file in the repository root controls how ZAP handles each alert. Format:
 
-```
+```text
 <rule-id>\t<action>\t<reason>
 ```
 
@@ -122,7 +122,7 @@ Actions:
 
 ### Example
 
-```
+```text
 # This header is set by the web server, not the plugin.
 10021	IGNORE	X-Content-Type-Options Header Missing — set by WP core / server config
 
@@ -208,7 +208,7 @@ Actions:
 
 ### ZAP scan fails to start
 
-```
+```text
 Error: Unable to access target URL
 ```
 

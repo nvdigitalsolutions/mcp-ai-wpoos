@@ -5,7 +5,7 @@
 
 ## UI Layout
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────────────┐
 │ NV oOS                                                                   │
 ├─────────────────────────────────────────────────────────────────────────┤
@@ -69,14 +69,14 @@
 ## Interaction Flow - Update Mode
 
 ### Step 1: User Clicks "Update Professions"
-```
+```text
 ┌────────────────────────────────────────────┐
 │ [🔄 Update Professions]                    │ ← Click
 └────────────────────────────────────────────┘
 ```
 
 ### Step 2: Confirmation Dialog
-```
+```text
 ┌──────────────────────────────────────────────────────────┐
 │ Confirm                                                   │
 ├──────────────────────────────────────────────────────────┤
@@ -89,7 +89,7 @@
 ```
 
 ### Step 3: Processing State
-```
+```text
 ┌────────────────────────────────────────────┐
 │ [⟳ Processing...]                          │ ← Disabled
 └────────────────────────────────────────────┘
@@ -98,7 +98,7 @@
 ```
 
 ### Step 4: Success Message
-```
+```text
 ┌──────────────────────────────────────────────────────────┐
 │ ✓ Success                                                 │
 │ Professions reloaded successfully.                       │
@@ -107,7 +107,7 @@
 ```
 
 ### Step 5: Auto-Reload
-```
+```text
 [Page reloads automatically after 2 seconds]
           ↓
 ┌─────────────────────────────────────────────────────────┐
@@ -121,14 +121,14 @@
 ## Interaction Flow - Replace Mode
 
 ### Step 1: User Clicks "Replace All Professions"
-```
+```text
 ┌────────────────────────────────────────────┐
 │ [💾 Replace All Professions]               │ ← Click
 └────────────────────────────────────────────┘
 ```
 
 ### Step 2: Warning Dialog
-```
+```text
 ┌──────────────────────────────────────────────────────────┐
 │ ⚠ WARNING                                                │
 ├──────────────────────────────────────────────────────────┤
@@ -145,7 +145,7 @@
 ```
 
 ### Step 3: Processing State
-```
+```text
 ┌────────────────────────────────────────────┐
 │ [⟳ Processing...]                          │ ← Disabled
 └────────────────────────────────────────────┘
@@ -158,7 +158,7 @@
 ```
 
 ### Step 4: Success Message
-```
+```text
 ┌──────────────────────────────────────────────────────────┐
 │ ✓ Success                                                 │
 │ Professions reloaded successfully.                       │
@@ -167,7 +167,7 @@
 ```
 
 ### Step 5: Auto-Reload
-```
+```text
 [Page reloads automatically after 2 seconds]
           ↓
 ┌─────────────────────────────────────────────────────────┐
@@ -181,7 +181,7 @@
 ## Error Handling
 
 ### AJAX Error
-```
+```text
 ┌──────────────────────────────────────────────────────────┐
 │ ✗ Error                                                   │
 │ Failed to load profession data: File not found           │
@@ -189,7 +189,7 @@
 ```
 
 ### Permission Error
-```
+```text
 ┌──────────────────────────────────────────────────────────┐
 │ ✗ Error                                                   │
 │ You do not have permission to perform this action.       │
@@ -199,7 +199,7 @@
 ## Visual States
 
 ### Button States
-```
+```text
 Normal:     [🔄 Update Professions]
 Hover:      [🔄 Update Professions] (slightly darker)
 Processing: [⟳ Processing...] (disabled, spinning icon)
@@ -207,13 +207,13 @@ Disabled:   [🔄 Update Professions] (grayed out, opacity 0.6)
 ```
 
 ### Status Badges
-```
+```text
 Success:  [✓ Yes]  (green background, dark green text)
 Warning:  [⚠ No]   (yellow background, dark yellow text)
 ```
 
 ### Notice Messages
-```
+```text
 Success:  ┌────────────────────────────┐
           │ ✓ Success message          │ (green left border)
           └────────────────────────────┘

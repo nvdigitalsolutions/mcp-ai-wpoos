@@ -35,7 +35,7 @@ Following NV oOS's existing integration model (similar to WooCommerce, JetEngine
 
 ### Integration Components
 
-```
+```text
 includes/integrations/
 ├── class-wp-mcp-ai-sitekit-integration.php  # Main integration class
 └── sitekit-integration-init.php             # Initialization file
@@ -155,7 +155,7 @@ Based on research, Google Site Kit provides:
 ## Use Cases
 
 ### 1. Analytics Insights Assistant
-```
+```text
 User: "How has my website traffic been doing this month?"
 AI: [Uses sitekit_get_analytics tool]
 "Your website had 15,234 sessions in the last 28 days, up 12% from 
@@ -163,21 +163,21 @@ the previous period. Top pages are..."
 ```
 
 ### 2. SEO Performance Monitor
-```
+```text
 User: "What are my top performing keywords in Google?"
 AI: [Uses sitekit_get_search_console tool]
 "Your top 5 keywords by clicks are: 1) 'wordpress ai plugin' (234 clicks)..."
 ```
 
 ### 3. Content Performance Analyzer
-```
+```text
 User: "Which of my blog posts are getting the most organic traffic?"
 AI: [Uses sitekit_get_search_console with dimension=page]
 "Based on Search Console data, your top performing posts are..."
 ```
 
 ### 4. Site Speed Advisor
-```
+```text
 User: "How fast is my homepage loading?"
 AI: [Uses sitekit_get_pagespeed tool]
 "Your homepage has a mobile PageSpeed score of 87. Key recommendations..."
@@ -327,7 +327,7 @@ public function test_analytics_tool_execution() {
 
 Add Site Kit section to NV oOS settings:
 
-```
+```text
 Settings → NV oOS → Integrations → Google Site Kit
 ```
 

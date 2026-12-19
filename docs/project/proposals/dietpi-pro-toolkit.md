@@ -168,7 +168,7 @@ Per the `wp-security-secrets` skill and OWASP guidelines:
 
 ### 2.1 Folder Layout (new)
 
-```
+```text
 addons/pro/includes/
 ├── dietpi-toolkit-init.php                                     # Conditional loader + admin page wiring
 ├── dietpi/                                                      # Toolkit-private classes

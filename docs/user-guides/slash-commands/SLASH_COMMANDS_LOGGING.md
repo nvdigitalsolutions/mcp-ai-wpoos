@@ -42,7 +42,7 @@ Standard logging is always enabled and includes:
 4. Watch for log messages prefixed with `[SlashCommands]`
 
 **Example standard logs:**
-```
+```text
 [SlashCommands] ✅ Initialized successfully {debugMode: false, hasAutocomplete: true, timestamp: "2026-02-04T20:47:34.540Z"}
 [SlashCommands] 🚀 Slash command detected on submit: /help
 [SlashCommands] ⚙️ Executing command: /help
@@ -77,7 +77,7 @@ add_action( 'wp_footer', function() {
 - Timing information
 
 **Example debug logs:**
-```
+```text
 [SlashCommands:DEBUG] Starting initialization... {readyState: "complete", timestamp: "2026-02-04T20:47:34.540Z"}
 [SlashCommands:DEBUG] mcpAiData available: {hasRestUrl: true, hasNonce: true}
 [SlashCommands:DEBUG] Chat input found: wp-mcp-ai-chat__input
@@ -110,7 +110,7 @@ tail -f /var/log/php_errors.log | grep SlashCommands
 ```
 
 **Example server logs:**
-```
+```text
 [04-Feb-2026 20:47:34 UTC] [SlashCommands:REST] execute_command | {"command":"/help","async":false,"user_id":1,"ip":"192.168.1.1","endpoint":"/mcp-ai/v1/slash-command"}
 [04-Feb-2026 20:47:34 UTC] [SlashCommands:REST] ✅ command_executed | {"command":"/help","duration":"234ms","has_result":true}
 ```
@@ -166,7 +166,7 @@ wp option get wp_mcp_ai_slash_command_logs --format=json
 1. **Open browser console** (F12)
 2. **Type `/help` in the chat** and press Enter
 3. **Check for these logs:**
-   ```
+   ```text
    [SlashCommands] 🚀 Slash command detected on submit: /help
    [SlashCommands] ⚙️ Executing command: /help
    [SlashCommands] ✅ Command executed successfully in XXXms
@@ -190,7 +190,7 @@ console.log('Initialized:', window.slashCommands?.initialized);
 ```
 
 **Expected output:**
-```
+```text
 Handler: SlashCommandsHandler {initialized: true, ...}
 Initialized: true
 ```
@@ -232,7 +232,7 @@ console.log(window.mcpAiData);
 **Cause:** Authentication or permission issues
 
 **Check server logs for:**
-```
+```text
 [SlashCommands:REST] ❌ not_authenticated: No authentication provided
 [SlashCommands:REST] ❌ insufficient_permission: User lacks read capability
 ```
@@ -366,7 +366,7 @@ If slash commands still aren't working after enabling logging:
 
 A correlation ID is a unique identifier assigned to each slash command execution. It allows you to trace a request through the entire system:
 
-```
+```text
 Client (browser) → REST API → Handler → Database
     slash_1738707654_abc123xyz
 ```
@@ -380,7 +380,7 @@ Client (browser) → REST API → Handler → Database
 ```
 
 **In Server Logs:**
-```
+```text
 [SlashCommands:REST] execute_command | {"command":"/help","correlation_id":"slash_1738707654_abc123xyz",...}
 [SlashCommands:AUDIT] /help | User: 1 | Status: completed | Duration: 234ms | ID: slash_1738707654_abc123xyz
 ```
@@ -534,7 +534,7 @@ fetch(mcpAiData.restUrl + 'slash-command', {
 Assistant credentials follow the format: `cred_{credential_id}.{secret}`
 
 **Example:**
-```
+```text
 Authorization: Bearer cred_abc123.xyz789secretkey
 ```
 
@@ -549,12 +549,12 @@ Authorization: Bearer cred_abc123.xyz789secretkey
 ### Validation Logs
 
 **Successful validation:**
-```
+```text
 [SlashCommands:REST] ✅ credential_validated | {"credential_id":"abc123","user_id":5,"assistant_id":42}
 ```
 
 **Failed validation:**
-```
+```text
 [SlashCommands:REST] ❌ credential_not_found: No assistant found with credential ID | {"credential_id":"abc123"}
 [SlashCommands:REST] ❌ credential_invalid_secret: Invalid credential secret | {"credential_id":"abc123"}
 ```
@@ -642,7 +642,7 @@ window.wpMcpAiSlashCommandState.history
 ### Full Test Checklist
 
 1. **Basic Execution:**
-   ```
+   ```text
    /help
    ```
    - ✅ Command executes

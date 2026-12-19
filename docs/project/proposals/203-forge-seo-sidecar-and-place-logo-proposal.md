@@ -34,7 +34,7 @@ every forged site.
 
 ### Proposed contract
 
-```
+```text
 GET /wp-json/wp/v2/<rest_base>/seo        (one route per public, show_in_rest type)
   ?page=N&per_page=100&_fields=id,slug,rank_math_title,…
 → [ { id, slug, …present fields only… }, … ]

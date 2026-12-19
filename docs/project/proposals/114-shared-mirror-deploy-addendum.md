@@ -40,7 +40,7 @@
 
 ## The model
 
-```
+```text
 nvdigitalsolutions/nvoos-forge-sites        (PRIVATE mirror — never commit directly)
 ├── main                      README only (the clone anchor for mirror-push)
 ├── site/jayainc              jayainc.com  dist/ at branch root (force-pushed, flat)

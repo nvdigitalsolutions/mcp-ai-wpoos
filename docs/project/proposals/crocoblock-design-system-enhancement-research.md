@@ -76,7 +76,7 @@ The DTCG spec is becoming the **universal interchange format** for design tokens
 
 The industry standard for multi-brand / white-label design systems uses **3–4 token tiers**:
 
-```
+```text
 Global (primitive) tokens     →  blue-500: #2563eb
 Semantic (alias) tokens       →  color-accent: {blue-500}
 Component tokens              →  button-bg: {color-accent}

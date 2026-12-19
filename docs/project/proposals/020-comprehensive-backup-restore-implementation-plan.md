@@ -48,7 +48,7 @@
 
 ### 2.1 Class Diagram
 
-```
+```text
 WP_MCP_AI_Export_Provider              (interface)
   ▲
   ├── WP_MCP_AI_Export_Provider_Base   (abstract base)

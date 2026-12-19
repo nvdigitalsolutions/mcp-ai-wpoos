@@ -53,7 +53,7 @@ Coordination tools for complex multi-step migration workflows:
 
 ### Development → Staging → Production
 
-```
+```text
 [Dev Environment] ──(CCT Migration)──▶ [Staging] ──(CCT Migration)──▶ [Production]
                                          │
                                     Circuit Breaker
@@ -62,7 +62,7 @@ Coordination tools for complex multi-step migration workflows:
 
 ### Disaster Recovery
 
-```
+```text
 [Backup CCT Dump] ──(Restore Tool)──▶ [Recovery Environment]
                                          │
                                     Validation Checks
@@ -71,7 +71,7 @@ Coordination tools for complex multi-step migration workflows:
 
 ### Multi-site Sync
 
-```
+```text
 [Site A CCTs] ─┐
 [Site B CCTs] ─┼──(Orchestration)──▶ [Central Hub]
 [Site C CCTs] ─┘

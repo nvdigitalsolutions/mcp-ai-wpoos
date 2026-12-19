@@ -134,7 +134,7 @@ This directory contains comprehensive planning documentation for integrating Hug
 
 ## 🔄 Implementation Flow
 
-```
+```text
 ┌─────────────────────────────────────────────────────────┐
 │  PLANNING PHASE (Complete) ✅                           │
 │  - Requirements analysis                                │

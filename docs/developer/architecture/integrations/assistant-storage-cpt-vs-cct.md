@@ -267,7 +267,7 @@ $slug = WP_MCP_AI_JetEngine_Assistants_CCT::get_slug(); // Returns 'assistants'
 
 ### CPT Architecture
 
-```
+```text
 WordPress Post (mcp_ai_assistant)
 ├── Post Title: Assistant name
 ├── Post Content: Assistant description/context
@@ -282,7 +282,7 @@ WordPress Post (mcp_ai_assistant)
 
 ### CCT Architecture
 
-```
+```text
 JetEngine CCT (assistants)
 ├── title: Assistant display name
 ├── description: Assistant description

@@ -102,7 +102,7 @@ service inside the worker container is **not** recommended.
 
 ## 4. Target Architecture
 
-```
+```text
 ┌────────────────────────────────────────────────────────────────────┐
 │                  WordPress plugin (unchanged code)                 │
 │  run_crawl4ai_job tool                                             │
@@ -159,7 +159,7 @@ Already present and reused: `puppeteer` ^25.7, `turndown` ^7.2, `cheerio` ^1.0,
 
 ### 5.2 New files
 
-```
+```text
 addons/media-worker/src/
 ├── routes/crawl.js              # NEW — crawlRouter: /markdown, /markdown-batch, /links
 ├── utils/crawl-extract.js       # NEW — static HTML → { title, markdown, links } (readability+jsdom+turndown)

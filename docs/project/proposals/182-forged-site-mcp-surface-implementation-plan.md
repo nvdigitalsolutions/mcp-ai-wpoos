@@ -393,7 +393,7 @@ forwards with its own site credential (no token passthrough), and the site's
 
 ## 5. Repository layout (single source of truth)
 
-```
+```text
 examples/nvoos-astro-forge/
   templates/site-mcp/                 # canonical, reviewed source (NOT copied by default)
     auth.ts ratelimit.ts stdio.ts     # auth.ts + ratelimit.ts byte-synced from velocity

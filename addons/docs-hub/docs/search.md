@@ -46,7 +46,8 @@ Built by `NV_oOS_Docs_Hub_Search_Indexer`:
   chunks first, then remaining chunks, then whole documents. The bundle gets
   `truncated: true`, the `nvoos_docs_hub_search_index_truncated` action fires,
   and a `search_index_truncated` warning is recorded in the manifest lint
-  summary.
+  summary (return `false` from `nvoos_docs_hub_lint_search_truncation_warning`
+  to acknowledge an expected truncation and omit the warning).
 - **Legacy fallback** — a stale or v1 index (plain rows without chunks) keeps
   working: the engine treats the row's `excerpt` as its body text.
 
@@ -224,6 +225,7 @@ array(
 | `nvoos_docs_hub_search_synonyms` | Synonym map (`term => string[]`) |
 | `nvoos_docs_hub_search_fuzzy` | Enable/disable typo tolerance |
 | `nvoos_docs_hub_search_index_max_bytes` | Bundle size budget (default 8,388,608) |
+| `nvoos_docs_hub_lint_search_truncation_warning` | Whether a trimmed bundle records the `search_index_truncated` lint warning (default `true`) |
 | `nvoos_docs_hub_search_chunks_per_page` | Chunk cap per page (default 200) |
 | `nvoos_docs_hub_search_chunk_max_chars` | Chunk length cap (default 600) |
 | `nvoos_docs_hub_search_index_truncated` (action) | Fired when the bundle is trimmed to fit its budget |

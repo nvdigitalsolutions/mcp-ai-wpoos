@@ -37,7 +37,7 @@ Or specify a custom endpoint:
 
 ### Expected Output
 
-```
+```text
 ==========================================
 LM Studio Connection Test
 ==========================================

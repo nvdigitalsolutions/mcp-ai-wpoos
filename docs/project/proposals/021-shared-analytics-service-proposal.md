@@ -36,7 +36,7 @@ This proposal defines a **single shared `Analytics_Service`** that all pro-toolk
 
 ### Pattern: Adapter-Facade-Aggregator
 
-```
+```text
 ┌──────────────────────────────────────────────────────────┐
 │               PRO-TOOLKIT TOOLS (Consumers)              │
 │  Social Media │ Ecommerce │ SEO │ Cloudways │ Analytics  │
@@ -66,7 +66,7 @@ This proposal defines a **single shared `Analytics_Service`** that all pro-toolk
 
 ### Directory Layout
 
-```
+```text
 addons/pro/includes/analytics/
 ├── README.md
 ├── init.php                                          # Bootstrap

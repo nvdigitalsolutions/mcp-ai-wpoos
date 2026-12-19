@@ -197,32 +197,32 @@ status: needs-triage
 ### Common Filters
 
 **Bugs by Priority:**
-```
+```text
 is:issue is:open label:"type: bug" label:"priority: high"
 ```
 
 **Good First Issues:**
-```
+```text
 is:issue is:open label:"good first issue" label:"effort: small"
 ```
 
 **Needs Triage:**
-```
+```text
 is:issue is:open label:"status: needs-triage"
 ```
 
 **OpenAI Related:**
-```
+```text
 is:issue label:"ai: openai"
 ```
 
 **Documentation Needed:**
-```
+```text
 is:issue is:open label:"type: documentation" label:"area: docs"
 ```
 
 **PRs Ready for Review:**
-```
+```text
 is:pr is:open label:"status: review-needed"
 ```
 

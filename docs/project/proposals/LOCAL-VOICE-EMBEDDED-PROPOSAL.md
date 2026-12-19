@@ -97,7 +97,7 @@ This proposal adds three pluggable browser-side STT backends, reusable by both t
 
 ### Three Pluggable STT Backends
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────────────┐
 │                    Local STT Backend Registry                          │
 │                                                                        │
@@ -173,7 +173,7 @@ These components are built once and shared across all STT backends via the commo
 
 ### Architecture Integration
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │                        BROWSER                                    │
 │                                                                   │

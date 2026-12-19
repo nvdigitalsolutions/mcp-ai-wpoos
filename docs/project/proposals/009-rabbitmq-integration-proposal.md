@@ -19,7 +19,7 @@ The proposal is **Cloudways-first**: Cloudways supports RabbitMQ as a one-click 
 
 ### 2.1 Current Queue Architecture (Pre-RabbitMQ)
 
-```
+```text
 ┌─────────────────────────────────────────────────┐
 │  WordPress Request                               │
 │  ┌──────────┐    ┌──────────────────────────┐    │
@@ -80,7 +80,7 @@ Cloudways natively supports RabbitMQ:
 
 ### 3.1 Target State
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────────┐
 │                        Cloudways VPS / K8s Pod                   │
 │                                                                  │

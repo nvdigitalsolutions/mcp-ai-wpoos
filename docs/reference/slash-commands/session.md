@@ -4,7 +4,7 @@
 
 ## Synopsis
 
-```
+```text
 /clear
 /reset
 /resume
@@ -18,7 +18,7 @@ Session lifecycle commands. These return action signals to the chat client — n
 
 Sends a `clear_chat` action to the front end. The visible chat window is cleared.
 
-```
+```text
 /clear
 ```
 
@@ -31,7 +31,7 @@ Sends a `clear_chat` action to the front end. The visible chat window is cleared
 
 Fires the `wp_mcp_ai_session_reset` WordPress action (allowing other code to hook in) and sends a `reset_session` signal to the client.
 
-```
+```text
 /reset
 ```
 
@@ -44,7 +44,7 @@ Fires the `wp_mcp_ai_session_reset` WordPress action (allowing other code to hoo
 
 Tells the client to load the most recent saved transcript.
 
-```
+```text
 /resume
 ```
 

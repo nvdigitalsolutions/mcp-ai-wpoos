@@ -218,14 +218,14 @@ OpenAI's latest model family is now fully supported with 6 variants:
 ### Try GPT-5.2 Models
 
 **For admins:**
-```
+```text
 1. Settings → NV oOS → Default Model
 2. Choose: gpt-5.2 (or variant)
 3. Save
 ```
 
 **For testing:**
-```
+```text
 1. Create test assistant
 2. Set model to gpt-5.2
 3. Try 400K context with large document
@@ -235,7 +235,7 @@ OpenAI's latest model family is now fully supported with 6 variants:
 ### Check Pro Tools
 
 **Verify Pro addon:**
-```
+```text
 1. Settings → NV oOS → Tools
 2. Look for "PRO" badges
 3. Count: Should see 38 pro tools
@@ -245,7 +245,7 @@ OpenAI's latest model family is now fully supported with 6 variants:
 ### Review New Settings
 
 **Federation & Mesh:**
-```
+```text
 1. Settings → NV oOS → Advanced
 2. Click "Federation & Mesh" tab
 3. Configure regional routing

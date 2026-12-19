@@ -431,7 +431,7 @@ The plugin provides configurable security settings for handling HTTP requests to
 ### Use Cases
 
 #### Development/Local AI Services (Default)
-```
+```text
 ✅ Enable Loopback/Private Network SSL Bypass
 ✅ Allow Private Network Requests
 ```
@@ -440,7 +440,7 @@ The plugin provides configurable security settings for handling HTTP requests to
 - Required for Ollama, LM Studio, and other local AI providers
 
 #### Strict Security with Proper SSL Certificates
-```
+```text
 ❌ Enable Loopback/Private Network SSL Bypass
 ✅ Allow Private Network Requests
 ```
@@ -449,7 +449,7 @@ The plugin provides configurable security settings for handling HTTP requests to
 - More secure but requires SSL certificate setup
 
 #### No Local AI Services
-```
+```text
 ❌ Enable Loopback/Private Network SSL Bypass
 ❌ Allow Private Network Requests
 ```

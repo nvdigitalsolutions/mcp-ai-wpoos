@@ -57,7 +57,7 @@ NV oOS is already well-positioned for OKF adoption:
 
 ## 4. NV oOS Integration Architecture
 
-```
+```text
 ┌─────────────────────────────────────────────────────┐
 │                   Knowledge Layer                    │
 │  ┌──────────────┐  ┌──────────────┐  ┌────────────┐ │
@@ -131,7 +131,7 @@ Query-classification layer that routes:
 
 ## 6. File Structure
 
-```
+```text
 includes/
 ├── okf/                                    # NEW — OKF engine
 │   ├── README.md

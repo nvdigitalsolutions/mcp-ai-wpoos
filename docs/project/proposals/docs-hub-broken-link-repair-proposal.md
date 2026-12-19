@@ -51,7 +51,7 @@ The Docs Hub addon currently **detects** broken internal `.md` file links during
 ### 2.3 Admin Display (minimal)
 
 The settings page (`class-nvoos-docs-hub-settings.php` line 754) shows only:
-```
+```text
 Broken Links: 42
 ```
 
@@ -95,7 +95,7 @@ Three suggestion strategies ranked by confidence:
 
 **New command**: `wp nvoos-docs fix-links`
 
-```
+```text
 wp nvoos-docs fix-links [--dry-run] [--auto] [--confidence=0.8]
 ```
 

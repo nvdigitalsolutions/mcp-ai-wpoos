@@ -299,7 +299,7 @@ cp -r . /path/to/wordpress/wp-content/plugins/mcp-ai-wpoos/
 ![Create Assistant](screenshots/admin/61-create-assistant.png)
 *Create Assistant page with 204 profession templates*
 
-```
+```text
 1. Navigate to AI Assistants → Add New
 2. Enter title and description
 3. Select available tools
@@ -309,7 +309,7 @@ cp -r . /path/to/wordpress/wp-content/plugins/mcp-ai-wpoos/
 ```
 
 ### Using Chat Interface
-```
+```text
 1. Add [mcp_ai_chat assistant="ID"] to page
 2. Type message in chat box
 3. Press Enter or click Send
@@ -318,7 +318,7 @@ cp -r . /path/to/wordpress/wp-content/plugins/mcp-ai-wpoos/
 ```
 
 ### Uploading Files to Chat
-```
+```text
 1. Click attachment icon in chat
 2. Select file (images, PDFs, documents)
 3. Add message describing what to do with file
@@ -327,7 +327,7 @@ cp -r . /path/to/wordpress/wp-content/plugins/mcp-ai-wpoos/
 ```
 
 ### Creating Prompt Shortcuts
-```
+```text
 1. Edit assistant
 2. Find "Prompt Shortcuts" meta box
 3. Click "Add Shortcut"
@@ -394,7 +394,7 @@ npm run lint:js:fix
 ## 🛠 Tool Categories & Common Tools
 
 ### Content Management
-```
+```text
 - search_content - Search posts/pages
 - save_post - Create/update content
 - get_recent_posts - List latest posts
@@ -402,7 +402,7 @@ npm run lint:js:fix
 ```
 
 ### AI Generation
-```
+```text
 - generate_openai_image - Create images
 - generate_openai_speech - Text to speech
 - transcribe_openai_audio - Audio to text
@@ -410,7 +410,7 @@ npm run lint:js:fix
 ```
 
 ### Research
-```
+```text
 - web_search - Search DuckDuckGo/Brave
 - run_crawl4ai_job - Crawl websites
 - get_open_meteo_forecast - Weather data
@@ -418,7 +418,7 @@ npm run lint:js:fix
 ```
 
 ### Operations
-```
+```text
 - get_site_summary - Site overview
 - get_site_health - Health checks
 - get_system_logs - View logs
@@ -431,7 +431,7 @@ npm run lint:js:fix
 ## 🔐 Security & Authentication
 
 ### Generating Assistant Credentials
-```
+```text
 1. Edit assistant
 2. Find "API Credentials" meta box
 3. Click "Generate Credential"
@@ -451,7 +451,7 @@ add_filter( 'wp_mcp_ai_chat_capability', function( $cap ) {
 ```
 
 ### Auth0 Setup (ChatGPT)
-```
+```text
 1. Settings → NV oOS
 2. Add Auth0 Domain
 3. Add Auth0 Audience
@@ -461,7 +461,7 @@ add_filter( 'wp_mcp_ai_chat_capability', function( $cap ) {
 ```
 
 ### WordPress.com/Gravatar Bridge
-```
+```text
 1. Settings → NV oOS → Authentication
 2. Enable WordPress.com/Gravatar identity bridge
 3. (Optional) Configure userinfo endpoint
@@ -519,7 +519,7 @@ composer show rahul900day/tiktoken-php
 ## 🌐 REST API Quick Reference
 
 ### Base URL
-```
+```text
 https://your-site.com/wp-json/mcp-ai/v1
 ```
 
@@ -587,7 +587,7 @@ X-WP-MCP-AI-Guest: guest_token_here
 ## 🐛 Troubleshooting Quick Fixes
 
 ### Chat Not Working
-```
+```text
 1. Check OpenAI API key in settings
 2. Verify assistant is published
 3. Check user has edit_posts capability (or use allow_guests="true")
@@ -596,7 +596,7 @@ X-WP-MCP-AI-Guest: guest_token_here
 ```
 
 ### Tool Execution Fails
-```
+```text
 1. Verify tool is enabled for assistant
 2. Check user has required capability
 3. Ensure dependencies are installed (WooCommerce, JetEngine, etc.)
@@ -605,7 +605,7 @@ X-WP-MCP-AI-Guest: guest_token_here
 ```
 
 ### API Rate Limiting
-```
+```text
 1. Check OpenAI account limits
 2. Review request timeout settings
 3. Enable rate limit protection in settings
@@ -614,7 +614,7 @@ X-WP-MCP-AI-Guest: guest_token_here
 ```
 
 ### File Upload Issues
-```
+```text
 1. Check file MIME type is allowed
 2. Verify file size < 5MB (default)
 3. Check WordPress upload_max_filesize
@@ -652,7 +652,7 @@ $usage = $tracker->get_usage( $user_id );
 ```
 
 ### Performance Monitoring
-```
+```text
 1. Enable logging temporarily
 2. Review response times in logs
 3. Check database query counts
@@ -725,7 +725,7 @@ add_action( 'wp_mcp_ai_before_tool_execution', function( $tool, $args, $context 
 ## 🎨 Customization
 
 ### Chat Theme Colors
-```
+```text
 Settings → NV oOS → Chat Theme
 - Primary Color
 - Secondary Color
@@ -790,7 +790,7 @@ Discovery endpoint: `GET /.well-known/mcp` (returns JSON array of all enabled to
 ## 💡 Pro Tips
 
 ### Performance Optimization
-```
+```text
 - Enable object caching (Redis, Memcached)
 - Use transients for expensive operations
 - Limit tool selection per assistant
@@ -799,7 +799,7 @@ Discovery endpoint: `GET /.well-known/mcp` (returns JSON array of all enabled to
 ```
 
 ### Security Best Practices
-```
+```text
 - Never commit API keys to version control
 - Use environment variables for secrets
 - Limit guest access to specific assistants
@@ -808,7 +808,7 @@ Discovery endpoint: `GET /.well-known/mcp` (returns JSON array of all enabled to
 ```
 
 ### Cost Management
-```
+```text
 - Start with gpt-4o-mini model
 - Monitor token usage via dashboard
 - Set up usage alerts in OpenAI

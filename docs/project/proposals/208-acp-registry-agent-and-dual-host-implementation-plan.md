@@ -293,7 +293,7 @@ MSYS_NO_PATHCONV=1 docker exec oos-laravel-app php artisan test --filter=Acp
 
 ### 4.1 Package layout
 
-```
+```text
 packages/nvoos-acp/
 ├── package.json                    # name @nvdigitalsolutions/nvoos-acp, bin nvoos-acp, Node >=18, ESM/TS, zero runtime deps
 ├── tsconfig.json

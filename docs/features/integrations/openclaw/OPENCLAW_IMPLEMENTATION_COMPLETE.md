@@ -116,7 +116,7 @@ Successfully implemented a comprehensive slash command system for the NV oOS Wor
 - Content freshness management
 
 **Example Output:**
-```
+```text
 Discovered 3 tasks, estimated 45 minutes
 ✅ Publish 2 draft posts
 ✅ Add meta descriptions to 1 post
@@ -145,7 +145,7 @@ Discovered 3 tasks, estimated 45 minutes
 - Scheduled content deployment
 
 **Example Output:**
-```
+```text
 Post: "How to Use AI in WordPress"
 Status: ✅ Ready (85% score)
 
@@ -188,7 +188,7 @@ Auto-published: https://example.com/how-to-use-ai
 - Brand voice consistency
 
 **Example Output:**
-```
+```text
 Checked 5 posts, found 12 issues, fixed 4
 
 Post: "Product Launch Guide"
@@ -202,7 +202,7 @@ Post: "Product Launch Guide"
 ## Integration Capabilities
 
 ### Chat Interface
-```
+```text
 User: /next-task --dry-run
 AI: [Shows discovered tasks and execution plan]
 

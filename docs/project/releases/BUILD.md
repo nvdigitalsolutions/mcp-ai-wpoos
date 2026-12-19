@@ -550,7 +550,7 @@ See [RELEASE_CHECKLIST.md](docs/troubleshooting/deployment/RELEASE_CHECKLIST.md)
 ### Fatal Error: Failed opening required 'deep_copy.php'
 
 If you see this error in production:
-```
+```text
 Fatal error: Uncaught Error: Failed opening required 'vendor/composer/../myclabs/deep-copy/src/DeepCopy/deep_copy.php'
 ```
 
@@ -579,7 +579,7 @@ Always regenerate the autoloader with `--no-dev --classmap-authoritative` before
 ### Vectorizer Module Error
 
 If you see the error:
-```
+```text
 Cannot find module '@neplex/vectorizer-linux-x64-gnu'
 ```
 

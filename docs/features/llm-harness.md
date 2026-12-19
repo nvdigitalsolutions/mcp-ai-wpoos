@@ -42,7 +42,7 @@ The plugin has **two** complementary AI infrastructure layers. They are sometime
 
 The harness sits **on top of** the orchestration layer, not beside it:
 
-```
+```text
 ┌───────────────────────── Chat request ─────────────────────────┐
 │                                                                │
 │  ┌─ Harness (per-assistant, opt-in) ─────────────────────────┐ │

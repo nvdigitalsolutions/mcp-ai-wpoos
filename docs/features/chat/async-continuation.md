@@ -18,7 +18,7 @@ chat looks half-finished.
 
 ## Solution overview
 
-```
+```text
 [Tool returns async_pending]
         │
         ▼

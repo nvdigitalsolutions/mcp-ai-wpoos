@@ -7,7 +7,7 @@ professional AI compositing as a discrete, composable Pro tool.
 
 ## Components
 
-```
+```text
 harmonization/
 ├── trait-wp-mcp-ai-tool-harmonization.php          # Shared trait: input
 │                                                    # resolution, working files,

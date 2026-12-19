@@ -39,7 +39,7 @@ Limitations: the Sellbird assessment is a documentation + code-reading review, n
 **Bet 1 — deterministic-first.**
 The heartbeat (`sellbird/main.py`) wakes, checks quiet hours and budget, decides, acts, logs, sleeps (15 min default). The decision is a fixed priority over counts:
 
-```
+```text
 handle replies > send campaigns > write campaigns > prospect > idle (analyze)
 ```
 

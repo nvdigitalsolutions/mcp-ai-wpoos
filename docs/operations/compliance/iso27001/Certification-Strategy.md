@@ -69,7 +69,7 @@ This document outlines the strategic approach for implementing ISO/IEC 27001 cer
 ### Implementation in Core
 
 **What's Included:**
-```
+```text
 Core Plugin (Free):
 ├── Complete ISMS Documentation
 │   ├── Policies and Procedures
@@ -136,7 +136,7 @@ Core Plugin (Free):
 ### Core Plugin (Free) - ISO 27001 Certified
 
 **Security Foundation:**
-```
+```text
 ✅ Complete ISO 27001 certification for entire codebase
 ✅ All security controls implemented and operational
 ✅ ISMS documentation publicly available
@@ -160,7 +160,7 @@ Core Plugin (Free):
 **Admin Menu Structure:**
 
 #### Core Plugin Settings (Free - Under WordPress Settings)
-```
+```text
 WordPress Admin → Settings → NV oOS
 ├── Overview
 ├── Providers (OpenAI, Gemini, Ollama)
@@ -177,7 +177,7 @@ WordPress Admin → Settings → NV oOS
 ```
 
 #### Pro Dashboard (Dedicated Top-Level Admin Menu) 🔒
-```
+```text
 WordPress Admin → NV oOS Pro Dashboard (Top-level menu with icon)
 ├── Compliance Overview
 │   ├── ISO 27001 Compliance Status Dashboard

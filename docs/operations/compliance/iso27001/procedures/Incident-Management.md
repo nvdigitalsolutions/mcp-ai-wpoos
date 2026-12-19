@@ -108,7 +108,7 @@ A security event that has been confirmed to compromise or threaten:
 
 ### 5.1 Process Overview
 
-```
+```text
 Detection → Reporting → Assessment → Containment → Eradication → Recovery → Post-Incident
 ```
 
@@ -392,7 +392,7 @@ Conduct within 1 week of incident resolution
 ### 7.3 Communication Templates
 
 #### User Notification Template
-```
+```text
 Subject: Security Incident Notification - NV oOS Plugin
 
 Dear [User],

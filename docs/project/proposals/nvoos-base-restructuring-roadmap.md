@@ -50,7 +50,7 @@ Graphify is the **better anchor product** because:
 
 ### The pivot
 
-```
+```text
 BEFORE (previous plan):                     AFTER (this plan):
 ┌──────────────────┐                        ┌──────────────────┐
 │   nvoos (core)   │  AI Chat + 30 tools    │ nvoos-graphify   │  Knowledge Graph
@@ -73,7 +73,7 @@ BEFORE (previous plan):                     AFTER (this plan):
 
 ### What the monolith looks like today
 
-```
+```text
 mcp-ai-wpoos.php                            # ~140 lines — main plugin bootstrap
 ├── includes/bootstrap/loader.php           # ~748 lines — manual require_once chain
 ├── includes/class-wp-mcp-ai-plugin.php     # ~400 lines — singleton kernel
@@ -96,7 +96,7 @@ mcp-ai-wpoos.php                            # ~140 lines — main plugin bootstr
 
 ### What `addons/graphify/` currently contains (what gets absorbed)
 
-```
+```text
 addons/graphify/
 ├── nvoos-graphify.php                      # Bootstrap (~50 lines)
 ├── includes/
@@ -247,7 +247,7 @@ graph TD
 
 ### Addon dependency chain
 
-```
+```text
 nvoos-graphify (core — works alone, zero API keys, ~7,000 lines)
 │   Also absorbs: Admin UI + Assistant CPT (previously addons #38-39)
 │
@@ -444,7 +444,7 @@ Everything from the current monolith that is NOT the knowledge graph becomes a c
 
 **Goal**: `nvoos-graphify` is a complete, standalone WordPress plugin. The knowledge graph works standalone with zero API keys. **Achieved.**
 
-```
+```text
 Week 1-2: Build new PSR-4 plugin from scratch (replaces "absorb and modernize")
   ├── ✅ Scaffold plugins/nvoos-graphify/ with PSR-4 + spl_autoload_register fallback
   ├── ✅ Initialize namespace: NvoosGraphify\
@@ -485,7 +485,7 @@ Note: Backward compat (deprecated hooks, function aliases, Requires Plugins on t
 
 **Status (2026-06-07)**: All 5 sub-tasks complete. See the [next-steps plan](./nvoos-graphify-next-steps-plan.md) for the full file inventory.
 
-```
+```text
 Week 1-2: Provider clients + SSE streaming ✅
   ├── ✅ 13 provider clients with full chat()/stream()/listModels()
   ├── ✅ requiresApiKey() hook for local providers (Ollama, LM Studio)
@@ -529,7 +529,7 @@ The `lib/core` package was decoupled from all PSR and Symfony contract inheritan
 
 **Goal**: All ~165 extended tools become one addon. Register via `nvoos_graphify/register_tools`.
 
-```
+```text
 Week 1: Content + Media + Dev tools (~95 tools)
   ├── Extract ~40 content tools (CRUD, bulk ops, taxonomies, CPTs)
   ├── Extract ~30 media tools (advanced image/video/audio, media library)
@@ -547,7 +547,7 @@ Week 2: SEO + Workflow + misc tools (~70 tools)
 
 **Goal**: The OOS cross-platform engine becomes a standalone addon.
 
-```
+```text
 Week 1: Engine — OOS + markup + paper-store + crawler
   ├── Extract OOS cross-platform engine (lib/core + lib/wordpress-adapter)
   ├── Extract markup subsystem + paper store
@@ -559,7 +559,7 @@ Week 1: Engine — OOS + markup + paper-store + crawler
 
 **Goal**: Enterprise bundle and WP plugin integrations become standalone addons.
 
-```
+```text
 Week 1: Pro addon
   ├── Package enterprise SaaS drivers (Jira, Slack, M365, HubSpot, etc.)
   ├── Package 765+ pro tools
@@ -578,7 +578,7 @@ Week 2: Extensions addon
 
 **Goal**: The old `mcp-ai-wpoos.php` optionally bundles the new ecosystem for convenience.
 
-```
+```text
 Week 1: Meta-plugin mode (convenience bundle, not compat layer)
   ├── mcp-ai-wpoos.php can declare Requires Plugins: nvoos-graphify
   ├── Auto-loads addons from addons/ directory for "all-in-one" convenience
@@ -594,7 +594,7 @@ Week 2: Docs and ecosystem overview
 
 ### Total Timeline: ~9 weeks remaining
 
-```
+```text
 Phase 0: Core Product      COMPLETE (2026-06-05)
 Phase 0: wp.org submission 1 week (remaining)
 Phase 1: AI Addon          2 weeks
@@ -759,7 +759,7 @@ But these apply **within the monolith's own lifecycle** — not as a bridge betw
 
 ### For existing NV oOS users
 
-```
+```text
 BEFORE (monolith):                     AFTER (same features, distributed):
 mcp-ai-wpoos.php                       nvoos-graphify (core — required)
 ├── includes/ (everything)             ├── nvoos-graphify-ai-chat
@@ -801,7 +801,7 @@ add_filter( 'nvoos_graphify/default_settings', function ( array $defaults ): arr
 
 ## Appendix B: File Size Comparison
 
-```
+```text
 Before (monolith):
 mcp-ai-wpoos/
 ├── mcp-ai-wpoos.php          (~140 lines)

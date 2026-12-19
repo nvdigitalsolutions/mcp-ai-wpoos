@@ -28,7 +28,7 @@
 
 ### 1.1 Target Architecture (WebRTC-First)
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │                        BROWSER (Client)                          │
 │                                                                   │
@@ -915,7 +915,7 @@ Updated to support new session format. Accepts additional params:
 
 ### 7.1 Module Dependency Graph
 
-```
+```text
 chat.js (main chat app)
 ├── chat-webrtc-service.js (NEW)         ← primary voice transport
 │   └── Browser APIs: RTCPeerConnection, getUserMedia
@@ -1038,7 +1038,7 @@ Focus areas:
 
 ### 9.1 Phase Sequence
 
-```
+```text
 Week 1–2:  Epic 1 (GA Migration)     ← CRITICAL — unblocks everything
 Week 2–3:  Epic 2 (WebRTC Transport)  ← Can partially overlap with Epic 1
 Week 3–4:  Epic 3 (gpt-realtime-2)    ← Depends on Epic 1
@@ -1085,7 +1085,7 @@ If critical issues arise:
 
 ## 11. Story Sequencing Diagram
 
-```
+```text
 Epic 1: GA Migration
   Story 1.1 ──┬── Story 1.2 ──┬── Story 1.3
                │               │

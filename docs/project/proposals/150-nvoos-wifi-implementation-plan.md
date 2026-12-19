@@ -450,7 +450,7 @@ Tool obligations (all sniff-enforced, sev 5):
 
 `includes/rest/Class_Kpi_Controller.php`, namespace `nvoos-wifi/v1`:
 
-```
+```text
 GET /wp-json/nvoos-wifi/v1/venues/{id}/kpis?from=…&to=…
 ```
 
@@ -462,7 +462,7 @@ data-bearing route). Binds the WP implementations into `Kpi_Service` and maps
 
 In the Laravel app (not in the addon):
 
-```
+```text
 routes/wifi.php      → GET /api/v1/wifi/venues/{id}/kpis
 app/Wifi/WifiServiceProvider.php  → binds the six interfaces to Laravel impls
 app/Wifi/WifiController.php       → calls the SAME Kpi_Service::for_venue()
@@ -480,7 +480,7 @@ worked around.
 `tests/integration/test-dual-runtime-parity.php` (WP side) + a Laravel feature test
 that share a **committed fixture**:
 
-```
+```text
 tests/fixtures/parity/kpis-venue-1-window-1.json   ← the expected payload
 ```
 
@@ -660,7 +660,7 @@ not a review note.
 
 ## 8. Sequencing and dependencies
 
-```
+```text
 OQ-1/2/4 (owner)
     │
     ▼

@@ -27,7 +27,7 @@
 5. [Testing Strategy](#5-testing-strategy)
 6. [Deploy & Sync Runbook](#6-deploy--sync-runbook)
 7. [Verification Matrix](#7-verification-matrix)
-8. [Follow-on Work (deferred)](#8-follow-on-work-deferred)
+8. [Follow-on Work (decided, tracked)](#8-follow-on-work-decided-tracked)
 
 ---
 
@@ -58,7 +58,7 @@
 
 ## 2. Repository Structure
 
-```
+```text
 examples/nvoos-complete-velocity/
 ├── package.json            # type:module, main:server.js, no-op build/start, vite deps (copy of standalone app)
 ├── server.js               # ESM shim: import('./scripts/serve.mjs')  [SA pattern, root entry for PM2]

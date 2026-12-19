@@ -19,7 +19,7 @@ Verify that the HTML entity encoding fix for OAuth redirect URIs works correctly
 ### 2. Inspect the "Authorized Redirect URI" Field
 1. Locate the **"Authorized Redirect URI"** field in the Gmail section
 2. The field should display a URL like:
-   ```
+   ```text
    https://your-site.com/wp-admin/admin.php?page=wp-mcp-ai-remote-sites&oauth_handler=gmail_oauth_callback
    ```
 
@@ -30,12 +30,12 @@ Verify that the HTML entity encoding fix for OAuth redirect URIs works correctly
 3. Paste it into a text editor
 
 **Expected Result:** The pasted URL should contain a plain `&` character:
-```
+```text
 &oauth_handler=
 ```
 
 **NOT** an HTML entity:
-```
+```text
 &amp;oauth_handler=  ❌ WRONG
 ```
 

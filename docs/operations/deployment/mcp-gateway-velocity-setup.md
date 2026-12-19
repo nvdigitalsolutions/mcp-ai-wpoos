@@ -131,7 +131,7 @@ See the ready-to-paste listing fields in
 
 ## 7. Deployment Flow & Auto-Deploy
 
-```
+```text
 monorepo PR (addons/mcp-gateway/**)
   → merge to alpha-working/main
   → sync-mcp-gateway.yml (snapshot commit, fast-forward push, no --force)

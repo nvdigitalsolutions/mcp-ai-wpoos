@@ -36,7 +36,7 @@ NV oOS uses a three-tier system to manage token usage:
 
 Users are automatically assigned tiers based on their WordPress role:
 
-```
+```text
 Subscriber    → Free Tier (50k tokens/day)
 Contributor   → Free Tier (50k tokens/day)
 Author        → Pro Tier (200k tokens/day)
@@ -89,7 +89,7 @@ The Overview tab provides a high-level dashboard of your site's token usage.
 - Quick action buttons to adjust tiers
 
 **Quick Stats Panel**
-```
+```text
 ┌─────────────────────────────────────┐
 │ Total Tokens Used Today: 1,234,567 │
 │ Active Users Today: 42              │
@@ -222,7 +222,7 @@ In the **Per User** tab, the **Forecast** column shows:
 - **Red:** Critical, >90% predicted
 
 Click any forecast to see detailed projection:
-```
+```text
 ┌────────────────────────────────────┐
 │ User: john@example.com             │
 │ Current Usage: 120,000 / 200,000   │

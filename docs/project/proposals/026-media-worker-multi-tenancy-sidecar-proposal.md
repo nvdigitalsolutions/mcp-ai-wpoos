@@ -90,7 +90,7 @@ The PDF routes (`/api/pdf/extract`, `/api/pdf/render`) expect the source file to
 
 ## Design Overview
 
-```
+```text
                         ┌──────────────────────────────────────────┐
  WordPress site A ─────▶│  Media Worker (shared, multi-tenant)     │
    X-Site-Token: tok-A │                                          │
@@ -110,7 +110,7 @@ The PDF routes (`/api/pdf/extract`, `/api/pdf/render`) expect the source file to
 
 ### Configuration
 
-```
+```text
 # Multi-tenant mode — JSON map: site slug → token
 SITE_TOKENS={"site-a":"<tokenA>","site-b":"<tokenB>"}
 

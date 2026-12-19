@@ -60,7 +60,7 @@ The plan is divided into four phases aligned with the four improvement areas. Ea
 **Goal:** `mcp-ai-wpoos.php` should read as a thin dispatcher. Every substantive concern moves to a dedicated class or file.
 
 **Target state:**
-```
+```text
 mcp-ai-wpoos.php
   └─ defines constants
   └─ PHP version gate
@@ -105,7 +105,7 @@ includes/bootstrap/hooks.php                 (new – add_action / add_filter ca
 
 **Architectural layers:**
 
-```
+```text
 Domain/          Pure business logic — no WordPress, no HTTP, no DB
   ToolDefinition, ProviderConfig, AssistantConfig, WorkflowStep, …
 
@@ -226,7 +226,7 @@ Because this is the largest phase, migrate in this order:
 
 **Target folder structure (inside `includes/`):**
 
-```
+```text
 includes/
   bootstrap/          ← new (Phase 1): constants, activation, cron, hooks
   domain/             ← pure PHP, no WordPress — value objects, enums, exceptions

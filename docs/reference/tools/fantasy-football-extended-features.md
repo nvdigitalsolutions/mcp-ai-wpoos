@@ -204,7 +204,7 @@ Use the `ff_create_league_report` tool:
 ## WordPress Integration
 
 ### Admin Menu Structure
-```
+```text
 Assistants (existing)
   ├── All Assistants
   ├── Add New
@@ -270,7 +270,7 @@ Team edit screen includes:
    - Share reports with league members
 
 3. **Workflow Example**
-   ```
+   ```text
    1. User authenticates with Yahoo
    2. Get user's leagues
    3. Create CPT post for each team
@@ -282,7 +282,7 @@ Team edit screen includes:
 ## Technical Architecture
 
 ### File Structure
-```
+```text
 includes/
 └── fantasy-football/
     ├── fantasy-football-init.php         # Module initialization

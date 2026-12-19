@@ -72,7 +72,7 @@ files actually export. A mismatch in either direction is a defect.
 Every `SPDX-License-Identifier` in the TS and JS trees is inside `vendor/`,
 `dist/` or `build/`:
 
-```
+```text
 $ git ls-files '*.ts' '*.tsx' | grep -vE '/(vendor|dist|build|node_modules)/' | wc -l
 1144
 $ # of those, files carrying SPDX:
@@ -129,7 +129,7 @@ change that closes the largest gap.
 
 ### 4.1 Three roots, one agreement rule
 
-```
+```text
 file header  ──licence──▶  must equal  ──▶  nearest manifest licence
      │
      └──purpose──▶ describes what the folder README claims the folder owns
@@ -252,7 +252,7 @@ rejected in review.
 
 Good:
 
-```
+```text
 @fileoverview Normalises the checkout allowlist before a redirect.
 Invariant: every accepted URL is same-site and on the operator allowlist.
 Never performs the redirect — the caller owns the network and the response.
@@ -260,7 +260,7 @@ Never performs the redirect — the caller owns the network and the response.
 
 Bad:
 
-```
+```text
 @fileoverview Authentication helpers.
 ```
 

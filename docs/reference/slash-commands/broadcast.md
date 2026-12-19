@@ -7,7 +7,7 @@
 
 ## Synopsis
 
-```
+```text
 /broadcast <message> --channel=<channel> [--dry-run] [--assistant-id=<n>] [--json]
 ```
 

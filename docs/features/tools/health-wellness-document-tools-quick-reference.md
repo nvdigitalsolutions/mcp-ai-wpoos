@@ -335,7 +335,7 @@ Check in: **Members → Settings → Tools**
 
 ## Quick Command Examples (for Chat)
 
-```
+```text
 "Extract text from the uploaded lab report"
 → Uses: extract_pdf_text
 

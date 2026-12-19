@@ -15,7 +15,7 @@ wpMcpAiTestGetTranscript('session-key', userId, assistantId)
 
 Or right-click anywhere on the page → **Inspect** → **Console** tab
 
-```
+```text
 ┌─────────────────────────────────────────────────────┐
 │  Elements  Console  Sources  Network  Performance  │
 ├─────────────────────────────────────────────────────┤
@@ -29,7 +29,7 @@ Or right-click anywhere on the page → **Inspect** → **Console** tab
 
 Make sure you're on a WordPress page with the NV oOS chat widget loaded.
 
-```
+```text
 ┌─────────────────────────────────────────────────────┐
 │  🏠 Home  📝 About  💬 Chat  ← Navigate here       │
 ├─────────────────────────────────────────────────────┤
@@ -48,7 +48,7 @@ Make sure you're on a WordPress page with the NV oOS chat widget loaded.
 wpMcpAiTestGetTranscript('1e05412c-c158-44c1-8f8d-584c9f29a1e9')
 ```
 
-```
+```text
 Console:
 > wpMcpAiTestGetTranscript('1e05412c-c158-44c1-8f8d-584c9f29a1e9')
   ↵ Press Enter
@@ -56,7 +56,7 @@ Console:
 
 ### Step 4: View the Output
 
-```
+```text
 Console:
 > wpMcpAiTestGetTranscript('1e05412c-c158-44c1-8f8d-584c9f29a1e9', 1, 14)
 
@@ -86,7 +86,7 @@ Console:
 
 ### Example A: Success Response (200 OK)
 
-```
+```text
 ┌────────────────────────────────────────────────┐
 │ Console                                        │
 ├────────────────────────────────────────────────┤
@@ -102,7 +102,7 @@ Console:
 
 ### Example B: Error Response (404 Not Found)
 
-```
+```text
 ┌────────────────────────────────────────────────┐
 │ Console                                        │
 ├────────────────────────────────────────────────┤
@@ -118,7 +118,7 @@ Console:
 
 ### Example C: Missing Parameter Error
 
-```
+```text
 ┌────────────────────────────────────────────────┐
 │ Console                                        │
 ├────────────────────────────────────────────────┤
@@ -163,7 +163,7 @@ wpMcpAiTestGetTranscript('test-session')
 
 Click on the returned object in the console to expand it:
 
-```
+```text
 ▶ Promise {<fulfilled>: {…}}
   ▼ <fulfilled>: Object
     ▼ session: Object
@@ -184,7 +184,7 @@ Click on the returned object in the console to expand it:
 
 ### Tip 1: Copy Session Keys from URL
 If you see a session key in the browser address bar, you can copy it directly:
-```
+```text
 https://example.com/chat?session=1e05412c-c158-44c1-8f8d-584c9f29a1e9
                                  ↑ Copy this part ↑
 ```
@@ -205,7 +205,7 @@ console.log(wpMcpAiChat.transcriptsEndpoint);
 
 ### Tip 4: Inspect Network Tab
 Open the **Network** tab to see the actual HTTP request:
-```
+```text
 ┌─────────────────────────────────────────────────────┐
 │  Console  Network  ← Switch to Network tab          │
 ├─────────────────────────────────────────────────────┤
@@ -216,7 +216,7 @@ Open the **Network** tab to see the actual HTTP request:
 
 ## 🆘 Troubleshooting Flowchart
 
-```
+```text
 Start
   │
   ▼

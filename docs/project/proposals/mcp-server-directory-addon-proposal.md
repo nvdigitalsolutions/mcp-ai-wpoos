@@ -82,7 +82,7 @@ Two emerging standards for MCP server discovery should be supported to future-pr
 
 ### 3.1 Directory Layout
 
-```
+```text
 addons/mcp-directory/
 ├── nvoos-mcp-directory.php                  # Main plugin file (header, constants, boot)
 ├── README.md
@@ -206,7 +206,7 @@ register_taxonomy( 'mcp_server_category', 'mcp_server', array(
 
 ### 5.1 Endpoints
 
-```
+```text
 Namespace: nvoos-mcp-directory/v1
 ```
 
@@ -319,7 +319,7 @@ Namespace: nvoos-mcp-directory/v1
 | `theme` | `auto`, `light`, `dark` | `auto` | Color scheme |
 
 **Usage examples:**
-```
+```text
 [nvoos_mcp_directory]
 [nvoos_mcp_directory category="wordpress" view="list"]
 [nvoos_mcp_directory server="protoolkit-woocommerce"]
@@ -371,7 +371,7 @@ All cache keys use WordPress transients (`set_transient`/`get_transient`/`delete
 
 ### 7.4 Settings Page
 
-```
+```text
 Settings → MCP Directory
 
 [✓] Enable directory                    (toggle on/off)

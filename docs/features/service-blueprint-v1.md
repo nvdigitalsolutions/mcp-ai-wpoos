@@ -13,7 +13,7 @@ A **Service Blueprint** is the unit of software-as-commodity in the Exchange:
 an assistant-portability bundle (the service's brain) plus a provisioning and
 commerce manifest (how it is deployed, shared, and sold).
 
-```
+```text
 service-blueprint/
 ├── bundle       # nvoos-assistant format v1 (portability engine)
 ├── site         # Cloudways estate shape
@@ -189,7 +189,7 @@ version-pinned.
 
 ## 4. Lifecycle
 
-```
+```text
 seed (blueprints/*.json)
   → wizard composition (prompt, model, site, gateway, commerce)
   → POST /api/v1/estates  (validate + store)

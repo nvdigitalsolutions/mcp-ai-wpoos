@@ -66,7 +66,7 @@ those tools later if needed.
 
 Schema addition:
 
-```
+```text
 notify: boolean, default true
 ```
 

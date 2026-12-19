@@ -44,7 +44,7 @@
 Linear processing chain for media transformation workflows.
 
 **Pipeline Example:**
-```
+```text
 Upload → Resize → Optimize → Generate Alt Text → Publish
 ```
 

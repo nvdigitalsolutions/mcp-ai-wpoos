@@ -3,14 +3,14 @@
 ## Expected Behavior
 
 When a file is uploaded via the attach button, the metadata should display:
-```
+```text
 219.3 KB • image/jpeg • ID: 2360
 ```
 
 ## Current Issue
 
 The ID is missing from the metadata display:
-```
+```text
 219.3 KB • image/jpeg
 ```
 
@@ -54,7 +54,7 @@ wp cache flush
 ```
 
 **For users:**
-```
+```text
 1. Hard refresh browser: Ctrl+Shift+R (Windows) or Cmd+Shift+R (Mac)
 2. Clear browser cache completely
 3. Open in incognito/private window to test

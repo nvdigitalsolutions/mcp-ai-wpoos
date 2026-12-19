@@ -25,14 +25,14 @@ The Open Operator System (oOS) plugin uses optional components to reduce the bas
 
 ### Production (Default)
 Components are downloaded from GitHub releases:
-```
+```text
 https://github.com/nvdigitalsolutions/mcp-ai-wpoos/releases/download/v{VERSION}/neplex-vectorizer.zip
 https://github.com/nvdigitalsolutions/mcp-ai-wpoos/releases/download/v{VERSION}/knowledge-base.zip
 ```
 
 ### Development (dev-working branch)
 For testing unreleased changes, components can be downloaded from the dev-working branch:
-```
+```text
 https://raw.githubusercontent.com/nvdigitalsolutions/mcp-ai-wpoos/dev-working/build/optional-components/neplex-vectorizer.zip
 https://raw.githubusercontent.com/nvdigitalsolutions/mcp-ai-wpoos/dev-working/build/optional-components/knowledge-base.zip
 ```

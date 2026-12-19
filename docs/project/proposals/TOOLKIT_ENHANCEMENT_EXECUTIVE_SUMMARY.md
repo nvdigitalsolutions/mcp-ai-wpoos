@@ -294,7 +294,7 @@ We'll track progress weekly using these KPIs:
 
 ## Appendix: One-Page Visual Summary
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │                 TOOLKIT ENHANCEMENT PROJECT                  │
 ├─────────────────────────────────────────────────────────────┤

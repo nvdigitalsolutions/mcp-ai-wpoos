@@ -3,7 +3,7 @@
 ## Problem Description
 
 Users may encounter a 404 error when executing slash commands with a URL like:
-```
+```text
 GET https://example.com/wp-json/mcp-ai/v1//mcp-ai/v1/slash-command/list 404 (Not Found)
 ```
 
@@ -96,7 +96,7 @@ console.log(window.mcpAiData?.slashCommandListEndpoint);
 ### 6. Verify REST Route Registration
 
 Visit your WordPress REST API root to verify routes are registered correctly:
-```
+```text
 https://yourdomain.com/wp-json/
 ```
 
@@ -115,7 +115,7 @@ Test in a private browsing session to rule out browser extensions or persistent 
 ## Expected Behavior
 
 After the fix, the URL should be:
-```
+```text
 GET https://example.com/wp-json/mcp-ai/v1/slash-command/list
 ```
 

@@ -185,7 +185,7 @@ WordPress plugin tree — Hermes-side code does not ship in the WP plugin;
 tree into `~/.hermes/`. The WP-side companion is `addons/fleet-operator/`,
 which issues the `op_*.SECRET` operator credentials this extension consumes.
 
-```
+```text
 # Source of truth (this repo)
 extensions/nv-oos-fleet/
 ├── dashboard/

@@ -18,7 +18,7 @@ which is about Yoast.
 
 ### 1. The source has no SEO plugin at all
 
-```
+```text
 GET /wp-json/  →  namespaces: 10, none matching yoast|rank|seo|schema
 plugins/       →  no yoast, rank-math, all-in-one, squirrly
 ```

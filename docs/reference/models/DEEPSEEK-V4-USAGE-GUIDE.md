@@ -63,7 +63,7 @@ wp profession seed-orchestration
 ```
 
 **Expected Output:**
-```
+```text
 Starting orchestration configuration seeding...
 Success: Seeded 203 agent roles and 6 task patterns.
 ```
@@ -96,7 +96,7 @@ wp profession orchestration-stats
 ```
 
 **Example Output:**
-```
+```text
 Orchestration Statistics:
 
 Agent Roles:

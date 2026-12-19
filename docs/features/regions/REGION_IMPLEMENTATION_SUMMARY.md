@@ -60,7 +60,7 @@ Changes:
 - New `get_region_label()` helper method for human-readable labels
 
 Example output when region is set:
-```
+```text
 # Lawyer - Professional Playbook
 Generated: 2024-12-19 13:40:08 UTC
 Primary Region/Jurisdiction: United States
@@ -83,7 +83,7 @@ When providing guidance:
 File: `includes/knowledge-base/profession-playbooks/global.txt`
 
 Added region to standard intake questions:
-```
+```text
 1) Clarifying questions
 - What are you trying to achieve and by when?
 - Who is the audience / stakeholder?

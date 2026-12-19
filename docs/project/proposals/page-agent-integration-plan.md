@@ -73,7 +73,7 @@ The addon consumes these existing surfaces — no base changes needed:
 
 ## 2. Page Agent Architecture Overview
 
-```
+```text
 Browser Tab (WordPress Page)
 ├── DOM (the page being controlled)
 ├── Page Agent (injected JS)
@@ -104,7 +104,7 @@ Browser Tab (WordPress Page)
 
 ## 3. Addon Architecture
 
-```
+```text
 addons/page-agent/
 │
 │  ┌─────────────────────────────────────────────────┐
@@ -184,7 +184,7 @@ while still respecting the Base/Pro boundary.
 
 #### 4A. Addon Scaffold
 
-```
+```text
 addons/page-agent/
 ├── nvoos-page-agent.php                            # Entry point
 ├── package.json                                    # { "dependencies": { "page-agent": "^1.12.0" } }
@@ -511,7 +511,7 @@ Leverage `class-wp-mcp-ai-workflow-engine-v2.php` (Pro):
 
 Page Agent ships with an MCP Server (Beta). Wire it into NV oOS's MCP implementation:
 
-```
+```text
 External MCP Client
     │
     ▼
@@ -580,7 +580,7 @@ class WP_MCP_AI_Page_Agent_DOM_Context {
 
 ## 7. File Manifest (Complete)
 
-```
+```text
 addons/page-agent/
 │
 ├── nvoos-page-agent.php                         # Entry point
@@ -648,7 +648,7 @@ addons/page-agent/
 
 ### 9.1 PHPUnit Tests
 
-```
+```text
 addons/page-agent/tests/
 ├── test-page-agent.php             # Config building, enqueue logic, settings
 ├── test-page-agent-rest.php        # Permission checks, tool dispatch, error responses
@@ -657,7 +657,7 @@ addons/page-agent/tests/
 
 ### 9.2 JavaScript Tests (Jest)
 
-```
+```text
 addons/page-agent/tests/js/
 └── page-agent-bridge.test.js       # Init, event handling, error paths
 ```
@@ -736,7 +736,7 @@ $llm_config   = $model_router->get_client_config(
 
 Like the 17 packages in `packages/`, the bridge could be extracted:
 
-```
+```text
 packages/nvoos-page-agent/
 ├── package.json           # @nvdigitalsolutions/nvoos-page-agent
 ├── src/
@@ -794,7 +794,7 @@ agent.destroy();     // Cleanup
 
 ## Appendix B: Page Agent Internal Package Structure
 
-```
+```text
 page-agent (npm) v1.12.0
 ├── @page-agent/core               Agent loop, context manager, planning
 ├── @page-agent/llms               OpenAI-compatible client, function calling

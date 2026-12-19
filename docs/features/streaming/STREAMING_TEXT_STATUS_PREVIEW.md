@@ -27,7 +27,7 @@ The streaming message bubble was created and updated in the `.wp-mcp-ai-chat__me
 
 The enhancement provides streaming text feedback in **both** locations:
 
-```
+```text
 ┌─────────────────────────────────────┐
 │  Messages Area                      │
 │  ┌───────────────────────────────┐  │

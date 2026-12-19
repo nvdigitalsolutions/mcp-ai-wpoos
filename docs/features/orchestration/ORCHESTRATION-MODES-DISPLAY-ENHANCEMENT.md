@@ -46,7 +46,7 @@ The system supports 4 orchestration modes:
 ## Display Examples
 
 ### Before Enhancement
-```
+```text
 ┌─────────────────────────────────────┐
 │ ⚙️  Orchestration Modes             │
 │                                     │
@@ -64,7 +64,7 @@ The system supports 4 orchestration modes:
 ### After Enhancement
 
 #### Example 1: Two modes in use
-```
+```text
 ┌─────────────────────────────────────┐
 │ ⚙️  Orchestration Modes ⓘ           │
 │                                     │
@@ -75,7 +75,7 @@ The system supports 4 orchestration modes:
 ```
 
 #### Example 2: All modes in use
-```
+```text
 ┌─────────────────────────────────────┐
 │ ⚙️  Orchestration Modes ⓘ           │
 │                                     │
@@ -87,7 +87,7 @@ The system supports 4 orchestration modes:
 ```
 
 #### Example 3: No teams configured
-```
+```text
 ┌─────────────────────────────────────┐
 │ ⚙️  Orchestration Modes ⓘ           │
 │                                     │

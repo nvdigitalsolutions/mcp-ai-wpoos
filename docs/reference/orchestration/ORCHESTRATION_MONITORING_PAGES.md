@@ -128,7 +128,7 @@ ISO/IEC 27001 compliance monitoring for security events and system health.
 4. **Priority 999**: Menu reordering function runs
 
 ### File Structure
-```
+```text
 includes/admin/
 ├── class-wp-mcp-ai-admin-orchestration-dashboard.php  (Base)
 ├── class-wp-mcp-ai-pro-dashboard.php                  (Pro - Monitoring Tab)

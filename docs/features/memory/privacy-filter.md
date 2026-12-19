@@ -39,7 +39,7 @@ The set is filterable. See **Customisation** below.
 
 ## Where it runs
 
-```
+```text
 store_agent_context / mine_agent_memory / WP_MCP_AI_Memory_Capture_Service::store()
                                   │
                                   ▼

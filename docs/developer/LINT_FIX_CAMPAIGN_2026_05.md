@@ -51,7 +51,7 @@
 
 ### Key Directories Still Needing Work
 
-```
+```text
 video-production/    — ~78 errors (13 files, ~6 each)
 site-creator-toolkit/ — ~30 errors
 social-media/        — ~25 errors

@@ -22,7 +22,7 @@ knowledge-base Q&A, and simple lookup tasks.
 
 ### Retrieval Pipeline
 
-```
+```text
 User query
     ├── semantic_content_search    (vector similarity against WP content)
     ├── search_content             (keyword WP_Query with relevance scoring)
@@ -97,7 +97,7 @@ multi-source reporting.
 
 ### Research Pipeline (deep_research example)
 
-```
+```text
 Topic → Plan phases
     ├── Phase 1: recall_prior_research    (check agent memory for past findings)
     ├── Phase 2: web_search               (5 providers: DuckDuckGo/Brave/Tavily/Exa/Perplexity)
@@ -161,7 +161,7 @@ and AI-powered semantic entities/topics.
 
 **`graphify_retrieve_context`** — the flagship RAG tool:
 
-```
+```text
 Question → 
     ├── Full-text node search (MySQL LIKE on labels)
     ├── Multi-hop BFS/DFS graph traversal (1–3 hops)
@@ -232,7 +232,7 @@ The plugin ships a **full Okapi BM25 scorer** in two shared traits:
 
 ### BM25 Formula
 
-```
+```text
 score = Σ IDF(qᵢ) × (tf × (k₁ + 1)) / (tf + k₁ × (1 − b + b × dl/avgdl))
 
 k₁ = 1.5   (term frequency saturation)

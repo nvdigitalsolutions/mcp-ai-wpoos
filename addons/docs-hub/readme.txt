@@ -4,7 +4,7 @@ Tags: documentation, markdown, github
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.14.0
+Stable tag: 0.15.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -556,6 +556,15 @@ and https://nvdigitalsolutions.com/refund-policy.
 
 == Changelog ==
 
+= 0.15.0 =
+* Changed: plain-text (`.txt`) pages are no longer linted with Markdown rules — `missing_title`, `multiple_h1`, `heading_hierarchy_skip`, `unlabeled_code_fence`, `image_missing_alt`, `broken_anchor`, image asset checks and frontmatter parse errors are skipped for `.txt` files (ASCII diagrams, narration scripts and config files).
+* Changed: `missing_description` now accepts the manifest-resolved description (frontmatter or the opening-paragraph excerpt derived by the indexer), including unsaved Docs Editor previews.
+* Added: filter `nvoos_docs_hub_default_owner` — supplies a default owner for pages without a frontmatter `owner`; applied by the indexer (stored on the manifest entry and counted by the audit) and the lint engine (clears `missing_owner`). Receives `$owner, $slug, $relative_path`.
+* Added: filter `nvoos_docs_hub_lint_max_words` — adjusts the `page_too_long` word limit (default 5,000) per page; return `0` to disable. Receives `$max_words, $slug, $relative_path`.
+* Added: filter `nvoos_docs_hub_lint_search_truncation_warning` — return `false` to acknowledge an expected search-bundle truncation and omit the `search_index_truncated` manifest lint warning (the bundle `truncated` flag and `nvoos_docs_hub_search_index_truncated` action are unchanged).
+* Fixed: in-page anchor detection now ignores inline code spans, so prose such as `](#...)` no longer produces false `broken_anchor` warnings.
+* Tests: lint engine, indexer/owner filter and Docs Editor preview lint coverage updated.
+
 = 0.14.0 =
 * Changed: the documentation sidebar is now a nested, collapsible folder tree — page slugs are grouped into folders (e.g. Features → AI Providers → Gemini → Overview) with prettified labels, root-level pages listed first, folders sorted before pages, and folders collapsed until opened. Folders that contain the current page auto-expand, so deep pages stay discoverable while large doc sets stay scannable.
 * Added: accessible folder toggle buttons (`aria-expanded`, focus-visible outline, decorative caret hidden from screen readers) and folder-tree styles in the SPA stylesheet.
@@ -762,6 +771,9 @@ and https://nvdigitalsolutions.com/refund-policy.
 * Initial release.
 
 == Upgrade Notice ==
+
+= 0.15.0 =
+Lint accuracy improvements for plain-text files, derived descriptions and owner/length filters. No settings changes required.
 
 = 0.14.0 =
 The docs sidebar now displays pages in a nested, collapsible folder tree grouped by path, with the active page's folders expanded automatically. No settings changes required.

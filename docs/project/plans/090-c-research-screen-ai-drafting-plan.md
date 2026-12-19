@@ -68,7 +68,7 @@ Reviewed against current practitioner guidance on structured extraction:
 
 ## 3. Architecture
 
-```
+```text
 ResearchScreen ──POST …/entities/{entity}/draft──▶ runtime adapter
                                                     │
                                     ┌───────────────┴────────────────┐

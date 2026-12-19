@@ -124,7 +124,7 @@ def present_assistants(rows):
 
 ### 3.4 Component structure
 
-```
+```text
 ChatView
 ├── ConversationRail (aside, aria-label="Conversations")
 │   ├── New chat (button)
