@@ -542,6 +542,9 @@ reference (settings, filters, template markup and status codes).
 | `nvoos_docs_hub_rebuild_tick_budget` | Per-tick wall-clock budget in seconds (default `15`). |
 | `nvoos_docs_hub_max_files_total` | Aggregate cap on total indexed files per rebuild (default `5000`). |
 | `nvoos_docs_hub_remote_max_files` | Per-repository cap on remote Markdown / `.txt` files fetched during a rebuild (default `500`; receives `$max, $owner, $repo`). Selection filters and Excluded paths apply before the cap — see [`docs/remote-repos.md`](docs/remote-repos.md#file-cap-and-large-repositories). |
+| `nvoos_docs_hub_default_owner` | Default owner applied when a page has no frontmatter `owner` (receives `$owner, $slug, $relative_path`). Applied by the indexer (stored on the manifest entry and counted by the ownership audit) and the lint engine (clears `missing_owner`). |
+| `nvoos_docs_hub_lint_max_words` | Word-count limit before a `page_too_long` lint warning is emitted (default `5000`; return `0` to disable; receives `$max_words, $slug, $relative_path`). |
+| `nvoos_docs_hub_lint_search_truncation_warning` | Whether a size-trimmed search bundle records the `search_index_truncated` manifest lint warning (default `true`; the bundle's `truncated` flag is unaffected). |
 | `nvoos_docs_hub_can_read_section` | Return `false` or `WP_Error` to restrict public REST access to a specific slug |
 | `nvoos_docs_hub_can_render` | Return `false` to suppress the shortcode/block output entirely (e.g. for role-gating) |
 | `nvoos_docs_hub_manifest` | Filter the final manifest array before caching |
