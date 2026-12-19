@@ -742,7 +742,7 @@ class WP_MCP_AI_Masking_Tests extends WP_UnitTestCase {
 - [Data Classification Policy](../Data-Classification.md) - Information sensitivity levels
 - [Acceptable Use Policy](../Acceptable-Use-Policy.md) - Data handling guidelines
 - [Privacy Policy](../../PRIVACY.md) - User data protection
-- [Security Hardening](../../features/security/SECURITY_HARDENING.md) - Security implementation
+- [Security Hardening](../../../../features/security/SECURITY_HARDENING.md) - Security implementation
 
 ---
 

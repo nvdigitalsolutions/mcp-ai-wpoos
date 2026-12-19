@@ -1230,7 +1230,7 @@ Toolkits that create custom post types:
 
 ## Related Documentation
 
-- [Base Tools Reference](../tools/tool-reference.md)
+- [Base Tools Reference](../reference/tools/tool-reference.md)
 - [Settings Dashboard](../settings/README.md)
 - [Pro Addon Overview](../../addons/pro/README.md)
 - [JetEngine Integration](../../integrations/jetengine.md)

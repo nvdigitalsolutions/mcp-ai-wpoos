@@ -124,7 +124,7 @@
 ### OI-3 · Test-suite remaining fixes (cross-reference — tracked elsewhere)
 
 - **Status:** 🟡 Active workstream with its own tracker. Not owned by the docs catch-up.
-- **Tracker:** [`docs/developer/testing-docs/TEST-SUITE-REMAINING-FIXES-PLAN.md`](../developer/testing-docs/TEST-SUITE-REMAINING-FIXES-PLAN.md)
+- **Tracker:** [`docs/developer/testing-docs/TEST-SUITE-REMAINING-FIXES-PLAN.md`](../../developer/testing-docs/TEST-SUITE-REMAINING-FIXES-PLAN.md)
 - **Why listed here:** the v1.1.63/v1.1.64 catch-up passes repeatedly point future passes at this doc (post-#5929 sweep remediation, #5931/#5935 follow-ups). Do not duplicate its items here — follow the link.
 
 ### OI-4 · Test-suite wave-5 residual findings (from the v1.1.70 PR-description review — test-suite-owned follow-ups)

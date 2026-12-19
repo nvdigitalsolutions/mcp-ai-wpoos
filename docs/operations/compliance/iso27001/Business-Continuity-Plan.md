@@ -1012,10 +1012,10 @@ Date: __________
 
 ## 14. References
 
-- [ISMS Policy](../ISMS-Policy.md)
-- [Incident Management Procedure](../procedures/Incident-Management.md)
-- [Backup and Recovery Procedure](../procedures/Backup-Recovery.md)
-- [Risk Assessment](../Risk-Assessment.md)
+- [ISMS Policy](ISMS-Policy.md)
+- [Incident Management Procedure](procedures/Incident-Management.md)
+- [Backup and Recovery Procedure](procedures/Backup-Recovery.md)
+- [Risk Assessment](Risk-Assessment.md)
 
 ## 15. Document Control
 

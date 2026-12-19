@@ -273,6 +273,6 @@ Potential future additions:
 ## See Also
 
 - [Tool Interface Documentation](../../../reference/tools/tool-reference.md)
-- [Agentic Workflow Architecture](../../../architecture/core/agentic-workflow-architecture.md)
+- [Agentic Workflow Architecture](../architecture/core/agentic-workflow-architecture.md)
 - [Tool Registry API](../../../reference/technical/TECHNICAL-REFERENCE.md)
-- [Orchestration Layer](../../../architecture/orchestration/ORCHESTRATION-LAYER-ARCHITECTURE.md)
+- [Orchestration Layer](../architecture/orchestration/ORCHESTRATION-LAYER-ARCHITECTURE.md)

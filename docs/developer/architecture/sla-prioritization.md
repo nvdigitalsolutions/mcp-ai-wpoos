@@ -4,7 +4,7 @@
 **Version:** 1.2.0  
 **Status:** Implemented
 
-> **🆕 v1.2.0 Enhancement:** SLA Manager now includes [comprehensive compliance tracking and analytics](../features/LITTLES_LAW_INTEGRATION.md#3-sla-manager-integration) with percentile calculations and dashboard aggregation.
+> **🆕 v1.2.0 Enhancement:** SLA Manager now includes [comprehensive compliance tracking and analytics](../../features/LITTLES_LAW_INTEGRATION.md#3-sla-manager-integration) with percentile calculations and dashboard aggregation.
 
 ## Overview
 

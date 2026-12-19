@@ -484,7 +484,7 @@ add_filter( 'wp_mcp_ai_authenticate_request', function( $user_id, $request ) {
 - `wp_mcp_ai_model_config` - Filter model configuration
 - `wp_mcp_ai_tool_list` - Filter available tools
 
-See [../guides/developer/architecture/DYNAMIC-CONFIGURATION-FILTERS.md](../guides/developer/architecture/DYNAMIC-CONFIGURATION-FILTERS.md) for complete list.
+See [../guides/developer/architecture/DYNAMIC-CONFIGURATION-FILTERS.md](DYNAMIC-CONFIGURATION-FILTERS.md) for complete list.
 
 ## Security Architecture
 
@@ -559,7 +559,7 @@ wp_cache_set( $key, $value, 'wp_mcp_ai' );
 - Lazy loading (load tools on demand)
 - SSE streaming (reduce perceived latency)
 
-See [../features/performance/PERFORMANCE-OPTIMIZATION.md](../features/performance/PERFORMANCE-OPTIMIZATION.md) for details.
+See [../features/performance/PERFORMANCE-OPTIMIZATION.md](../../features/performance/PERFORMANCE-OPTIMIZATION.md) for details.
 
 ## Testing Architecture
 
@@ -645,10 +645,10 @@ mcp-ai-wpoos/
 ## Further Reading
 
 - **[REQUEST-FLOW-WALKTHROUGH.md](REQUEST-FLOW-WALKTHROUGH.md)** — End-to-end chat request trace
-- **[QUICK_REFERENCE.md](../QUICK_REFERENCE.md)** — Fast reference guide
-- **[DOCUMENTATION_INDEX.md](../DOCUMENTATION_INDEX.md)** — Complete documentation map
+- **[QUICK_REFERENCE.md](../../QUICK_REFERENCE.md)** — Fast reference guide
+- **[DOCUMENTATION_INDEX.md](../../DOCUMENTATION_INDEX.md)** — Complete documentation map
 - **[ORCHESTRATION-LAYER-ARCHITECTURE.md](orchestration/ORCHESTRATION-LAYER-ARCHITECTURE.md)** — Detailed orchestration layer analysis
-- **[hooks-reference.md](../hooks-reference.md)** — 543+ hooks reference (80+ actions, 460+ filters)
+- **[hooks-reference.md](../../reference/hooks/hooks-reference.md)** — 543+ hooks reference (80+ actions, 460+ filters)
 
 ## Version History
 

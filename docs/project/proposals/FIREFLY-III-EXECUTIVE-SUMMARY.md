@@ -406,7 +406,7 @@ Top spending categories: Rent (45%), Groceries (13%), Transportation (9.5%)"
 **Related References:**
 - [Bitwarden Integration Proposal](BITWARDEN-VAULTWARDEN-INTEGRATION-PROPOSAL.md) - Similar OAuth pattern
 - [QuickBooks Integration](../integrations/quickbooks-integration-init.php) - Financial integration example
-- [Google Site Kit Integration](../integrations/google-site-kit-integration.md) - Third-party API pattern
+- [Google Site Kit Integration](../../features/integrations/google-site-kit-integration.md) - Third-party API pattern
 
 ---
 

@@ -125,8 +125,8 @@ Extend current patterns:
 ## External Links
 
 - [OpenClaw GitHub Repository](https://github.com/openclaw/openclaw)
-- [PRO_PLUGIN_ENHANCEMENT_CHECKLIST](../../proposals/PRO_PLUGIN_ENHANCEMENT_CHECKLIST.md)
-- [PRO_PLUGIN_ENHANCEMENT_SLASH_COMMANDS](../../proposals/PRO_PLUGIN_ENHANCEMENT_SLASH_COMMANDS.md)
+- [PRO_PLUGIN_ENHANCEMENT_CHECKLIST](../../../project/proposals/PRO_PLUGIN_ENHANCEMENT_CHECKLIST.md)
+- [PRO_PLUGIN_ENHANCEMENT_SLASH_COMMANDS](../../../project/proposals/PRO_PLUGIN_ENHANCEMENT_SLASH_COMMANDS.md)
 - [Multi-Agent Dashboard Preview](../../MULTI_AGENT_DASHBOARD_PREVIEW.md)
 - [Orchestration Dashboard Summary](../../ORCHESTRATION_DASHBOARD_IMPLEMENTATION_SUMMARY.md)
 

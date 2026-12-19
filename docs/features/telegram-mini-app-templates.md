@@ -250,4 +250,4 @@ This ensures the app feels instant even on slow connections and retains data bet
 
 ---
 
-*See also: [Health & Wellness Enhancement Summary](health-wellness-enhancement-summary.md) · [Health Document Tools](health-wellness-document-tools.md)*
+*See also: [Health & Wellness Enhancement Summary](tools/health-wellness-enhancement-summary.md) · [Health Document Tools](tools/health-wellness-document-tools.md)*

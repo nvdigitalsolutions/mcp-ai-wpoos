@@ -360,5 +360,5 @@ gh issue list --label "priority: critical" --state open
 
 - [PROJECT_MANAGEMENT_GAP_ANALYSIS.md](PROJECT_MANAGEMENT_GAP_ANALYSIS.md) - Complete PM gap analysis
 - [MILESTONE_STRATEGY.md](MILESTONE_STRATEGY.md) - Milestone management
-- [ROADMAP.md](ROADMAP.md) - Product roadmap
+- [ROADMAP.md](../ROADMAP.md) - Product roadmap
 - [CONTRIBUTING.md](../CONTRIBUTING.md) - Contributing guidelines

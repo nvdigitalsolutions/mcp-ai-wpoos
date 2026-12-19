@@ -408,4 +408,4 @@ For issues or questions about document processing tools:
 - [Document Generation Toolkit](../addons/pro/includes/tools/document-generation/README.md)
 - [Health & Wellness Management](./health-wellness-management.md)
 - [Parse Health Information Tool](./tools/parse-health-information.md)
-- [Tool Reference Guide](./tool-reference.md)
+- [Tool Reference Guide](../../reference/tools/tool-reference.md)

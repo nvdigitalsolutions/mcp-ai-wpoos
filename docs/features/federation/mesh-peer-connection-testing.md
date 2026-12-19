@@ -393,7 +393,7 @@ When a test completes successfully:
 - [Mesh Peer CPT Synchronization](mesh-peer-cpt-sync.md)
 - [Mesh Compute Pooling](mesh-compute-pooling.md)
 - [Federation Discovery](federation-discovery.md)
-- [Federation Setup Guide](../../guides/admin/FEDERATION_SETUP_GUIDE.md)
+- [Federation Setup Guide](../../admin-guides/FEDERATION_SETUP_GUIDE.md)
 
 ## Support
 

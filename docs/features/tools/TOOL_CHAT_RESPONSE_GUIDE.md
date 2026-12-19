@@ -489,7 +489,7 @@ return array(
 
 ## Related Documentation
 
-- [Message Persistence Validation](./MESSAGE_PERSISTENCE_VALIDATION.md)
+- [Message Persistence Validation](../MESSAGE_PERSISTENCE_VALIDATION.md)
 - [Tool Development Guide](./tools/tool-development.md)
 - [Chat Architecture](./architecture/chat-architecture.md)
 

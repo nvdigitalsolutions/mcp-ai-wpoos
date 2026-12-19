@@ -106,7 +106,7 @@
 | Fantasy Football | 0 | 0 | 2 | 2 | OK |
 | Graphify | 0 | 1* | 2 | 1 | ⚠️ SQL preparation fixed (F-SQL-01) |
 
-\* All High findings are now Fixed or Partially Fixed. See [SECURITY_POSTURE.md](SECURITY_POSTURE.md) for current status.
+\* All High findings are now Fixed or Partially Fixed. See [SECURITY_POSTURE.md](../operations/security/SECURITY_POSTURE.md) for current status.
 
 ---
 

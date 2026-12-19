@@ -245,7 +245,7 @@ For security vulnerabilities:
 
 - [WordPress Security Handbook](https://developer.wordpress.org/apis/security/)
 - [OWASP Top 10](https://owasp.org/www-project-top-ten/)
-- [Plugin Security Best Practices](../../guides/developer/best-practices/BEST_PRACTICES.md)
+- [Plugin Security Best Practices](../../developer/best-practices/BEST_PRACTICES.md)
 - [Root Security Key Documentation](root-security-key.md)
 - [Security Hardening Guide](SECURITY_HARDENING.md)
 - [Master Key Rotation](master-key-rotation.md)

@@ -504,6 +504,6 @@ Set up notifications for:
 
 - [PROJECT_MANAGEMENT_GAP_ANALYSIS.md](PROJECT_MANAGEMENT_GAP_ANALYSIS.md) - Complete PM gap analysis
 - [LABEL_STRATEGY.md](LABEL_STRATEGY.md) - Label management
-- [ROADMAP.md](ROADMAP.md) - Product roadmap
-- [RELEASE_PROCESS.md](RELEASE_PROCESS.md) - Release management
+- [ROADMAP.md](../ROADMAP.md) - Product roadmap
+- [RELEASE_PROCESS.md](releases/RELEASE_PROCESS.md) - Release management
 - [CONTRIBUTING.md](../CONTRIBUTING.md) - Contributing guidelines

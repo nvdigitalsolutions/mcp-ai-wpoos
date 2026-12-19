@@ -222,7 +222,7 @@ All new features work with defaults - no configuration needed. Optional tuning a
 ## Related Documentation
 
 - [Little's Law Integration Guide](./LITTLES_LAW_INTEGRATION.md)
-- [SLA-based Prioritization](../architecture/sla-prioritization.md)
+- [SLA-based Prioritization](../developer/architecture/sla-prioritization.md)
 - [Mesh Routing Guide](./federation/mesh-routing-guide.md)
 - [Job Notification System](./async-jobs/job-notification-system.md)
 

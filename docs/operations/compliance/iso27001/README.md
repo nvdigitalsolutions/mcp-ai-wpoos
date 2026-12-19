@@ -147,10 +147,10 @@ The standard is organized into:
 
 ## Related Documentation
 - [Security Policy](../../SECURITY.md)
-- [Security Hardening Guide](../features/security/SECURITY_HARDENING.md)
-- [Security Checks](../features/security/SECURITY_CHECKS.md)
-- [Master Key Rotation](../features/security/master-key-rotation.md)
-- [Root Security Key](../features/security/root-security-key.md)
+- [Security Hardening Guide](../../../features/security/SECURITY_HARDENING.md)
+- [Security Checks](../../../features/security/SECURITY_CHECKS.md)
+- [Master Key Rotation](../../../features/security/master-key-rotation.md)
+- [Root Security Key](../../../features/security/root-security-key.md)
 
 ## Compliance Resources
 

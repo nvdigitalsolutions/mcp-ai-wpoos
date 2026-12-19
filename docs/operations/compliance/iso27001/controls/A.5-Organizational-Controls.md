@@ -386,7 +386,7 @@ This document details the implementation of the 37 Organizational Controls from 
 - **Auth0:** Enterprise SSO integration
 - **Guest Tokens:** Time-limited public access
 
-**Evidence:** Authentication implementation code, [root-security-key.md](../../features/security/root-security-key.md)
+**Evidence:** Authentication implementation code, [root-security-key.md](../../../../features/security/root-security-key.md)
 
 ---
 
@@ -836,7 +836,7 @@ This document details the implementation of the 37 Organizational Controls from 
 - Access control (Access-Control.md)
 - Change management (Change-Management.md)
 
-**Evidence:** [CONTRIBUTING.md](../../CONTRIBUTING.md), [BUILD.md](../../BUILD.md), procedure documents in procedures/ directory
+**Evidence:** [CONTRIBUTING.md](../../CONTRIBUTING.md), [BUILD.md](../../../../project/releases/BUILD.md), procedure documents in procedures/ directory
 
 ---
 

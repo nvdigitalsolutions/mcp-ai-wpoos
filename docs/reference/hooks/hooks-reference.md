@@ -231,7 +231,7 @@ Fires after a tool completes execution.
   - `data_type` — A coarse type label (`array`, `string`, `int`, `bool`,
     `float`, `null`, `object`, `generic`) for success results; if the
     tool's success array carries a `produces` field (see
-    [Phase P3](proposals/UNIX_THEORY_COMPLIANCE_ENHANCEMENT_PROPOSAL.md#3-implementation-phases)),
+    [Phase P3](../../project/proposals/UNIX_THEORY_COMPLIANCE_ENHANCEMENT_PROPOSAL.md#3-implementation-phases)),
     that field is used instead.
   - `duration_ms` — Milliseconds elapsed between the `before_tool_execution`
     and `after_tool_execution` hooks, when the firing site captures a

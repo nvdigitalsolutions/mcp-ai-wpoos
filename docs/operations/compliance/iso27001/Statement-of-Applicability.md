@@ -236,7 +236,7 @@ This Statement of Applicability (SoA) documents the implementation status of all
 - Credential hashing (bcrypt via WordPress)
 - API key encryption at rest
 - Master key protection (root security key)
-**Evidence:** Credential management code, [root-security-key.md](../features/security/root-security-key.md)
+**Evidence:** Credential management code, [root-security-key.md](../../../features/security/root-security-key.md)
 
 ### A.5.18 Access Rights
 **Status:** ✅ Implemented  
@@ -481,7 +481,7 @@ This Statement of Applicability (SoA) documents the implementation status of all
 - Development procedures documented
 - Deployment procedures documented
 - Security procedures documented
-**Evidence:** [CONTRIBUTING.md](../../CONTRIBUTING.md), [BUILD.md](../../BUILD.md), procedure documents
+**Evidence:** [CONTRIBUTING.md](../../CONTRIBUTING.md), [BUILD.md](../../../project/releases/BUILD.md), procedure documents
 
 ---
 
@@ -785,7 +785,7 @@ This Statement of Applicability (SoA) documents the implementation status of all
 - API key authentication
 - JWT authentication (Simple JWT plugin)
 - Auth0 integration
-**Evidence:** Authentication code, [authentication.md](../reference/api/authentication.md)
+**Evidence:** Authentication code, [authentication.md](../../../reference/api/authentication.md)
 
 ### A.8.6 Capacity Management
 **Status:** ✅ Implemented  
@@ -1010,7 +1010,7 @@ This Statement of Applicability (SoA) documents the implementation status of all
 - Output encoding and escaping
 - Authentication and authorization
 - Error handling
-**Evidence:** Security coding throughout codebase, [SECURITY_HARDENING.md](../features/security/SECURITY_HARDENING.md)
+**Evidence:** Security coding throughout codebase, [SECURITY_HARDENING.md](../../../features/security/SECURITY_HARDENING.md)
 
 ### A.8.27 Secure System Architecture and Engineering Principles
 **Status:** ✅ Implemented  
@@ -1021,7 +1021,7 @@ This Statement of Applicability (SoA) documents the implementation status of all
 - Principle of least privilege
 - Fail-safe defaults
 - Separation of concerns
-**Evidence:** [ARCHITECTURE.md](../architecture/ARCHITECTURE.md), system design documents
+**Evidence:** [ARCHITECTURE.md](../../../developer/architecture/ARCHITECTURE.md), system design documents
 
 ### A.8.28 Secure Coding
 **Status:** ✅ Implemented  

@@ -282,7 +282,7 @@ data: {"content":"Here is the answer...","role":"assistant"}
 | `wp_mcp_ai_chat_capability` | Filter | `edit_posts` | Required capability for chat |
 | `wp_mcp_ai_model_config` | Filter | assistant config | Override model/provider selection |
 
-See [hooks-reference.md](../hooks-reference.md) for the full 543+ hook catalogue.
+See [hooks-reference.md](../../reference/hooks/hooks-reference.md) for the full 543+ hook catalogue.
 
 ---
 

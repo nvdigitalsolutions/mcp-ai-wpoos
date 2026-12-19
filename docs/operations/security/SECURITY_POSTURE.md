@@ -1,7 +1,7 @@
 # Security Posture — Current State
 
 > **Last Updated:** August 28, 2026
-> **Based on:** April 2026 Security Audit ([SECURITY_AUDIT_2026_04.md](compliance/SECURITY_AUDIT_2026_04.md)) + subsequent remediation through v1.1.65 (closure of F-AUTHZ-01, F-AI-01, F-CMP-04)
+> **Based on:** April 2026 Security Audit ([SECURITY_AUDIT_2026_04.md](../compliance/SECURITY_AUDIT_2026_04.md)) + subsequent remediation through v1.1.65 (closure of F-AUTHZ-01, F-AI-01, F-CMP-04)
 > **Audit scope:** Base plugin + Pro addon + 6 minor addons = 2,983 PHP files, ~1,500 tools
 
 ---

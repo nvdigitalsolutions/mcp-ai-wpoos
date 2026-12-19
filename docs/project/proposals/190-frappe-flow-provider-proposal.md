@@ -3,7 +3,7 @@
 **Date:** 2026-12-05
 **Status:** 📝 Proposed — research complete, no code started.
 **Targets:** `lib/core` (shared OpenAI mapping), `includes/` (WordPress REST), `docker/laravel/app-skeleton` + `lib/laravel-adapter` (Laravel routes), `examples/nvoos-frappe-flow` (Frappe app).
-**Companions:** [Proposal 189 — Frappe product suite](./189-frappe-product-suite-integration.md) · [189 implementation plan](./189-frappe-product-suite-integration-plan.md) · [Frappe MCP runbook](../features/integrations/frappe-mcp-connect.md) · skills `mcp-ai-wpoos-laravel-runtime`, `mcp-ai-wpoos-spa-rest-contract`, `wp-rest-api`.
+**Companions:** [Proposal 189 — Frappe product suite](./189-frappe-product-suite-integration.md) · [189 implementation plan](./189-frappe-product-suite-integration-plan.md) · [Frappe MCP runbook](../../features/integrations/frappe-mcp-connect.md) · skills `mcp-ai-wpoos-laravel-runtime`, `mcp-ai-wpoos-spa-rest-contract`, `wp-rest-api`.
 
 ---
 

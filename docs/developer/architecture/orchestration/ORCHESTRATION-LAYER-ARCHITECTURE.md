@@ -1664,15 +1664,15 @@ Multi-agent coordination faces the same PHP limitations as single-agent streamin
 
 **Comprehensive documentation suite (55.3KB across 4 documents):**
 
-- [DEEPSEEK-V4-README.md](../../DEEPSEEK-V4-README.md) - Overview and navigation
-- [DEEPSEEK-V4-IMPLEMENTATION-SUMMARY.md](../../DEEPSEEK-V4-IMPLEMENTATION-SUMMARY.md) - Implementation status (10.6KB)
+- [DEEPSEEK-V4-README.md](../../../reference/models/DEEPSEEK-V4-README.md) - Overview and navigation
+- [DEEPSEEK-V4-IMPLEMENTATION-SUMMARY.md](../../../reference/models/DEEPSEEK-V4-IMPLEMENTATION-SUMMARY.md) - Implementation status (10.6KB)
 - [DEEPSEEK-V4-VALIDATION-RESULTS.md](../../DEEPSEEK-V4-VALIDATION-RESULTS.md) - Code validation report (12.6KB)
-- [DEEPSEEK-V4-USAGE-GUIDE.md](../../DEEPSEEK-V4-USAGE-GUIDE.md) - Complete how-to guide (16.4KB)
+- [DEEPSEEK-V4-USAGE-GUIDE.md](../../../reference/models/DEEPSEEK-V4-USAGE-GUIDE.md) - Complete how-to guide (16.4KB)
 - [DEEPSEEK-V4-QUICK-REFERENCE-CARD.md](../../DEEPSEEK-V4-QUICK-REFERENCE-CARD.md) - Developer cheat sheet (6.8KB)
 - [DEEPSEEK-V4-WORKFLOW-EXAMPLES.md](../../DEEPSEEK-V4-WORKFLOW-EXAMPLES.md) - Practical examples
 
 **Proposal Documentation:**
-- [DEEPSEEK-V4-ORCHESTRATION-ENHANCEMENTS.md](../../proposals/DEEPSEEK-V4-ORCHESTRATION-ENHANCEMENTS.md) - Original 5-phase enhancement proposal
+- [DEEPSEEK-V4-ORCHESTRATION-ENHANCEMENTS.md](../../../project/proposals/DEEPSEEK-V4-ORCHESTRATION-ENHANCEMENTS.md) - Original 5-phase enhancement proposal
 
 ### Benefits of Multi-Agent Orchestration
 
@@ -1726,12 +1726,12 @@ The orchestration layer architecture enables future innovations:
 
 ## 🔹 Related Documentation
 
-- [RESOURCE-MANAGEMENT.md](../../features/performance/RESOURCE-MANAGEMENT.md) - Computer-implemented resource management details
-- [tool-reference.md](../../reference/tools/tool-reference.md) - Complete catalog of orchestrated tools
-- [mcp-server-authentication.md](../../reference/api/mcp-server-authentication.md) - Authentication implementation
-- [rest-api.md](../../reference/api/rest-api.md) - REST API and SSE endpoint documentation
-- [BEST_PRACTICES.md](../../guides/developer/best-practices/BEST_PRACTICES.md) - Best practices for using NV oOS
-- [DOCUMENTATION_INDEX.md](../../DOCUMENTATION_INDEX.md) - Complete documentation index
+- [RESOURCE-MANAGEMENT.md](../../../features/performance/RESOURCE-MANAGEMENT.md) - Computer-implemented resource management details
+- [tool-reference.md](../../../reference/tools/tool-reference.md) - Complete catalog of orchestrated tools
+- [mcp-server-authentication.md](../../../reference/api/mcp-server-authentication.md) - Authentication implementation
+- [rest-api.md](../../../reference/api/rest-api.md) - REST API and SSE endpoint documentation
+- [BEST_PRACTICES.md](../../best-practices/BEST_PRACTICES.md) - Best practices for using NV oOS
+- [DOCUMENTATION_INDEX.md](../../../DOCUMENTATION_INDEX.md) - Complete documentation index
 
 ---
 

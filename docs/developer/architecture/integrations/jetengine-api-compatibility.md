@@ -247,6 +247,6 @@ If you're upgrading from an older version of NV oOS:
 
 ## Related Documentation
 
-- [Performance Monitoring](../../guides/admin/monitoring/performance-monitoring.md)
-- [Base vs Full Version Comparison](../../reference/technical/base-vs-full-comparison.md)
+- [Performance Monitoring](../../../admin-guides/monitoring/performance-monitoring.md)
+- [Base vs Full Version Comparison](../../../reference/technical/base-vs-full-comparison.md)
 - [Assistant Storage: CPT vs CCT](./assistant-storage-cpt-vs-cct.md)

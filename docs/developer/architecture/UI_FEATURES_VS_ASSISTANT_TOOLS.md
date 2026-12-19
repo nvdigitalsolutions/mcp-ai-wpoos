@@ -110,6 +110,6 @@ if (state.attachmentLibrary && record.fileId) {
 
 ## See Also
 
-- [REST API Documentation](../reference/rest-api.md)
-- [Tool Reference](../reference/tools/tool-reference.md)
+- [REST API Documentation](../../reference/api/rest-api.md)
+- [Tool Reference](../../reference/tools/tool-reference.md)
 - [Chat UI Features](../features/chat/)

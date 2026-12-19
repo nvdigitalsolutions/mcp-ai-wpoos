@@ -276,8 +276,8 @@ Applies in both modes (fixes the current empty-key POST).
 
 ## 10. References
 
-- [Proposal 081 — Backend API Completion](../../proposals/081-schedule-anything-api-completion-proposal.md)
-- [Schedule Anything SaaS Implementation Plan](../../plans/schedule-anything-saas-implementation.md) (Decision D1 — Multisite tenancy)
+- [Proposal 081 — Backend API Completion](081-schedule-anything-api-completion-proposal.md)
+- [Schedule Anything SaaS Implementation Plan](../plans/schedule-anything-saas-implementation.md) (Decision D1 — Multisite tenancy)
 - PR #7132 — Drop slug-specific `Requires Plugins` header
 - `addons/schedule-anything-platform/` — `class-sa-plugin.php`, `class-sa-multisite-provisioner.php`, `class-sa-usage-tracker.php`, `rest/class-sa-rest-controller.php`
 - `addons/pro/includes/schedule-anything/class-wp-mcp-ai-pro-sa-toolkit-adapter.php` — tier resolution + entitlement checks

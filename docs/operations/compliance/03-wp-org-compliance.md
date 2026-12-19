@@ -12,7 +12,7 @@ reviews and the exact code changes made to resolve each one.
 
 **Audit type:** Complete codebase review against all 13 WordPress.org Plugin Developer Guidelines  
 **Plugin version:** 1.1.8  
-**Full audit report:** [`WORDPRESS_ORG_COMPLIANCE_2026_04_15.md`](compliance/WORDPRESS_ORG_COMPLIANCE_2026_04_15.md) § Review 8
+**Full audit report:** [`WORDPRESS_ORG_COMPLIANCE_2026_04_15.md`](WORDPRESS_ORG_COMPLIANCE_2026_04_15.md) § Review 8
 
 ---
 
@@ -222,7 +222,7 @@ directly (without `wp_kses_post()`) because the chat UI requires complex HTML st
 `<script type="application/json">` config blocks — that `wp_kses_post()` strips. Each `echo`
 is annotated with `phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped` and a
 detailed justification comment explaining the escaping strategy. See
-[`WORDPRESS_ORG_COMPLIANCE_2026_04_15.md` § 13g](compliance/WORDPRESS_ORG_COMPLIANCE_2026_04_15.md)
+[`WORDPRESS_ORG_COMPLIANCE_2026_04_15.md` § 13g](WORDPRESS_ORG_COMPLIANCE_2026_04_15.md)
 for the full file-by-file breakdown.
 
 #### R2-4b. Missing `get_capability_flags()` on tools with external HTTP calls

@@ -69,4 +69,4 @@ A full audit of all WordPress AJAX handlers registered by the base plugin was co
 php tests/audit-ajax-handlers.php
 ```
 
-Reference: [`docs/ajax-test-suites.md`](../ajax-test-suites.md)
+Reference: [`docs/ajax-test-suites.md`](ajax-test-suites.md)

@@ -387,6 +387,6 @@ array(
 ## See Also
 
 - [Graphify README](../addons/graphify/README.md) — Installation and full feature overview
-- [Tool Reference](tool-reference.md) — All 800+ NV oOS MCP tools
-- [REST API Reference](rest-api.md) — Full NV oOS REST API documentation
-- [Developer Hooks Reference](DEVELOPER_HOOKS_REFERENCE.md) — All plugin hooks
+- [Tool Reference](../../reference/tools/tool-reference.md) — All 800+ NV oOS MCP tools
+- [REST API Reference](../../reference/api/rest-api.md) — Full NV oOS REST API documentation
+- [Developer Hooks Reference](../../reference/hooks/DEVELOPER_HOOKS_REFERENCE.md) — All plugin hooks

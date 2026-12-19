@@ -232,7 +232,7 @@ wp option get wp_mcp_ai_iso27001_compliance
 ### Internal Documentation
 - [Pro Dashboard Implementation](iso27001/PRO-DASHBOARD-IMPLEMENTATION.md)
 - [Weekly Summary (Jan 6, 2026)](../implementation-history/2026/WEEKLY_SUMMARY_2026-01-06.md)
-- [Documentation Index](../DOCUMENTATION_INDEX.md)
+- [Documentation Index](../../DOCUMENTATION_INDEX.md)
 
 ### External Standards
 - [ISO/IEC 27001:2022](https://www.iso.org/standard/27001)
@@ -255,7 +255,7 @@ As of version 1.2.0, the plugin includes optional, privacy-first activation trac
 
 **Data collected**: Plugin variant (complete/base/pro/core), plugin version, WordPress version, PHP version, locale, multisite status, and a non-reversible site hash.
 
-**Privacy documentation**: See [EXTERNAL_SERVICES.md](../EXTERNAL_SERVICES.md#plugin-analytics-service) for complete details.
+**Privacy documentation**: See [EXTERNAL_SERVICES.md](../../reference/EXTERNAL_SERVICES.md#plugin-analytics-service) for complete details.
 
 **To enable** (disabled by default):
 1. Via Settings: Go to Settings → NV oOS → General → Log Management → Enable Activation Tracking

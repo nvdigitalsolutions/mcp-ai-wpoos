@@ -510,7 +510,7 @@ Track these metrics throughout implementation:
 - 📖 **Full Proposal:** [WEB-LLM-NPM-ENHANCEMENT-PROPOSAL.md](./WEB-LLM-NPM-ENHANCEMENT-PROPOSAL.md)
 - 📊 **Executive Summary:** [WEB-LLM-ENHANCEMENT-EXECUTIVE-SUMMARY.md](./WEB-LLM-ENHANCEMENT-EXECUTIVE-SUMMARY.md)
 - 📚 **Current Embedded LLM Docs:** [../features/ai-providers/embedded/README.md](../features/ai-providers/embedded/README.md)
-- 🏗️ **Architecture:** [../architecture/ARCHITECTURE.md](../architecture/ARCHITECTURE.md)
+- 🏗️ **Architecture:** [../architecture/ARCHITECTURE.md](../../developer/architecture/ARCHITECTURE.md)
 
 ---
 

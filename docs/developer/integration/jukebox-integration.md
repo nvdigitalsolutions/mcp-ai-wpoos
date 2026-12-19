@@ -369,7 +369,7 @@ All Jukebox operations are logged via `WP_MCP_AI_Logger`:
 - [Jukebox GitHub Repository](https://github.com/openai/jukebox)
 - [Jukebox Paper](https://arxiv.org/abs/2005.00341)
 - [NV oOS Tool Reference](../../../reference/tools/tool-reference.md)
-- [NV oOS Architecture](../../../architecture/ARCHITECTURE.md)
+- [NV oOS Architecture](../architecture/ARCHITECTURE.md)
 
 ## Future Enhancements
 

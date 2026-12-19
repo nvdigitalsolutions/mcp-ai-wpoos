@@ -198,7 +198,7 @@ vendor/bin/phpunit tests/test-conversation-compressor.php
 
 ## Also Load
 
-- [`docs/features/llm-harness.md`](llm-harness.md) — Full harness Layers A–H reference
+- [`docs/features/llm-harness.md`](../llm-harness.md) — Full harness Layers A–H reference
 - [`includes/data/README.md`](../../includes/data/README.md) — Data layer public surface
 - [`includes/harness/README.md`](../../includes/harness/README.md) — Harness subsystem overview
 - [`CLAUDE.md`](../../CLAUDE.md) — PHP-compat, tool envelope, two-gate sanitisation

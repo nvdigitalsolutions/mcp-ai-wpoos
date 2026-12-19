@@ -551,8 +551,8 @@ $csv = WP_MCP_AI_Tool_Token_Limits::export_usage_report( array(
 - [Per-Call and Session Limits](PER-CALL-AND-SESSION-LIMITS.md) - Request-level token limits
 - [Token Manager Enhancement Plan](../analytics/TOKEN-MANAGER-ENHANCEMENT-PLAN.md) - Technical implementation details
 - [Analytics Dashboard](../analytics/PHASE-7-ANALYTICS-PLAN.md) - Related usage analytics
-- [Settings Dashboard Guide](../../guides/admin/SETTINGS_DASHBOARD_GUIDE.md) - Navigating the settings interface
-- [Architecture: Tool Token Limits](../../architecture/core/COPILOT_ARCHITECTURE_GUIDE.md#tool-token-limits) - System design
+- [Settings Dashboard Guide](../../admin-guides/SETTINGS_DASHBOARD_GUIDE.md) - Navigating the settings interface
+- [Architecture: Tool Token Limits](../../developer/architecture/core/COPILOT_ARCHITECTURE_GUIDE.md#tool-token-limits) - System design
 
 ---
 

@@ -252,6 +252,6 @@ Both manual and AI-driven workflows work together, allowing teams to manage proj
 
 ## Related Documentation
 
-- [Project Management AI Tools](../tool-reference.md#project-management-tools)
+- [Project Management AI Tools](../reference/tools/tool-reference.md#project-management-tools)
 - [AI Assistant Configuration](../guides/user/ai-assistants.md)
-- [REST API for Project Management](../rest-api.md#project-management-endpoints)
+- [REST API for Project Management](../reference/api/rest-api.md#project-management-endpoints)

@@ -4,7 +4,7 @@
 **Version:** 2.0 (updated from v1.0 — architecture revised based on stakeholder feedback)  
 > **Status:** ⏳ Not implemented (v1.1.29) — No multi-build distribution pipeline exists
 **Author:** NV Digital Solutions  
-**Related Docs:** [`docs/architecture/canvas-packaging-analysis.md`](../architecture/canvas-packaging-analysis.md), [`addons/pro/SIZE_BREAKDOWN.md`](../../addons/pro/SIZE_BREAKDOWN.md), [`addons/canvas/README.md`](../../addons/canvas/README.md)
+**Related Docs:** [`docs/architecture/canvas-packaging-analysis.md`](../../developer/architecture/canvas-packaging-analysis.md), [`addons/pro/SIZE_BREAKDOWN.md`](../../addons/pro/SIZE_BREAKDOWN.md), [`addons/canvas/README.md`](../../addons/canvas/README.md)
 
 > **Architecture Update (v2.0):** Based on stakeholder feedback, the "App plugin" umbrella concept (v1.0)  
 > has been superseded. The adopted architecture is:  
@@ -826,12 +826,12 @@ The App plugin distribution pattern described here is directly analogous to the 
 
 ## Appendix B: Related Documentation
 
-- [`docs/architecture/canvas-packaging-analysis.md`](../architecture/canvas-packaging-analysis.md) — Detailed analysis of canvas size and why binaries were excluded from the pro plugin
+- [`docs/architecture/canvas-packaging-analysis.md`](../../developer/architecture/canvas-packaging-analysis.md) — Detailed analysis of canvas size and why binaries were excluded from the pro plugin
 - [`addons/pro/SIZE_BREAKDOWN.md`](../../addons/pro/SIZE_BREAKDOWN.md) — Pro plugin size budget and optimization history
 - [`addons/pro/docs/BUILD_AND_DISTRIBUTION.md`](../../addons/pro/docs/BUILD_AND_DISTRIBUTION.md) — Current build and distribution process for the pro addon
-- [`docs/architecture/pro-plugin-size-optimization.md`](../architecture/pro-plugin-size-optimization.md) — How the pro plugin was reduced from 87 MB to 33 MB
+- [`docs/architecture/pro-plugin-size-optimization.md`](../../developer/architecture/pro-plugin-size-optimization.md) — How the pro plugin was reduced from 87 MB to 33 MB
 - [`docs/THIRD_PARTY_ASSETS.md`](../THIRD_PARTY_ASSETS.md) — Third-party asset licensing documentation
-- [`docs/PRODUCTION_BUILD.md`](../PRODUCTION_BUILD.md) — Current production build process
+- [`docs/PRODUCTION_BUILD.md`](../../operations/deployment/PRODUCTION_BUILD.md) — Current production build process
 
 ---
 

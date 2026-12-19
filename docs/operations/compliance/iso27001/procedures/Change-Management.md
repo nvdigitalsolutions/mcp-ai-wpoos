@@ -703,7 +703,7 @@ git tag -a v1.1.0-rollback -m "Rollback from v1.1.1"
 
 - [ISMS Policy](../ISMS-Policy.md)
 - [Risk Assessment](../Risk-Assessment.md)
-- [Security Hardening Guide](../../features/security/SECURITY_HARDENING.md)
+- [Security Hardening Guide](../../../../features/security/SECURITY_HARDENING.md)
 - [CONTRIBUTING.md](../../../CONTRIBUTING.md)
 
 ## 14. Document Control

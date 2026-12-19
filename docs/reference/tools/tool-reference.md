@@ -508,7 +508,7 @@ Read-only by default across PostgreSQL (reference engine), MySQL, MariaDB and SQ
 
 ### Harmonization Sub-Toolkit (Pro)
 
-A composable set of 14 tools that decompose `product_actualization` into reusable primitives. Lives under `addons/pro/includes/tools/image-production/harmonization/`. See [`docs/harmonization-architecture.md`](../../harmonization-architecture.md) for the full pipeline.
+A composable set of 14 tools that decompose `product_actualization` into reusable primitives. Lives under `addons/pro/includes/tools/image-production/harmonization/`. See [`docs/harmonization-architecture.md`](../../features/harmonization-architecture.md) for the full pipeline.
 
 - **Background-handling** — `generate_scene_background` (text→background), `adapt_background_for_subject` (declutter / blur / inpaint a landing zone), `outpaint_background` (extend canvas to a new aspect ratio).
 - **Foreground / matte** — `refine_subject_matte` (alpha feathering, halo suppression), `auto_clean_white_background` (catalog/white-cyc → transparent PNG with smart anti-aliasing).
@@ -519,7 +519,7 @@ A composable set of 14 tools that decompose `product_actualization` into reusabl
 
 ### Product Price Discovery (Pro)
 
-- **Lookup Product Price** (`lookup_product_price`) provides multi-source product price discovery and comparison. ... Requires Crawl4AI integration. Optional Google Cloud Vision for image recognition. See comprehensive guide: [Product Price Lookup Guide](../../guides/user/assistants/PRODUCT-PRICE-LOOKUP-GUIDE.md).【F:addons/pro/includes/src/Tools/class-wp-mcp-ai-pro-tool-lookup-product-price.php†L17-L400】
+- **Lookup Product Price** (`lookup_product_price`) provides multi-source product price discovery and comparison. ... Requires Crawl4AI integration. Optional Google Cloud Vision for image recognition. See comprehensive guide: [Product Price Lookup Guide](../../user-guides/assistants/PRODUCT-PRICE-LOOKUP-GUIDE.md).【F:addons/pro/includes/src/Tools/class-wp-mcp-ai-pro-tool-lookup-product-price.php†L17-L400】
 
 ### Shopify Sync Pro Toolkit (Pro)
 

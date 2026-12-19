@@ -479,7 +479,7 @@ marked library:   ~2ms per message  (2.5x faster) 🔄
 ### Internal Docs
 - [Quick Reference](../../QUICK_REFERENCE.md)
 - [REST API](../../reference/api/rest-api.md)
-- [Best Practices](../../guides/developer/best-practices/BEST_PRACTICES.md)
+- [Best Practices](../../developer/best-practices/BEST_PRACTICES.md)
 - [Tool Reference](../../reference/tools/tool-reference.md)
 
 ## Questions & Support

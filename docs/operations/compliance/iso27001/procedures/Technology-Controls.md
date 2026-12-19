@@ -1027,7 +1027,7 @@ wp-cli eval "wp_mcp_ai_remove_test_users();"
 ## 5. References
 
 - ISO/IEC 27001:2022 Controls A.8.31, A.8.32, A.8.33
-- ISMS Policy: [ISMS-Policy.md](./ISMS-Policy.md)
+- ISMS Policy: [ISMS-Policy.md](../ISMS-Policy.md)
 - Security Project Management: [Security-Project-Management.md](./Security-Project-Management.md)
 - GDPR Guidelines: [GDPR-Compliance.md](../../legal/GDPR-Compliance.md)
 

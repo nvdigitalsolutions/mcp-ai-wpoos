@@ -913,8 +913,8 @@ Click **Save All** (top right) to force-save all tabs.
 
 - [Token Management User Guide](../../features/performance/TOKEN_MANAGEMENT_GUIDE.md) - Deep dive on token limits
 - [Quick Reference Guide](../../QUICK_REFERENCE.md) - Fast access to common tasks
-- [Architecture Guide](../../architecture/core/COPILOT_ARCHITECTURE_GUIDE.md) - Technical implementation
-- [Settings Registry](../../architecture/core/ARCHITECTURE_QUICK_REFERENCE.md#settings-registry) - Developer reference
+- [Architecture Guide](../developer/architecture/core/COPILOT_ARCHITECTURE_GUIDE.md) - Technical implementation
+- [Settings Registry](../developer/architecture/core/ARCHITECTURE_QUICK_REFERENCE.md#settings-registry) - Developer reference
 - [Federation Guide](../../features/federation/federation-discovery.md) - Mesh networking details
 - [Security Hardening](../../features/security/SECURITY_HARDENING.md) - Security best practices
 

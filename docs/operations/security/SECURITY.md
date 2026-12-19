@@ -300,7 +300,7 @@ The plugin defines the following trust boundaries:
 - Tool capability checks enforce WordPress permissions
 - Rate limiting prevents bulk abuse (60 req/min, 500 tools/hour)
 - External data sources (Gmail, webhooks) are read-only or signature-verified
-- See [Prompt Injection Protection Analysis](security/PROMPT_INJECTION_PROTECTION.md) for detailed assessment
+- See [Prompt Injection Protection Analysis](PROMPT_INJECTION_PROTECTION.md) for detailed assessment
 
 ### Data Classification
 

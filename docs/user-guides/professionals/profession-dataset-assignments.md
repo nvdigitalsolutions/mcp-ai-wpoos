@@ -224,5 +224,5 @@ Potential improvements:
 ## References
 
 - [HuggingFace Datasets Hub](https://huggingface.co/datasets)
-- [NV oOS Tool Reference](reference/tools/tool-reference.md)
+- [NV oOS Tool Reference](../../reference/tools/tool-reference.md)
 - [Profession CPT Documentation](../README.md)

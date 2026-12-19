@@ -165,6 +165,6 @@ If you see duplicate AI Peer entries for the same mesh peer:
 
 ## See Also
 
-- [Federation Setup Guide](../guides/admin/FEDERATION_SETUP_GUIDE.md)
-- [Mesh Compute Pooling](../features/federation/mesh-compute-pooling.md)
-- [Federation Discovery](../features/federation/federation-discovery.md)
+- [Federation Setup Guide](../../admin-guides/FEDERATION_SETUP_GUIDE.md)
+- [Mesh Compute Pooling](mesh-compute-pooling.md)
+- [Federation Discovery](federation-discovery.md)

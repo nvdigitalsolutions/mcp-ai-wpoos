@@ -158,11 +158,11 @@ Each connection type has specific required fields displayed when you select it.
 For issues or questions:
 
 - Check the [GitHub Issues](https://github.com/nvdigitalsolutions/mcp-ai-wpoos/issues)
-- Review the [Remote Sites documentation](../docs/features/remote-sites.md)
+- Review the [Remote Sites documentation](../remote-sites.md)
 - Contact support at NV Digital Solutions
 
 ## See Also
 
-- [Remote Sites Documentation](../docs/features/remote-sites.md)
-- [Tool Reference](../docs/tool-reference.md)
+- [Remote Sites Documentation](../remote-sites.md)
+- [Tool Reference](../../reference/tools/tool-reference.md)
 - [Migration Status](../MIGRATION_STATUS.md)

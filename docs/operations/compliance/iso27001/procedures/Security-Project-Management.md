@@ -477,9 +477,9 @@ Quarterly review of:
 ## 12. References
 
 - ISO/IEC 27001:2022 Control A.5.8
-- ISMS Policy: [ISMS-Policy.md](./ISMS-Policy.md)
+- ISMS Policy: [ISMS-Policy.md](../ISMS-Policy.md)
 - Secure Development Guidelines: [docs/security/](../../security/)
-- Risk Assessment Procedure: [Risk-Assessment.md](./Risk-Assessment.md)
+- Risk Assessment Procedure: [Risk-Assessment.md](../Risk-Assessment.md)
 
 ---
 

@@ -463,9 +463,9 @@ Planned improvements:
 
 ## Related Documentation
 
-- [Orchestration Layer Architecture](../../architecture/orchestration/ORCHESTRATION-LAYER-ARCHITECTURE.md)
+- [Orchestration Layer Architecture](../../developer/architecture/orchestration/ORCHESTRATION-LAYER-ARCHITECTURE.md)
 - [Tool Token Limits](../../reference/tools/TOOL-TOKEN-LIMITS.md)
-- [Budget Enforcement](../../architecture/orchestration/orchestration-budget-enforcement.md)
+- [Budget Enforcement](../../developer/architecture/orchestration/orchestration-budget-enforcement.md)
 - [Resource Management](./RESOURCE-MANAGEMENT.md)
 
 ## Changelog

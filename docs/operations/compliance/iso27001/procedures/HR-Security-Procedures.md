@@ -609,7 +609,7 @@ All forms are maintained in:
 ## 9. References
 
 - ISO/IEC 27001:2022 Controls A.5.11, A.6.1, A.6.2, A.6.5
-- ISMS Policy: [ISMS-Policy.md](./ISMS-Policy.md)
+- ISMS Policy: [ISMS-Policy.md](../ISMS-Policy.md)
 - Acceptable Use Policy: [Acceptable-Use-Policy.md](./Acceptable-Use-Policy.md)
 - Asset Inventory: Asset Inventory System (WP Admin)
 

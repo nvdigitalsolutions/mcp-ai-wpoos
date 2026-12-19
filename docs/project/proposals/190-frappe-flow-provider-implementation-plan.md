@@ -3,7 +3,7 @@
 **Date:** 2026-12-05  
 **Status:** ✅ F0–F5 shipped.  
 **Implements:** [Proposal 190 — Frappe Flow provider](./190-frappe-flow-provider-proposal.md)
-**Companions:** [Proposal 189 plan](./189-frappe-product-suite-integration-plan.md) · [Frappe MCP runbook](../features/integrations/frappe-mcp-connect.md)
+**Companions:** [Proposal 189 plan](./189-frappe-product-suite-integration-plan.md) · [Frappe MCP runbook](../../features/integrations/frappe-mcp-connect.md)
 
 ---
 

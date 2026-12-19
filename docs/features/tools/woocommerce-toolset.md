@@ -285,8 +285,8 @@ Potential additions to the WooCommerce toolset:
 ## Related Documentation
 
 - [Remote WordPress/WooCommerce Connection](./remote-wp-connection.md)
-- [Tool Reference](../../tool-reference.md)
-- [Security Best Practices](../../security/SECURITY_HARDENING.md)
+- [Tool Reference](../../reference/tools/tool-reference.md)
+- [Security Best Practices](../security/SECURITY_HARDENING.md)
 - [Pro Features Overview](../../PRO_FEATURES.md)
 
 ## Support

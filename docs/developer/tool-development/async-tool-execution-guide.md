@@ -470,7 +470,7 @@ define( 'DOING_CRON', true );
 ### Inline-Async Fallback (DISABLE_WP_CRON / broken loopback)
 
 `WP_MCP_AI_Tool_Async_Executor` consumes the [inline-async-tick
-pattern](../../../architecture/inline-async-tick-pattern.md). On hosts
+pattern](../architecture/inline-async-tick-pattern.md). On hosts
 where the WP-Cron loopback never fires (sites with
 `DISABLE_WP_CRON = true`, firewalled `wp-cron.php`, etc.), the
 executor:
