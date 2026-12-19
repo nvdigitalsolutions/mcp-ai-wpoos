@@ -103,7 +103,7 @@ The plugin automatically constructs these URLs from your base endpoint.
 
 ### Same Machine (Localhost)
 
-```
+```text
 Endpoint: http://localhost:1234
 ```
 
@@ -111,7 +111,7 @@ This is the simplest setup when WordPress and LM Studio run on the same machine.
 
 ### Private Network (LAN)
 
-```
+```text
 Endpoint: http://192.168.1.100:1234
 ```
 

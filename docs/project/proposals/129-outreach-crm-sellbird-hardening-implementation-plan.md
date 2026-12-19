@@ -504,7 +504,7 @@ WP_MCP_AI_CRM_Signals::cohort( array(
 
 `export_outreach_csv` columns:
 
-```
+```text
 external_id, first_name, last_name, title, company, website, email, email_status,
 email_confidence, timezone, country, consent_basis, signals, evidence_summary,
 booking_url, source, observed_at

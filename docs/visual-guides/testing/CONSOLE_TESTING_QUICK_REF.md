@@ -42,7 +42,7 @@ wpMcpAiTestGetTranscript('session-key-here')
 ## Console Output
 
 ### Request Log
-```
+```text
 [wpMcpAiTestGetTranscript] Request: {
   url: "...",
   sessionKey: "...",
@@ -53,13 +53,13 @@ wpMcpAiTestGetTranscript('session-key-here')
 ```
 
 ### Success Response
-```
+```text
 [wpMcpAiTestGetTranscript] Response status: 200 OK
 [wpMcpAiTestGetTranscript] Success! Data: {...}
 ```
 
 ### Error Response
-```
+```text
 [wpMcpAiTestGetTranscript] Response status: 404 Not Found
 [wpMcpAiTestGetTranscript] Error response: {...}
 ```

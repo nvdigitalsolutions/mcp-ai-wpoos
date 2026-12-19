@@ -44,7 +44,7 @@ The Calendar Booking Toolkit was designed as a self-contained system with its ow
 
 Introduce a thin adapter layer between the tool layer and external booking systems:
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────┐
 │                    TOOL LAYER (unchanged API)                 │
 │  check_availability  create_appointment  get_calendar_view   │

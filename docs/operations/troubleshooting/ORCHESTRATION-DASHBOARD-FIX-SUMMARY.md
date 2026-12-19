@@ -91,14 +91,14 @@ if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
 2. **Open Browser Console** (F12) and navigate to the orchestration page
 
 3. **Look for Console Messages**:
-   ```
+   ```text
    ✅ "OrchestrationDashboard: Initializing..."
    ✅ "OrchestrationDashboard: Configuration loaded successfully"
    ✅ "OrchestrationDashboard: AJAX response received"
    ```
 
 4. **Check PHP Error Log** at `wp-content/debug.log` for:
-   ```
+   ```text
    Orchestration Dashboard: Is orchestration page=YES
    ```
 
@@ -114,7 +114,7 @@ if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
 ### When Working Correctly
 
 **Browser Console:**
-```
+```text
 OrchestrationDashboard: Initializing... {ajaxUrl: "...", nonce: "...", refreshInterval: 5000}
 OrchestrationDashboard: Configuration loaded successfully
 OrchestrationDashboard: Loading dashboard data...
@@ -132,7 +132,7 @@ OrchestrationDashboard: Updating dashboard with data {...}
 ### When Failing
 
 **Configuration Error:**
-```
+```text
 OrchestrationDashboard: Initializing... {}
 OrchestrationDashboard: Configuration not loaded properly {}
 ```
@@ -140,7 +140,7 @@ OrchestrationDashboard: Configuration not loaded properly {}
 → Scripts not enqueued or `wp_localize_script()` failed
 
 **AJAX Error:**
-```
+```text
 Failed to load dashboard data: {status: "error", error: "...", response: "..."}
 ```
 → Backend endpoint not responding

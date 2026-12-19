@@ -24,7 +24,7 @@
 9. [Deploy & Sync Runbook](#9-deploy--sync-runbook)
 10. [Verification Matrix](#10-verification-matrix)
 11. [Risks & Mitigations](#11-risks--mitigations)
-12. [Open Decisions](#12-open-decisions)
+12. [Decisions — Recorded (owner, 2026-10-29)](#12-decisions--recorded-owner-2026-10-29)
 13. [References](#13-references)
 
 ---
@@ -164,7 +164,7 @@ Collections also consumed: `categories`, `brands`, `colors`, `statuses`,
 
 ## 4. Repository Structure & Licensing
 
-```
+```text
 Public monorepo — examples/nvoos-astro-velocity/          (NV-authored, MIT)
 ├── package.json              # "license": "MIT", scripts: dev/build/test/lint/sync:dist
 ├── astro.config.mjs          # output 'server', node adapter (standalone), @astrojs/react, @astrojs/sitemap
@@ -200,7 +200,7 @@ Public monorepo — examples/nvoos-astro-velocity/          (NV-authored, MIT)
 
 Public mirror — `nvdigitalsolutions/nvoos-astro-velocity` (flat history, force-push only — **Q6 decided public**: no licensed Funiq assets are used anywhere; the Astro storefront replaces the PWA)
 
-```
+```text
 ├── package.json              # real runtime deps (astro SSR needs them — unlike the zero-dep console mirrors)
 ├── server.js                 # Velocity default entry shim → scripts/serve.mjs (PM2 requirement, SA pattern)
 ├── scripts/serve.mjs         # the BFF server (from the monorepo)

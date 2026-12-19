@@ -101,7 +101,7 @@ Each toolkit MCP server can issue **bearer tokens** that allow programmatic acce
 
 ### Token format
 
-```
+```text
 mcptk_{8-char prefix}.{40-char secret}
 ```
 
@@ -111,7 +111,7 @@ The raw token is shown **once** at generation time. Only a bcrypt hash of the se
 
 Include the token in the `Authorization` header:
 
-```
+```text
 Authorization: Bearer mcptk_a1b2c3d4.abcdef0123456789...
 ```
 
@@ -423,7 +423,7 @@ Disabled servers (`enabled: false` in their config) are excluded from the list. 
 
 The endpoint is served via WordPress's rewrite system:
 
-```
+```text
 ^\.well-known/mcp/?$ → index.php?wp_mcp_ai_well_known_mcp=1
 ```
 

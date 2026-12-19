@@ -192,7 +192,7 @@ surfaces exist), attachments (no control to gate), server-side transcripts.
 
 ### 0.2 Phase dependencies
 
-```
+```text
 M0 ──► M1 ──► M2 ──► M3
                  │
                  ├──► M4 ──► M6
@@ -396,7 +396,7 @@ DEP-5 coverage) for every first-party source file.
 
 ### 3.1 Files
 
-```
+```text
 nvoos_bridge/
 ├── api.py
 └── nvoos/

@@ -114,7 +114,7 @@ Hi there!
 ```
 
 **Plain Text Format:**
-```
+```text
 Chat Conversation
 
 Assistant ID: 123

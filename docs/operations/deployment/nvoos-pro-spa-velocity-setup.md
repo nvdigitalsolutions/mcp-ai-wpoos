@@ -103,7 +103,7 @@ issue #6987 closed by #6990).
 
 ## 4. Deploy Flow (One-way Sync)
 
-```
+```text
 monorepo PR (examples/nvoos-pro-spa-vite/** or addons/pro/assets/spa-v2/**)
   → merge to alpha-working/main
   → sync-nvoos-pro-spa-standalone.yml (assemble tree, ~2 min)

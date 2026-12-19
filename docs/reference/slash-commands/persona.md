@@ -7,7 +7,7 @@
 
 ## Synopsis
 
-```
+```text
 /persona [<slug>] [--list] [--show=<slug>] [--reset] [--json]
 ```
 

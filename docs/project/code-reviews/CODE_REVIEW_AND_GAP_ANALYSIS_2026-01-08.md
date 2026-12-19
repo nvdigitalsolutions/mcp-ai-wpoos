@@ -566,7 +566,7 @@ This is an excellent score indicating a mature, well-maintained plugin ready for
 
 ### 11.2 Tool Status Distribution
 
-```
+```text
 Stable (77):        ████████████████████████████████████ 36%
 Beta (55):          ██████████████████████████ 26%
 Dev (60):           ████████████████████████████ 28%

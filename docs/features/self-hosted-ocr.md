@@ -104,7 +104,7 @@ The `WP_MCP_AI_Structured_Extraction_Service` provides:
 
 ## Architecture
 
-```
+```text
 User Request
   → extract_image_text / pro_unlimited_ocr / pro_batch_ocr
     → WP_MCP_AI_Self_Hosted_OCR_Client (640 lines)

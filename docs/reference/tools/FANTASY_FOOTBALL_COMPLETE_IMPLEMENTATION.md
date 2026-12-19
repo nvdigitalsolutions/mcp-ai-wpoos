@@ -45,7 +45,7 @@ The Fantasy Football Toolkit for the NV oOS WordPress plugin is now a comprehens
 ## Architecture
 
 ### Directory Structure
-```
+```text
 mcp-ai-wpoos/
 ├── addons/
 │   └── pro/

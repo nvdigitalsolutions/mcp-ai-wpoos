@@ -47,7 +47,7 @@ the filter is the operational path.
 
 ## Pipeline order (fixed)
 
-```
+```text
 per-case caps → exact dedup → fuzzy dedup → (opt-in) semantic dedup →
 PII scrub → deterministic holdout split → R12 manifest → guarded write
 ```
@@ -67,7 +67,7 @@ PII scrub → deterministic holdout split → R12 manifest → guarded write
 
 ## Output layout
 
-```
+```text
 wp-content/uploads/mcp-ai/model-foundry/<assistant_id>/<corpus_id>/
     train.jsonl       # training rows (never contains holdout rows)
     holdout.jsonl     # holdout rows (when the split is enabled)

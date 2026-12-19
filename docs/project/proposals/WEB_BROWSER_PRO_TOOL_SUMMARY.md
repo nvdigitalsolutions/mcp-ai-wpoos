@@ -87,7 +87,7 @@ These users are **already Pro customers** or should be.
 
 ### External Playwright Service (Recommended)
 
-```
+```text
 WordPress Plugin → HTTP API → Playwright Service (Node.js + Express)
 ```
 
@@ -249,7 +249,7 @@ Follow Crawl4AI pattern:
 
 ## Files to Create
 
-```
+```text
 addons/pro/includes/tools/class-wp-mcp-ai-tool-web-browser.php
 tests/pro/test-web-browser-tool.php
 docs/reference/tools/web-browser-tool.md

@@ -92,7 +92,7 @@ PHPCS sniffs `WPMCPAI.Tools.CanonicalReturnEnvelope` and `WPMCPAI.Tools.Sanitize
 
 ### 2.1 System Context
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────────┐
 │                        WordPress Server                              │
 │  ┌──────────────────────────────────────────────────────────────┐   │

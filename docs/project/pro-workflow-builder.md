@@ -310,7 +310,7 @@ result.status === "success"
 
 ### Basic Workflow Pattern
 
-```
+```text
 Trigger → Action → Condition
                     ├─ True → Action
                     └─ False → Action
@@ -318,7 +318,7 @@ Trigger → Action → Condition
 
 ### Sequential Pipeline
 
-```
+```text
 Trigger → Action 1 → Action 2 → Action 3 → Action 4
 ```
 
@@ -326,7 +326,7 @@ Trigger → Action 1 → Action 2 → Action 3 → Action 4
 
 ### Parallel Execution
 
-```
+```text
 Trigger → Parallel
           ├─ Action A
           ├─ Action B
@@ -338,7 +338,7 @@ Trigger → Parallel
 
 ### Conditional Branching
 
-```
+```text
 Trigger → Action → Condition
                     ├─ Success → Notify Success
                     └─ Failure → Retry → Notify Failure
@@ -348,7 +348,7 @@ Trigger → Action → Condition
 
 ### Iterative Processing
 
-```
+```text
 Trigger → Fetch Items → Loop
                          └─ Process Item → Condition
                                            ├─ Valid → Save

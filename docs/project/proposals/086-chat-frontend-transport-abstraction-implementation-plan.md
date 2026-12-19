@@ -23,7 +23,7 @@ reference backend at `examples/chat-ui-provider-sdk/`; the extracted package at
 
 Gates run per phase (see §G for the exact commands):
 
-```
+```text
 cd addons/chat-spa && npm run test && npm run typecheck && npm run lint:a11y && npm run build
 ```
 
@@ -226,7 +226,7 @@ owners in the tracker.
 
 ## G — Gate Commands
 
-```
+```text
 cd addons/chat-spa
 npm run test          # vitest run
 npm run typecheck     # tsc --noEmit

@@ -42,7 +42,7 @@ This directory contains documentation about OpenClaw-inspired features in NV oOS
 ## Quick Access
 
 ### Multi-Agent Dashboard
-```
+```text
 https://your-site.com/wp-admin/admin.php?page=mcp-ai-multi-agent
 ```
 
@@ -55,7 +55,7 @@ View and manage 6 specialized agents:
 6. Publisher (database executor)
 
 ### Orchestration Dashboard
-```
+```text
 https://your-site.com/wp-admin/admin.php?page=mcp-ai-orchestration
 ```
 

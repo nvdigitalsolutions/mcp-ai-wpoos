@@ -21,7 +21,7 @@ The orchestration layer operates at a **higher abstraction level** through the `
 
 ### Architecture Flow
 
-```
+```text
 Settings (enable_budget_management)
     ↓
 Orchestration Budget Enforcement Service (applies policy via filters)

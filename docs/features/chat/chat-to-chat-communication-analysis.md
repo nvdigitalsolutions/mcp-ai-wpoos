@@ -77,7 +77,7 @@ wpMcpAiJobBus.on('job:completed', function(evt) {
 **Use Case**: One assistant delegates a task to another assistant.
 
 **Example**:
-```
+```text
 Support Assistant: "I need to create a video, let me ask the Video Specialist"
   → Calls Video Specialist Assistant
     → Video Specialist creates video

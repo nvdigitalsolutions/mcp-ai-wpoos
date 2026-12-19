@@ -275,7 +275,7 @@ Re-implement the split with the correct architecture, incorporating lessons from
 
 #### 3a: Architecture
 
-```
+```text
 ┌─────────────────────────────────────────┐
 │              get_settings()              │  ← SINGLE read point
 │  ┌─────────────────┐ ┌────────────────┐ │

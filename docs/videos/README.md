@@ -97,7 +97,7 @@ bash bin/capture-demo-videos.sh
 
 ## Architecture
 
-```
+```text
 bin/capture-demo-videos.sh        ← Orchestrator (Docker + WP-CLI + dispatch)
     │
     ├─ Docker: WordPress 6.9 + MySQL 8.0

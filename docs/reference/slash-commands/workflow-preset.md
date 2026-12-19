@@ -8,7 +8,7 @@
 
 ## Synopsis
 
-```
+```text
 /workflow-preset [--list] [--category=<cat>] [--categories] [--show=<id>] [--install=<id>] [--json]
 ```
 

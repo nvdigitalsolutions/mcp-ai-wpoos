@@ -68,7 +68,7 @@ asserts this invariant on live traffic.
 
 ## Observer lifecycle
 
-```
+```text
 wp_mcp_ai_sse_stream_started    (priority 5)
     └── push frame { job_id, started_at, first_chunk_at: null,
                      last_chunk_at: null, chunk_count: 0 }

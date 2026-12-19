@@ -227,7 +227,7 @@ The Phase 3 base classes (`WP_MCP_AI_Workflow_CPT`, `WP_MCP_AI_Workflow_Engine_V
 
 | Resource | Description |
 |---|---|
-| [Platform comparison](comparisons/orchestration-platform-comparison.md) | NV oOS vs LangGraph, CrewAI, AutoGen, OpenAI Agent Builder, n8n-AI — feature matrix with honest notes |
+| [Platform comparison](../../project/proposals/orchestration-platform-comparison.md) | NV oOS vs LangGraph, CrewAI, AutoGen, OpenAI Agent Builder, n8n-AI — feature matrix with honest notes |
 | [10-minute quickstart](quickstart-workflow.md) | Build your first HITL workflow end-to-end |
 | [Hooks reference](hooks-reference.md) | All 60+ action and filter hooks |
 | [Full documentation index](DOCUMENTATION_INDEX.md) | Comprehensive index of all 1,600+ docs |

@@ -53,7 +53,7 @@ E-Commerce Managers oversee online stores, manage product catalogs, analyze sale
 - Efficient resource allocation
 
 **Team Structure:**
-```
+```text
         E-Commerce Coordinator
                |
     +----------+----------+----------+

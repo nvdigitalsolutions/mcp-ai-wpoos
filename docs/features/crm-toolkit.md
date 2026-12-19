@@ -34,7 +34,7 @@ The following features were added in v1.1.29:
 
 ### Module Map
 
-```
+```text
 addons/pro/includes/tools/crm/
 ├── README.md                    ← Module map and conventions
 ├── engine/                      ← Shared infrastructure

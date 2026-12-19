@@ -116,7 +116,7 @@ async initializeModelContext() {
 **Important**: The embedded client runs entirely in the browser and **cannot directly access server-side knowledge files**. Instead, it uses a RAG (Retrieval Augmented Generation) pattern:
 
 1. **Awareness**: System prompt informs the model that knowledge exists
-   ```
+   ```text
    ## Base Knowledge
    
    You have access to the following knowledge base:
@@ -145,7 +145,7 @@ When an assistant has knowledge files (`memoryFiles`) or a vector store (`vector
 
 ### Example Flow
 
-```
+```text
 User: "What are our return policies?"
 
 Model thinks: "I need to search the knowledge base for return policy information"
@@ -167,7 +167,7 @@ Model receives results and generates response:
 
 Set in WordPress Admin → Assistants → Edit Assistant → System Prompt
 
-```
+```text
 You are a helpful customer service assistant for Acme Corp.
 You should always be polite, professional, and concise.
 ```
@@ -178,7 +178,7 @@ Set in WordPress Admin → Assistants → Edit Assistant → Primary Roles
 
 These are automatically converted to a prompt and prepended to your system prompt:
 
-```
+```text
 # Primary Role: Customer Service Expert
 # Secondary Role: Sales Support
 
@@ -189,7 +189,7 @@ These are automatically converted to a prompt and prepended to your system promp
 
 Use the `profession` attribute in the shortcode:
 
-```
+```text
 [mcp_ai_chat assistant_id="123" profession="456"]
 ```
 
@@ -341,7 +341,7 @@ If knowledge/files are not being included, provide:
 
 ### 1. Layer Your Prompts Strategically
 
-```
+```text
 System Prompt (Base):     "You are a helpful assistant for Acme Corp."
 ↓
 Primary Roles:            "# Role: Customer Service Expert"
@@ -383,7 +383,7 @@ The embedded client has limited context (typically 4K-128K tokens). Be mindful o
 
 ### Configuration Flow Diagram
 
-```
+```text
 WordPress Database
     ↓
 WP_MCP_AI_Assistant_CPT::get_assistant_configuration()
@@ -414,7 +414,7 @@ Model initialized with complete context
 
 ### Database Schema
 
-```
+```text
 wp_postmeta
 ├── _wp_mcp_ai_system_prompt        (text)
 ├── _wp_mcp_ai_memory_files         (array of file IDs)

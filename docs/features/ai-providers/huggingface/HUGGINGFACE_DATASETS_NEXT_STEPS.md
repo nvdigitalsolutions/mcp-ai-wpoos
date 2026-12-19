@@ -36,7 +36,7 @@ Successfully implemented the missing HuggingFace Datasets tools as outlined in t
 ### File Structure
 
 All tools follow the established pattern:
-```
+```text
 includes/tools/
 ├── class-wp-mcp-ai-tool-huggingface-dataset-get-rows.php
 ├── class-wp-mcp-ai-tool-huggingface-dataset-filter.php

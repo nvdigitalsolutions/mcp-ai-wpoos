@@ -66,7 +66,7 @@ Use `http://127.0.0.1:8888` (or `http://localhost:8888`). Loopback is allowed by
 
 `localhost` inside a container refers to the container itself. Point NV oOS at the host instead:
 
-```
+```text
 http://host.docker.internal:8888
 ```
 

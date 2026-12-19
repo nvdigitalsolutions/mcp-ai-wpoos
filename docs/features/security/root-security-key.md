@@ -206,7 +206,7 @@ Returns current status information.
 `WP_MCP_AI_Security_Monitor_Admin::handle_verify_root_key()`
 
 Processes root key verification form submissions. Accessible via:
-```
+```text
 POST /wp-admin/admin-post.php
 action=wp_mcp_ai_verify_root_key
 ```

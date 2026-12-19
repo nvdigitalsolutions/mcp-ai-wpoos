@@ -158,7 +158,7 @@ Tasks:
 
 New addon structure (mirrors `addons/pro` conventions: `includes/`, `tests/`, `README.md` declaring purpose + `.context` links per folder-readme convention):
 
-```
+```text
 addons/fleet-operator/
 ├── fleet-operator.php                  # bootstrap: register classes on plugins_loaded
 ├── README.md

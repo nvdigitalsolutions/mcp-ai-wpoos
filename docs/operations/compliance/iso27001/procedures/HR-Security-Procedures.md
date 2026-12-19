@@ -118,7 +118,7 @@ This document establishes comprehensive human resources security procedures cove
 All employment agreements/contracts MUST include:
 
 **1. Confidentiality Obligations**
-```
+```text
 The Employee/Contractor agrees to:
 - Maintain confidentiality of all proprietary information
 - Not disclose sensitive information to unauthorized parties
@@ -127,7 +127,7 @@ The Employee/Contractor agrees to:
 ```
 
 **2. Acceptable Use of Information Systems**
-```
+```text
 The Employee/Contractor agrees to:
 - Use systems only for authorized business purposes
 - Not install unauthorized software
@@ -136,7 +136,7 @@ The Employee/Contractor agrees to:
 ```
 
 **3. Data Protection Responsibilities**
-```
+```text
 The Employee/Contractor agrees to:
 - Handle personal data in accordance with GDPR/CCPA
 - Report data breaches immediately
@@ -145,7 +145,7 @@ The Employee/Contractor agrees to:
 ```
 
 **4. Intellectual Property Rights**
-```
+```text
 The Employee/Contractor acknowledges that:
 - All work product belongs to the organization
 - No personal use of organizational IP without consent
@@ -154,7 +154,7 @@ The Employee/Contractor acknowledges that:
 ```
 
 **5. Security Incident Reporting**
-```
+```text
 The Employee/Contractor agrees to:
 - Report security incidents immediately
 - Cooperate with security investigations
@@ -163,7 +163,7 @@ The Employee/Contractor agrees to:
 ```
 
 **6. Monitoring and Audit Rights**
-```
+```text
 The Employee/Contractor acknowledges that:
 - Systems may be monitored for security purposes
 - Audit logs may be reviewed
@@ -172,7 +172,7 @@ The Employee/Contractor acknowledges that:
 ```
 
 **7. Consequences of Non-Compliance**
-```
+```text
 The Employee/Contractor understands that:
 - Security violations may result in disciplinary action
 - Serious violations may lead to termination
@@ -324,7 +324,7 @@ The Employee/Contractor understands that:
 
 #### 4.1.3 Asset Return Form
 
-```
+```text
 Asset Return Confirmation
 
 Employee Name: _______________________
@@ -445,7 +445,7 @@ function wp_mcp_ai_deactivate_user( $user_id ) {
 - Complete handover checklist
 
 **Handover Checklist:**
-```
+```text
 Knowledge Transfer Checklist
 
 Project Documentation:

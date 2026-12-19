@@ -21,7 +21,7 @@ older MCP SDK versions configured with an SSE transport) do this:
 Our server currently answers every `GET /mcp` with a JSON discovery document
 (`Content-Type: application/json`), so the client's SSE reader dies with:
 
-```
+```text
 SSEError: Expected response with content type 'text/event-stream', got 'application/json'
 ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
 ```
@@ -35,7 +35,7 @@ configured (e.g. `cred_xxxxx.SECRET` **without** the `Bearer ` prefix). Our
 
 ## 2. Target wire protocol (reference: MCP SDK `SseServerTransport`)
 
-```
+```text
 Client                          Server
   | GET /mcp                       |
   |  Accept: text/event-stream     |
@@ -198,7 +198,7 @@ fix the header client-side.
 
 ### 5.3 GET /mcp handshake (`handle_mcp_sse_handshake`)
 
-```
+```text
 1. authenticate (strict)                        -> 401 WP_Error on failure
 2. if active_count() >= cap                     -> 503 WP_Error
 3. session = store->create( credential_hash )
@@ -261,7 +261,7 @@ Also register optional `session_id` in `args` (sanitize: `[a-f0-9-]{8,}`).
 
 ### 7.2 Manual wire tests (curl)
 
-```
+```text
 GET  /mcp -H "Accept: text/event-stream" -H "Authorization: Bearer cred_.."
      -> 200 text/event-stream, event: endpoint with session_id
 POST /mcp?session_id=<id>  (initialize)

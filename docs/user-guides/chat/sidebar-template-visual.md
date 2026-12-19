@@ -2,7 +2,7 @@
 
 ## Visual Representation
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────────┐
 │                     NV oOS Chat - Sidebar Template                  │
 │                                                                      │
@@ -82,7 +82,7 @@
 ### Responsive Behavior
 
 **Desktop (>768px)**:
-```
+```text
 ┌──────────┬─────────────┐
 │ Sidebar  │  Chat Area  │
 │ 260px    │  Flexible   │
@@ -92,7 +92,7 @@
 ```
 
 **Mobile (<768px)**:
-```
+```text
 ┌───────────────────────┐
 │   Sidebar (200px h)   │
 │   Scrollable          │

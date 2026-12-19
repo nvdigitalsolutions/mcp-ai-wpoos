@@ -34,7 +34,7 @@ The **DeepSeek V4 orchestration enhancements** proposed on January 15, 2026 are 
 
 ## What Users Want To Do (But Can't Yet)
 
-```
+```text
 ❌ User: "Create a market research report on AI trends"
    → Planner decomposes task
    → Executor 1 researches data

@@ -55,7 +55,7 @@ After comprehensive code review, **Phase 1 has been confirmed as 100% complete**
 ### Fixed: Fatal Error in Orchestration Overview Page
 
 **Issue:** Fatal error when accessing the orchestration layer overview page:
-```
+```text
 Fatal error: Call to undefined method WP_MCP_AI_Tool_Registry::instance()
 ```
 
@@ -332,7 +332,7 @@ Users will be able to:
 
 ### Agent Role System
 
-```
+```text
 User Request
     ↓
 Orchestrator (coordinates workflow)

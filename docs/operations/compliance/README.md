@@ -187,7 +187,7 @@ The Pro Dashboard (`admin.php?page=nvoos-pro-dashboard-multi-framework`) provide
 
 Many controls overlap across frameworks:
 
-```
+```text
 ISO 27001 Control ──→ SOC 2 Criterion ──→ HIPAA Safeguard
         ↓                    ↓                    ↓
    A.5.1 Policies      CC6.1 Logical     §164.308(a)(1)

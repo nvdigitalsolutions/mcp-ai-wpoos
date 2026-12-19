@@ -54,7 +54,7 @@ Settings Management is your control center for maintaining plugin configuration 
 - ✓ Number of backup snapshots available
 
 **Example Output**:
-```
+```text
 Health check complete. Status: GOOD
 
 Info:
@@ -127,7 +127,7 @@ Info:
 - ✓ **Integrity Checks**: 7 validation checks before applying changes
 
 **Validation Process**:
-```
+```text
 1. Check file is valid JSON
 2. Verify settings structure
 3. Sanitize all values
@@ -230,7 +230,7 @@ To restore after accidental reset:
 - **Before Updates**: Before plugin or WordPress updates
 
 **Backup Strategy**:
-```
+```text
 1. Export settings to JSON
 2. Name file descriptively: site-name-YYYY-MM-DD.json
 3. Store in secure location (encrypted cloud storage)
@@ -241,7 +241,7 @@ To restore after accidental reset:
 ### Settings Migration Workflow
 
 **Staging to Production**:
-```
+```text
 1. Configure settings on staging site
 2. Test thoroughly
 3. Export from staging
@@ -255,7 +255,7 @@ To restore after accidental reset:
 ### Troubleshooting Workflow
 
 **When Settings Don't Persist**:
-```
+```text
 1. Check Settings Health
    - Look for critical issues
    - Verify providers configured
@@ -366,7 +366,7 @@ AND option_name NOT IN (
 
 ### Settings Save Process
 
-```
+```text
 ┌─────────────────────────────────────────┐
 │ 1. User Clicks Save                     │
 └──────────────┬──────────────────────────┘
@@ -446,7 +446,7 @@ AND option_name NOT IN (
 
 ### Cache Hierarchy
 
-```
+```text
 Request for Settings
          │
          ▼
@@ -471,13 +471,13 @@ Request for Settings
 ### API Endpoints
 
 **Export Settings**:
-```
+```text
 GET /wp-admin/admin-ajax.php?action=wp_mcp_ai_export_settings&nonce=[nonce]
 Response: JSON file download
 ```
 
 **Import Settings**:
-```
+```text
 POST /wp-admin/admin-ajax.php
 Action: wp_mcp_ai_import_settings
 Data: FormData with settings_file
@@ -485,21 +485,21 @@ Response: JSON {success, data: {message, imported_count}}
 ```
 
 **Clear Cache**:
-```
+```text
 POST /wp-admin/admin-ajax.php
 Action: wp_mcp_ai_clear_settings_cache
 Response: JSON {success, data: {message}}
 ```
 
 **Reset Settings**:
-```
+```text
 POST /wp-admin/admin-ajax.php
 Action: wp_mcp_ai_reset_settings
 Response: JSON {success, data: {message}}
 ```
 
 **Health Check**:
-```
+```text
 POST /wp-admin/admin-ajax.php
 Action: wp_mcp_ai_check_settings_health
 Response: JSON {success, data: {status, issues, warnings, info}}

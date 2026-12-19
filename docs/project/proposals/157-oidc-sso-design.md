@@ -70,7 +70,7 @@ because it is one Auth0 application serving every estate on that deployment.
 
 ## 4. The flow, precisely
 
-```
+```text
 GET  /api/v1/auth0/start?estate=<id>     → 302 to the IdP
 GET  /api/v1/auth0/callback?code=&state= → 302 to the console, session started
 ```

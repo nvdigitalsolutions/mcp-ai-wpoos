@@ -24,7 +24,7 @@ The BME pattern mirrors industry standards (LangChain's `ConversationSummaryBuff
 
 ### 2.1 Architecture Diagram
 
-```
+```text
 Client (chat.js)                                  Server (class-wp-mcp-ai-rest.php)
 ┌───────────────────────┐          POST /chat-client           ┌──────────────────────────┐
 │ state.conversation[]  │ ──────────────────────────────────► │ enforce_chat_request_    │
@@ -76,7 +76,7 @@ LangChain's `ConversationSummaryBufferMemory` is widely considered the pragmatic
 > "A hybrid approach: keep the last N interactions verbatim for recent accuracy, and summarize everything older than that threshold."
 > — LangChain documentation
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │ [System Prompt]                                              │  ← Always preserved
 ├─────────────────────────────────────────────────────────────┤
@@ -112,7 +112,7 @@ This is the conceptual model the user referenced and maps directly to the hybrid
 
 ### 4.1 Conceptual Model
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────────┐
 │ BEGINNING (always preserved, never trimmed)                       │
 │  ├─ System prompt (persona, constraints, tool definitions)        │
@@ -145,7 +145,7 @@ This is the conceptual model the user referenced and maps directly to the hybrid
 
 ### 4.3 Server-Side Flow (`enforce_chat_request_limits` rewrite)
 
-```
+```text
 enforce_chat_request_limits(messages, attachments, context):
     1. Separate system messages from conversation messages
     2. Separate "beginning" meta-messages (summary, memory) from normal turns

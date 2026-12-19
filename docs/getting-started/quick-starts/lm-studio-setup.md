@@ -58,7 +58,7 @@ Or test a custom endpoint:
 ### Local Setup (127.0.0.1)
 
 **Default configuration** - LM Studio runs on the same machine as WordPress:
-```
+```text
 Endpoint: http://127.0.0.1:1234
 ```
 
@@ -79,7 +79,7 @@ LM Studio running on a different machine in your network:
 
 2. **On WordPress Machine:**
    - Use the LM Studio machine's IP address:
-     ```
+     ```text
      Endpoint: http://192.168.1.100:1234
      ```
 
@@ -94,7 +94,7 @@ LM Studio running on a different machine in your network:
 If WordPress is running in Docker:
 
 1. **Docker on Same Machine as LM Studio:**
-   ```
+   ```text
    # Use host machine's IP, not 127.0.0.1
    Endpoint: http://host.docker.internal:1234
    ```

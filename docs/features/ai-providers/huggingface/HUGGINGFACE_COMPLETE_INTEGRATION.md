@@ -10,7 +10,7 @@ Successfully integrated Hugging Face Inference API as a full-featured AI provide
 
 **LM Studio and Hugging Face use the SAME models**:
 
-```
+```text
 ┌─────────────────────────────────────────┐
 │      Hugging Face Model Hub             │
 │  (Source of Truth for Open Models)     │
@@ -186,7 +186,7 @@ $priority_list = array(
 
 **Example Chain: Large → Medium → Small**
 
-```
+```text
 Llama 3.3 70B (128k, $0.001) 
     ↓ (if rate limited or unavailable)
 Llama 3.1 8B (128k, $0.0003)
@@ -259,14 +259,14 @@ Phi-3 Mini (4k, $0.0001)
 | **Field Type** | **Text ✅** | Dropdown | **Text ✅** |
 
 **Pattern Match**:
-```
+```text
 Ollama (local, 100+, text input)
   = LM Studio (local, any, text input)
   = Hugging Face (cloud, 1000+, text input) ✅ CORRECT
 ```
 
 **Not a Match**:
-```
+```text
 OpenAI (cloud, 40, dropdown)
   ≠ Hugging Face (cloud, 1000+, ???)
 ```
@@ -541,20 +541,20 @@ wp_cache_set($cache_key, $config, 'wp_mcp_ai_models', 5 * MINUTE_IN_SECONDS);
 ### Common Issues
 
 **"No Hugging Face API key configured"**
-```
+```text
 Fix: Add API key in NV oOS → Providers → Hugging Face
 Token format: hf_xxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 ```
 
 **"Model is currently loading"**
-```
+```text
 Issue: Cold start on first request
 Fix: Wait 30-60 seconds, retry
 Consider: Use Inference Endpoints (no cold starts)
 ```
 
 **"Rate limit exceeded"**
-```
+```text
 Issue: Exceeded TPM/RPM limits
 Fix: Automatic fallback to smaller model
 Or: Upgrade to Pro tier ($9/mo)
@@ -562,7 +562,7 @@ Or: Use Inference Endpoints (dedicated)
 ```
 
 **"Invalid model identifier"**
-```
+```text
 Issue: Model name typo or doesn't exist
 Fix: Check exact name on Hugging Face Hub
 Format: organization/model-name

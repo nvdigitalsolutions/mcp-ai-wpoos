@@ -105,7 +105,7 @@ $playbook = $loader->build_playbook( $profession_post_id );
 
 The enhanced playbook structure now includes:
 
-```
+```text
 # [Profession Title] - Professional Playbook
 Generated: [timestamp]
 ---

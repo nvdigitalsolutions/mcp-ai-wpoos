@@ -84,7 +84,7 @@ that:
 
 Prefer to just look around without running anything?
 
-```
+```text
 https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/nvdigitalsolutions/mcp-ai-wpoos/alpha-working/blueprints/ollama-demo.json
 ```
 

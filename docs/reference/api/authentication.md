@@ -79,11 +79,11 @@ Assistant overrides are now blocked server-side; if a token authenticates for on
 
 For deeper diagnostics, enable WP_DEBUG logging and monitor the REST responses returned by `/wp-json/mcp-ai/v1/...`. The response payloads include actionable `code` and `message` fields alongside remediation hints.
 
-# Authentication with WordPress.com/Gravatar Identity Bridge
+## Authentication with WordPress.com/Gravatar Identity Bridge
 
 NV oOS includes a first-class identity bridge for WordPress.com and Gravatar OAuth/OIDC providers. This integration detects verifiable tokens issued by the "new Gravatar identity network" and automatically maps them to WordPress users, enriching the authentication payload with profile fields (display name, avatar URL, Gravatar hash) for clean audit trails.
 
-## How it works
+### How it works
 
 The WordPress/Gravatar bridge operates similarly to the Auth0→GitHub integration:
 
@@ -93,7 +93,7 @@ The WordPress/Gravatar bridge operates similarly to the Auth0→GitHub integrati
 
 【F:includes/integrations/class-wp-mcp-ai-integration-wordpress-gravatar.php†L1-L630】
 
-## Enable the integration
+### Enable the integration
 
 1. **Visit `Settings → NV oOS → Authentication`.** Locate the **WordPress.com/Gravatar Bridge** section.
 2. **Check the enable toggle.** Activate **Enable WordPress.com/Gravatar identity bridge** to allow tokens with `wordpress.com|` or `gravatar|` subjects to reach the authentication layer.
@@ -102,7 +102,7 @@ The WordPress/Gravatar bridge operates similarly to the Auth0→GitHub integrati
 
 【F:includes/integrations/class-wp-mcp-ai-integration-wordpress-gravatar.php†L175-L201】
 
-## Supported OAuth providers
+### Supported OAuth providers
 
 The integration works with any OAuth 2.0 or OIDC provider that:
 
@@ -116,7 +116,7 @@ Common providers include:
 * **Gravatar OAuth** — Gravatar's identity service (when available)
 * **Auth0 with WordPress.com connection** — Auth0 configured with a WordPress.com social connection
 
-## Token payload enrichment
+### Token payload enrichment
 
 When the integration detects a WordPress.com or Gravatar subject, it automatically enriches the token payload with:
 
@@ -129,7 +129,7 @@ These enriched claims are available to all MCP tools and chat handlers, allowing
 
 【F:includes/integrations/class-wp-mcp-ai-integration-wordpress-gravatar.php†L62-L107】
 
-## User mapping and creation
+### User mapping and creation
 
 The integration follows this workflow to map tokens to WordPress users:
 
@@ -146,7 +146,7 @@ The integration follows this workflow to map tokens to WordPress users:
 
 【F:includes/integrations/class-wp-mcp-ai-integration-wordpress-gravatar.php†L113-L166】【F:includes/integrations/class-wp-mcp-ai-integration-wordpress-gravatar.php†L351-L429】
 
-## Example token payload
+### Example token payload
 
 A typical WordPress.com OAuth token might look like:
 
@@ -181,7 +181,7 @@ After enrichment, the payload includes:
 }
 ```
 
-## Call MCP REST endpoints with WordPress.com tokens
+### Call MCP REST endpoints with WordPress.com tokens
 
 Once your OAuth provider is configured, include the bearer token in the `Authorization` header:
 
@@ -204,7 +204,7 @@ curl \
 
 The integration automatically resolves the token to a WordPress user and populates the request context with user ID and profile metadata.
 
-## Stored user metadata
+### Stored user metadata
 
 The integration stores the following metadata on mapped WordPress users:
 
@@ -216,7 +216,7 @@ These fields allow the integration to quickly locate existing users and synchron
 
 【F:includes/integrations/class-wp-mcp-ai-integration-wordpress-gravatar.php†L18-L20】【F:includes/integrations/class-wp-mcp-ai-integration-wordpress-gravatar.php†L430-L469】
 
-## Troubleshooting
+### Troubleshooting
 
 * **Missing email address.** User creation fails with `wp_mcp_ai_wordpress_gravatar_missing_email` when the token payload and userinfo endpoint do not provide an email. Ensure your OAuth provider includes the email claim in issued tokens.
 * **Userinfo endpoint failures.** If the configured endpoint returns non-200 responses, the integration falls back to the token payload. Verify the endpoint URL and ensure the bearer token has sufficient scope to access profile information.
@@ -225,7 +225,7 @@ These fields allow the integration to quickly locate existing users and synchron
 
 Enable `WP_DEBUG` logging to capture detailed integration activity including subject detection, profile enrichment, and user mapping results.
 
-## Security considerations
+### Security considerations
 
 * **Token validation.** The WordPress/Gravatar bridge relies on the OAuth introspection MU plugin or your OAuth provider's token validation. Always configure proper token verification (signature validation, expiry checks, audience verification).
 * **User creation permissions.** New users are created as subscribers by default. Filter the `wp_insert_user` call if you need to assign different roles based on token claims.

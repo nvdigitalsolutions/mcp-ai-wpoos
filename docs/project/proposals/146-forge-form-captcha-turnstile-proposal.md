@@ -153,7 +153,7 @@ inside this one.
 
 Order, matching the bridge so both surfaces share one mental model:
 
-```
+```text
 size cap → parse → honeypot (silent ok) → time trap (silent ok) → throttle (429)
   → captcha (403) → compose → send (502)
 ```

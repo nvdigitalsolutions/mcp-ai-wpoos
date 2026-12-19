@@ -110,7 +110,7 @@ counted and skipped rather than widened into an over-matching rule.
 
 Observed serialized shape (from a production `sources LIKE` query):
 
-```
+```text
 a:2:{s:7:"pattern";s:26:"ferry-to-cozumel-schedules";s:10:"comparison";s:5:"exact";}
 ```
 

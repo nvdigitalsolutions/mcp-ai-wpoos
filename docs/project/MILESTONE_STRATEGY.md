@@ -124,7 +124,7 @@ This document defines the milestone management strategy for the NV oOS plugin. M
 5. Save milestone
 
 **Example:**
-```
+```text
 Title: v1.1.0
 Due Date: February 28, 2026
 Description: Enhanced project management features including task dependencies, 
@@ -270,7 +270,7 @@ Before closing milestone:
 
 Follow [Semantic Versioning 2.0.0](https://semver.org/):
 
-```
+```text
 MAJOR.MINOR.PATCH
 
 Examples:
@@ -284,7 +284,7 @@ Examples:
 
 For beta/RC releases:
 
-```
+```text
 v1.1.0-beta.1    - First beta of 1.1.0
 v1.1.0-rc.1      - First release candidate of 1.1.0
 v2.0.0-alpha.1   - First alpha of 2.0.0

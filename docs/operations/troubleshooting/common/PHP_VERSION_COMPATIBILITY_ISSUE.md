@@ -19,7 +19,7 @@ class CreateAssistantArguments {
 ```
 
 **On PHP 7.4, this causes a fatal parse error:**
-```
+```text
 PHP Parse error: syntax error, unexpected token "#", expecting end of file
 ```
 
@@ -278,7 +278,7 @@ Document the compatibility matrix:
 ### For Users
 
 **Admin Notice (PHP 7.4 users):**
-```
+```text
 Open Operator System: Some advanced features require PHP 8.0+. 
 You are running PHP 7.4. The plugin will work but validated tool 
 features are disabled. [Learn More] [Upgrade PHP]

@@ -28,12 +28,12 @@
 Agents monitor for disaster events and respond immediately when triggered.
 
 **Event Flow:**
-```
+```text
 Monitor Disasters → Detect Event → Alert Team → Coordinate Response
 ```
 
 **Agent Structure:**
-```
+```text
 Event Monitor (always watching)
     ↓ (event detected)
 Response Coordinators (activated on demand)

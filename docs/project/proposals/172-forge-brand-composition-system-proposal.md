@@ -25,7 +25,7 @@ Three things are missing:
 
 ### 2.1 Token tiers (adopt NDS, do not invent)
 
-```
+```text
 primitive  →  palette.roles.*            (measured: #dd3333, #000000, #ffffff)
 semantic   →  surface · ink · muted · accent · accent-ink · cta · cta-ink
               line · line-strong · focus-ring · success · warning
@@ -79,7 +79,7 @@ zoom (WCAG 1.4.4).
 The end-state workflow the forge should express as **one command per stage**, each
 stage writing a fact the next stage reads:
 
-```
+```text
 analyze ──► decide ─────────► forge ─────────► compose ─────► deploy ────────► brand
 (measure)   (CMS? form?)      (structure)      (pins+audit)    (static|managed)  (NDS sync)
 ```

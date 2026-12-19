@@ -56,7 +56,7 @@ This feature extends the WordPress AI plugin to provide comprehensive AI assista
    - A modal window appears with chat interface
 
 3. **Ask for Help**:
-   ```
+   ```text
    Examples:
    - "Write an introduction for this post"
    - "Generate an SEO-friendly title"
@@ -121,7 +121,7 @@ All JetEngine meta field types are fully supported:
 
 ### Architecture
 
-```
+```text
 WP_MCP_AI_Pro_CPT_AI_Integration
 ├── Detects JetEngine CPTs and taxonomies
 ├── Adds metaboxes to edit screens

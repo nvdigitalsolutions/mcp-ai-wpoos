@@ -4,7 +4,7 @@
 
 During plugin activation and performance test execution, a PHP warning was occurring:
 
-```
+```text
 PHP Warning: Constant WP_LANG_DIR already defined in /path/to/vendor/wp-phpunit/wp-phpunit/includes/bootstrap.php on line 218
 ```
 
@@ -90,7 +90,7 @@ bash bin/test-wp-lang-dir-patch.sh
 ```
 
 Expected output:
-```
+```text
 === WP_LANG_DIR Patch Verification Test ===
 
 Step 1: WordPress core defined WP_LANG_DIR: /var/www/html/wp-content/languages

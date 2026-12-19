@@ -28,7 +28,7 @@
 ```
 
 **Result:**
-```
+```text
 I found these are Apple AirPods Pro (2nd generation). Here are the current prices:
 
 1. Amazon: $199.99 - In Stock (Free Prime shipping)

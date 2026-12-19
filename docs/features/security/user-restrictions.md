@@ -122,7 +122,7 @@ REST responses that carry a rate-limited chat error include IETF-style headers
 (`draft-ietf-httpapi-ratelimit-headers`) so clients can adapt their retry
 policy:
 
-```
+```text
 RateLimit-Policy: quota;q=60;w=60
 RateLimit: quota;r=0;t=60
 Retry-After: 60

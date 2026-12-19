@@ -70,7 +70,7 @@
 
 ## Architecture: Four-Layer Defense
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────────┐
 │ Layer 1: WP_Query pre_get_posts filter  (init.php)               │
 │ Auto-appends _tenant_id meta_query to all frontend queries       │
@@ -194,7 +194,7 @@ registered CPTs when tenant isolation is enabled.
 - Estimated: 4 hours
 
 **Files (~25 tool files):**
-```
+```text
 addons/pro/includes/tools/healthcare/
 ├── class-wp-mcp-ai-tool-create-member.php
 ├── class-wp-mcp-ai-tool-delete-member.php
@@ -337,7 +337,7 @@ Options scoping.
 
 ## Recommended Execution Order
 
-```
+```text
 Phase 1 (30 min)  → Phase 2.1 Healthcare (4h)  → Phase 2.3 CRM CPT (5h)
                   → Phase 2.2 Calendar (2.5h)   → Phase 2.4 Regulatory (3h)
                   → Phase 2.5-2.10 Remaining CPT (8.75h)

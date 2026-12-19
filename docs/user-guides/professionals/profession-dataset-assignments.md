@@ -71,7 +71,7 @@ Datasets are assigned to professions based on their typical use cases and expert
 
 ### File Structure
 
-```
+```text
 includes/professions/
 ├── profession-dataset-mappings.php  # Dataset mappings
 └── class-wp-mcp-ai-profession-seeder.php  # Loads and applies mappings

@@ -77,7 +77,7 @@ bulk semantics" — is resolved as follows:
 
 Schema addition:
 
-```
+```text
 scope: enum all|product, default all
 ```
 

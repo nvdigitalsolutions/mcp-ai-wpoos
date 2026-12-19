@@ -379,7 +379,7 @@ The host proxies WordPress same-origin and injects `window.NVOOS_PRO_SPA`.
 
 **The backend seam is one file:** `examples/nvoos-complete-velocity/src/runtime-config.ts`.
 
-```
+```text
 window.NVOOS_PRO_SPA = {
   apiUrl:  `${origin}/wp-json/mcp-ai/v1`,
   proApi:  `${origin}/wp-json/mcp-ai-pro/v1`,

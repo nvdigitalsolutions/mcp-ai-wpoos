@@ -65,7 +65,7 @@ This guide provides step-by-step instructions for using HuggingFace datasets in 
 6. Click **Save Changes**
 
 **Screenshot Location:**
-```
+```text
 Settings → Providers → HuggingFace Dataset Viewer
 [✓] Enable tools for querying HuggingFace datasets
 ```
@@ -73,7 +73,7 @@ Settings → Providers → HuggingFace Dataset Viewer
 ### Step 2: Configure Optional Settings
 
 **For Private/Gated Datasets:**
-```
+```text
 1. Go to https://huggingface.co/settings/tokens
 2. Create a new token with "read" access
 3. Copy the token (starts with "hf_...")
@@ -105,7 +105,7 @@ Navigate to **NV oOS → HF Datasets** in the WordPress admin menu. You should s
 **Purpose:** Verify that a dataset exists and is accessible before querying it.
 
 **Usage in AI Assistant:**
-```
+```text
 User: "Is the IMDB dataset available?"
 
 Assistant uses: huggingface_dataset_is_valid(dataset="stanfordnlp/imdb")
@@ -147,7 +147,7 @@ if ( is_wp_error( $result ) ) {
 **Purpose:** Retrieve metadata about a dataset including description, size, features, and configurations.
 
 **Usage in AI Assistant:**
-```
+```text
 User: "Tell me about the SQuAD dataset"
 
 Assistant uses: huggingface_dataset_get_info(dataset="rajpurkar/squad")
@@ -211,7 +211,7 @@ if ( ! is_wp_error( $info ) ) {
 **Purpose:** Get the first N rows of a dataset for quick inspection.
 
 **Usage in AI Assistant:**
-```
+```text
 User: "Show me 3 examples from the IMDB training set"
 
 Assistant uses: huggingface_dataset_preview_rows(
@@ -291,7 +291,7 @@ if ( ! is_wp_error( $result ) && isset( $result['rows'] ) ) {
 **Purpose:** Search for specific text within dataset content.
 
 **Usage in AI Assistant:**
-```
+```text
 User: "Search the SQuAD dataset for questions about 'artificial intelligence'"
 
 Assistant uses: huggingface_dataset_search(
@@ -332,7 +332,7 @@ if ( ! is_wp_error( $results ) && isset( $results['rows'] ) ) {
 **Purpose:** Filter rows using SQL-like WHERE clauses and ORDER BY.
 
 **Usage in AI Assistant:**
-```
+```text
 User: "Find all positive reviews (label=1) from IMDB sorted by length"
 
 Assistant uses: huggingface_dataset_filter(
@@ -801,7 +801,7 @@ All requests require authentication via:
 
 ### Endpoint Structure
 
-```
+```text
 POST /wp-json/mcp-ai/v1/chat
 ```
 
@@ -864,7 +864,7 @@ console.log(data);
 ### Issue: "Dataset not found"
 
 **Symptoms:**
-```
+```text
 Error: wp_mcp_ai_hf_datasets_api_error
 Message: HuggingFace Dataset Viewer API returned error: 404
 ```
@@ -889,7 +889,7 @@ $result = $client->is_valid( 'stanfordnlp/imdb' );
 ### Issue: "Rate limit exceeded"
 
 **Symptoms:**
-```
+```text
 Error: wp_mcp_ai_hf_datasets_rate_limited
 Message: Rate limit exceeded. Please try again later.
 ```
@@ -916,7 +916,7 @@ add_filter( 'wp_mcp_ai_hf_datasets_cache_ttl', function() {
 ### Issue: "Configuration not found"
 
 **Symptoms:**
-```
+```text
 Error: Configuration 'myconfig' not found
 ```
 
@@ -944,7 +944,7 @@ $result = $client->preview_rows( 'abisee/cnn_dailymail', '3.0.0', 'train', 5 );
 ### Issue: "API token required"
 
 **Symptoms:**
-```
+```text
 Error: This dataset is gated and requires authentication
 ```
 
@@ -958,7 +958,7 @@ Error: This dataset is gated and requires authentication
 ### Issue: "Empty response"
 
 **Symptoms:**
-```
+```text
 Returns: { "rows": [] }
 ```
 

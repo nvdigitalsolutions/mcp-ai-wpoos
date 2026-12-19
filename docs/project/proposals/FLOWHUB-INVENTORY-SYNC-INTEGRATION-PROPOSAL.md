@@ -38,7 +38,7 @@ FlowHub is the leading cannabis dispensary POS in the US, serving 1,000+ dispens
 
 Analysis of leading WooCommerce POS plugins (ConnectPOS, Oliver POS, WePOS, FooSales) reveals a consistent architecture:
 
-```
+```text
 External POS API ──(scheduled poll)──▶ Local Sync Table
                                             │
                               ┌─────────────┼─────────────┐
@@ -98,7 +98,7 @@ The source plugin uses raw WP-Cron with 5 custom intervals (`fis_1min` through `
 
 ### 2.1 Component Diagram
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │  ADMIN UI                                                    │
 │  FlowHub Toolkit Settings Page                               │
@@ -130,7 +130,7 @@ The source plugin uses raw WP-Cron with 5 custom intervals (`fis_1min` through `
 
 ### 2.2 Data Flow (Read Path)
 
-```
+```text
 LLM Agent queries "show me all Flower products in stock"
         │
         ▼
@@ -148,7 +148,7 @@ flowhub_inventory tool (execute)
 
 ### 2.3 Data Flow (Write/Sync Path)
 
-```
+```text
 Action Scheduler fires wp_mcp_ai_flowhub_full_sync
         │
         ▼

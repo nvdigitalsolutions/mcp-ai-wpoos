@@ -178,7 +178,7 @@ class Test_AJAX_Handler extends WP_Ajax_UnitTestCase {
 
 ## Decision Tree for Future
 
-```
+```text
 Is the feature AJAX-based?
 ├─ YES: Uses wp_ajax_* hook?
 │   ├─ YES → Use AJAX tests (WP_Ajax_UnitTestCase)

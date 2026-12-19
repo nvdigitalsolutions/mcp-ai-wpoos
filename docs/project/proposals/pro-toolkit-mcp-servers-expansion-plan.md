@@ -61,7 +61,7 @@ Research across the MCP specification ecosystem (Model Context Protocol Best Pra
 
 Analysis of enterprise MCP deployments (Shopify POS connectors, ERP middleware, WordPress automation servers) reveals a consistent "cache-first sync server" pattern:
 
-```
+```text
 External API ──(Action Scheduler poll)──▶ Local CCT Cache
                                                 │
                         ┌───────────────────────┼───────────────────────┐
@@ -126,7 +126,7 @@ FlowHub, Shopify Sync, and EZuite admin pages extend `WP_MCP_AI_Toolkit_Settings
 
 Following the convention established by the 29 existing servers:
 
-```
+```text
 addons/pro/includes/mcp-servers/servers/
 ├── class-wp-mcp-ai-pro-scheduler-mcp-server.php      # NEW
 ├── class-wp-mcp-ai-flowhub-mcp-server.php            # NEW
@@ -137,7 +137,7 @@ addons/pro/includes/mcp-servers/servers/
 
 Plus one shared trait:
 
-```
+```text
 addons/pro/includes/mcp-servers/
 ├── trait-wp-mcp-ai-scheduled-toolkit-server.php      # NEW
 └── ... (existing framework files)
@@ -230,7 +230,7 @@ This trait is consumed by FlowHub, Shopify Sync, and EZuite servers. The Pro Sch
 
 #### Tools exposed via `tools/list`
 
-```
+```text
 pro-scheduler.create_pro_schedule          (write)
 pro-scheduler.list_pro_schedules           (read)
 pro-scheduler.update_pro_schedule          (write)
@@ -249,7 +249,7 @@ pro-scheduler.create_execution_prompt      (read)
 
 #### Resources exposed via `resources/list`
 
-```
+```text
 nvoos://pro-scheduler/schedules            — list of all managed schedules
 nvoos://pro-scheduler/schedules/{id}       — single schedule detail
 nvoos://pro-scheduler/history/{schedule_id} — execution history ring buffer
@@ -259,7 +259,7 @@ nvoos://pro-scheduler/presets              — installable schedule presets cata
 
 #### Prompts exposed via `prompts/list`
 
-```
+```text
 pro-scheduler.research_add.schedule        — R&A Schedule prompt template
 ```
 
@@ -314,7 +314,7 @@ pro-scheduler.research_add.schedule        — R&A Schedule prompt template
 
 #### Tools exposed via `tools/list`
 
-```
+```text
 flowhub.inventory              (read)   — CCT cache query, zero API cost
 flowhub.products               (read)   — CCT cache query
 flowhub.locations              (read)   — CCT cache query
@@ -325,7 +325,7 @@ flowhub.analytics              (read)   — CCT aggregate queries
 
 #### Resources exposed via `resources/list`
 
-```
+```text
 nvoos://flowhub/inventory                  — paginated inventory (CCT-backed)
 nvoos://flowhub/products                   — product catalog (CCT-backed)
 nvoos://flowhub/locations                  — dispensary locations with stock counts
@@ -388,7 +388,7 @@ nvoos://flowhub/connection-status          — FlowHub API health check
 
 #### Tools exposed via `tools/list`
 
-```
+```text
 shopify-sync.inventory              (read)   — CCT cache query, zero GraphQL cost
 shopify-sync.products               (read)   — CCT cache query
 shopify-sync.orders                 (read)   — CCT cache query (headers only)
@@ -398,7 +398,7 @@ shopify-sync.analytics              (read)   — CCT aggregate queries
 
 #### Resources exposed via `resources/list`
 
-```
+```text
 nvoos://shopify-sync/inventory         — paginated multi-location inventory
 nvoos://shopify-sync/products          — product catalog by SKU/type/vendor
 nvoos://shopify-sync/orders            — recent orders (headers only)
@@ -462,7 +462,7 @@ nvoos://shopify-sync/webhook-status    — registered webhooks, delivery health
 
 #### Tools exposed via `tools/list`
 
-```
+```text
 ezuite.inventory                (read)   — CCT cache query, zero API cost
 ezuite.erp_get_products         (read)   — pull products from EZuite with location filtering
 ezuite.erp                      (read)   — list connections, test connection, invoke API actions
@@ -473,7 +473,7 @@ ezuite.alerts                   (read)   — low-stock alerts, threshold configu
 
 #### Resources exposed via `resources/list`
 
-```
+```text
 nvoos://ezuite/inventory                — paginated inventory (CCT-backed)
 nvoos://ezuite/products                 — product catalog with location data
 nvoos://ezuite/sync-status              — last sync timestamp, status, row count
@@ -821,7 +821,7 @@ Before the Pro Workflow Builder can become an MCP server, these prerequisites mu
 
 #### Tools (after prerequisite completion)
 
-```
+```text
 workflow-builder.list_workflows      (read)   — list all saved workflows with metadata
 workflow-builder.get_workflow         (read)   — get single workflow by ID
 workflow-builder.create_workflow      (write)  — create new workflow from DAG JSON
@@ -835,7 +835,7 @@ workflow-builder.get_workflow_status  (read)   — get execution status of last 
 
 #### Resources (after prerequisite completion)
 
-```
+```text
 nvoos://workflow-builder/workflows           — paginated workflow list
 nvoos://workflow-builder/workflows/{id}      — single workflow DAG + metadata
 nvoos://workflow-builder/templates           — installable workflow templates

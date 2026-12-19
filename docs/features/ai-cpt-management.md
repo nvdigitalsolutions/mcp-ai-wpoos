@@ -71,55 +71,55 @@ When editing a category, tag, or other taxonomy term:
 ## Example Use Cases
 
 ### Content Creation
-```
+```text
 "Write an engaging introduction for this blog post about AI"
 "Generate 5 headline variations for this post"
 "Create a summary of this content for the excerpt field"
 ```
 
 ### SEO Optimization
-```
+```text
 "Suggest SEO-friendly keywords for this post"
 "Write a meta description based on this content"
 "Analyze this content for SEO improvements"
 ```
 
 ### Image Generation
-```
+```text
 "Create a featured image for this blog post"
 "Generate an illustration for this topic"
 ```
 
 ### Product Descriptions
-```
+```text
 "Write a compelling product description"
 "Create product bullet points"
 "Generate product variations"
 ```
 
 ### Taxonomy Management
-```
+```text
 "Write a description for this category"
 "Suggest related categories"
 "Generate SEO metadata for this term"
 ```
 
 ### Quiz Management
-```
+```text
 "Generate quiz questions based on this topic"
 "Create answer options for this question"
 "Suggest difficulty levels for this quiz"
 ```
 
 ### Place Management
-```
+```text
 "Write a description for this location"
 "Generate location details and amenities"
 "Create SEO-friendly place descriptions"
 ```
 
 ### Project Management
-```
+```text
 "Create a project plan for this initiative"
 "Generate task list for this project"
 "Write project status updates"
@@ -174,7 +174,7 @@ The AI CPT Management feature consists of:
 The AI receives a system message with context about what the user is editing:
 
 **For Posts/Pages**:
-```
+```text
 You are an AI assistant helping a WordPress user manage their content.
 The user is currently editing a post titled "Example Post" (status: draft).
 You have access to the current post content.
@@ -182,7 +182,7 @@ You can help them write, edit, optimize, or enhance their content.
 ```
 
 **For Terms**:
-```
+```text
 You are an AI assistant helping a WordPress user manage their content.
 The user is currently editing a category term named "News".
 You can help them write descriptions, generate SEO metadata, and manage taxonomy terms.

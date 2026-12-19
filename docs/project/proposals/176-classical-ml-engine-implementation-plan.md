@@ -93,7 +93,7 @@ flowchart TD
 
 Files:
 
-```
+```text
 lib/core/src/Domain/Contract/EstimatorInterface.php
 lib/core/src/Domain/Contract/ClassifierInterface.php
 lib/core/src/Domain/Contract/RegressorInterface.php
@@ -154,7 +154,7 @@ interface ClustererInterface extends EstimatorInterface
 
 ### 0.3 Value objects and typed errors
 
-```
+```text
 lib/core/src/Domain/Ml/ValueObject/TrainingSet.php
 lib/core/src/Domain/Ml/ValueObject/FeatureSpec.php
 lib/core/src/Domain/Ml/ValueObject/Prediction.php
@@ -183,7 +183,7 @@ lib/core/src/Domain/Ml/Exception/ModelSchemaException.php
 
 ### 0.4 Domain ports
 
-```
+```text
 lib/core/src/Domain/Contract/ModelStoreInterface.php
 lib/core/src/Domain/Contract/TrainingDataProviderInterface.php
 lib/core/src/Domain/Contract/MetricSinkInterface.php
@@ -212,7 +212,7 @@ interface TrainingDataProviderInterface
 
 ### 0.5 Math primitives
 
-```
+```text
 lib/core/src/Infrastructure/Ml/Math/Matrix.php
 lib/core/src/Infrastructure/Ml/Math/Distance.php
 lib/core/src/Infrastructure/Ml/Math/Stats.php
@@ -236,7 +236,7 @@ Numerical rules:
 
 ### 0.6 Preprocessing
 
-```
+```text
 lib/core/src/Domain/Ml/Service/Preprocessor.php
 lib/core/src/Domain/Ml/Service/StandardScaler.php
 lib/core/src/Domain/Ml/Service/MinMaxScaler.php
@@ -254,7 +254,7 @@ Rules:
 
 ### 0.7 Splits
 
-```
+```text
 lib/core/src/Domain/Ml/Service/TrainTestSplitter.php
 lib/core/src/Domain/Ml/Service/CrossValidator.php
 ```
@@ -269,7 +269,7 @@ lib/core/src/Domain/Ml/Service/CrossValidator.php
 
 ### 0.8 Metrics
 
-```
+```text
 lib/core/src/Domain/Ml/Service/RegressionMetrics.php
 lib/core/src/Domain/Ml/Service/ClassificationMetrics.php
 lib/core/src/Domain/Ml/Service/ClusteringMetrics.php
@@ -289,7 +289,7 @@ Edge cases:
 
 ### 0.9 Golden fixtures
 
-```
+```text
 lib/core/tests/Support/Fixtures.php
 lib/core/tests/Fixtures/ml/*.json
 ```
@@ -588,7 +588,7 @@ Responsibilities:
 
 Files:
 
-```
+```text
 addons/pro/includes/ml/class-wp-mcp-ai-ml-training-data-provider.php
 addons/pro/includes/ml/providers/class-wp-mcp-ai-ml-woocommerce-provider.php
 addons/pro/includes/ml/providers/class-wp-mcp-ai-ml-crm-provider.php

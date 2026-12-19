@@ -242,7 +242,7 @@ The console authenticates with cookies through a same-origin proxy, so:
 
 ## 5. Target architecture (contracts stay as-is)
 
-```
+```text
 Browser ── same-origin ──► serve.mjs ──► WordPress / Laravel REST
    │                         │
    └── HashRouter shell      └── /app-config.js (backend profile), /wp-* proxy

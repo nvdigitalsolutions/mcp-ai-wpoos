@@ -128,7 +128,7 @@ Key facts the design is anchored to:
 Folder: `addons/pro/includes/tools/phreshos/` (layout per the toolkit-creation
 playbook):
 
-```
+```text
 addons/pro/includes/tools/phreshos/
 ├── init.php                                  # requires services; settings-defaults filter
 ├── README.md                                 # purpose / tiers / transports / conventions
@@ -219,7 +219,7 @@ Standalone plugin at `plugins/nvoos-cloudways-velocity/` following the
 nvoos-content-graph conventions (own namespace, wp.org-track, standalone REST +
 optional MCP-bridge tools when the base plugin is present):
 
-```
+```text
 plugins/nvoos-cloudways-velocity/
 ├── nvoos-cloudways-velocity.php              # bootstrap (wp-plugin-bootstrap conventions)
 ├── includes/
@@ -272,7 +272,7 @@ transport automatically.
 A tiny repo (shipped in `plugins/nvoos-cloudways-velocity/templates/phreshos-bridge/`
 and reusable standalone):
 
-```
+```text
 System.connect() (@phreshos/node)
   → JSON-RPC over HTTP (subset: about/status/programs/processes/logs/store/ask/grant)
   → shared-secret auth, request caps, audit line per call

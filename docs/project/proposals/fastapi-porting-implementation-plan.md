@@ -129,7 +129,7 @@ The `lib/core/` extraction provides:
 
 ### 3.1 High-Level Architecture
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────────────┐
 │                        CLIENT LAYER                                   │
 │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────────────────┐ │
@@ -181,7 +181,7 @@ The `lib/core/` extraction provides:
 
 Following the same pattern as the PHP extraction, the Python port uses **Protocol classes** (Python's equivalent of interfaces) for the 9 domain contracts:
 
-```
+```text
 src/nvoos/
 ├── domain/
 │   ├── contracts/          # 9 Protocol classes
@@ -280,7 +280,7 @@ src/nvoos/
 
 ### 3.3 Data Flow: Chat Request (End-to-End)
 
-```
+```text
 1. CLIENT → POST /api/v1/chat { messages: [...], assistant_id: "..." }
 2. FastAPI dependency injection resolves:
    - AuthProvider → authenticates JWT/API key/guest token
@@ -395,7 +395,7 @@ The port maintains a clear separation between MCP protocol endpoints and custom 
 
 ### 5.2 Complete Route Table
 
-```
+```text
 # ═══ MCP Protocol (FastMCP, mounted at /mcp) ═══
 POST   /mcp                              # JSON-RPC 2.0 endpoint
 
@@ -812,7 +812,7 @@ class ToolResult:
 
 ### 7.1 Provider Client Hierarchy
 
-```
+```text
 AIProviderClient (ABC)
 ├── OpenAICompatibleClient (ABC)
 │   ├── OpenAIClient
@@ -1882,7 +1882,7 @@ jobs:
 
 ### 17.1 Test Pyramid
 
-```
+```text
         ┌─────────┐
         │   E2E   │   ~5%   — Full chat flow, SSE streaming, multi-turn
        ┌┴─────────┴┐
@@ -2149,7 +2149,7 @@ fires.
 
 ### 20.4 Dependency Graph (Startup Order)
 
-```
+```text
 1. config.py         — pydantic-settings (reads env vars)
 2. domain/contracts/ — Python Protocols (zero deps)
 3. domain/entities/  — Pydantic models (zero deps)

@@ -415,7 +415,7 @@ run (< 1 event); verification table filled with reference-PC numbers.
 
 **New**
 
-```
+```text
 examples/nvoos-dictate/src-tauri/
 ├── examples/gesture_probe.rs
 └── src/gestures/
@@ -439,7 +439,7 @@ examples/nvoos-dictate/docs/gesture-vocabulary.md
 
 **Modified**
 
-```
+```text
 examples/nvoos-dictate/src-tauri/Cargo.toml        (+ gestures feature, + example)
 examples/nvoos-dictate/src-tauri/src/camera/mod.rs (+ frame_vision field + stub)
 examples/nvoos-dictate/src-tauri/src/camera/capture.rs (+ second ring)

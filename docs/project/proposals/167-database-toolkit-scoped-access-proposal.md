@@ -364,7 +364,7 @@ Tiers are **not transitive**: `apply_write` does not imply `propose_write`, `raw
 
 Ordered from the layer that fails safe outward.
 
-```
+```text
 L5  Prompt / tool description      — advisory only; never counted as a control
 L4  Kernel (lib/core)              — tiers, catalogue resolution, statement classifier,
                                      row_filter injection, LIMIT injection, shaping,
@@ -520,7 +520,7 @@ array(
 
 **New folder `includes/database/`** — the kernel, no tools:
 
-```
+```text
 includes/database/
 ├── README.md                                       # folder convention (docs/developer/folder-readme-convention.md)
 ├── class-wp-mcp-ai-db-connection.php               # value object + vault resolution
@@ -540,7 +540,7 @@ includes/database/
 
 **Sibling folder `includes/connections/`** — the provider contract and resolver (§167.6.2), deliberately separate so other capabilities can register a provider without loading the database kernel:
 
-```
+```text
 includes/connections/
 ├── README.md
 ├── class-wp-mcp-ai-connection-provider-interface.php   # the port
@@ -552,7 +552,7 @@ Portable grammar, shaping rules, admission regexes and refusal codes live in **`
 
 **Pro toolkit `addons/pro/includes/tools/database/`** — the eleven registration surfaces (F15), in the standard layout:
 
-```
+```text
 addons/pro/includes/tools/database/
 ├── init.php                                   # settings defaults; admin page load behind the enable gate
 ├── README.md

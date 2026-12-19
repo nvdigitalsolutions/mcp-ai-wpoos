@@ -12,7 +12,7 @@ Slash commands provide a powerful way to execute special functions directly from
 4. Press Enter to execute the command
 
 ### Syntax
-```
+```text
 /command [arguments] [--flags]
 ```
 
@@ -31,7 +31,7 @@ Display information about available commands.
 - `/help --detailed` or `/help -d` - Show detailed information for all commands
 
 **Examples:**
-```
+```text
 /help
 /help ship
 /help --detailed
@@ -41,7 +41,7 @@ Display information about available commands.
 Discover and execute the next recommended task for your WordPress site.
 
 **Usage:**
-```
+```text
 /next-task [--filter=<type>] [--limit=<number>] [--dry-run] [--auto]
 ```
 
@@ -52,7 +52,7 @@ Discover and execute the next recommended task for your WordPress site.
 - `--auto` or `-a` - Execute without confirmation
 
 **Examples:**
-```
+```text
 /next-task
 /next-task --filter=seo --limit=3
 /next-task --dry-run
@@ -62,7 +62,7 @@ Discover and execute the next recommended task for your WordPress site.
 Review, optimize, and publish content with automated quality checks.
 
 **Usage:**
-```
+```text
 /ship [post_id...] [--publish] [--schedule=<date>] [--dry-run]
 ```
 
@@ -77,7 +77,7 @@ Review, optimize, and publish content with automated quality checks.
 - `--skip-links` - Skip internal linking
 
 **Examples:**
-```
+```text
 /ship
 /ship 123 --dry-run
 /ship 456 789 --publish
@@ -88,7 +88,7 @@ Review, optimize, and publish content with automated quality checks.
 Detect and fix content quality issues with 3-phase analysis.
 
 **Usage:**
-```
+```text
 /clean-content [target] [--phase=<1-3>] [--auto-fix] [--dry-run]
 ```
 
@@ -102,7 +102,7 @@ Detect and fix content quality issues with 3-phase analysis.
 - `--verbose` or `-v` - Show detailed output
 
 **Examples:**
-```
+```text
 /clean-content
 /clean-content recent --auto-fix
 /clean-content 123 --phase=2
@@ -113,7 +113,7 @@ Detect and fix content quality issues with 3-phase analysis.
 Analyze and optimize WordPress site performance.
 
 **Usage:**
-```
+```text
 /optimize-perf [--phases=<1-10>] [--url=<url>] [--auto-apply]
 ```
 
@@ -125,7 +125,7 @@ Analyze and optimize WordPress site performance.
 - `--detailed` or `-v` - Show detailed analysis
 
 **Examples:**
-```
+```text
 /optimize-perf
 /optimize-perf --phases=1,2,3
 /optimize-perf --url=https://example.com/contact --auto-apply
@@ -135,7 +135,7 @@ Analyze and optimize WordPress site performance.
 Check documentation for drift and synchronize with codebase.
 
 **Usage:**
-```
+```text
 /sync-docs [--type=<all|posts|pages|readme>] [--auto-fix] [--dry-run]
 ```
 
@@ -147,7 +147,7 @@ Check documentation for drift and synchronize with codebase.
 - `--skip-code` - Skip code example validation
 
 **Examples:**
-```
+```text
 /sync-docs
 /sync-docs --type=posts --auto-fix
 /sync-docs --dry-run --skip-links
@@ -157,7 +157,7 @@ Check documentation for drift and synchronize with codebase.
 Execute custom automation workflows.
 
 **Usage:**
-```
+```text
 /workflow [name] [--action=<run|list|show>] [--dry-run]
 ```
 
@@ -169,7 +169,7 @@ Execute custom automation workflows.
 - `--dry-run` or `-n` - Preview without executing
 
 **Examples:**
-```
+```text
 /workflow --list
 /workflow content-review
 /workflow backup --dry-run
@@ -189,7 +189,7 @@ Use `--limit` flags to test commands on a small set before running on all conten
 
 ### 4. Combine Flags
 Most commands support multiple flags:
-```
+```text
 /clean-content recent --auto-fix --verbose --limit=5
 ```
 

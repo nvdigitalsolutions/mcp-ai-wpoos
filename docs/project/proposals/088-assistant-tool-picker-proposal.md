@@ -114,7 +114,7 @@ envelope field — see §3/§4).
 
 New component `features/assistants/ToolPicker.tsx` (controlled, presentational):
 
-```
+```text
 AssistantsPage ── selected: string[] ──► ToolPicker ── onChange(next) ──► AssistantsPage
         │                                     ▲
         │ registry (useTools, no assistant_id — full catalogue) + capabilities

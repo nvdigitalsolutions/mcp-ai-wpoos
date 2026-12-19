@@ -1,4 +1,4 @@
-# ⚠️ HISTORICAL — SUPERSEDED
+> **⚠️ HISTORICAL — SUPERSEDED**
 
 > **This document has been retired as of June 29, 2026.** All gaps identified in March 2026 have been closed: Federation rate limiting (v1.1.1), SSE rate limiting (v1.1.x), Anthropic Claude (v1.1.3), PM task dependencies (v1.1.x), PM notifications (v1.1.x), threat model (v1.1.x), CORS allowlist (v1.1.x), and automated security tests (v1.1.x).
 >
@@ -263,7 +263,7 @@ for v1.2.0 or v2.0.0.
 
 ### Architecture
 
-```
+```text
 WP_MCP_AI_Anthropic_Client extends WP_MCP_AI_Base_Client
 ├── chat() — /v1/messages endpoint, streaming via SSE
 ├── count_tokens() — /v1/messages (count_tokens preview)

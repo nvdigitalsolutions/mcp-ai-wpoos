@@ -109,7 +109,7 @@ inferred from the appointment table alone.
 
 Both `services` and `team` carry the same JetEngine relation meta key:
 
-```
+```text
 relation_0b811db1c4a302265705a1dc1bf3e0d4
 ```
 
@@ -146,7 +146,7 @@ Namespaces: `jet-engine/v1`, `jet-engine/v2`, `jet-booking/v2`,
 Appointment and booking routes (70 under `jet-engine/v2`; these are the ones an
 integration may use):
 
-```
+```text
 /jet-engine/v2/appointment-date-slots
 /jet-engine/v2/appointment-refresh-date
 /jet-engine/v2/appointment-service-providers

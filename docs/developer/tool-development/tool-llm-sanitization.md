@@ -24,7 +24,7 @@ The system maintains two versions of each tool result:
 
 ### Sanitization Flow
 
-```
+```text
 Tool Execution
       ↓
   Full Result

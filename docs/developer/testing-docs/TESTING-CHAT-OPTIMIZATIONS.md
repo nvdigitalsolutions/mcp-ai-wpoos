@@ -26,7 +26,7 @@ This guide covers manual testing procedures for the chat performance optimizatio
 1. Create a new page: **Pages → Add New**
 2. Title: "Chat Shortcode Test"
 3. Add the shortcode:
-   ```
+   ```text
    [mcp_ai_chat assistant="YOUR_ASSISTANT_ID"]
    ```
 4. Publish the page

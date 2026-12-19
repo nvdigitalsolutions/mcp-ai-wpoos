@@ -150,7 +150,7 @@ Cannabis-industry-specific compliance features:
 | `quantity_change_reason` | TEXT | Reason for quantity delta |
 
 **Compliance Report Tool Action:**
-```
+```text
 flowhub_sync → compliance_report action
   Returns: reconciliation-ready inventory log with before/after quantities,
   timestamps, and location breakdown.
@@ -177,7 +177,7 @@ do_action( 'wp_mcp_ai_flowhub_inventory_change', array(
 Track FlowHub API usage similar to Shopify's GraphQL cost tracking:
 
 **New option keys:**
-```
+```text
 wp_mcp_ai_flowhub_api_requests_today       — counter
 wp_mcp_ai_flowhub_api_requests_last_hour   — sliding window
 wp_mcp_ai_flowhub_api_rate_limit_hits      — 429 count
@@ -279,7 +279,7 @@ Add a WordPress dashboard widget showing:
 
 ## 5. File Manifest
 
-```
+```text
 New files (10):
 ├── addons/pro/includes/
 │   └── class-wp-mcp-ai-flowhub-cli.php              # WP-CLI commands

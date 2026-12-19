@@ -271,7 +271,7 @@ Missing keys fall back to gate settings, so existing sequences keep working.
 
 **g) Unsubscribe** — `wp_mail` headers filter adds:
 
-```
+```text
 List-Unsubscribe: <https://site.example/wp-json/mcp-ai/v1/crm/unsubscribe?token=...>
 List-Unsubscribe-Post: List-Unsubscribe=One-Click
 ```

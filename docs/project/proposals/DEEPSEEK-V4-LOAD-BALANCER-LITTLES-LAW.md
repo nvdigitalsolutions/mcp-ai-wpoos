@@ -67,7 +67,7 @@ protected function should_execute_async( $tool_slug, $arguments, $context ) {
 
 ### Architecture Overview
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │          Enhanced Tool Execution Orchestrator               │
 ├─────────────────────────────────────────────────────────────┤

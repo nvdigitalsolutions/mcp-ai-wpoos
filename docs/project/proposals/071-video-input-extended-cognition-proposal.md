@@ -11,7 +11,7 @@ app: push-to-talk dictation, meeting transcription, deterministic on-device
 cleanup, and an optional AI polish backend (now including local LM Studio /
 Ollama). Its **input pipeline** today is:
 
-```
+```text
 mic (16 kHz mono f32) ──▶ STT engine ──▶ Stage-1 cleanup ──▶ (Stage-2 polish) ──▶ paste / archive
 file (symphonia decode → mono f32) ──▶ STT engine ──▶ …           ("Transcribe file…")
       ▲  audio-only: mp3 / m4a / wav / flac / ogg

@@ -28,7 +28,7 @@ The [PRO_PLUGIN_ENHANCEMENT proposals](../../proposals/PRO_PLUGIN_ENHANCEMENT_CH
 ## 1. Multi-Agent Orchestration System ✅ LIVE
 
 ### Access the Dashboard
-```
+```text
 https://your-site.com/wp-admin/admin.php?page=mcp-ai-multi-agent
 ```
 
@@ -43,7 +43,7 @@ https://your-site.com/wp-admin/admin.php?page=mcp-ai-multi-agent
 
 ### Sequential Workflow
 
-```
+```text
 User Request
     ↓
 The Orchestrator (delegates)
@@ -73,7 +73,7 @@ Result Returned
 ## 2. Orchestration Dashboard ✅ LIVE
 
 ### Access the Dashboard
-```
+```text
 https://your-site.com/wp-admin/admin.php?page=mcp-ai-orchestration
 ```
 
@@ -104,7 +104,7 @@ https://your-site.com/wp-admin/admin.php?page=mcp-ai-orchestration
 ## 3. Implementation Files
 
 ### Multi-Agent System
-```
+```text
 includes/admin/class-wp-mcp-ai-admin-multi-agent-dashboard.php
 includes/professions/class-wp-mcp-ai-profession-orchestration-seeder.php
 includes/professions/class-wp-mcp-ai-profession-orchestration-cli.php
@@ -113,7 +113,7 @@ assets/js/admin-multi-agent-dashboard.js
 ```
 
 ### Orchestration System
-```
+```text
 includes/admin/class-wp-mcp-ai-admin-orchestration-dashboard.php
 includes/services/class-wp-mcp-ai-orchestration-budget-enforcement-service.php
 includes/services/class-wp-mcp-ai-orchestration-preset-service.php

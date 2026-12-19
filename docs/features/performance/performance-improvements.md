@@ -123,7 +123,7 @@ spl_autoload_register(
    - Message-based communication
 
 ### File Structure
-```
+```text
 assets/js/
 ├── chat.js              # Main chat UI (includes scroll batching & quota cache)
 ├── storage-util.js      # Storage operations utility (separation of concerns)
@@ -139,13 +139,13 @@ assets/js/
    - Go to Console tab
 
 2. **Test Forced Reflow Fix**
-   ```
+   ```text
    Before: Multiple "[Violation] Forced reflow" messages during chat
    After:  No forced reflow violations
    ```
 
 3. **Test requestIdleCallback Fix**
-   ```
+   ```text
    Before: "[Violation] 'requestIdleCallback' handler took 61-74ms" every 30s
    After:  No requestIdleCallback violations, or <10ms if any
    ```

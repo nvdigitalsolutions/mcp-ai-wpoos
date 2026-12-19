@@ -9,12 +9,12 @@ The Professional Selector widget allows users to select a professional, AI provi
 ### 1. Shortcode
 
 **Basic Usage:**
-```
+```text
 [mcp_ai_professional_selector]
 ```
 
 **With Options:**
-```
+```text
 [mcp_ai_professional_selector 
     default_professional="123" 
     default_provider="openai" 

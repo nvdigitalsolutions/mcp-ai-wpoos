@@ -114,7 +114,7 @@ Keep WebSocket as a configurable fallback for server-side pipelines (SIP integra
 ### 5. Structured Prompt Template
 
 Replace the flat system prompt with a labeled-section template aligned with OpenAI's recommended structure:
-```
+```text
 # Role and Objective
 # Personality and Tone
 # Language

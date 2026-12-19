@@ -104,7 +104,7 @@ The metabox includes 20 curated datasets across 4 categories:
 - ✓ IMDB Movie Reviews (for general sentiment)
 
 **Result**:
-```
+```text
 User: "Help me moderate these comments"
 Assistant: "I'll analyze these using patterns from Jigsaw Toxic Comments 
 and Civil Comments datasets, which contain millions of moderated examples."
@@ -120,7 +120,7 @@ and Civil Comments datasets, which contain millions of moderated examples."
 - ✓ Yelp Reviews (for review analysis)
 
 **Result**:
-```
+```text
 User: "How should I categorize my new clothing line?"
 Assistant: "Based on Fashion MNIST patterns, I recommend these categories..."
 ```
@@ -134,7 +134,7 @@ Assistant: "Based on Fashion MNIST patterns, I recommend these categories..."
 - ✓ Common Voice (multilingual speech)
 
 **Result**:
-```
+```text
 User: "Help me translate this content to Spanish"
 Assistant: "Using mC4 multilingual patterns, here's the Spanish version..."
 ```
@@ -149,7 +149,7 @@ Assistant: "Using mC4 multilingual patterns, here's the Spanish version..."
 - ✓ MedQA (medical/health questions)
 
 **Result**:
-```
+```text
 User: "What datasets help with science homework?"
 Assistant: "SciQ contains 13K science questions perfect for educational use..."
 ```
@@ -163,7 +163,7 @@ Assistant: "SciQ contains 13K science questions perfect for educational use..."
 - ✓ MS COCO Captions (image descriptions)
 
 **Result**:
-```
+```text
 User: "Generate alt text for product images"
 Assistant: "Using Flickr30k and COCO patterns, here are SEO-optimized descriptions..."
 ```

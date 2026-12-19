@@ -64,7 +64,7 @@ An **agentic workflow** is when an AI assistant autonomously:
 5. Provides a comprehensive answer
 
 **Example:**
-```
+```text
 You ask: "Get my recent posts and current time"
 
 AI thinks: "I need 2 tools"
@@ -161,7 +161,7 @@ All automatically in ~5 seconds!
 Want to try it? Here's the fastest path:
 
 1. **Create an Assistant**
-   ```
+   ```text
    WordPress Admin → AI Assistants → Add New
    - Name: "My Helper"
    - Provider: OpenAI
@@ -171,14 +171,14 @@ Want to try it? Here's the fastest path:
    ```
 
 2. **Add Chat Widget**
-   ```
+   ```text
    Elementor → Add NV oOS Chat Widget
    - Select assistant: "My Helper"
    - Enable tool indicators
    ```
 
 3. **Test It**
-   ```
+   ```text
    Ask: "What are my 5 most recent posts about WordPress?"
    
    Watch the AI:
@@ -188,7 +188,7 @@ Want to try it? Here's the fastest path:
    ```
 
 4. **Monitor**
-   ```
+   ```text
    Settings → NV oOS → Enable Logging
    View performance metrics and tool usage
    ```
@@ -199,7 +199,7 @@ Want to try it? Here's the fastest path:
 
 ### Beginner → Intermediate → Advanced
 
-```
+```text
 START
   ↓
 [Visual Summary] ← 15 min
@@ -224,7 +224,7 @@ EXPERT: Contribute to codebase
 ## 💡 Real-World Use Cases
 
 ### Content Management
-```
+```text
 User: "Find all posts about 'AI' published last month and 
        create a summary page"
 
@@ -238,7 +238,7 @@ Result: Automated content curation
 ```
 
 ### E-Commerce
-```
+```text
 User: "What are my top 5 selling products this week 
        and their stock levels?"
 
@@ -253,7 +253,7 @@ Result: Business intelligence
 ```
 
 ### Site Maintenance
-```
+```text
 User: "Check my site for broken images and create 
        a report"
 

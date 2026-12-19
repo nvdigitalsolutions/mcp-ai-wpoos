@@ -18,7 +18,7 @@ Implement a flexible system to inject additional tools at the context level (sho
 
 ### Data Flow
 
-```
+```text
 Research Page (PHP)
     ↓ (shortcode attribute)
 Shortcode Renderer

@@ -344,7 +344,7 @@ The tool is designed to integrate with Yahoo Fantasy Sports API:
 ### Settings Page UI
 
 **Page Structure:**
-```
+```text
 Fantasy Football Settings
 ├── Yahoo Fantasy Sports API
 │   ├── Yahoo Client ID [text field]

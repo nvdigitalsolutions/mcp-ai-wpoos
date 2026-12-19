@@ -10,7 +10,7 @@ NV oOS Chat Tasks Drawer and the `/mcp-ai/v1/cron-status` REST endpoint.
 The Tasks Drawer aggregates jobs from multiple subsystems (async tools, Crawl4AI,
 transcript mining, HITL approvals, etc.) through a single WordPress filter:
 
-```
+```text
 wp_mcp_ai_cron_status_job_sources
 ```
 

@@ -168,7 +168,7 @@ Any LM Studio model that supports OpenAI-compatible function calling:
    ```
 
 2. **Configure NV oOS**
-   ```
+   ```text
    WordPress Admin → Settings → NV oOS → Providers → LM Studio
    
    ✅ Enable LM Studio Provider

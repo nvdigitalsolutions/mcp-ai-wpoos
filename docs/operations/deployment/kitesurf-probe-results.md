@@ -74,7 +74,7 @@ result to match an expectation.
 
 ## Security run
 
-```
+```text
 | C11 | private network blocked | yes | PASS | 591 | {"control":"reachable","loopback":"blocked: kitesurf: a public document may not reach the loopback address 127.0.0.1:8787 (set KITESURF_ALLOW_PRIVATE_NETWORK=1 to allow it)"} |
 | C12 | file: scheme blocked    | yes | PASS |  32 | {"blocked":true} |
 | C13 | redirect to private blocked | yes | PASS | 376 | {"blocked":true,"via":"fixture"} |

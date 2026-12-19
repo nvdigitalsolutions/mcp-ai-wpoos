@@ -19,7 +19,7 @@ Saving plugin settings from any tab in the NV oOS admin dashboard **periodically
 
 All settings — including API keys — stored in a single `wp_mcp_ai_settings` option with `autoload=yes`. The save flow:
 
-```
+```text
 POST → sanitize (section-based) → merge with existing → update_option(wp_mcp_ai_settings)
 ```
 
@@ -51,7 +51,7 @@ Fixed a fatal error where the split code called `WP_MCP_AI_Admin_Settings_Base::
 
 Back to the original architecture: single `wp_mcp_ai_settings` option, no split. Save flow:
 
-```
+```text
 POST → sanitize (section-based) → sensitive-key-protection filter → merge → update_option
 ```
 
@@ -124,7 +124,7 @@ Any code path that calls `get_settings()` between `reset_settings_cache()` and t
 
 Two admin users (or two browser tabs) saving different settings tabs simultaneously could create a race condition:
 
-```
+```text
 User A saves "General" tab → reads existing (with keys) → merges → writes
 User B saves "Providers" tab → reads existing (with keys) → merges → writes
 ```

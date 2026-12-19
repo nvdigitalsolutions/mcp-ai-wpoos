@@ -67,7 +67,7 @@ Implementation rule: **persist the `scope` field from the token response** (spac
 
 ### 2.3 Incremental sync (`syncToken`)
 
-```
+```text
 full sync (no syncToken) ──paginate via nextPageToken──▶ last page yields nextSyncToken  [PERSIST]
                                                                       │
 incremental sync (syncToken=…) ──┬─ 200 + nextSyncToken → store, done
@@ -144,7 +144,7 @@ Retry matrix:
 
 Google's algorithm — note the jitter is **recalculated every attempt**, specifically to de-synchronize fleets:
 
-```
+```text
 wait = min( 2^n + random_ms(0..1000), maximum_backoff )   // maximum_backoff = 32s or 64s
 ```
 

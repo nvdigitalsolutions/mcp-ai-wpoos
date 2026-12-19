@@ -405,7 +405,7 @@ The colour gate compares inks **one by one**: every source ink carrying ≥15 % 
 a region's glyph area is matched against the rebuild's palette, and a source ink
 the rebuild never paints is a failure. eca.directory's footer measures two:
 
-```
+```text
 rgb(116,116,116) #747474 — 62% — span.elementor-icon-list-text  (the link LISTS)
 rgb(39,16,74)    #27104a — 38% — div.elementor-heading-title     (the block TITLES)
                                  a                              (the wordmark, 27.65px)
@@ -480,7 +480,7 @@ kept from the previous run: a re-measure re-keys Elementor's per-render
 The last two band drifts (`41b89b66`, `319dfe29`) were not a missing fact. The
 scoped rule WAS emitted, with the right colour:
 
-```
+```text
 [data-section-id="41b89b66"] p{…;color:rgb(116, 116, 116)}   → #747474
 ```
 
@@ -559,7 +559,7 @@ absorbed.
 `77f4271d` is a **flex-container card grid** (Elementor 4.x), measured on the
 live page:
 
-```
+```text
 e-con-inner                          (the band)
 ├─ e-con-boxed.e-child               (intro row: h2 "Phased Delivery" + icon-box)
 ├─ e-con-full.e-child                (phase row)
@@ -804,7 +804,7 @@ data-entry gap, not a parser gap. `SS Maths Mastery Hub` (11155) is one.
 
 The home's updates band rendered the same string twice:
 
-```
+```text
 Our Updates          ← eyebrow  (measured: 14px h2)
 News & Insights      ← title    (measured: 33px icon-box heading)
 News & Insights      ← the SAME string again, as a one-card "grid"

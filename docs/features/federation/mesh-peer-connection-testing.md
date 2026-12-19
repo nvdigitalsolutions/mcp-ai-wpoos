@@ -47,7 +47,7 @@ The mesh peer connection testing feature allows administrators to verify that me
 
 ### Example Workflow
 
-```
+```text
 1. Add mesh peer:
    Name: Production Site
    URL: https://prod.example.com

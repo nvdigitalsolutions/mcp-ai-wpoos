@@ -42,7 +42,7 @@ fetch('/wp-json/mcp-ai/v1/mcp', {
 ```
 
 ### Expected Output:
-```
+```text
 ✅ MCP Endpoint Working!
 Protocol Version: 2024-11-05
 Server: NV oOS

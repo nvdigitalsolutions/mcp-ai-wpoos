@@ -188,7 +188,7 @@ add_action( 'wp_mcp_ai_log_event', function( $event_type, $message, $data ) {
 
 If both Veo 3.1 and Veo 2.0 fail, you'll receive an error message showing both failures:
 
-```
+```text
 Video generation failed. 
 Veo 3.1: Quota exceeded for this model. 
 Veo 2.0 fallback also failed: Quota exceeded for this model.

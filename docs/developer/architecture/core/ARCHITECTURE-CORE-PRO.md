@@ -4,7 +4,7 @@ This document describes the architecture split between NV oOS Core and NV oOS Pr
 
 ## Repository Structure
 
-```
+```text
 mcp-ai-wpoos/
 ├── core/                           # Core plugin (GPL-3.0+)
 │   ├── wp-mcp-ai-core.php         # Main plugin file
@@ -43,7 +43,7 @@ mcp-ai-wpoos/
 
 ## Plugin Dependencies
 
-```
+```text
 NV oOS Pro
     └── requires: NV oOS Core
 ```
@@ -131,7 +131,7 @@ interface WP_MCP_AI_Core_Tool_Rules_Interface {
 
 ## Tool Registration Flow
 
-```
+```text
 1. WordPress loads → plugins_loaded action
 
 2. Core initializes (priority 10):
@@ -152,7 +152,7 @@ interface WP_MCP_AI_Core_Tool_Rules_Interface {
 
 ### Core Endpoints
 
-```
+```text
 GET  /wp-json/mcp-ai-core/v1/tools        # List all tools
 POST /wp-json/mcp-ai-core/v1/tools/{slug} # Execute a tool
 ```

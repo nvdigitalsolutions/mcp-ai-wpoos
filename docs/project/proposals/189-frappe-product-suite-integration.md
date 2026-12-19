@@ -660,7 +660,7 @@ Not integration targets; **embedding decisions**:
 
 ### 5.1 Folder layout
 
-```
+```text
 addons/pro/includes/tools/frappe/
 ├── class-wp-mcp-ai-frappe-capabilities.php      # capability flags + role mapping
 ├── class-wp-mcp-ai-frappe-codes.php             # stable error codes

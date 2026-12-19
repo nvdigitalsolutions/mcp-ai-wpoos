@@ -51,7 +51,7 @@ public function get_rows( $dataset, $config, $split, $offset, $length ) {
 ## Visual Comparison
 
 ### chat.js (JavaScript DOM)
-```
+```text
 ┌─────────────────────────────────────────┐
 │  Browser DOM (HTML Elements)            │
 │  ┌────────────────────────────────────┐ │
@@ -63,7 +63,7 @@ public function get_rows( $dataset, $config, $split, $offset, $length ) {
 ```
 
 ### HuggingFace Datasets Client (PHP API)
-```
+```text
 ┌─────────────────────────────────────────┐
 │  WordPress Server (PHP)                 │
 │  ┌────────────────────────────────────┐ │

@@ -125,7 +125,7 @@ After Phase 1–4 implementation:
 
 ### 4.1 CPT: `mcp_ai_support_ticket`
 
-```
+```text
 ┌─────────────────────────────────────────────────┐
 │              mcp_ai_support_ticket               │
 ├─────────────────────────────────────────────────┤
@@ -169,7 +169,7 @@ After Phase 1–4 implementation:
 
 ### 4.2 Ticket Pipeline Stages
 
-```
+```text
                          ┌──────────────────────┐
                          │         NEW          │
                          │  Unread / unassigned │
@@ -244,7 +244,7 @@ After Phase 1–4 implementation:
 
 ### 4.4 Relationships
 
-```
+```text
 mcp_ai_lead ──────────────┐
   (requester)             │ _ticket_contact_id
                           ▼

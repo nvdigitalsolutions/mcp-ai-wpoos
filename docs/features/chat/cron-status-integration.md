@@ -22,7 +22,7 @@ The system has two main surfaces:
 
 ## Architecture
 
-```
+```text
 Browser                       WordPress REST API
 ──────────────────────────    ────────────────────────────────────────────────
 chat.js                       GET /mcp-ai/v1/cron-status (SSE)
@@ -146,7 +146,7 @@ For the full developer guide on writing a new source adapter, see
 
 ## Cancel / Retry REST Routes
 
-```
+```text
 POST /wp-json/mcp-ai/v1/cron-status/{job_id}/cancel
 POST /wp-json/mcp-ai/v1/cron-status/{job_id}/retry
 ```

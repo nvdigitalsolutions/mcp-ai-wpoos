@@ -262,7 +262,7 @@ Honest competitive framing, written into the proposal deliberately:
 
 ### 6.1 New `snippet/` module (mirrors `vision/` for feature stability)
 
-```
+```text
 src-tauri/src/snippet/
 ├── mod.rs            # always compiled: RegionRect, SnippetResult, available()
 ├── capture.rs        # Windows: GDI virtual-screen freeze (windows crate);

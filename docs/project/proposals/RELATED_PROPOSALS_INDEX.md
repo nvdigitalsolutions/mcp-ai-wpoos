@@ -103,7 +103,7 @@ Documents that define the Node.js media worker sidecar, its multi-tenant shared-
 
 ## How These Threads Connect
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │            CROSS-PLATFORM EXTRACTION (Thread 1)              │
 │  lib/core/ + adapters — the framework-agnostic engine        │

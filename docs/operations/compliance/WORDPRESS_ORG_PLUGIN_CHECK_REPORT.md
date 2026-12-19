@@ -1,5 +1,6 @@
 # WordPress.org Plugin Check Report
-# NV Digital Open Operator System (oOS) - Base Version
+
+**NV Digital Open Operator System (oOS) — Base Version**
 
 **Date:** April 27, 2026 (re-verified for v1.1.11)
 **Version:** 1.1.11

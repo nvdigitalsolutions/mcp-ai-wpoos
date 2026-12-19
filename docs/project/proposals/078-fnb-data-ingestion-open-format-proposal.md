@@ -177,7 +177,7 @@ measurement-shaped tables (stock counts, waste) under one ingestion core.
 
 ### 4.1 Ingestion pipeline (single path, all formats)
 
-```
+```text
 raw source (CSV/TSV/JSON/JSONL/XLSX/ODS/Sheets tab/PDF/photo)
         │
         ▼

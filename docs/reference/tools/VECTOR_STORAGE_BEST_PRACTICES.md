@@ -141,7 +141,7 @@ Vector stores automatically chunk files into smaller text units. However, **pre-
 ### Implementation Tip
 
 For manual pre-chunking, create separate files for each logical section:
-```
+```text
 knowledge-base/
   ├── introduction.txt
   ├── getting-started.txt
@@ -241,7 +241,7 @@ knowledge-base/
 **Solutions:**
 1. **Best:** Export to clean PDF with preserved structure
 2. **Alternative:** Convert to structured text format:
-   ```
+   ```text
    Product Name: Example Product
    Category: Electronics
    Price: $99.99
@@ -305,7 +305,7 @@ The Pro plugin includes advanced tools that automate the preprocessing workflow:
 **Example Workflow:**
 
 Instead of manual conversion:
-```
+```text
 1. Upload CSV file
 2. Manually export to PDF
 3. Upload PDF to vector store
@@ -313,7 +313,7 @@ Instead of manual conversion:
 ```
 
 With Pro plugin:
-```
+```text
 1. Upload CSV file
 2. Run: prepare_file_for_vector_store(attachment_id: 123)
 3. Pro tool converts to structured markdown automatically

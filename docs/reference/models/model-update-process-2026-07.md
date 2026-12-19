@@ -40,7 +40,7 @@
 
 Search each major provider for model changes:
 
-```
+```text
 "OpenAI API models deprecated discontinued [MONTH] [YEAR]"
 "Anthropic Claude models latest [MONTH] [YEAR] deprecated sunset"
 "Google Gemini models latest [MONTH] [YEAR] deprecated"

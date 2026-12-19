@@ -161,7 +161,7 @@ $allowed_origins = apply_filters(
    - 695 PHP files in `/includes/` directory
    - Root `/includes/` has 150+ classes
    - **Recommendation:** Organize into domain-driven subdirectories
-   ```
+   ```text
    includes/
    ├── core/          # Container, Logger, Error Handler
    ├── security/      # Security Manager, Encryption, Audit

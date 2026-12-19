@@ -226,14 +226,14 @@ vendor/bin/phpunit --filter test_concurrent_api_requests tests/performance/test-
 - Historical trend analysis
 
 **Example Output:**
-```
+```text
 ✓ Stress tests completed successfully. Passed: 5 tests, 12 assertions
 
 [View Detailed Output] (expandable section with full PHPUnit output)
 ```
 
 **Fallback Example (when environment not ready):**
-```
+```text
 ✗ WordPress test environment not configured. Use CLI command below or run setup first.
 
 Setup Required:
@@ -302,7 +302,7 @@ The Performance Monitor CCT automatically analyzes trends:
 
 Each test generates a human-readable summary:
 
-```
+```text
 Test: Stress test on rest_api component
 Avg Response Time: 245.30 ms | Peak Memory: 64.20 MB | DB Queries: 45
 Handled 100 concurrent requests | Results: 98 passed, 2 failed

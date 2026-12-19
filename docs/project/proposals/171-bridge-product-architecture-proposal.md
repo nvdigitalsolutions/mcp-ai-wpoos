@@ -90,7 +90,7 @@ The second question has a clean answer, but the reasoning matters more than the 
 
 The Forge Bridge exists because a *rebuilt* site is not a *foreign* site. The WordPress install is still there; the native form plugin is still there; the entries table the client already reads is still there. The static front end simply cannot reach PHP. The bridge's job is to be the reachable edge that hands the submission **back to the plugin that was always going to own it**:
 
-```
+```text
 Static Astro form  →  POST nvoos-forge/v1/forms/submit
                         ├── gate ladder (origin → IP → rate → honeypot → timestamp → captcha → caps)
                         ├── sanitize payload
@@ -308,7 +308,7 @@ The rule of thumb: **the core decides; the adapter persists, renders, and author
 
 ### 6.2 Layout
 
-```
+```text
 lib/forms-core/
 ├── composer.json                 # name: nvoos/forms-core · license: MIT · type: library
 ├── LICENSE                       # MIT

@@ -1325,7 +1325,7 @@ The phased approach allows for incremental value delivery, risk mitigation, and 
 
 ## Appendix A: Architecture Diagrams
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │                  Enhanced Orchestration Layer                    │
 ├─────────────────────────────────────────────────────────────────┤

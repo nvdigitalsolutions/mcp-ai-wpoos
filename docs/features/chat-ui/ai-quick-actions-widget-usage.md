@@ -35,7 +35,7 @@ The **AI Quick Actions Widget** provides instant access to all 519 AI tools avai
 
 ### Basic Workflow
 
-```
+```text
 1. Select Category → 2. Choose Tool → 3. Upload File (if needed) → 4. Execute → 5. Review Result → 6. Apply/Regenerate
 ```
 

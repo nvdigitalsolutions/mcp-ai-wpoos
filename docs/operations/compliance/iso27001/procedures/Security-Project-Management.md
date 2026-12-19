@@ -321,7 +321,7 @@ Every pull request MUST be reviewed for:
 
 ### 6.2 Security Sign-off Template
 
-```
+```text
 Security Sign-off Certificate
 
 Project: [Project Name]

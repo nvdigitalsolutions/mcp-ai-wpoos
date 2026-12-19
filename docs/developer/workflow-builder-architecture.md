@@ -2,7 +2,7 @@
 
 ## System Overview
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │                    WordPress Admin Interface                     │
 │                                                                   │
@@ -76,7 +76,7 @@
 
 ## Component Hierarchy
 
-```
+```text
 WorkflowBuilder (ReactFlowProvider)
 │
 ├── WorkflowToolbar
@@ -126,7 +126,7 @@ WorkflowBuilder (ReactFlowProvider)
 
 ## Data Flow
 
-```
+```text
 ┌──────────────────┐
 │  User Action     │
 │  (Drag, Click,   │
@@ -164,7 +164,7 @@ WorkflowBuilder (ReactFlowProvider)
 
 ## Save Workflow Flow
 
-```
+```text
 ┌─────────────┐
 │ User clicks │
 │ Save button │
@@ -219,7 +219,7 @@ WorkflowBuilder (ReactFlowProvider)
 
 ## Node Type System
 
-```
+```text
 BaseNode (Component)
 ├── Props
 │   ├── data
@@ -261,7 +261,7 @@ Specialized Nodes
 
 ## Validation System
 
-```
+```text
 validateWorkflow(nodes, edges)
 │
 ├── Check: Has nodes?
@@ -284,7 +284,7 @@ validateWorkflow(nodes, edges)
 
 ## File Organization
 
-```
+```text
 mcp-ai-wpoos/
 │
 ├── src/workflow-builder/          # React source
@@ -337,7 +337,7 @@ mcp-ai-wpoos/
 
 ## Build Pipeline
 
-```
+```text
 Source Files (src/workflow-builder/)
          ▼
   wp-scripts build
@@ -365,7 +365,7 @@ Browser (render)
 
 ## Technology Stack
 
-```
+```text
 ┌─────────────────────────────────────────┐
 │           Frontend Stack                 │
 ├─────────────────────────────────────────┤

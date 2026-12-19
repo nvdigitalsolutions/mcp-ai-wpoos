@@ -426,7 +426,7 @@ Creates an **autonomous scheduling layer** where AI agents can create time-based
 
 ### Node.js Native Architecture (Typical AI Streaming System)
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │                   Node.js Event Loop Runtime                │
 │                                                             │
@@ -469,7 +469,7 @@ Creates an **autonomous scheduling layer** where AI agents can create time-based
 
 ### NV oOS Architecture (PHP/WordPress Compensated System)
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │                  WordPress/PHP Environment                  │
 │               (Request-Response Lifecycle)                  │
@@ -597,7 +597,7 @@ Just as a modern smart home water system prevents flooding and ensures fair dist
 
 ### Standard SSE/MCP Flow
 
-```
+```text
 Client Request
     ↓
 MCP Message Parsing
@@ -621,7 +621,7 @@ Client Receives Tokens
 
 ### NV oOS Orchestrated Flow
 
-```
+```text
 Client Request
     ↓
 Authentication Layer
@@ -661,7 +661,7 @@ Client Receives Optimized Response
 
 ### NV oOS Cron Manager Subsystem Flow
 
-```
+```text
 AI Agent Request (Cron Tool)
     ↓
 Authentication & Capability Check (manage_options)
@@ -906,7 +906,7 @@ WordPress's native cron system, while functional for basic scheduling, lacks:
 **Purpose:** Capture permanently failed operations for manual review and retry.
 
 **Architecture:**
-```
+```text
 Job Execution → Max Retries (3) → DLQ Storage
                     ↓                    ↓
                Exponential         Admin UI + WP-CLI
@@ -1355,7 +1355,7 @@ wp profession orchestration-stats
 ```
 
 **Expected Output:**
-```
+```text
 Orchestration Statistics:
 
 Agent Roles:

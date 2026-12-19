@@ -96,7 +96,7 @@ Export chat conversations in multiple formats for backup, sharing, or archival p
 - **Filename**: `chat-{assistant_id}-{timestamp}.txt`
 - **MIME Type**: `text/plain`
 - **Contents**:
-  ```
+  ```text
   Chat Conversation
   
   Assistant ID: 123

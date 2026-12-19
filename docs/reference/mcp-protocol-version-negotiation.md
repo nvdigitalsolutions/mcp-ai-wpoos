@@ -24,7 +24,7 @@ Clients receiving an unsupported version in the server's `initialize` response w
 
 The server now negotiates the highest protocol version supported by **both** the server and the client:
 
-```
+```text
 Client connects → sends client protocol version (or none)
                     │
 Server responds →  highest_version ∩ client_versions

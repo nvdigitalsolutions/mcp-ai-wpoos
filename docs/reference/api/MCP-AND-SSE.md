@@ -48,7 +48,7 @@ The MCP specification has evolved significantly. Key changes affecting transport
 
 MCP can run on different "transport layers":
 
-```
+```text
 ┌─────────────────────────────────────────────┐
 │  MCP Protocol (JSON-RPC 2.0)               │
 │  - initialize, tools/list, tools/call      │
@@ -71,7 +71,7 @@ MCP can run on different "transport layers":
 
 ### Current Implementation
 
-```
+```text
 Client (Claude Desktop, etc.)
     ↓
 HTTP POST /wp-json/mcp-ai/v1/mcp
@@ -98,7 +98,7 @@ Client receives result
 
 ### With Streamable HTTP (MCP 2024-11-05)
 
-```
+```text
 Client (Claude Desktop, etc.)
     ↓
 HTTP POST /wp-json/mcp-ai/v1/mcp
@@ -184,7 +184,7 @@ Mcp-Session-Id: sess_abc123
 
 ### 1. Direct Chat Endpoint ✅ WORKS TODAY
 
-```
+```text
 POST /wp-json/mcp-ai/v1/chat
 Accept: text/event-stream
 ```
@@ -199,7 +199,7 @@ Benefits:
 
 ### 2. MCP Tool Calls ❌ NOT IMPLEMENTED
 
-```
+```text
 POST /wp-json/mcp-ai/v1/mcp
 {
   "jsonrpc": "2.0",
@@ -222,7 +222,7 @@ Would need:
 
 ### 3. Assistants Listing ✅ WORKS TODAY
 
-```
+```text
 GET /wp-json/mcp-ai/v1/sse
 ```
 
@@ -267,14 +267,14 @@ This is the SSE handshake endpoint that:
 - `analyze_large_document` processing 100 pages
 
 **Current experience:**
-```
+```text
 Client: "Run crawl4ai on this site"
 [..................60 seconds of silence.................]
 Server: "Here's the result"
 ```
 
 **With SSE (if implemented):**
-```
+```text
 Client: "Run crawl4ai on this site"
 [1s] "Starting crawler..."
 [5s] "Fetching HTML..."

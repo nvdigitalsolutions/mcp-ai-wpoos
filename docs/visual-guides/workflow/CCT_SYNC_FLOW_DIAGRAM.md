@@ -2,7 +2,7 @@
 
 ## BEFORE FIX ❌
 
-```
+```text
 WordPress Admin
     │
     ├─> Add New Assistant (auto-draft created)
@@ -34,7 +34,7 @@ Result: CCT contains auto-drafts, drafts, AND published items 😞
 
 ## AFTER FIX ✅
 
-```
+```text
 WordPress Admin
     │
     ├─> Add New Assistant (auto-draft created)
@@ -93,32 +93,32 @@ Result: CCT contains ONLY published items 😊
 ## Transition Scenarios
 
 ### Scenario 1: Publishing a Draft
-```
+```text
 Draft (no CCT item)
     └─> Publish (CCT item created) ✅
 ```
 
 ### Scenario 2: Unpublishing
-```
+```text
 Published (has CCT item)
     └─> Draft (CCT item deleted) ✅
 ```
 
 ### Scenario 3: Trashing Published
-```
+```text
 Published (has CCT item)
     └─> Trash (CCT item deleted) ✅
 ```
 
 ### Scenario 4: Draft to Pending
-```
+```text
 Draft (no CCT item)
     └─> Pending (still no CCT item) ✅
 ```
 
 ## Cleanup Process
 
-```
+```text
 ┌─────────────────────────────────────────┐
 │ wp mcp-ai cleanup-cct                   │
 └─────────────────┬───────────────────────┘

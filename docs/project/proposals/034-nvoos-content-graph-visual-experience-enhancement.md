@@ -208,7 +208,7 @@ The plan follows the repo's own standards:
 
 New file `src/Visual/Tokens.php` (PHP) — an associative registry:
 
-```
+```text
 visual_tokens => [
     'themes' => [
         'dark'   => [ canvas => '#0f0f1a', surface => '#1a1a2e', node_label => '#e0e0ff',
@@ -519,7 +519,7 @@ Fields (using the existing `get_fields()` declarative shape):
 
 Shortcode atts (all optional, defaults from settings):
 
-```
+```text
 [nvoos_graph theme="dark|light|auto" color_by="type|community|degree|monochrome"
  show_legend="0|1" show_icons="0|1" edge_style="plain|arrows|tapered|density|auto"
  show_edges="0|1" height="600px" max_nodes="300" min_label_zoom="0.35"]

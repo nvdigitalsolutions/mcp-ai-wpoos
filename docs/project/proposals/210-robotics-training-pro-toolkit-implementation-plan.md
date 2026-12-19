@@ -42,7 +42,7 @@
 
 #### 1.1 Files
 
-```
+```text
 addons/pro/includes/tools/robotics-training/
 ├── init.php                                      # defaults filter + enable gate + service requires
 ├── README.md
@@ -135,7 +135,7 @@ Called by `robotics_assign_lesson`, `robotics_record_checkoff`, `robotics_mark_a
 
 #### 2.3 Checkoff state machine
 
-```
+```text
 assigned ──▶ in_progress ──▶ submitted ──▶ passed
                   │               │
                   └───────────────┴──▶ returned ──▶ submitted (attempt + 1)
@@ -287,7 +287,7 @@ Main preset classes require the helper and return `WP_MCP_AI_Robotics_Training_P
 
 #### B1.1 Files
 
-```
+```text
 class-wp-mcp-ai-robotics-training-run-cpt.php        # mcp_ai_rt_run
 class-wp-mcp-ai-robotics-training-run-parser.php     # interface: parse( array|string $payload ): array|WP_Error
 class-wp-mcp-ai-robotics-training-run-parser-csv.php
@@ -788,7 +788,7 @@ vendor/bin/phpunit -c phpunit-basepro.xml.dist tests/basepro/test-basepro-roboti
 
 ## 14. File inventory (summary)
 
-```
+```text
 addons/pro/includes/tools/robotics-training/               # 30 PHP files + data + fixtures
 ├── init.php, README.md, TOOLS_LIST.txt, TOOL_INDEX.md
 ├── data/controls-foundations-2027.json

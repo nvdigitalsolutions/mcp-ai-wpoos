@@ -4,7 +4,7 @@
 
 ## Synopsis
 
-```
+```text
 /cost [--days=<n>] [--user-id=<n>] [--json]
 ```
 
@@ -20,7 +20,7 @@ Show token usage and cost summaries from the cost-tracking service.
 
 ## Examples
 
-```
+```text
 /cost
 /cost --days=30
 /cost --days=7 --json

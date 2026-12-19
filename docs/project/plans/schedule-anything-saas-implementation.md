@@ -65,7 +65,7 @@
 
 ## 2. Repository Structure
 
-```
+```text
 mcp-ai-wpoos/
 │
 ├── addons/
@@ -185,7 +185,7 @@ mcp-ai-wpoos/
 
 ### 3.1 Tenant Lifecycle
 
-```
+```text
 Signup                    Provisioning                Active                    Offboarding
   │                         │                          │                          │
   ▼                         ▼                          ▼                          ▼
@@ -370,7 +370,7 @@ add_action( 'init', function () {
 
 Based on the [Calendly system design](https://www.techinterview.org/post/3233474486/):
 
-```
+```text
 Step 1: Generate candidate slots from availability rules
         ("Mon-Fri 9-5 ET, 30-min slots, 15-min buffer")
 
@@ -473,7 +473,7 @@ CREATE TABLE IF NOT EXISTS `{$wpdb->base_prefix}mcp_appointments` (
 
 ### 5.1 Execution Flow
 
-```
+```text
 WordPress Cron (every minute)
     │ fires wp_mcp_ai_pro_schedule_exec
     ▼
@@ -687,7 +687,7 @@ export function useBooking(tenantSlug: string) {
 
 ### 7.1 Stripe Integration Flow
 
-```
+```text
 React SPA → Stripe Checkout (signup)
 React SPA → Stripe Customer Portal (plan management)
 Stripe → Cloud Worker /webhook (events)
@@ -815,7 +815,7 @@ async function handleSubscriptionDeleted(c: Context, subscription: Stripe.Subscr
 
 ### 9.1 Cache Layers
 
-```
+```text
 Cloudflare CDN (edge)
   ├── Static assets: JS/CSS/images (1-year cache)
   └── Public REST: GET /bookings/slots (30s TTL)
@@ -874,7 +874,7 @@ add_action( 'sa_appointment_created', function () {
 
 ### 10.2 Health Endpoints
 
-```
+```text
 GET /wp-json/nvoos-saas/v1/healthz
 → { status, version, multisite, blog_count, redis, db, last_provisioning }
 
@@ -884,7 +884,7 @@ GET /wp-json/mcp-ai-pro/v1/health
 
 ### 10.3 Tenant Offboarding
 
-```
+```text
 1. Tenant cancels → Stripe webhook customer.subscription.deleted
 2. Cloud Worker: status → 'cancelled', trigger WP offboarding
 3. WordPress: export data XML+JSON → email 72h download link
@@ -943,7 +943,7 @@ GET /wp-json/mcp-ai-pro/v1/health
 
 ### Test Pyramid
 
-```
+```text
        ┌──────┐
        │ E2E  │  Playwright: signup→provision→create schedule→booking flow
        ├──────┤

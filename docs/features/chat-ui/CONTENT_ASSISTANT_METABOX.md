@@ -37,7 +37,7 @@ The Content Assistant metabox provides context-aware AI assistance directly with
 
 ### File Locations
 
-```
+```text
 includes/
   metaboxes/
     class-wp-mcp-ai-content-assistant-metabox.php  # Main metabox class

@@ -127,7 +127,7 @@ Acceptance criteria for a healthy provisioning:
 A site administrator provisions a Cloud account by **clicking a single button**
 in WordPress admin. The plugin handles the rest:
 
-```
+```text
 WP-Admin → NV oOS → NV oOS Cloud → "Connect NV oOS Cloud"
    └── opens https://nvoos.cloud/connect?site_url=<urlencoded>
        └── Stripe Checkout for the configured minimum top-up (default $25)
@@ -233,7 +233,7 @@ it.
 
 ### 6.1 Pricing model
 
-```
+```text
 wholesale_usd  = upstream_cost          (from Cloudflare AI Gateway / OpenRouter)
 service_fee    = round(wholesale_usd × 0.07, 6)
 total_charged  = wholesale_usd + service_fee
@@ -345,7 +345,7 @@ NV oOS Cloud's wallet, independently of the SaaS.
 
 ### 9.2 Operator setup checklist
 
-```
+```text
 [ ] Cloudflare account on Workers Paid plan
 [ ] Custom domain configured in DNS
 [ ] AI Gateway created and OpenRouter master key configured

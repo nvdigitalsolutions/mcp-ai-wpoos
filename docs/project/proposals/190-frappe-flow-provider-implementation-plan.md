@@ -178,7 +178,7 @@ F2a's LiteLLM package remains for older Flow builds and non-Frappe clients.
 
 ### 3.1 Layout (`examples/nvoos-frappe-flow/`)
 
-```
+```text
 nvoos-frappe-flow/
 ├── README.md              # Flow 0.1.28 custom-provider recipe + provider package
 ├── pyproject.toml

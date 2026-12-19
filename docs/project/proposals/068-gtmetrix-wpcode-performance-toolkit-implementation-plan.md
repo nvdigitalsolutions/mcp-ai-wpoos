@@ -119,7 +119,7 @@ engine rounds display to 2 dp; never `assertEquals` on floats).
 
 ## 4. File Inventory
 
-```
+```text
 addons/pro/includes/tools/gtmetrix/
 ├── init.php                                  # toolkit registration, CPT + AS hook wiring, settings-defaults filter
 ├── README.md                                 # per-folder README convention
@@ -176,7 +176,7 @@ addons/pro/includes/tools/gtmetrix/
 
 Developer-toolkit companion changes (`addons/pro/includes/tools/developer/`):
 
-```
+```text
 class-wp-mcp-ai-pro-wpcode-snippet-repository.php   # extracted save/get/list/validate-location from the existing tool
 class-wp-mcp-ai-pro-tool-create-wpcode-snippet.php  # REFACTOR: delegate to repository; add conditional_logic arg
 class-wp-mcp-ai-pro-tool-list-wpcode-snippets.php   # NEW read tool (id/title/status/code_type/location/active, tag filter)

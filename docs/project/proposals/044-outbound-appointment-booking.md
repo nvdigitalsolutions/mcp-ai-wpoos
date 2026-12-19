@@ -46,7 +46,7 @@ and delivery log).
 
 ## Files
 
-```
+```text
 addons/pro/includes/tools/outbound-booking/
 ├── init.php                                   # gate + loader + tool registration filter
 ├── class-wp-mcp-ai-oa-settings.php            # wp_mcp_ai_outbound_settings accessor

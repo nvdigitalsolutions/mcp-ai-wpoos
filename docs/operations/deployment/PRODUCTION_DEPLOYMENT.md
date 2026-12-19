@@ -24,7 +24,7 @@ composer install --no-dev --classmap-authoritative
 
 After running the production install, only these packages are included:
 
-```
+```text
 guzzlehttp/guzzle           7.10.0   HTTP client library
 guzzlehttp/promises         2.3.0    Promises library
 guzzlehttp/psr7             2.8.0    PSR-7 implementation

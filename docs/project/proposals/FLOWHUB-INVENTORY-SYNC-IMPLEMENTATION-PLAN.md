@@ -874,7 +874,7 @@ do_action( 'wp_mcp_ai_flowhub_inventory_change', array(
 
 ## Appendix B: File Manifest
 
-```
+```text
 New files (23):
 ├── addons/pro/includes/
 │   ├── class-wp-mcp-ai-flowhub-client.php

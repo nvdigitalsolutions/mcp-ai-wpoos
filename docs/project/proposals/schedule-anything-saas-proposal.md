@@ -124,7 +124,7 @@ A tenant (business owner, agency, enterprise) logs into their Schedule Anything 
 
 ### 4.1 System Overview
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────────┐
 │                     scheduleanything.com                          │
 │                     React SPA (Vite + TypeScript)                 │
@@ -168,7 +168,7 @@ A tenant (business owner, agency, enterprise) logs into their Schedule Anything 
 
 ### 4.2 Request Flow
 
-```
+```text
 1. User visits tenant-a.scheduleanything.com
 2. React SPA loads, reads tenant slug from subdomain
 3. SPA calls GET /wp-json/mcp-ai-pro/v1/schedules
@@ -281,7 +281,7 @@ export default {
 
 ### 6.2 Tenant Provisioning Flow
 
-```
+```text
 1. Prospect visits scheduleanything.com → signs up → selects tier
 2. Stripe Checkout → subscription created → webhook fires
 3. Provisioning Worker:
@@ -567,7 +567,7 @@ At $49/mo Starter with 92% margin ($45.28/tenant) and ~$100/mo fixed costs:
 
 ### 12.1 React SPA Structure
 
-```
+```text
 schedule-anything-spa/
 ├── src/
 │   ├── api/
@@ -667,7 +667,7 @@ CREATE TABLE tenant_usage (
 
 ### 12.4 New WordPress Plugin: `schedule-anything-platform`
 
-```
+```text
 addons/schedule-anything-platform/
 ├── schedule-anything-platform.php       # Plugin entry
 ├── includes/

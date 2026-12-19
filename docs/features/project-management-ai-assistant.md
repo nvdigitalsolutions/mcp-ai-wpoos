@@ -64,7 +64,7 @@ The metabox embeds the full NV oOS chat interface, providing:
 
 #### For Projects
 
-```
+```text
 User: "What's the current status of this project?"
 AI: "This project is currently marked as 'active' with 45% completion. 
 It started on 2024-12-01 with a budget of $10,000 and is scheduled 
@@ -80,7 +80,7 @@ AI: [Executes create_task tool multiple times]
 
 #### For Tasks
 
-```
+```text
 User: "Update this task's priority to urgent and assign it to user ID 5"
 AI: [Executes update_task tool]
 "I've updated the task:
@@ -97,7 +97,7 @@ AI: [Executes list_tasks tool with project filter]
 
 #### For Events
 
-```
+```text
 User: "Find similar events scheduled this month"
 AI: [Executes list_events tool with date filters]
 "I found 3 similar events scheduled this month:

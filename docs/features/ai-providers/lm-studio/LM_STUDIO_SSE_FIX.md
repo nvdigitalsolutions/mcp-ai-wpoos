@@ -178,12 +178,12 @@ Authorization: Bearer cred_xxxxx.SECRET
 SSE streaming is still fully supported for clients that need it:
 
 ### Option 1: Dedicated SSE Endpoint
-```
+```text
 GET /wp-json/mcp-ai/v1/sse
 ```
 
 ### Option 2: Explicit Parameter
-```
+```text
 GET /wp-json/mcp-ai/v1/mcp?stream=true
 ```
 

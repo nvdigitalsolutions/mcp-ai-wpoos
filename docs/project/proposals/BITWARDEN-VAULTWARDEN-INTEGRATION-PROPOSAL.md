@@ -69,7 +69,7 @@ Vaultwarden is an open-source, Bitwarden-compatible server written in Rust. It's
 - WordPress stores only API tokens (not passwords)
 
 **Architecture:**
-```
+```text
 WordPress Plugin
     ↓
 Vaultwarden REST API

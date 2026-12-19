@@ -31,7 +31,7 @@ The ordering is deliberate: **close the two material findings before refactoring
 
 2. **Wire `lib/forms-core/` into the licence gate.** Extend `bin/check-license-boundary.sh` with the new MIT root and its two permitted consumers:
 
-   ```
+   ```text
    lib/forms-core/src/     MIT        consumable by plugins/ and addons/
    ```
 
@@ -101,7 +101,7 @@ Introduce `nvoos_bridge_form_submission( string $status, string $form, string $o
 
 ### 2.1 Scaffold
 
-```
+```text
 lib/forms-core/
 ├── composer.json          # nvoos/forms-core · MIT · type: library · PHP 7.4+
 ├── LICENSE                # MIT, NV Digital Solutions

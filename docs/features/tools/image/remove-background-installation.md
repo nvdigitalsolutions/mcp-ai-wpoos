@@ -98,7 +98,7 @@ The tool accepts a `method` parameter to control which approach to use:
 ## Example Usage
 
 ### Via Chat Interface
-```
+```text
 Remove the background from this image [attach image]
 ```
 
@@ -141,7 +141,7 @@ $result = $registry->execute_tool(
 
 ### "externally-managed-environment" error
 If you see this error when trying to install rembg:
-```
+```text
 error: externally-managed-environment
 × This environment is externally managed
 ```

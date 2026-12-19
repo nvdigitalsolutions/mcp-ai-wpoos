@@ -123,7 +123,7 @@ Both tools handle deprecated models correctly:
 ## Tool Inventory Statistics
 
 ### File Breakdown
-```
+```text
 Base Tools Directory (includes/tools/):
   - Total files: 145
   - Tool class files: 141

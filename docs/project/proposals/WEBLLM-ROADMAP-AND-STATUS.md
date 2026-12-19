@@ -164,7 +164,7 @@ Users will be able to:
 
 ### Current Architecture (Phases 1-3)
 
-```
+```text
 Browser Main Thread
     ↓
 WebLLM Provider ← → Model (in-memory)
@@ -176,7 +176,7 @@ WordPress Tools  Response
 
 ### Proposed Architecture (After Phases 4-8)
 
-```
+```text
 Browser Main Thread
     ↓
 Service Worker (offline caching)

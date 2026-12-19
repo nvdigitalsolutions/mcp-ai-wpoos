@@ -91,7 +91,7 @@ This document provides a high-level summary for decision-makers regarding Huggin
 10. `huggingface_dataset_get_parquet` - Get optimized file URLs
 
 **Example Conversations**:
-```
+```text
 User: "Show me examples of sentiment analysis"
 Assistant: [Uses tools to find and display IMDB dataset examples]
 

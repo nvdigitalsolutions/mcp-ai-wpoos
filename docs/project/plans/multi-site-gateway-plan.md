@@ -174,7 +174,7 @@ plugin core with a unified architecture.
 When one AI client connects to multiple MCP servers, tool naming collisions are
 the primary issue. Industry patterns:
 
-```
+```text
 # Namespacing pattern (adopted by this plan):
 hub::search_content        # Hub site's content search
 kaya::search_content       # Kaya spoke's content search
@@ -306,7 +306,7 @@ maps directly to per-spoke agents.
 
 ## 4. Target Architecture
 
-```
+```text
 ┌──────────────────────────────────────────────────────────┐
 │                    AI CLIENT (Zed / Claude / Cursor)      │
 │                    One MCP connection → Gateway           │
@@ -391,7 +391,7 @@ up -d`) starts only the Hub. Add `--profile kaya` to start Kaya's containers.
 
 ### 4.2 Data Flow: tools/call Example
 
-```
+```text
 1. AI Client → Gateway: tools/call { name: "kaya::search_content", args: {...} }
 2. Gateway parses "kaya::" prefix → looks up site "kaya" in Registry
 3. Gateway checks circuit state → closed ✅

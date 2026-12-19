@@ -25,7 +25,7 @@ This methodology applies to:
 
 ### 3.1 Risk Management Process
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │                    Context Establishment                     │
 └─────────────────────┬───────────────────────────────────────┘
@@ -202,7 +202,7 @@ Impact is the potential harm if a risk is realized.
 
 **Risk Matrix:**
 
-```
+```text
 Impact →
        │  1-VL  │  2-L   │  3-M   │  4-H   │  5-C   │
 ─────────────────────────────────────────────────────
@@ -523,7 +523,7 @@ For each treatment plan:
 Residual risk is the risk remaining after treatment controls are applied.
 
 **Calculation:**
-```
+```text
 Residual Risk = Inherent Risk - Control Effectiveness
 ```
 

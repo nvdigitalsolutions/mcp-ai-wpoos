@@ -12,7 +12,7 @@ When an AI provider (currently Gemini 2.0 Flash Thinking mode) sends thinking/re
 
 ### Status Section with Thinking Text
 
-```
+```text
 ┌─────────────────────────────────────────────────────┐
 │  ≡  Analyzing the user's request and considering   │
 │     multiple approaches to solve this problem...▋  │
@@ -244,7 +244,7 @@ The chat interface now supports these status types:
 ## User Experience
 
 ### Before (Without Thinking Text)
-```
+```text
 ┌─────────────────────────────────────────────┐
 │  🔄  Analyzing tool results...  2s          │
 └─────────────────────────────────────────────┘
@@ -252,7 +252,7 @@ The chat interface now supports these status types:
 User sees generic status message, no insight into what the AI is thinking.
 
 ### After (With Thinking Text)
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │  ≡  I need to first check the database for existing records,  │
 │     then compare them with the new data to identify changes,   │

@@ -224,7 +224,7 @@ This documentation effort created comprehensive, production-ready guides for usi
 
 ## Files Created
 
-```
+```text
 docs/
 ├── guides/
 │   └── features/

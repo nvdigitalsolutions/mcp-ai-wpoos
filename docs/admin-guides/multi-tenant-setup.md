@@ -98,7 +98,7 @@ The system uses `tenant_type` + `tenant_id` compound identifiers. The type is an
 
 For educational use (ECA Management toolkit):
 
-```
+```text
 School (tenant_id=1)
 ├── Teacher users → can manage their ECAs
 ├── Student users → can view own ECAs + attendance
@@ -130,7 +130,7 @@ wp mcp tenant status
 ```
 
 Output:
-```
+```text
 Global tenant isolation: yes
 Toolkits with tenant isolation:
   - crm

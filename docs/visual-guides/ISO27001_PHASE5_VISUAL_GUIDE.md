@@ -9,7 +9,7 @@
 
 ## 📊 Compliance Dashboard
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │                    ISO 27001:2022 COMPLIANCE                    │
 │                                                                 │
@@ -29,7 +29,7 @@
 
 ### Phase History
 
-```
+```text
 Phase 1 & 2 (Completed)
 ├─ A.5.9  - Asset Inventory System ✅
 └─ A.6.3  - Security Training System ✅
@@ -68,7 +68,7 @@ Phase 6 (Planned)
 
 ## 📈 Compliance Trend
 
-```
+```text
 Compliance Progress Over Time
 
 85% ┼─────────────────────────────────────── TARGET
@@ -92,7 +92,7 @@ Compliance Progress Over Time
 
 ## 🏆 Control Categories Breakdown
 
-```
+```text
 Organizational Controls (A.5): 37 total
   ✅ Implemented: 27    (73%)
   🔄 Partial:     8     (22%)
@@ -120,7 +120,7 @@ Technological Controls (A.8): 34 total
 
 ### Systems Implemented
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────┐
 │  1. 🛡️  INDEPENDENT REVIEW SYSTEM (A.5.35) - CRITICAL       │
 ├──────────────────────────────────────────────────────────────┤
@@ -176,7 +176,7 @@ Technological Controls (A.8): 34 total
 
 ### Controls by Status
 
-```
+```text
 ┌─────────────────────────────────────────────────────────┐
 │                    CONTROL STATUS                       │
 ├─────────────────────────────────────────────────────────┤
@@ -194,7 +194,7 @@ Technological Controls (A.8): 34 total
 
 ### Phase 5 Impact
 
-```
+```text
 BEFORE PHASE 5           AFTER PHASE 5
 ┌──────────────┐        ┌──────────────┐
 │ 73%          │        │ 79%          │
@@ -214,7 +214,7 @@ BEFORE PHASE 5           AFTER PHASE 5
 
 ### Code Statistics
 
-```
+```text
 Language         Files    Lines    Comments    Blank
 ─────────────────────────────────────────────────────
 PHP                  5    1,204         180      200
@@ -228,7 +228,7 @@ Total               10    2,858         235      295
 
 ### Architecture
 
-```
+```text
 mcp-ai-wpoos/
 │
 ├── includes/
@@ -257,7 +257,7 @@ mcp-ai-wpoos/
 
 ### Current Position
 
-```
+```text
 START (59%)  ━━━━━━━━━━━━━━━━━━━━━━━→  TARGET (85%)
    │                    YOU ARE HERE ↓
    │                              79% ●
@@ -269,7 +269,7 @@ START (59%)  ━━━━━━━━━━━━━━━━━━━━━━�
 
 ### Remaining Work
 
-```
+```text
 TO REACH 85% CERTIFICATION TARGET:
 
 Current:  79% (66 controls)
@@ -411,7 +411,7 @@ Total to Certification: 8-11 weeks
 
 ## 🚀 Production Readiness
 
-```
+```text
 ✅ Code Quality          All standards met
 ✅ Testing              7 unit tests pass
 ✅ Documentation        Comprehensive

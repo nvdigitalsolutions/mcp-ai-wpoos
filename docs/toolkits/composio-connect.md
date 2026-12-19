@@ -1,4 +1,4 @@
-# Composio Connect Integration
+# Composio Connect Toolkit
 
 > 1,000+ third-party apps (Gmail, Slack, GitHub, Notion, Linear, ...) for NV oOS AI assistants via one remote connection — with per-user hosted authentication and provider tokens that never touch WordPress.
 
@@ -76,7 +76,7 @@ On the assistant edit screen, the **Remote Site Connections** metabox shows ever
 
 ## Understanding the Architecture
 
-```
+```text
 WordPress (NV oOS Pro)
 │
 ├── Remote Site Manager        connection_type = composio (API key encrypted)

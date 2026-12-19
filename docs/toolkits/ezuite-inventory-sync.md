@@ -56,7 +56,7 @@ EZuite is an enterprise resource planning (ERP) system used for inventory manage
 
 ## Understanding the Architecture
 
-```
+```text
 EZuite ERP ──(Action Scheduler, 1–60 min)──▶ JetEngine CCT (ezuite_inventory)
                                                       │
                     ┌─────────────────────────────────┼──────────────────┐

@@ -1473,7 +1473,7 @@ public function handle_settings_save() {
 
 #### Client Connectivity
 **Endpoint Structure:**
-```
+```text
 GET /wp-json/mcp-ai/v1/assistants
 POST /wp-json/mcp-ai/v1/chat
 POST /wp-json/mcp-ai/v1/tools/{tool_slug}
@@ -1591,7 +1591,7 @@ wp eval 'echo WP_MCP_AI_Auth0::generate_token( 1 );'
 ### Orchestration Quick Reference
 
 **Dashboard Access:**
-```
+```text
 WP Admin → NV oOS → Orchestration Dashboard
 ```
 

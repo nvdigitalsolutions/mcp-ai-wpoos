@@ -24,7 +24,7 @@ The Generic Tool Response system provides:
 
 ## Architecture
 
-```
+```text
 ┌─────────────────────────────────────────────────────────┐
 │  Application Code (REST API, Shortcodes, etc.)         │
 └────────────────────┬────────────────────────────────────┘

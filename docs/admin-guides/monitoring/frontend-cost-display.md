@@ -66,7 +66,7 @@ add_filter( 'wp_mcp_ai_show_usage_costs', function( $show_costs, $user_id ) {
 
 When enabled, small badge-style tabs appear below each assistant message:
 
-```
+```text
 Assistant: [Response text here]
 
 [Tokens: 1,234] [Cost: $0.0025]

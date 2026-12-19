@@ -25,7 +25,7 @@
 ## Available Tools
 
 ### File Validation
-```
+```text
 analyze_file_suitability
 ├─ file_id: WordPress attachment ID
 ├─ purpose: 'assistants' (for vector stores)
@@ -35,14 +35,14 @@ analyze_file_suitability
 **Returns:** Validation warnings and preprocessing recommendations
 
 ### Vector Store Management
-```
+```text
 create_vector_store
 ├─ name: Store name
 ├─ file_ids: [Optional] Initial files
 └─ metadata: [Optional] Key-value pairs
 ```
 
-```
+```text
 manage_vector_store_files
 ├─ vector_store_id: Store ID
 ├─ action: 'add' | 'remove' | 'list'
@@ -50,12 +50,12 @@ manage_vector_store_files
 └─ limit/order: For 'list' action
 ```
 
-```
+```text
 get_vector_store
 └─ vector_store_id: Store ID
 ```
 
-```
+```text
 list_vector_stores
 └─ Returns all available stores
 ```
@@ -193,7 +193,7 @@ Before uploading any file to vector store:
 
 ## Example Workflow
 
-```
+```text
 1. Prepare file
    ├─ Convert CSV to PDF (if needed)
    ├─ Clean up formatting

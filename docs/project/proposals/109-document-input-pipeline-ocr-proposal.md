@@ -335,7 +335,7 @@ egress.
 
 ## 5. Architecture
 
-```
+```text
 snippet/                      (existing — Proposal 100/102)
 ├── input_image.rs            (102 — single-image decode + clipboard read)
 ├── preprocess.rs             (102 — profile-driven accuracy ladder)

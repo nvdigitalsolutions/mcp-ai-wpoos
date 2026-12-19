@@ -150,7 +150,7 @@ it does for static keys. Static keys keep working unchanged alongside.
 
 ## Architecture
 
-```
+```text
 ChatGPT connector                        Auth0 (AS)                      NV oOS Gateway (mcp.nvoos.pro)
 ──────────────                          ──────────                      ──────────────────────────────
 1. GET /.well-known/oauth-authorization-server (RFC 8414) ──────────────► discovery + jwks_uri + DCR endpoint

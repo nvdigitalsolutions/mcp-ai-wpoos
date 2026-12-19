@@ -79,7 +79,7 @@ A WordPress plugin addon that lives inside the NV oOS ecosystem (`addons/crocobl
 
 ## Architecture
 
-```
+```text
 addons/crocoblock-ds/
 ├── nvoos-crocoblock-ds.php                 # Plugin entry point (ABSPATH guard, constants, autoloader)
 ├── includes/

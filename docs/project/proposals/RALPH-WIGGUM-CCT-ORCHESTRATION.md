@@ -34,7 +34,7 @@ A pattern for **autonomous AI development loops** that enables continuous improv
    - Continues until completion or safety limits reached
 
 2. **🚪 Dual-Condition Exit Gates**
-   ```
+   ```text
    Exit ONLY when BOTH conditions are true:
    1. Completion indicators ≥ 2 (semantic analysis)
    2. EXIT_SIGNAL: true (explicit confirmation)
@@ -230,7 +230,7 @@ if ( function_exists( 'jet_engine' ) && jet_engine()->custom_content_types ) {
 
 ### Example 1: Autonomous Content Generation
 
-```
+```text
 User: "Create a comprehensive blog post series on AI trends"
 
 Ralph Flow:
@@ -245,7 +245,7 @@ Ralph Flow:
 
 ### Example 2: Development Task Automation
 
-```
+```text
 User: "Fix all linting errors in the codebase"
 
 Ralph Flow:
@@ -261,7 +261,7 @@ Ralph Flow:
 
 ### Example 3: Research and Analysis
 
-```
+```text
 User: "Research competitor pricing and create comparison chart"
 
 Ralph Flow:

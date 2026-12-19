@@ -242,7 +242,7 @@ Also added `TenantContext::isPinned()`, because comparing `current()` to
 
 **Verified:**
 
-```
+```text
 TenantContextIsolationTest      7 tests / 14 assertions   (host PHP)
 full app suite (host)         731 tests / 4,255 assertions  ✅
 full app suite (container)    731 tests / 4,257 assertions  ✅  (php artisan test)
@@ -270,7 +270,7 @@ A listener typed to `RequestTerminated` could not be registered against
 untyped handler accepts all three, and the tinker run confirmed the pin is
 cleared for each:
 
-```
+```text
 RequestTerminated -> pinned=no
 TaskTerminated    -> pinned=no
 TickTerminated    -> pinned=no
@@ -409,7 +409,7 @@ running Octane worker held the route table from before the panels existed;
 `optimize:clear` clears *file* caches and does not touch a warm worker. After
 `octane:reload`, all four routes answered correctly:
 
-```
+```text
 /ops/login     200
 /admin/login   200
 /admin   (guest) 302 -> /admin/login
@@ -551,7 +551,7 @@ the storefront token build a fix (Proposal 095).
 
 **Measured palette:**
 
-```
+```text
 primary #0f6b4f (accent)   danger #b3261e   gray #6b6b6b (muted)
 MISSING: success, warning, info
 ```
@@ -627,7 +627,7 @@ colour without regenerating fails the check.
 
 **Route table after the change:**
 
-```
+```text
 GET  admin                  filament.admin.tenant       (RedirectToTenantController)
 GET  admin/{tenant}         filament.admin.pages.dashboard
 GET  admin/login            filament.admin.auth.login
@@ -805,7 +805,7 @@ longer exists.
 
 **Both new gates were seen to fail:**
 
-```
+```text
 # toolkit mirror drift
 $ printf '{}' >> resources/pro-toolkits/commerce.json
 $ php bin/sync-toolkit-manifests.php --check
@@ -6482,7 +6482,7 @@ controls in a reduced product surface is not a decision this pass gets to make.
 
 The first full settings run failed:
 
-```
+```text
 AdminSettingsTest::test_saving_writes_the_estate_layer
   data.default_gemini_model => The selected default Gemini Model is invalid.
 ```
@@ -7110,7 +7110,7 @@ Existing observers are unchanged.
 A bulk sync bypasses Eloquent events (`insertOrIgnore`), so it records exactly one
 row instead of 251:
 
-```
+```text
 resource=models  record_id=catalogue  action=synced  after={"added":0,"existing":251}
 ```
 
@@ -7431,7 +7431,7 @@ $response['_nvoos_routing'] = [ 'provider' => 'openai', 'model' => 'gpt-5-mini' 
 and `ChatOrchestrator::billedRoute()` reads it, then the response's own `model`,
 then the request:
 
-```
+```text
 _nvoos_routing.model  >  response.model  >  options.model
 _nvoos_routing.provider  >  options.provider
 ```
@@ -7869,7 +7869,7 @@ This is the coupling that makes the whole thing honest. While an export endpoint
 is configured, `nvoos:prune-routing-metrics` only deletes rows **at or below the
 watermark**:
 
-```
+```text
 delete where created_at < cutoff  AND  id <= watermark
 ```
 
@@ -7961,7 +7961,7 @@ behaviour.
 The run history already knows how many times in a row the push failed: count
 `failed` rows after the last `ok` row. From that count:
 
-```
+```text
 delay = min(base × 2^(failures − 1), max)     base 60s, max 3600s
 delay = delay + random(0 … delay × jitter)     jitter 0.2
 ```
@@ -8078,7 +8078,7 @@ A first run against a long unpruned history would delete a year of rows in one
 statement, holding one transaction open for an unbounded time. Rows are
 therefore selected by id in bounded batches and deleted by id:
 
-```
+```text
 ids = SELECT id FROM nvoos_token_usage WHERE created_at < cutoff
       ORDER BY id LIMIT chunk
 DELETE FROM nvoos_token_usage WHERE id IN (ids)
@@ -10143,7 +10143,7 @@ WordPress answers the second question with its GitHub bridge, which Proposal 156
 D5 put out of scope here. So the runtime has a `users.auth0_subject` column and
 one operator command:
 
-```
+```text
 php artisan nvoos:auth0-link alice@example.test 'auth0|64f...'
 php artisan nvoos:auth0-link alice@example.test --forget
 ```
@@ -12028,7 +12028,7 @@ A scratch install (outside the repo, since deleted): PHP_CodeSniffer **4.0.2** +
 
 ### 118.2 The block is the style gate, not the compatibility standard
 
-```
+```text
 phpcompatibility/php-compatibility  10.0.0-alpha3  requires  squizlabs/php_codesniffer ^4.0.2
 phpcompatibility/phpcompatibility-wp 3.0.0-alpha3  (alpha line; 2.1.8 needs php-compatibility ^9.0)
 wp-coding-standards/wpcs            3.4.1          requires  squizlabs/php_codesniffer ^3.13.5
@@ -13360,7 +13360,7 @@ deployment configuration, and the package does not require `illuminate/mail`.
 CI rejected it within minutes — `ToolReadinessRegistrationTest` builds every
 servable row from the **package** container and reported:
 
-```
+```text
 Manifest rows marked servable that the container could not construct:
 {"send_group_email":"service not bound: …EmailServiceInterface", …}
 ```
@@ -14191,7 +14191,7 @@ statement about `lib/core`, not about the product:
 So the declaration was not missing from the product — it was dropped when the
 tools were ported. The WordPress vocabulary, counted across the corpus:
 
-```
+```text
 202 requires-capability   150 read-only      119 local-only        99 external-api
  71 write                 57 state-changing  55 cacheable          42 network-dependent
  38 requires-credentials   27 consumes-tokens 21 rate-limited       21 idempotent
@@ -15816,7 +15816,7 @@ not be read as saying the worker is tested.
 
 The workflow ran on its own pull request and failed:
 
-```
+```text
 not ok 207 - siteDirFor returns group subdirs in multi-tenant mode
   error: "EACCES: permission denied, mkdir '/srv/worker-tmp/sites/site-a/video'"
 ```
@@ -15964,7 +15964,7 @@ gate rather than a suggestion.
 
 `tool-readiness.yml` gains a third job, `Profession catalogue` (G5):
 
-```
+```text
 php bin/sync-professions.php --check
 ```
 
@@ -16409,7 +16409,7 @@ written. `chat-profiles` is the one that was lost.
 console-only, planned and inert — every state a burn-down needs except `absent`,
 which could only be recovered by grepping the contract. It now prints:
 
-```
+```text
 absent (declined, reasoned): 2
   /ops              : 1  (onboarding)
   /admin            : 1  (chat-profiles)
@@ -18522,7 +18522,7 @@ parser, the caps, the estate pinning and the audit row — four things that woul
 then be able to disagree. Instead the upload **fills `$body`**, and the existing
 preview/import path is untouched:
 
-```
+```text
 file ──► size gate ──► MIME gate (sniffed) ──► read ──► $body ──► preview/import
 ```
 

@@ -50,7 +50,7 @@ When professions are re-seeded from the admin settings page, the base knowledge 
 ## Source Documents
 
 The seeder first looks for existing knowledge documents in:
-```
+```text
 includes/knowledge-base/profession-documents/
 ├── tax_advisor.txt
 ├── accountant.txt
@@ -63,12 +63,12 @@ These pre-written documents contain curated knowledge content for each professio
 ## Files Created
 
 Knowledge documents are stored at:
-```
+```text
 wp-content/uploads/wp-mcp-ai/profession-knowledge/profession-{slug}-base-knowledge.txt
 ```
 
 Example filename:
-```
+```text
 profession-tax_advisor-base-knowledge.txt
 ```
 

@@ -151,7 +151,7 @@ $models = $client->list_models( array( 'bypass_cache' => true ) );
 ## Technical Details
 
 ### Cache Key Patterns
-```
+```text
 openai_models_list
 openai_embedding_{md5_hash}
 gemini_models_list

@@ -12,7 +12,7 @@ You have a list of recurring responsibilities — one per line — and you want 
 
 ### Admin / executive routine
 
-```
+```text
 Respond to emails
 Check WhatsApp messages on internal groups
 Follow up with the team on pending tasks from the previous day
@@ -26,7 +26,7 @@ Follow up on operational matters with supervisors and store managers
 
 ### Marketing / social media
 
-```
+```text
 ## Daily
 Respond to queries and requests (Ask Sophie, IG customers)
 Review social media posts and submit for approval
@@ -40,7 +40,7 @@ Coordinate with mall management for activations and events
 
 ### Mass-market sales
 
-```
+```text
 ## Daily
 Invoicing
 Mass market customer handling

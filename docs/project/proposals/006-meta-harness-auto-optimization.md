@@ -115,7 +115,7 @@ NV oOS is among the most harness-ready WordPress AI plugins in existence. The fo
 
 ### The Seven Existing Harness Layers (v1.8.0)
 
-```
+```text
 Layer A — Prompt/Cue         ✅ WP_MCP_AI_Prompt_Cue_Library (7 fixed cues)
 Layer B — Reasoning/Rehearsal ✅ WP_MCP_AI_Reasoning_Trace + self-consistency vote
 Layer C — Tool Routing        ✅ WP_MCP_AI_Tool_Router_Harness (RRF, k=60)
@@ -151,7 +151,7 @@ The **orchestration layer** (always-on, site-wide) handles execution infrastruct
 
 The enhancement adds three new subsystems, organized as an **evolutionary search loop** that uses the existing harness infrastructure as its evaluation backend:
 
-```
+```text
 ┌──────────────────── Meta-Harness Search Loop (New) ────────────────────┐
 │                                                                        │
 │  ┌── Harness Trace Store (Phase 1) ──────────────────────────────┐    │
@@ -874,7 +874,7 @@ Per Meta-Harness Appx D: "iterating on the skill text had a larger effect on sea
 
 ## Dependencies Between Phases
 
-```
+```text
                     Phase 0 (Research)
                          │
                          ▼

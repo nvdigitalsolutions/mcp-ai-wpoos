@@ -150,7 +150,7 @@ curl -X GET https://example.com/wp-json/mcp-ai/v1/tools \
 
 WordPress provides a built-in REST API test:
 
-```
+```text
 https://example.com/wp-json/
 ```
 

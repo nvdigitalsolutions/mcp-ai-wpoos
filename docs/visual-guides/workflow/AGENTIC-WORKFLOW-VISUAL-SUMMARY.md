@@ -6,7 +6,7 @@
 
 ## 🔄 The Complete Journey: User to Response
 
-```
+```text
 👤 USER
  │
  │ Types: "Get my recent posts and current time"
@@ -136,7 +136,7 @@
 
 ## 🏗️ System Architecture (Simplified)
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────┐
 │                      NV oOS ARCHITECTURE                      │
 ├──────────────────────────────────────────────────────────────┤
@@ -186,7 +186,7 @@
 
 ## ⚙️ Assistant Components
 
-```
+```text
 ┌──────────────────────────────────────────────────┐
 │  🤖 AI ASSISTANT (Custom Post Type)              │
 ├──────────────────────────────────────────────────┤
@@ -213,7 +213,7 @@
 
 ## 🔧 Tool Execution Flow
 
-```
+```text
 Tool Call Received
        ▼
 ┌────────────────┐
@@ -259,7 +259,7 @@ Tool Call Received
 
 ## 🎚️ Configuration Priority
 
-```
+```text
 ┌─────────────────────────────────────────┐
 │  MAX ITERATIONS CONFIGURATION           │
 ├─────────────────────────────────────────┤

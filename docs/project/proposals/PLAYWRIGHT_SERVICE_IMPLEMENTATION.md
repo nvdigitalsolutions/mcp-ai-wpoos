@@ -7,7 +7,7 @@ This document provides a complete, production-ready Playwright service implement
 
 ## Service Architecture
 
-```
+```text
 WordPress Plugin (web_browser tool)
          ↓ HTTP POST
 Playwright Service (Node.js + Express)
@@ -544,7 +544,7 @@ CORS_ORIGIN=https://yourwordpresssite.com
 
 Test from WordPress admin or assistant:
 
-```
+```text
 Take a screenshot of https://example.com
 ```
 

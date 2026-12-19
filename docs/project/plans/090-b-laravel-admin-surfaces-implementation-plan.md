@@ -584,7 +584,7 @@ left in place makes every later handle inherit it and silently stop recording.
 
 5 concurrent SSE streams for 1800 s against `oos-laravel-app` (`/chat/stream`, spike provider):
 
-```
+```text
 started=22491  completed=22486  errors=0
 statuses: 200:22486
 done markers: 22486
@@ -598,7 +598,7 @@ and memory at 297 MiB; Redis and MySQL stayed under 5 %.
 
 A 60 s baseline re-run with the fixed TTFB instrumentation:
 
-```
+```text
 latency: p50=0.403s p95=0.562s p99=0.642s max=0.793s (n=749)
 ttfb:    p50=0.277s p95=0.405s p99=0.485s max=0.641s (n=749)
 ```
@@ -677,7 +677,7 @@ were flowing). Do not port that shape.
 
 Shipped (4.7). Fixtures live beside the skeleton and ship with it:
 
-```
+```text
 docker/laravel/app-skeleton/fixtures/
   mcp-ai-pro-v1/
     toolkits/index.json

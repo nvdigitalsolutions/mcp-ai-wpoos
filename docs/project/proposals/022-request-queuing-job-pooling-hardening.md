@@ -49,7 +49,7 @@ This proposal identifies **10 gaps** (2 critical, 4 high, 4 medium) and recommen
 
 ## 3. Architecture: Request Flow (Current State)
 
-```
+```text
 HTTP Request
     │
     ▼

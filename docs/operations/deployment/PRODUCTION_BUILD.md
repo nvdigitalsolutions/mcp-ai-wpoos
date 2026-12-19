@@ -222,7 +222,7 @@ The production build is automatically maintained in the repository. When depende
 
 ### Committed to Repository
 
-```
+```text
 vendor/
 ├── autoload.php                    ✓ Committed
 ├── composer/

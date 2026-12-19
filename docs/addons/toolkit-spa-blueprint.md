@@ -61,7 +61,7 @@ Every toolkit-SPA addon **must** match this layout (replace `<slug>` with the
 addon slug, e.g. `toolkit-shell`, `canvas-toolkit`, `document-editor`,
 `ohif-viewer`):
 
-```
+```text
 addons/<slug>/
 ├── nvoos-<slug>.php                      # Plugin entry — header + constants
 ├── uninstall.php                         # Cleanup on delete
@@ -546,7 +546,7 @@ All toolkit-SPA addons are **CSP-safe by construction**:
 
 Recommended `Content-Security-Policy` header for sites hosting these addons:
 
-```
+```text
 Content-Security-Policy:
   default-src 'self';
   script-src  'self' 'nonce-{WP_NONCE}';

@@ -63,7 +63,7 @@ This procedure applies to:
 
 ### 4.1 Process Overview
 
-```
+```text
 ┌────────────────────────────────────────┐
 │ 1. Vendor Identification                │
 │    └─ New vendor or service needed     │

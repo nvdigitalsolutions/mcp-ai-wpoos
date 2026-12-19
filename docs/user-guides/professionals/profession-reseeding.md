@@ -71,7 +71,7 @@ A link is provided to view all professions in the WordPress admin.
 ### Data Source
 
 Professions are loaded from JSON files located in:
-```
+```text
 mcp-ai-wpoos/includes/knowledge-base/professions/
 ```
 

@@ -209,7 +209,7 @@ graph TD
 
 ### Repo placement & workspace
 
-```
+```text
 examples/nvoos-dictate/
 ├── src-tauri/                 # Rust core (the security boundary)
 │   ├── capabilities/          # window-scoped permissions (overlay vs main)

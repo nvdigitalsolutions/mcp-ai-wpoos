@@ -19,7 +19,7 @@ This directory contains screenshots of the NV oOS WordPress plugin admin interfa
 
 ## Directory Structure
 
-```
+```text
 docs/screenshots/
 ├── admin/           # WordPress admin pages (63 screenshots) ✅
 ├── frontend/        # Frontend website views (3 screenshots) ✅

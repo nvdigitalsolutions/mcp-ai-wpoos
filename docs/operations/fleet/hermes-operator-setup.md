@@ -22,7 +22,7 @@ WP admin: **Settings → External Operators → Create operator credential**.
 - **Mode:** `Read + write` (approval gates still apply) or `Read only`.
 - **Allowed tools:** start small. Example:
 
-  ```
+  ```text
   get_site_summary
   get_recent_posts
   search_content
@@ -48,7 +48,7 @@ For another MCP client, add `--format=claude-code`, `--format=codex`, `--format=
 
 `~/.hermes/.env`:
 
-```
+```text
 NVOOS_CONSOLE_TOKEN=op_xxxxxxxx.SECRET
 ```
 
@@ -149,7 +149,7 @@ HTTPS. No SSH tunnel is involved.
 1. Point it at the WebUI and keep the password out of settings.json:
 
    `~/.nvoos-bridge.env`:
-   ```
+   ```text
    HERMES_WEBUI_URL=https://hermes-box.example.com:9610
    HERMES_WEBUI_PASSWORD=…
    ```

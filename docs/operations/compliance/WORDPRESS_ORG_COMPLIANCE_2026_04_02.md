@@ -347,7 +347,7 @@ all 13 WordPress.org Plugin Directory guidelines after the targeted fixes above 
 
 Generated production-optimized autoloader on April 2, 2026:
 
-```
+```text
 composer dump-autoload --classmap-authoritative --no-dev
 → 677 classes mapped
 → No dev packages (PHPUnit, PHPCS) in classmap

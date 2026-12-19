@@ -65,7 +65,7 @@ The following existing Calendar Booking tools now include booking/appointment da
 
 ## Architecture
 
-```
+```text
 JetBooking Plugin ──┐
                     ├──▶ Adapter Layer ──▶ AI Tools ──▶ Assistant
 JetAppointment ─────┘         │

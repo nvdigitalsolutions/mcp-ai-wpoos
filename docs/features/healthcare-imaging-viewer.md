@@ -128,7 +128,7 @@ The viewer is bootstrapped with [Cornerstone3D](https://github.com/cornerstonejs
 
 ### Viewer Layout
 
-```
+```text
 ┌─────────────────────────────────────────────────────┐
 │  ← Back   Study UID label   [W/L toolbar] [Tools]   │
 ├────────────────────┬────────────────────────────────┤
@@ -244,7 +244,7 @@ dicom_files[]=@study1_slice2.dcm
 
 ### DICOM Storage Layout
 
-```
+```text
 {wp-uploads}/mcp-ai-imaging/
 └── {StudyInstanceUID}/
     ├── .htaccess          ← "Deny from all" — blocks direct HTTP access
@@ -412,7 +412,7 @@ update_option( 'wp_mcp_ai_settings', array_merge(
 
 DICOM files are stored at:
 
-```
+```text
 {WordPress uploads dir}/mcp-ai-imaging/{StudyInstanceUID}/
 ```
 

@@ -67,7 +67,7 @@
 
 ### New Structure
 
-```
+```text
 Pro Addon → Project Management (Upgraded)
 ├── Traditional Features (Existing)
 │   ├── Projects/Tasks/Events CPTs
@@ -105,7 +105,7 @@ Pro Addon → Project Management (Upgraded)
 
 ### Settings Hierarchy
 
-```
+```text
 NV oOS Pro → Tools → Features
 └── [x] Enable Project Management
     ├── Traditional Project Management ✅
@@ -122,7 +122,7 @@ NV oOS Pro → Tools → Features
 
 All tools appear under **Project Management** category:
 
-```
+```text
 Tool Registry → Categories → Project Management
 ├── project_crud (existing 13 tools)
 ├── task_planning (3 new tools)
@@ -133,7 +133,7 @@ Tool Registry → Categories → Project Management
 
 ### Admin Pages Structure
 
-```
+```text
 WordPress Admin → NV oOS Pro
 ├── Projects (existing)
 ├── Tasks (existing)
@@ -149,7 +149,7 @@ WordPress Admin → NV oOS Pro
 ### Metabox Enhancement (Key Integration Point)
 
 **Current** Project/Task/Event edit screens have:
-```
+```text
 ┌─────────────────────────────────┐
 │ AI Assistant (Existing)         │
 ├─────────────────────────────────┤
@@ -159,7 +159,7 @@ WordPress Admin → NV oOS Pro
 ```
 
 **Upgraded** to include autonomous mode:
-```
+```text
 ┌─────────────────────────────────┐
 │ AI Assistant - Enhanced ⭐       │
 ├─────────────────────────────────┤
@@ -200,7 +200,7 @@ WordPress Admin → NV oOS Pro
 - One support workflow
 
 #### ✅ 5. **Natural Feature Progression**
-```
+```text
 Basic PM (Free)
   ↓
 Enhanced PM with AI (Pro)
@@ -249,7 +249,7 @@ Create separate `enable_ai_development_assistant` setting alongside Project Mana
 
 ### Structure
 
-```
+```text
 Pro Addon
 ├── Project Management (Existing)
 │   ├── Projects/Tasks/Events CPTs
@@ -265,7 +265,7 @@ Pro Addon
 
 ### Settings
 
-```
+```text
 NV oOS Pro → Tools → Features
 ├── [x] Enable Project Management
 │   └── Traditional project/task/event management
@@ -342,7 +342,7 @@ Keep Project Management as parent, create "Autonomous Orchestration" as opt-in s
 
 ### Structure
 
-```
+```text
 NV oOS Pro → Tools → Features
 └── [x] Enable Project Management
     ├── Basic Features (always enabled)
@@ -427,7 +427,7 @@ if ( $pm_enabled ) {
 
 ### Settings UI Design
 
-```
+```text
 Settings → NV oOS Pro → Tools → Features
 
 ┌─────────────────────────────────────────────────────────────┐
@@ -497,7 +497,7 @@ Settings → NV oOS Pro → Tools → Features
 
 ### Documentation Structure
 
-```
+```text
 docs/
 ├── features/
 │   └── project-management/ (Upgraded)

@@ -157,7 +157,7 @@ Tools gracefully handle missing dependencies:
 ### Example Error Messages
 
 Tools provide helpful error messages:
-```
+```text
 "PDF text extraction requires pdftotext utility 
 (install poppler-utils package: apt-get install poppler-utils 
 or brew install poppler). Alternative: Use a dedicated PDF 
@@ -167,7 +167,7 @@ parsing library via Composer."
 ## File Locations
 
 All document generation tools are located in:
-```
+```text
 addons/pro/includes/tools/document-generation/
 ├── class-wp-mcp-ai-tool-add-watermark-to-pdf.php
 ├── class-wp-mcp-ai-tool-excel-data-export.php
@@ -227,7 +227,7 @@ Tools are only loaded when the document generation toolkit is enabled:
 
 1. **Enable the toolkit** in WordPress admin
 2. **Verify tool registration** via REST API:
-   ```
+   ```text
    GET /wp-json/mcp-ai/v1/tools
    ```
 3. **Test each tool** with valid parameters

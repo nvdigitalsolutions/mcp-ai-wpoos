@@ -323,7 +323,7 @@ picker. This is cosmetic and requires no Flow patch.
 
 `examples/nvoos-frappe-flow` (proprietary, no Flow code copied):
 
-```
+```text
 nvoos_flow/
 ├── __init__.py
 ├── hooks.py           # before_request, after_migrate, commands

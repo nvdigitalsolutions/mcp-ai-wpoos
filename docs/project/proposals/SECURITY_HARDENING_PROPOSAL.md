@@ -212,7 +212,7 @@ This pattern is safe because:
 
 ### Guest Token Security Model
 
-```
+```text
 Token Lifecycle:
 ┌─────────────────────────────────────────────────────────────┐
 │  generate_guest_token()                                      │

@@ -130,7 +130,7 @@ retire the legacy**. Mapped to Funiq:
 
 ## 7. Roadmap — how this slots after Proposal 085
 
-```
+```text
 Prop 085 v1 (now)          Velocity storefront + WP bridge backend
         │
 Phase B (T1)               Laravel funiq service behind serve.mjs — GETs flip first

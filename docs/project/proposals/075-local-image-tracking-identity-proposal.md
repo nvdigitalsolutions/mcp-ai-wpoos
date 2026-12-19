@@ -100,7 +100,7 @@ latency profile.
 
 ### 5.1 `vision` module (new)
 
-```
+```text
 src/vision/
 ├── mod.rs            # VisionController: enabled toggle, per-frame pipeline
 ├── detect.rs         # YOLO ONNX: preprocess → ort inference → NMS → Vec<Detection>
@@ -115,7 +115,7 @@ src/vision/
 
 ### 5.2 Pipeline
 
-```
+```text
 camera frame (PreviewFrame, ~15 fps)
    → downscale to 640×640 (letterbox)       [detect.rs]
    → ort::Session::run (YOLO n)             [detect.rs]

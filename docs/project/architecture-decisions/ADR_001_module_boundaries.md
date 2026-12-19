@@ -20,7 +20,7 @@ The codebase is organised into **four layers**. Each layer has strict rules abou
 
 ### Layer Map
 
-```
+```text
 includes/
   bootstrap/          Plugin boot sequence (constants, autoload, helpers, loader,
                       activation, cron, hooks). WordPress glue is permitted here.

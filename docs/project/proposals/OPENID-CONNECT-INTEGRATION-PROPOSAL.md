@@ -81,7 +81,7 @@ Key IdPs that support OIDC out of the box: Google, Microsoft Entra ID, Okta, Aut
 
 ### Authentication Pipeline
 
-```
+```text
 HTTP Request
     │
     ▼
@@ -98,7 +98,7 @@ WP_MCP_AI_REST_Authenticator::authenticate()
 
 ### What a Generic OIDC Step Would Add
 
-```
+```text
     ├── 4a. Generic OIDC Bearer (JWT validated via any OIDC IdP's JWKS)   ← NEW
     ├── 4b. Auth0 OIDC Bearer (existing — unchanged)
 ```
@@ -127,7 +127,7 @@ These are the pieces the new integration would add.
 
 ### Architecture Overview
 
-```
+```text
 NV oOS WordPress Plugin
     │
     ├── includes/integrations/

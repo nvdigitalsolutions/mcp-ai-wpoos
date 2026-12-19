@@ -153,7 +153,7 @@ rolled back by the WP suite). Coverage:
 
 ## 3. Merge precedence (the one rule to remember)
 
-```
+```text
 stored (bridge) rules  →  inserted first
 URL-structure rules    →  overwrite the same `from`
 ```

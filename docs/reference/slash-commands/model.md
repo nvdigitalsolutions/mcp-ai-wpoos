@@ -4,7 +4,7 @@
 
 ## Synopsis
 
-```
+```text
 /model [--list] [--current] [--set=<slug>] [--assistant-id=<n>] [--discover] [--json]
 ```
 
@@ -23,7 +23,7 @@ List available AI models, view or set the model on an assistant, and trigger mod
 
 ## Examples
 
-```
+```text
 /model
 /model --current --assistant-id=42
 /model --set=claude-3-opus --assistant-id=42

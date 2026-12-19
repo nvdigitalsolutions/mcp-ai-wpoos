@@ -95,7 +95,7 @@ npm run build:pro
 
 ## File Structure
 
-```
+```text
 mcp-ai-wpoos/
 ├── node_modules/           # 380MB - Never committed or distributed
 ├── package.json            # Lists dependencies - Development only

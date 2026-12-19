@@ -31,13 +31,13 @@ That's it! Responses will now stream progressively. 🎉
 ## What is SSE?
 
 **Traditional (Non-Streaming) Approach:**
-```
+```text
 User sends message → Server processes → Waits for complete response → Sends everything back
 Time: [===============================] 30 seconds
 ```
 
 **SSE (Streaming) Approach:**
-```
+```text
 User sends message → Server processes → Streams chunks as generated → Done
 Time: [========] 5 seconds (first chunk) → [===] → [==] → [=] Done!
 ```
@@ -259,7 +259,7 @@ Allow non-logged-in users to chat with streaming:
 ### Example 4: Elementor Page with Streaming
 
 **Page Layout:**
-```
+```text
 ┌─────────────────────────────────────┐
 │  Header Section                      │
 ├─────────────────────────────────────┤
@@ -318,7 +318,7 @@ curl -X GET "https://yoursite.com/wp-json/mcp-ai/v1/sse" \
 ```
 
 Expected response:
-```
+```text
 Content-Type: text/event-stream; charset=UTF-8
 
 data: {"assistants":[...]}

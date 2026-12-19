@@ -133,7 +133,7 @@ Modern chat UIs follow these patterns:
 
 ### 4.1 Phase 1 Architecture (Bridge Mode)
 
-```
+```text
 ┌─────────────────────────────────────────────────────────┐
 │                   WordPress Plugin                       │
 │                                                         │
@@ -160,7 +160,7 @@ Modern chat UIs follow these patterns:
 
 ### 4.2 Phase 2 Architecture (Deep Integration)
 
-```
+```text
 ┌─────────────────────────────────────────────────────────┐
 │                   WordPress Plugin                       │
 │                                                         │
@@ -301,7 +301,7 @@ LibreChat ships as a full-stack application (React frontend + Node.js backend + 
 
 ## 9. File Structure
 
-```
+```text
 addons/librechat/
 ├── librechat.php                          # Plugin bootstrap
 ├── uninstall.php                          # Cleanup on uninstall
@@ -408,7 +408,7 @@ endpoints:
 
 ### 11.1 Phase 1 Auth Flow
 
-```
+```text
 1. User logs into WordPress (standard wp-login or Auth0)
 2. WordPress sets auth cookie + generates wp_rest nonce
 3. SPA shortcode renders iframe or mounts React app
@@ -421,7 +421,7 @@ endpoints:
 
 ### 11.2 Phase 2 Auth Flow
 
-```
+```text
 1. User logs into WordPress
 2. All REST calls use standard WordPress cookie auth
 3. permission_callback checks current_user_can('use_librechat')
@@ -486,7 +486,7 @@ endpoints:
 
 ## 14. Milestones & Timeline
 
-```
+```text
 Week 1:  ✅ Scaffold addon, SPA build setup, custom REST endpoints
 Week 2:  ✅ Auth bridge (WP nonce), React chat UI working (App.tsx + SSE streaming)
 Week 3:  ✅ Shortcode [nvoos_librechat], Gutenberg block nvoos/librechat, admin settings page

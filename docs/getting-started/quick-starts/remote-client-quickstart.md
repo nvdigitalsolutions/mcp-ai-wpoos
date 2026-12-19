@@ -15,7 +15,7 @@ Get your WordPress NV oOS server connected to Claude Desktop in 5 minutes.
 3. Find **API Credentials** meta box (scroll down)
 4. Click **Generate Credential**
 5. **IMPORTANT**: Copy the token immediately - it looks like:
-   ```
+   ```text
    cred_abc123.a1b2c3d4e5f6g7h8i9j0...
    ```
    You'll only see this once!
@@ -58,7 +58,7 @@ Get your WordPress NV oOS server connected to Claude Desktop in 5 minutes.
 ## Step 4: Verify Connection
 
 In Claude, type:
-```
+```text
 What WordPress assistants are available?
 ```
 

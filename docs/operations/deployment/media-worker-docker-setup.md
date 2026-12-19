@@ -9,7 +9,7 @@
 
 ## Architecture
 
-```
+```text
   Host: Windows 11 + WSL2 + Docker Desktop
   Docker Network: design-stack_default
 
@@ -85,17 +85,17 @@ wsl docker compose down
 ## Media Worker — NPM Packages
 
 ### Image / AI (existing)
-```
+```text
 @google/generative-ai, openai, axios, sharp, canvas
 ```
 
 ### Video (existing)
-```
+```text
 fluent-ffmpeg, gif-encoder, subtitle
 ```
 
 ### Document Pipeline (new)
-```
+```text
 pdf-parse, pdfjs-dist, pdfkit, pdf-lib     # PDF
 exceljs                                      # Excel
 docx                                         # Word
@@ -104,18 +104,18 @@ puppeteer                                    # Browser / PDF render
 ```
 
 ### Communication (new)
-```
+```text
 nodemailer                                   # Email send
 mjml                                         # Email templates
 ```
 
 ### Code (new)
-```
+```text
 prettier                                     # Code formatting
 ```
 
 ### Utilities (new)
-```
+```text
 franc, iso-639-1                             # Language detection
 google-translate-api-x                       # Translation
 qrcode                                       # QR codes
@@ -126,7 +126,7 @@ chart.js, chartjs-node-canvas                # Chart rendering
 ```
 
 ### Infrastructure
-```
+```text
 express, cors, dotenv, ioredis, multer, cheerio, turndown
 ```
 

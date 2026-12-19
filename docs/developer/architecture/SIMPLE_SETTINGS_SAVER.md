@@ -177,7 +177,7 @@ Gradually migrate to simplified system for all settings operations while keeping
 
 ### Benchmark Results
 
-```
+```text
 Operation: Save 50 settings across multiple tabs
 
 Current Section System:

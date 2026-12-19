@@ -101,7 +101,7 @@ Ralph = **Autonomous task orchestration pattern** for ANY iterative work:
 **Task:** Compile comprehensive market research on AI plugins for WordPress
 
 **Without Ralph (Manual):**
-```
+```text
 1. User asks: "Research AI plugins"
 2. AI searches, returns 5 results
 3. User reads, asks follow-up
@@ -112,7 +112,7 @@ Ralph = **Autonomous task orchestration pattern** for ANY iterative work:
 ```
 
 **With Ralph (Autonomous):**
-```
+```text
 1. User creates task plan:
    - [ ] Search for AI WordPress plugins
    - [ ] Analyze top 10 competitors
@@ -156,7 +156,7 @@ Ralph = **Autonomous task orchestration pattern** for ANY iterative work:
 **Task:** Create comprehensive documentation on WordPress security best practices
 
 **Autonomous Loop:**
-```
+```text
 Task Plan:
 - [ ] Research current security threats
 - [ ] Review WordPress.org security guidelines
@@ -184,7 +184,7 @@ AI Execution (20 iterations):
 **Task:** Analyze top 5 e-commerce platforms and compare features
 
 **Autonomous Loop:**
-```
+```text
 Task Plan:
 - [ ] Identify top 5 platforms
 - [ ] Scrape feature lists from each
@@ -213,7 +213,7 @@ AI Execution:
 **Task:** Curate 20 blog posts on "Remote Work Productivity"
 
 **Autonomous Loop:**
-```
+```text
 Task Plan:
 - [ ] Search for high-quality remote work articles
 - [ ] Evaluate relevance and quality
@@ -238,7 +238,7 @@ AI Execution (30 iterations):
 **Task:** Plan migration of 5,000 legacy posts to new structure
 
 **Autonomous Loop:**
-```
+```text
 Task Plan:
 - [ ] Analyze current post structure
 - [ ] Identify migration challenges
@@ -369,7 +369,7 @@ AI Execution:
    - Emergency stop controls
 
 **Example Workflows:**
-```
+```text
 Use Case: "Research WordPress hosting providers"
 
 1. Create task plan with 8 research tasks
@@ -409,7 +409,7 @@ Use Case: "Research WordPress hosting providers"
    - Performance metrics
 
 **Example Workflows:**
-```
+```text
 Use Case: "Create 10-part blog series on AI trends"
 
 1. Create task plan for series
@@ -447,7 +447,7 @@ Use Case: "Create 10-part blog series on AI trends"
    - Webhook callbacks
 
 **Example Workflows:**
-```
+```text
 Use Case: "Monthly competitor analysis"
 
 1. Use template: "Competitor Analysis"
@@ -482,7 +482,7 @@ Use Case: "Monthly competitor analysis"
    - Workspace configuration
 
 **Example Workflows:**
-```
+```text
 Use Case: "Refactor WordPress plugin code"
 
 1. Create task plan for refactoring
@@ -500,7 +500,7 @@ Use Case: "Refactor WordPress plugin code"
 
 ### Enhanced AI Assistant Metabox
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │ AI Assistant - Project Management ⭐                        │
 ├─────────────────────────────────────────────────────────────┤
@@ -532,7 +532,7 @@ Use Case: "Refactor WordPress plugin code"
 
 ### Task Plan Templates
 
-```
+```text
 Template: Market Research
 ━━━━━━━━━━━━━━━━━━━━━━━━
 Goal: Comprehensive market analysis for [topic]
@@ -556,7 +556,7 @@ Tools Used: web_search, semantic_content_search,
 CLI Required: No
 ```
 
-```
+```text
 Template: Content Series Creation
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Goal: Create multi-part content series on [topic]
@@ -580,7 +580,7 @@ Tools Used: web_search, create_post, enhance_content,
 CLI Required: No
 ```
 
-```
+```text
 Template: Plugin Development (CLI)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Goal: Create WordPress plugin from scratch

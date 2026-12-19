@@ -88,7 +88,7 @@ Each button includes:
 - Custom system prompt (use `{original_response}` placeholder)
 
 Example prompts:
-```
+```text
 Button 1: "Please refine your previous response: {original_response}"
 Button 2: "Please provide an alternative approach to: {original_response}"
 Button 3: "Please expand on your previous response with more detail: {original_response}"

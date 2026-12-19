@@ -68,7 +68,7 @@ The 59 MB maximum matters: a naive “decompress everything into memory” desig
 
 `data` is Zstandard-compressed (`28 b5 2f fd`), not JSON. Decompressed, a thread is a JSON object with these top-level keys:
 
-```
+```text
 title, messages, updated_at, detailed_summary, initial_project_snapshot,
 cumulative_token_usage, request_token_usage, model, profile, subagent_context,
 speed, thinking_enabled, thinking_effort, draft_prompt, ui_scroll_position,

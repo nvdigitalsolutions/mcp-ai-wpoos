@@ -5,7 +5,7 @@
 The Orchestration Dashboard now includes a "Team Workflows" section that displays:
 
 ### Normal Workflow (Recently Initialized)
-```
+```text
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │ Workflow ID          │ Team ID    │ Type     │ State        │ Age   │ Tasks │
 ├─────────────────────────────────────────────────────────────────────────────┤
@@ -15,7 +15,7 @@ The Orchestration Dashboard now includes a "Team Workflows" section that display
 ```
 
 ### Stale Workflow (>5 Minutes in Initialized State)
-```
+```text
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │                   ⚠️ YELLOW BACKGROUND - STALE WORKFLOW ⚠️                   │
 ├─────────────────────────────────────────────────────────────────────────────┤
@@ -56,7 +56,7 @@ The Orchestration Dashboard now includes a "Team Workflows" section that display
 
 When an AI assistant calls `check_workflow_health`:
 
-```
+```text
 Human: Why is my workflow stuck?
 
 AI: Let me check the workflow health...
@@ -105,7 +105,7 @@ AI: I found the issue! Your workflow (wf_team_9d701ac2) has been
 
 Stale workflow "Start Workflow" buttons pulse to draw attention:
 
-```
+```text
 🚀 Start Workflow ◉ ← Pulsing shadow effect
                   ↓
               (expands)
@@ -119,7 +119,7 @@ Stale workflow "Start Workflow" buttons pulse to draw attention:
 
 ## Technical Flow
 
-```
+```text
 create_agent_team
         ↓
    compose_team()

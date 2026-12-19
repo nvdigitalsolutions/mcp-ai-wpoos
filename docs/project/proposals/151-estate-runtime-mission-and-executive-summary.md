@@ -120,7 +120,7 @@ The evidence for the latter is directly observable in the ecosystem: an agent-to
 
 ## 4. The architecture, as evidence
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────────┐
 │ EDGE         MCP gateway (mcp.nvoos.pro) · REST · SSE · Remote    │
 │              Sites client · MCP Apps · mesh / peer               │

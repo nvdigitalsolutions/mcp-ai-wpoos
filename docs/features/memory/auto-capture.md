@@ -42,7 +42,7 @@ deployment pays zero per-event cost.
 
 ## How it works
 
-```
+```text
                  wp_mcp_ai_tool_executed
                  wp_mcp_ai_before_chat_request
                           │
@@ -117,7 +117,7 @@ record. The window is filterable and defaults to 5 minutes.
 The default denylist blocks every tool that reads, mutates, or audits memory
 records:
 
-```
+```text
 recall_memory
 wake_up_context
 retrieve_agent_memory

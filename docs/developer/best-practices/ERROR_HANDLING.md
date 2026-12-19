@@ -208,7 +208,7 @@ The `[mcp_ai_chat]` shortcode now includes comprehensive error logging:
 
 #### Example Error Log Entry
 
-```
+```text
 [NV oOS] ERROR: Shortcode attempted to render unavailable assistant
 Context: {
     "assistant_id": 123,

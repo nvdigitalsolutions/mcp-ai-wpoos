@@ -188,7 +188,7 @@ graph TD
 
 ## 4. Directory & File Structure
 
-```
+```text
 nvoos-graphify/
 ├── nvoos-graphify.php                   # Bootstrap (~80 lines)
 ├── composer.json                        # PSR-4 autoload
@@ -834,7 +834,7 @@ Seven built-in free drivers:
 
 Fourteen tools, each implementing `NvoosGraphify\Contracts\Tool`. Tool slugs are prefixed `nvoos_graphify_`:
 
-```
+```text
 nvoos_graphify_get_node         — Retrieve a single node by ID or label
 nvoos_graphify_query_graph      — Full-text search across nodes
 nvoos_graphify_get_neighbors    — BFS traversal for related nodes
@@ -855,7 +855,7 @@ nvoos_graphify_get_community    — Get nodes in a community group
 
 Endpoints at `/wp-json/nvoos-graphify/v1/`:
 
-```
+```text
 GET    /graph         — Full graph data (nodes + edges)
 GET    /nodes         — Paginated node list
 GET    /nodes/{id}    — Single node with edges
@@ -911,7 +911,7 @@ Same pattern as v2 — standalone file with `WP_UNINSTALL_PLUGIN` guard, multisi
 
 ### What ships in the core (this plugin)
 
-```
+```text
 nvoos-graphify (core product — zero API keys required)
 ├── ★ Knowledge graph engine (Db, Builder, StructuralExtractor)
 ├── ★ Cytoscape.js graph explorer (visual UI)
@@ -1022,7 +1022,7 @@ zip -r nvoos-graphify.zip nvoos-graphify.php src/ assets/ languages/ vendor/auto
 
 ### `.distignore`
 
-```
+```text
 .git .gitignore .gitattributes .github tests phpcs.xml.dist phpstan.neon.dist phpunit.xml.dist composer.lock .editorconfig docs *.md !readme.txt bin node_modules package.json package-lock.json
 ```
 

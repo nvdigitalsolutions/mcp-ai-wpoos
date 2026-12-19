@@ -73,7 +73,7 @@ composer run test tests/test-tool-toggle-ajax.php
 ```
 
 **Expected output**: All 7 tests should pass
-```
+```text
 ✓ test_non_admin_cannot_toggle_tools
 ✓ test_admin_can_disable_tool
 ✓ test_admin_can_enable_tool  

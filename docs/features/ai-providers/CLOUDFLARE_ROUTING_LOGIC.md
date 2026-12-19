@@ -6,7 +6,7 @@ The Cloudflare client now intelligently routes between embedded and traditional 
 
 ### Routing Decision Tree
 
-```
+```text
 ┌─────────────────────────────────────────┐
 │ create_chat_completion() called         │
 └──────────────┬──────────────────────────┘

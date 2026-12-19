@@ -4,7 +4,7 @@
 
 ## Synopsis
 
-```
+```text
 /tools [<search>] [--capability-flag=<flag>] [--list] [--page=<n>] [--show=<slug>] [--json]
 ```
 
@@ -23,7 +23,7 @@ Browse, filter, and inspect tools registered in `WP_MCP_AI_Tool_Registry`.
 
 ## Examples
 
-```
+```text
 /tools
 /tools post
 /tools --capability-flag=write

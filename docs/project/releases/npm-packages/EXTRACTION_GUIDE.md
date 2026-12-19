@@ -56,7 +56,7 @@ MediaRecorder API wrappers and audio processing pipelines:
 
 Create a packages directory with independent modules:
 
-```
+```text
 mcp-ai-wpoos/
 ├── packages/
 │   ├── browser-utils/          # Storage, clipboard, DOM utilities
@@ -86,7 +86,7 @@ Create standalone repositories for each package:
 
 Keep framework-agnostic code in packages/, WordPress-specific code in plugin:
 
-```
+```text
 packages/
 ├── core/              # Framework-agnostic utilities
 │   ├── src/
@@ -224,7 +224,7 @@ Before publishing any package:
 
 ## Example: Browser Utils Package Structure
 
-```
+```text
 packages/browser-utils/
 ├── src/
 │   ├── storage/

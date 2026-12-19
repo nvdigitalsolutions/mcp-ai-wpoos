@@ -44,7 +44,7 @@
 
 Every task and every phase runs the same seven-step loop. A task is "done" only when the loop closes.
 
-```
+```text
 ┌───────────────────────────────────────────────────────────────────────┐
 │ 1 PLAN   → restate task ID, acceptance criteria, files, tests, gate   │
 │ 2 RED    → write/adjust failing tests first (PHPUnit / Jest)          │

@@ -10,7 +10,7 @@
 
 ## Timeline Overview
 
-```
+```text
 Week 1-4    ████████████████ Phase 1: Advanced WebLLM (HIGH PRIORITY)
 Week 5-7    ████████████ Phase 2: Transformers.js (HIGH PRIORITY)
 Week 8-10   ████████████ Phase 3: LangChain.js (MEDIUM)
@@ -62,7 +62,7 @@ graph TD
 
 ### Phase 1: Advanced WebLLM Integration (Weeks 1-4)
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │ Week 1: Tool Calling Foundation                                 │
 ├─────────────────────────────────────────────────────────────────┤
@@ -117,7 +117,7 @@ graph TD
 
 ### Phase 2: Transformers.js Integration (Weeks 5-7)
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │ Week 5: Core Integration                                        │
 ├─────────────────────────────────────────────────────────────────┤
@@ -162,7 +162,7 @@ graph TD
 
 ### Phase 3: LangChain.js Orchestration (Weeks 8-10)
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │ Week 8: Foundation                                              │
 ├─────────────────────────────────────────────────────────────────┤
@@ -207,7 +207,7 @@ graph TD
 
 ### Phase 4: Web Workers & Performance (Weeks 11-12)
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │ Week 11: Web Worker Implementation                              │
 ├─────────────────────────────────────────────────────────────────┤
@@ -243,7 +243,7 @@ graph TD
 
 ### Phase 5: Server-Side Enhancements (Weeks 13-15)
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │ Week 13: Hybrid Execution Model                                 │
 ├─────────────────────────────────────────────────────────────────┤
@@ -282,7 +282,7 @@ graph TD
 
 ### Phase 6: Developer Experience (Weeks 16-17)
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │ Week 16: Modern Build System                                    │
 ├─────────────────────────────────────────────────────────────────┤
@@ -312,7 +312,7 @@ graph TD
 
 ### Phase 7: New Tools & Capabilities (Weeks 18-21)
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │ Week 18: Visual Output Tools                                    │
 ├─────────────────────────────────────────────────────────────────┤
@@ -351,7 +351,7 @@ graph TD
 
 ### Phase 8: UX Improvements (Weeks 22-23)
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │ Week 22: Progressive Loading & Offline                          │
 ├─────────────────────────────────────────────────────────────────┤
@@ -381,7 +381,7 @@ graph TD
 
 ## Resource Allocation
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │ Developer 1 (Senior Frontend)                                   │
 ├─────────────────────────────────────────────────────────────────┤
@@ -411,7 +411,7 @@ graph TD
 
 ## Milestone Checkpoints
 
-```
+```text
 ✓ Milestone 1 (Week 4)
   └─ Phase 1 Complete: Advanced WebLLM working
      - Tool calling functional
@@ -455,7 +455,7 @@ graph TD
 ## Alternative Timelines
 
 ### Fast Track (Critical Features Only) - 12 Weeks
-```
+```text
 Weeks 1-4:  Phase 1 (Advanced WebLLM) ✅ MUST HAVE
 Weeks 5-7:  Phase 2 (Transformers.js) ✅ MUST HAVE
 Weeks 8-9:  Phase 4 (Web Workers)     ✅ MUST HAVE
@@ -464,7 +464,7 @@ Weeks 10-12: Phase 8 (UX Polish)      ✅ MUST HAVE
 **Result:** Core enhancements, 40% faster, 60% of features
 
 ### Phased Release Strategy
-```
+```text
 v1.2.0 (Week 12): Phases 1, 2, 4, 8 → Core browser AI
 v1.2.1 (Week 17): Phases 5, 6 → Server enhancements
 v1.3.0 (Week 23): Phases 3, 7 → Advanced features
@@ -477,7 +477,7 @@ v1.3.0 (Week 23): Phases 3, 7 → Advanced features
 
 Track these metrics throughout implementation:
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │ Technical Metrics                                               │
 ├─────────────────────────────────────────────────────────────────┤

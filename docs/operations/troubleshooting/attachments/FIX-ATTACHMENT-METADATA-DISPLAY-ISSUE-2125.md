@@ -4,7 +4,7 @@
 
 The `edit_gemini_image` tool was failing in agentic workflows when the LLM omitted the URL parameter, with the error:
 
-```
+```text
 Tool "edit_gemini_image" execution failed: You must provide attachment_id, file_id, url, image_url, or image_data.
 ```
 
@@ -59,7 +59,7 @@ When users attached files via the attach button:
    ```
 
 2. ❌ **Chat UI didn't display metadata** - showed only filename:
-   ```
+   ```text
    Attachment: 81pgwTzeHL._SL1500_-6.jpg
    ```
 
@@ -107,13 +107,13 @@ displayPayload.attachments.push({
 ### What Users See Now
 
 **Before Fix:**
-```
+```text
 User message: "edit Gemini image to remove background"
 Attachment: 81pgwTzeHL._SL1500_-6.jpg
 ```
 
 **After Fix:**
-```
+```text
 User message: "edit Gemini image to remove background"
 Attachment: 81pgwTzeHL._SL1500_-6.jpg – 189.8 KB • image/jpeg • ID: 2360
 ```

@@ -197,7 +197,7 @@ separate `src/catalog/` module and `middleware/rate-limit.js` was left
 untouched, keeping group-budget behavior byte-identical when the new env
 vars are unset):
 
-```
+```text
 addons/mcp-gateway/
   src/trace/context.js + context.test.js
   src/quota/token-bucket.js, config.js, check.js + *.test.js

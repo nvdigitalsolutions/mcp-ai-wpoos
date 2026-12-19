@@ -7,7 +7,7 @@
 
 ## Synopsis
 
-```
+```text
 /mcp-app [--list] [--assistant-id=<n>] [--test=<label>] [--discover=<label>] [--json]
 ```
 

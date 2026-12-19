@@ -221,7 +221,7 @@ Status changes from "pending" to "in_progress" when > 0%, and "compliant" when >
 
 ## Documentation Structure
 
-```
+```text
 docs/compliance/
 ├── iso27001/
 │   ├── Statement-of-Applicability.md (93 controls, 83 implemented)

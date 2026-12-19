@@ -179,13 +179,13 @@ Perform safe operations on repository files in the `custom-tools/` directory.
 ### Recommended Workflow
 
 1. **Create a feature branch**:
-   ```
+   ```text
    Use github_repository_operations with action: create_branch
    Branch name: feature/my-custom-tool
    ```
 
 2. **Create a Codespace**:
-   ```
+   ```text
    Use manage_github_codespace with action: create
    Repository: your repo
    Ref: feature/my-custom-tool
@@ -198,13 +198,13 @@ Perform safe operations on repository files in the `custom-tools/` directory.
    - Implement the `WP_MCP_AI_Tool_Interface`
 
 4. **Test locally** (if needed):
-   ```
+   ```text
    Use github_repository_operations with action: get_file
    Copy content to local test environment
    ```
 
 5. **Commit changes**:
-   ```
+   ```text
    Use github_repository_operations with action: update_file
    Provide commit message
    ```

@@ -16,7 +16,7 @@ Transform NV oOS into a **deeply integrated WordPress-native AI platform** that 
 
 ## 📊 Implementation Timeline
 
-```
+```text
 Timeline: 16-20 Weeks (4-5 Months) with 2-3 Developers
 
 Weeks 1-2   │ Foundation & Architecture
@@ -51,7 +51,7 @@ Weeks 15-16 │ Documentation & Launch
 ### Phase 1: Foundation (Weeks 1-2)
 **Goal:** Build solid foundation for WordPress-native AI tools
 
-```
+```text
 ┌─────────────────────────────────────────────┐
 │         FOUNDATION COMPONENTS               │
 ├─────────────────────────────────────────────┤
@@ -101,7 +101,7 @@ Weeks 15-16 │ Documentation & Launch
 ### Phase 2: Content Management Tools (Weeks 3-4)
 **Goal:** AI-powered content creation and management
 
-```
+```text
 ┌─────────────────────────────────────────────────────────┐
 │              CONTENT MANAGEMENT SUITE                   │
 ├─────────────────────────────────────────────────────────┤
@@ -158,7 +158,7 @@ Weeks 15-16 │ Documentation & Launch
 ### Phase 3: SEO & Performance Tools (Weeks 5-6)
 **Goal:** Boost search engine visibility and site performance
 
-```
+```text
 ┌─────────────────────────────────────────────────────────┐
 │              SEO & PERFORMANCE SUITE                    │
 ├─────────────────────────────────────────────────────────┤
@@ -205,7 +205,7 @@ Weeks 15-16 │ Documentation & Launch
 ### Phase 4: User Management & Security (Weeks 7-8)
 **Goal:** Intelligent user engagement and proactive security
 
-```
+```text
 ┌─────────────────────────────────────────────────────────┐
 │          USER MANAGEMENT & SECURITY SUITE               │
 ├─────────────────────────────────────────────────────────┤
@@ -262,7 +262,7 @@ Weeks 15-16 │ Documentation & Launch
 ### Phase 5: Media & Gutenberg (Weeks 9-10)
 **Goal:** Enhanced media management and editor experience
 
-```
+```text
 ┌─────────────────────────────────────────────────────────┐
 │           MEDIA & GUTENBERG INTEGRATION                 │
 ├─────────────────────────────────────────────────────────┤
@@ -338,7 +338,7 @@ Weeks 15-16 │ Documentation & Launch
 ### Phase 6: Advanced Features (Weeks 11-12)
 **Goal:** Enterprise features and developer extensibility
 
-```
+```text
 ┌─────────────────────────────────────────────────────────┐
 │              ADVANCED FEATURES                          │
 ├─────────────────────────────────────────────────────────┤
@@ -409,7 +409,7 @@ Weeks 15-16 │ Documentation & Launch
 ### Phase 7: Testing & Optimization (Weeks 13-14)
 **Goal:** Ensure quality, performance, and reliability
 
-```
+```text
 ┌─────────────────────────────────────────────────────────┐
 │            TESTING & OPTIMIZATION                       │
 ├─────────────────────────────────────────────────────────┤
@@ -465,7 +465,7 @@ Weeks 15-16 │ Documentation & Launch
 ### Phase 8: Documentation & Launch (Weeks 15-16)
 **Goal:** Prepare for public release
 
-```
+```text
 ┌─────────────────────────────────────────────────────────┐
 │           DOCUMENTATION & LAUNCH PREPARATION            │
 ├─────────────────────────────────────────────────────────┤
@@ -529,7 +529,7 @@ Weeks 15-16 │ Documentation & Launch
 
 ### High Priority Features (Must Have)
 
-```
+```text
 ┌──────────────────────────────────────────────────────────┐
 │                    HIGH PRIORITY                         │
 │              (Core Product Features)                     │
@@ -564,7 +564,7 @@ Weeks 15-16 │ Documentation & Launch
 
 ### Medium Priority Features (Should Have)
 
-```
+```text
 ┌──────────────────────────────────────────────────────────┐
 │                   MEDIUM PRIORITY                        │
 │            (Enhanced User Experience)                    │
@@ -583,7 +583,7 @@ Weeks 15-16 │ Documentation & Launch
 
 ### Low Priority Features (Nice to Have)
 
-```
+```text
 ┌──────────────────────────────────────────────────────────┐
 │                    LOW PRIORITY                          │
 │              (Future Enhancements)                       │
@@ -604,7 +604,7 @@ Weeks 15-16 │ Documentation & Launch
 
 ## 📈 Success Metrics Dashboard
 
-```
+```text
 ┌─────────────────────────────────────────────────────────┐
 │              SUCCESS METRICS DASHBOARD                  │
 ├─────────────────────────────────────────────────────────┤
@@ -642,7 +642,7 @@ Weeks 15-16 │ Documentation & Launch
 
 ### High Impact Risks
 
-```
+```text
 ┌─────────────────────────────────────────────────────────┐
 │  Risk 1: Performance Impact                            │
 │  Impact: 🔴 HIGH | Probability: 🟡 MEDIUM              │
@@ -688,7 +688,7 @@ Weeks 15-16 │ Documentation & Launch
 
 ### For End Users
 
-```
+```text
 ✅ Natural WordPress Experience
    AI feels like native WordPress features, not a plugin
 
@@ -707,7 +707,7 @@ Weeks 15-16 │ Documentation & Launch
 
 ### For Developers
 
-```
+```text
 ✅ Extensible Architecture
    Easy to add custom AI tools via hooks and APIs
 
@@ -723,7 +723,7 @@ Weeks 15-16 │ Documentation & Launch
 
 ### For WordPress Ecosystem
 
-```
+```text
 ✅ Raises the Bar
    Sets new standard for AI integration in WordPress
 

@@ -21,7 +21,7 @@
 - **Pattern Affinity:** Preferred multi-agent pattern(s)
 
 **Example:**
-```
+```text
 Profession Slug: data_scientist
 Category: technology
 Expertise Level: Senior
@@ -160,7 +160,7 @@ Which multi-agent patterns work best for this profession?
 **Tools Used:** List of tools by role
 
 **Example:**
-```
+```text
 Example 1: Exploratory Data Analysis Team
 
 Scenario: Multiple analysts investigating a complex dataset from different angles
@@ -222,7 +222,7 @@ Tools Used:
 **Example Time:** Estimated time to complete
 
 **Example:**
-```
+```text
 Workflow 1: Dataset Analysis and Model Recommendation
 
 Trigger: User asks "Analyze this customer churn dataset and recommend a prediction model"

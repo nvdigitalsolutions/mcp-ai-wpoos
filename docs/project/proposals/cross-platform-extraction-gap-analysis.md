@@ -173,7 +173,7 @@ Registered in `wp_mcp_ai_oos_orchestrator()` in `oos-bridge.php`:
 
 The extraction is activated through `oos-bridge.php` loaded at `wp_mcp_ai_bootstrapped` (priority 12):
 
-```
+```text
 Activation paths (checked in order):
 1. Admin setting: wp_mcp_ai_settings['enable_oos_engine']
 2. Constant:    define('WP_MCP_AI_OOS_ENGINE', true)

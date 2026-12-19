@@ -364,7 +364,7 @@ Management reviews shall produce documented decisions and actions related to:
 
 ### 10.1 Agenda Template
 
-```
+```text
 Management Review Meeting
 Date: [Date]
 Time: [Start] - [End]
@@ -395,7 +395,7 @@ TOTAL: 2.5 hours
 
 ### 10.2 Minutes Template
 
-```
+```text
 MANAGEMENT REVIEW MINUTES
 
 Meeting Date: [Date]

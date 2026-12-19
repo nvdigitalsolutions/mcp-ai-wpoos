@@ -33,7 +33,7 @@ When none of these are active, the legacy `handle_chat_request()` path runs unch
 
 The OOS engine runs the same chat/tool logic through a **Hexagonal Architecture** with framework-agnostic contracts:
 
-```
+```text
 Legacy path:                          OOS engine path:
 REST Controller                       REST Controller
   → handle_chat_request()               → handle_chat_request_oos()

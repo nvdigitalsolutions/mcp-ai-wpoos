@@ -29,7 +29,7 @@ $payload  = $exporter->build_payload( [
 
 The return value is an assoc array in OTLP shape:
 
-```
+```text
 resourceMetrics[]
   resource.attributes[] { key, value: { stringValue|intValue|doubleValue|boolValue } }
   scopeMetrics[]

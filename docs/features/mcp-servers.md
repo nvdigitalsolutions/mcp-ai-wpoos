@@ -11,7 +11,7 @@ This document describes every per-toolkit **MCP server** shipped with NV oOS Pro
 
 ## Architecture Overview
 
-```
+```text
 assistant / external MCP client
          │
          ▼
@@ -404,7 +404,7 @@ wp mcp-server list --format=json
 
 Inside any NV oOS chat interface:
 
-```
+```text
 /mcp-server              # List all servers
 /mcp-server show crm     # Show CRM server details
 /mcp-server enable crm   # Enable CRM server (requires manage_options)

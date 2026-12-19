@@ -45,7 +45,7 @@ This procedure covers:
 
 **Included in Backups:**
 
-```
+```text
 WordPress Database:
 ├── wp_posts (mcp_ai_assistant posts)
 ├── wp_postmeta (assistant configuration)
@@ -143,7 +143,7 @@ mv credentials.enc.gpg /secure/backup/location/
 - BackWPup
 
 **Recommended Configuration:**
-```
+```text
 Backup Schedule: Daily
 Backup Type: Full (database + files)
 Retention: 30 days local, 90 days remote
@@ -413,7 +413,7 @@ mysql -u username -p database_name < backup.sql --execute="SELECT 1" 2>&1 | grep
 ### 9.2 Notifications
 
 **Success Notification:**
-```
+```text
 Subject: NV oOS Backup Successful - [DATE]
 Body: Backup completed successfully
   - Start: [TIME]
@@ -424,7 +424,7 @@ Body: Backup completed successfully
 ```
 
 **Failure Notification:**
-```
+```text
 Subject: NV oOS Backup FAILED - [DATE]
 Body: Backup failed
   - Error: [ERROR_MESSAGE]

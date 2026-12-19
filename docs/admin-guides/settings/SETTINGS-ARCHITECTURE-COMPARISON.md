@@ -2,7 +2,7 @@
 
 ## Current Monolithic Structure (❌ Complex)
 
-```
+```text
 ┌─────────────────────────────────────────────────┐
 │  class-wp-mcp-ai-admin-settings.php (6265 lines)│
 │                                                  │
@@ -27,7 +27,7 @@
 
 ## New Modular Structure (✅ Clean)
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │                     NV oOS Settings Dashboard                    │
 │                 (class-wp-mcp-ai-settings-dashboard.php)         │
@@ -103,12 +103,12 @@
 ## File Size Comparison
 
 ### Current Structure
-```
+```text
 class-wp-mcp-ai-admin-settings.php  →  6,265 lines
 ```
 
 ### New Structure
-```
+```text
 class-wp-mcp-ai-settings-dashboard.php     →    400 lines
 class-wp-mcp-ai-settings-registry.php      →    200 lines
 abstract-wp-mcp-ai-settings-section.php    →    250 lines

@@ -10,7 +10,7 @@ The Backup & Restore system provides modular, provider-based export/import of NV
 
 ## Architecture
 
-```
+```text
 WP_MCP_AI_Export_Manager
   ├── WP_MCP_AI_Export_Provider_Interface (contract)
   │     ├── export(): array → return data payload

@@ -56,7 +56,7 @@ Lists all available EZuite ERP connections for the current assistant.
 **Parameters**: None required
 
 **Example Usage**:
-```
+```text
 Show me all available ERP connections
 ```
 
@@ -86,7 +86,7 @@ Verifies that a connection to the EZuite ERP system is working properly.
 - **connection_id** (required) - The connection ID from list_connections
 
 **Example Usage**:
-```
+```text
 Test the ERP connection conn_abc123
 ```
 
@@ -122,7 +122,7 @@ This is the current EZuite action for pulling items. The legacy
 remains supported for older deployments.
 
 **Example Usage**:
-```
+```text
 Pull all items from the ERP system using connection conn_abc123
 ```
 
@@ -183,7 +183,7 @@ Pull all items from the ERP system using connection conn_abc123
 Updates existing item information in the ERP system.
 
 **Example Usage**:
-```
+```text
 Update item price in ERP system
 ```
 
@@ -205,7 +205,7 @@ Update item price in ERP system
 Creates a new item in the ERP system.
 
 **Example Usage**:
-```
+```text
 Create a new item in the ERP
 ```
 
@@ -214,7 +214,7 @@ Create a new item in the ERP
 Queries inventory levels and stock information.
 
 **Example Usage**:
-```
+```text
 Check inventory levels for all locations
 ```
 
@@ -223,7 +223,7 @@ Check inventory levels for all locations
 Creates a new order in the ERP system.
 
 **Example Usage**:
-```
+```text
 Create a new sales order
 ```
 
@@ -232,7 +232,7 @@ Create a new sales order
 Updates an existing order.
 
 **Example Usage**:
-```
+```text
 Update order status
 ```
 
@@ -241,7 +241,7 @@ Update order status
 Queries customer information from the ERP.
 
 **Example Usage**:
-```
+```text
 Get customer details
 ```
 
@@ -387,7 +387,7 @@ The tool provides specific error messages for common issues:
 
 ### Example Assistant Instructions
 
-```
+```text
 You have access to our ERP system through the ezuite_erp tool.
 
 When asked about inventory:
@@ -468,7 +468,7 @@ For issues related to:
 
 ### 1. Check Inventory Levels
 
-```
+```text
 Assistant: I'll check the current inventory levels for you.
 
 Step 1: List available ERP connections
@@ -479,7 +479,7 @@ Step 4: Present low stock items to user
 
 ### 2. Update Item Price
 
-```
+```text
 Assistant: I'll update the item price in the ERP system.
 
 Step 1: Verify item exists with LX_ItemStockPull
@@ -491,7 +491,7 @@ Step 5: Report result to user
 
 ### 3. Create Sales Order
 
-```
+```text
 Assistant: I'll create a new sales order.
 
 Step 1: Validate customer exists with LX_CustomerQuery

@@ -180,7 +180,7 @@ $models = $client->list_models( array( 'bypass_cache' => true ) );
 
 ## Git History
 
-```
+```text
 304bde1 - Implement transient caching for OpenAI list_models() method
 9233007 - Add cache settings for all AI providers
 19c136a - Add cache configuration settings to provider pages

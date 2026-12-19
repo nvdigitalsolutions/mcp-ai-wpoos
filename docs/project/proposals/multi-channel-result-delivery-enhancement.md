@@ -135,7 +135,7 @@ The Remote Sites admin (`/wp-admin/admin.php?page=wp-mcp-ai-remote-sites`) alrea
 
 ### 4.1 Architecture Overview
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────────┐
 │                    SCHEDULE EDIT MODAL (JS)                       │
 │                                                                   │
@@ -206,7 +206,7 @@ Each channel needs a **target identifier** in addition to credentials:
 
 Three-tier fallback for credential resolution in `send_chat()`:
 
-```
+```text
 1. connection_id (NEW)
    └─→ WP_MCP_AI_Pro_Remote_Site_Manager::get_connection( $connection_id )
        └─→ Extract token/secret from connection record
@@ -552,7 +552,7 @@ protected static function send_chat( $channel, array $payload, array $config ) {
 
 Extend the run history table to show a delivery status column:
 
-```
+```text
 | Timestamp | Status | Duration | Delivery | Actions |
 |-----------|--------|----------|----------|---------|
 | 2026-06-24 09:00 | ✅ Success | 12.3s | ✅ Email ✅ Slack ❌ Telegram | [View] |
@@ -682,7 +682,7 @@ flowchart TD
 
 ## 8. UI Mockup — Edit Modal Result Delivery Section
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │  Edit Schedule: Weekly Blog Topic Research                      │
 │                                                                  │
@@ -781,7 +781,7 @@ The `channel_broadcast` schedule type is unaffected. It continues to use the sep
 
 ## 12. Implementation Order & Dependencies
 
-```
+```text
 Phase 1 (UI Expansion)        ← No dependencies. Can ship independently.
     │
     ├── Phase 2 (Google Chat) ← Depends on Phase 1 for UI registration.

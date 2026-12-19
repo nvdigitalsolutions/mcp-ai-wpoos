@@ -15,7 +15,7 @@ The Orchestration Dashboard is located at:
 
 ## Dashboard Layout
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │  NV oOS Settings Dashboard                            [Save]    │
 ├─────────────────────────────────────────────────────────────────┤
@@ -95,7 +95,7 @@ The Orchestration Dashboard is located at:
 **Background:** Light blue (#f0f6fc)  
 **Border:** 4px solid blue left border
 
-```
+```text
 ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ ℹ️  About the Orchestration Layer              ┃
 ┃                                                 ┃
@@ -129,7 +129,7 @@ The Orchestration Dashboard is located at:
 
 **Layout:** Stacked checkboxes with descriptions
 
-```
+```text
 ┌──────────────────────────────────────────────┐
 │ ☑ Enable Dynamic Budget Management           │
 │   Automatically allocate and adjust token    │
@@ -146,17 +146,17 @@ Description: Gray text (#646970), smaller font
 **Visual States:**
 
 **Enabled (Checked):**
-```
+```text
 ☑ Enable Feature Name
 ```
 
 **Disabled (Unchecked):**
-```
+```text
 ☐ Enable Feature Name
 ```
 
 **Hover State:**
-```
+```text
 ┌──────────────────────────────────────────────┐
 │ ☑ Enable Feature Name                  ↖️    │  ← Cursor
 │   Description text...                        │
@@ -170,7 +170,7 @@ Description: Gray text (#646970), smaller font
 
 **Layout:** 4-column responsive grid
 
-```
+```text
 ┌──────────────────────────────────────────────────────┐
 │  Current Orchestration Status                         │
 │                                                        │
@@ -190,7 +190,7 @@ Description: Gray text (#646970), smaller font
 - Responsive: Collapses to 2 columns on tablet, 1 column on mobile
 
 **Card Design:**
-```
+```text
 ┌─────────────────┐
 │ Workload Tier   │  ← Label (0.875rem, #646970)
 ├─────────────────┤
@@ -212,7 +212,7 @@ Description: Gray text (#646970), smaller font
 
 #### Workload Tier Card
 
-```
+```text
 ┌─────────────────┐
 │ Workload Tier   │
 ├─────────────────┤
@@ -226,7 +226,7 @@ Description: Gray text (#646970), smaller font
 
 #### Max Tokens Card
 
-```
+```text
 ┌─────────────────┐
 │ Max Tokens      │
 ├─────────────────┤
@@ -240,7 +240,7 @@ Description: Gray text (#646970), smaller font
 
 #### Request Timeout Card
 
-```
+```text
 ┌─────────────────┐
 │ Request Timeout │
 ├─────────────────┤
@@ -254,7 +254,7 @@ Description: Gray text (#646970), smaller font
 
 #### Active Cron Jobs Card
 
-```
+```text
 ┌─────────────────┐
 │Active Cron Jobs │
 ├─────────────────┤
@@ -272,7 +272,7 @@ Description: Gray text (#646970), smaller font
 
 **Layout:** Horizontal button group
 
-```
+```text
 ┌──────────────────────────────────────────────────────┐
 │  Quick Actions                                        │
 │                                                        │
@@ -281,7 +281,7 @@ Description: Gray text (#646970), smaller font
 ```
 
 **Button Styles:**
-```
+```text
 ┌────────────────────┐
 │ Manage Cron Jobs   │  ← Secondary button (gray)
 └────────────────────┘
@@ -296,7 +296,7 @@ Description: Gray text (#646970), smaller font
 ```
 
 **Hover State:**
-```
+```text
 ┌────────────────────┐
 │ Manage Cron Jobs   │  ← Darker gray background
 └────────────────────┘
@@ -309,7 +309,7 @@ Description: Gray text (#646970), smaller font
 
 ### Desktop (>= 1200px)
 
-```
+```text
 ┌─────────────────────────────────────────────────────┐
 │                                                      │
 │  [Info Panel - Full Width]                          │
@@ -327,7 +327,7 @@ Description: Gray text (#646970), smaller font
 
 ### Tablet (768px - 1199px)
 
-```
+```text
 ┌─────────────────────────────┐
 │                              │
 │  [Info Panel - Full Width]  │
@@ -346,7 +346,7 @@ Description: Gray text (#646970), smaller font
 
 ### Mobile (<= 767px)
 
-```
+```text
 ┌─────────────────┐
 │                  │
 │  [Info Panel]   │
@@ -373,7 +373,7 @@ Description: Gray text (#646970), smaller font
 
 ### Configuration Presets Selector
 
-```
+```text
 ┌──────────────────────────────────────────────────────────┐
 │  Configuration Presets                                    │
 │                                                            │
@@ -400,7 +400,7 @@ Description: Gray text (#646970), smaller font
 **Preset Card States:**
 
 **Selected (Active):**
-```
+```text
 ┌─────────────┐
 │    Auto     │  ← Bold text
 │ RECOMMENDED │  ← Badge
@@ -411,7 +411,7 @@ Description: Gray text (#646970), smaller font
 ```
 
 **Hover:**
-```
+```text
 ┌─────────────┐
 │  Balanced   │
 │             │  ← Light background
@@ -422,7 +422,7 @@ Description: Gray text (#646970), smaller font
 ```
 
 **Default:**
-```
+```text
 ┌─────────────┐
 │   Custom    │
 │   DEFAULT   │
@@ -435,7 +435,7 @@ Description: Gray text (#646970), smaller font
 ### Slider Controls
 
 **Health Monitoring Section:**
-```
+```text
 ┌──────────────────────────────────────────────────┐
 │  Health Monitoring Thresholds                     │
 │                                                    │
@@ -454,7 +454,7 @@ Description: Gray text (#646970), smaller font
 ```
 
 **Slider Component:**
-```
+```text
 Label: Memory Warning Threshold
   ↓
 50% ═════════●═════════ 95%     [75%]
@@ -466,25 +466,25 @@ Value    Position      Value   Display
 **Slider States:**
 
 **Default:**
-```
+```text
 ═════════●═════════
 ```
 
 **Hover:**
-```
+```text
 ═════════◉═════════  ← Larger thumb
      ↖️ Cursor
 ```
 
 **Dragging:**
-```
+```text
 ═══●═══════════════  ← Active position
     ↑ Real-time value update: [62%]
 ```
 
 ### Health Status Banner
 
-```
+```text
 ┌──────────────────────────────────────────────────────┐
 │  ●  System Health: Healthy                           │
 │     Memory: 45% | Errors: 0% | Avg Response: 1.2s   │
@@ -506,7 +506,7 @@ Value    Position      Value   Display
 
 ### Memory Usage Progress Bar
 
-```
+```text
 ┌──────────────────────────────────────────────────────┐
 │  Memory Usage                                         │
 │  ████████████░░░░░░░░░░░░░░░░░░░░░░░░░  45%         │
@@ -523,7 +523,7 @@ Value    Position      Value   Display
 
 ### Predictive Insights Panel
 
-```
+```text
 ┌──────────────────────────────────────────────────────┐
 │  🔮 Predictive Insights                               │
 │                                                        │
@@ -595,7 +595,7 @@ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
 ### Buttons
 
 **Primary Button:**
-```
+```text
 ┌──────────────┐
 │ Save Changes │  Background: #2271b1
 └──────────────┘  Text: White
@@ -605,7 +605,7 @@ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
 ```
 
 **Secondary Button:**
-```
+```text
 ┌────────────────┐
 │ Manage Cron... │  Background: White
 └────────────────┘  Text: #2271b1
@@ -614,7 +614,7 @@ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
 ```
 
 **Button Hover:**
-```
+```text
 ┌──────────────┐
 │ Save Changes │  Background: #135e96 (darker)
 └──────────────┘  Cursor: pointer
@@ -623,17 +623,17 @@ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
 ### Checkboxes
 
 **Unchecked:**
-```
+```text
 ☐  Label Text
 ```
 
 **Checked:**
-```
+```text
 ☑  Label Text
 ```
 
 **Hover:**
-```
+```text
 ☐  Label Text  ← Border highlight
    ↑ Cursor pointer
 ```
@@ -641,7 +641,7 @@ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
 ### Links
 
 **Default:**
-```
+```text
 View Documentation
 ───────────────────
 Blue (#2271b1)
@@ -649,7 +649,7 @@ No underline
 ```
 
 **Hover:**
-```
+```text
 View Documentation
 ═══════════════════
 Darker blue (#135e96)
@@ -662,7 +662,7 @@ Underline appears
 
 ### Keyboard Navigation
 
-```
+```text
 Tab Order:
 1. Configuration Toggle 1
 2. Configuration Toggle 2
@@ -716,7 +716,7 @@ transition: transform 0.1s ease;
 ### Loading States
 
 **Statistics Loading:**
-```
+```text
 ┌─────────────────┐
 │ Workload Tier   │
 ├─────────────────┤
@@ -727,7 +727,7 @@ transition: transform 0.1s ease;
 ```
 
 **Preset Application:**
-```
+```text
 ┌─────────────┐
 │    Auto     │
 │ RECOMMENDED │
@@ -743,7 +743,7 @@ transition: transform 0.1s ease;
 
 ### Configuration Save Error
 
-```
+```text
 ┌──────────────────────────────────────────────────────┐
 │  ✖  Error saving settings. Please try again.         │
 └──────────────────────────────────────────────────────┘
@@ -754,7 +754,7 @@ transition: transform 0.1s ease;
 
 ### Statistics Load Error
 
-```
+```text
 ┌─────────────────┐
 │ Workload Tier   │
 ├─────────────────┤
@@ -772,7 +772,7 @@ transition: transform 0.1s ease;
 
 ### Settings Saved
 
-```
+```text
 ┌──────────────────────────────────────────────────────┐
 │  ✓  Settings saved successfully.                     │
 └──────────────────────────────────────────────────────┘
@@ -783,7 +783,7 @@ transition: transform 0.1s ease;
 
 ### Preset Applied
 
-```
+```text
 ┌──────────────────────────────────────────────────────┐
 │  ✓  "Balanced" preset applied. Save to confirm.      │
 └──────────────────────────────────────────────────────┘

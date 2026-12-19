@@ -41,7 +41,7 @@ These are release blockers, not aspirations. Reviewers reject a PR that violates
 
 ### 2.1 Component map
 
-```
+```text
 Customer (pickup form / phone)
         │
         ▼
@@ -417,7 +417,7 @@ Repository: `mcp-ai-wpoos`. Branch `feat/flowhub-order-ahead-phase-1` from `alph
 
 **WP-CLI** (under `wp mcp-ai flowhub`; capability `manage_options`; dry-run default on destructive/write commands; output JSON/text):
 
-```
+```text
 wp mcp-ai flowhub auth test [--oauth] [--proxy] [--format=json]
 wp mcp-ai flowhub order create --file=<json> [--dry-run] [--confirm]
 wp mcp-ai flowhub order status <id|ref> [--live] [--format=json]
@@ -820,7 +820,7 @@ Record answers here (or link an issue) as they arrive; dependent tasks do not cl
 
 ## 14. Schedule, sequencing and dependencies
 
-```
+```text
 Phase 0 (2–3 d)  ──► G0 ──► Phase 1 toolkit (8–10 d) ──► G1
                                      │
                                      └────────────► Phase 2 theme intake/workflow (7–8 d) ──► G2

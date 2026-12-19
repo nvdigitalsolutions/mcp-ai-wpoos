@@ -89,7 +89,7 @@ previous membership design. They should be reused (see §6.4) or retired, not si
 The Astro catalogue is **not** read from staging. It is read at build time from the local
 container:
 
-```
+```text
 placesSourceOrigin = http://127.0.0.1:8097
 placesRestBase     = /wp/v2/mcp_ai_place
 facets             = wp/v2/mcp_ai_place_type|location|tag
@@ -207,7 +207,7 @@ trust — and it is what prevents "owner quietly changes the phone number".
 
 ### 4.1 Claim states
 
-```
+```text
                     ┌──────────── rejected ◄── evidence fails
                     │
 unclaimed ──claim──► pending ──verify──► verified ──revoke──► revoked
@@ -224,7 +224,7 @@ keeps history (soft state, never delete).
 
 One table, not post meta — it needs a unique constraint, an audit trail and queryable state.
 
-```
+```text
 nvoos_claims
   id                bigint PK
   listing_key       varchar(64)   -- canonical listing identity (see D1)

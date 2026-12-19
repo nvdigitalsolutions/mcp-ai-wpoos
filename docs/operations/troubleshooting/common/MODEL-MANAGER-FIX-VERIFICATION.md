@@ -87,7 +87,7 @@ foreach ( $actions as $action ) {
 ```
 
 Expected output:
-```
+```text
 wp_ajax_wp_mcp_ai_discover_models: Registered
 wp_ajax_wp_mcp_ai_research_model: Registered
 wp_ajax_wp_mcp_ai_add_model_config: Registered
@@ -106,7 +106,7 @@ foreach ( $tools as $tool_slug ) {
 ```
 
 Expected output:
-```
+```text
 discover_new_models: Available
 research_model: Available
 add_model_config: Available

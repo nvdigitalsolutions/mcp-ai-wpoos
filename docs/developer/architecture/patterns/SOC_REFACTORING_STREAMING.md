@@ -95,7 +95,7 @@ function updateStreamingMessage(content) {
 
 ## Architecture Diagram
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │ updateStreamingMessage(content)                             │
 │ Responsibility: Coordinate streaming updates                │
@@ -149,7 +149,7 @@ function updateStreamingMessage(content) {
 
 ### Concern Boundaries
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │ CONCERN: Message Bubble Display                             │
 │ - createStreamingMessage()                                   │

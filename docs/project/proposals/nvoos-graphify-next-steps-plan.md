@@ -10,7 +10,7 @@
 
 ## Architecture at a glance
 
-```
+```text
 nvoos-graphify (core — zero API keys, works alone)
 │
 ├── nvoos-graphify-tools       ← needs core ONLY (165 tools, zero AI)
@@ -158,7 +158,7 @@ All 13 provider clients are fully implemented in `lib/core/src/Infrastructure/Pr
 
 ### 1.6 Integration test
 
-```
+```text
 Given: nvoos-graphify + nvoos-graphify-ai active
 When:  User clicks "Build Graph" then opens AI Chat
 Then:  AI can answer "What are the most connected nodes in my graph?"
@@ -176,7 +176,7 @@ These depend on AI for LLM access. Platform and Engine can be built in parallel 
 
 ### 2.1 Platform scaffold (1 day)
 
-```
+```text
 plugins/nvoos-graphify-platform/
 ├── nvoos-graphify-platform.php     # Bootstrap, Requires Plugins: nvoos-graphify-ai
 ├── composer.json
@@ -358,7 +358,7 @@ All other pro addons depend on this.
 
 ## Dependency order
 
-```
+```text
 nvoos-graphify (core) ← must ship first (✅ done)
 │
 ├── nvoos-graphify-tools ──────── ✅ no AI dep — can parallel with AI

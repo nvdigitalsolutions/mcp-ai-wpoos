@@ -179,7 +179,7 @@ format problem.
 
 ## Architecture
 
-```
+```text
                         ┌──────────────────────────────────────────────┐
  MCP clients ──────────▶│  NV oOS MCP Gateway (addons/mcp-gateway)     │
                         │                                              │

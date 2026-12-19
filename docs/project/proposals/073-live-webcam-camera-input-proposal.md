@@ -87,7 +87,7 @@ core and never to the webview as raw access.
 
 ### 5.1 New `camera` module (mirrors `audio`)
 
-```
+```text
 src-tauri/src/camera/
 ├── mod.rs          # CameraCapture handle + factory
 ├── capture.rs      # nokhwa Camera on a worker thread (like MicCapture)

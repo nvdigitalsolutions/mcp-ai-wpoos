@@ -36,7 +36,7 @@ GAP-02 Task/Job System · GAP-04 Async Polling · GAP-11 Cron Status
 
 ### Architecture
 
-```
+```text
 Messages (useChat)
   └── toolInvocations[]
        ├── create_agent_team result → useAgentTeam → AgentPanel (persistent)

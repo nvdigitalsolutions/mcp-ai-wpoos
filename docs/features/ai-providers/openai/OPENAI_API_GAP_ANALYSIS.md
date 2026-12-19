@@ -563,7 +563,7 @@ class WP_MCP_AI_Response_Cache {
 - **Documentation:** Inline PHPDoc + test coverage
 
 #### File Structure
-```
+```text
 includes/
 ├── class-wp-mcp-ai-openai-client.php (modified - added 5 methods)
 └── tools/

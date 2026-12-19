@@ -86,7 +86,7 @@ tail -f /path/to/php-error.log | grep "NV oOS"
 Look for these log entries:
 
 **Admin Dashboard (`page=mcp-ai-orchestration`):**
-```
+```text
 [NV oOS] DEBUG: [Admin Dashboard] Starting system status collection
 [NV oOS] DEBUG: [Admin Dashboard] Collecting cron status
 [NV oOS] DEBUG: [Admin Dashboard] Cron status collected {active: 0, pending: 0, failed: 0}
@@ -105,7 +105,7 @@ Look for these log entries:
 ```
 
 **Pro Dashboard (`page=mcp-ai-orchestration-pro`):**
-```
+```text
 [NV oOS] DEBUG: [Pro Dashboard] Starting system status collection
 [NV oOS] DEBUG: [Pro Dashboard] Collecting cron status
 [NV oOS] DEBUG: [Pro Dashboard] Cron status collected {...}
@@ -115,7 +115,7 @@ Look for these log entries:
 ```
 
 **Error messages to look for:**
-```
+```text
 [NV oOS] ERROR: [Admin Dashboard] Failed to collect cron status: [error message]
 [NV oOS] ERROR: [Admin Dashboard] Failed to collect async status: [error message]
 [NV oOS] ERROR: [Admin Dashboard] Failed to collect health status: [error message]
@@ -131,7 +131,7 @@ Look for these log entries:
 **Symptom:** Logs show "class not available" messages
 
 **Diagnostic Output:**
-```
+```text
 WP_MCP_AI_Cron_Status_Service class not available
 WP_MCP_AI_Async_Health_Monitor class not available  
 WP_MCP_AI_Orchestration_Health_Service class not available

@@ -121,7 +121,7 @@ Use `WP_MCP_AI_Job_Notifier` as the unifying read view; fall back to per-namespa
 
 Replace the plain "Tool is processing…" line with a compact card:
 
-```
+```text
 ┌──────────────────────────────────────────────┐
 │ ⏳  generate_video                  [Cancel]  │
 │     Uploading frames…     72%  ~18s left      │
@@ -236,7 +236,7 @@ Replace the 4-counter strip with a `Jobs: 2 running` button opening a side drawe
 
 ## Files Likely Touched
 
-```
+```text
 assets/js/chat.js                                           # phases 0, 2, 3a, 3b, 3c
 assets/js/cron-status-service.js                           # phases 1, 2 (new or split)
 assets/js/tasks-drawer.js                                  # phase 3b (new)

@@ -21,7 +21,7 @@ The NV oOS plugin's **Settings Management** page (`admin.php?page=wp-mcp-ai-dash
 
 ### 2.1 Current State
 
-```
+```text
 Backup & Restore exports:
   └── wp_mcp_ai_settings (merged with wp_mcp_ai_credentials)
 ```

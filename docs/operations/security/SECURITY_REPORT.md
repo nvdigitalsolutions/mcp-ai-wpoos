@@ -201,7 +201,7 @@ This document provides a comprehensive security assessment comparing the securit
 ## Configuration Recommendations
 
 ### 🏢 **Enterprise/Production Environment**
-```
+```text
 ✅ Require Authentication for All Access: ON
 ✅ Protect All Endpoints: ON
 ✅ Protect Direct Media URLs: ON
@@ -220,7 +220,7 @@ This document provides a comprehensive security assessment comparing the securit
 ```
 
 ### 🧪 **Development/Testing Environment**
-```
+```text
 ⚠️ Require Authentication for All Access: OFF
 ⚠️ Selective Endpoint Protection: As needed
 ❌ Protect Direct Media URLs: OFF (for convenience)
@@ -235,7 +235,7 @@ This document provides a comprehensive security assessment comparing the securit
 ```
 
 ### 🌐 **Public API/Integration Environment**
-```
+```text
 ✅ Require Authentication for All Access: ON
 ✅ Allow Guest Access: ON (for guest tokens)
 ✅ Selective Endpoint Protection: Chat/Tools only

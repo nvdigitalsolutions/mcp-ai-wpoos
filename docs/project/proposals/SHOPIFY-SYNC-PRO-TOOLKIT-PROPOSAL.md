@@ -38,7 +38,7 @@ Analysis of leading Shopify-WooCommerce connectors (Shopify Connector for WooCom
 
 All major commerce sync platforms (CedCommerce, WebToffee, QuickSync, miniOrange) follow the same five-layer pattern:
 
-```
+```text
 External API ──(scheduled/bulk pull)──▶ Local Sync Table (CCT or custom)
                                               │
                     ┌─────────────────────────┼─────────────────────────┐
@@ -120,7 +120,7 @@ Understanding the cost model is essential to the architecture:
 
 ### 2.1 Component Diagram
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────┐
 │  ADMIN UI                                                     │
 │  Shopify Sync Toolkit Settings Page                           │
@@ -160,7 +160,7 @@ Understanding the cost model is essential to the architecture:
 
 ### 2.2 Data Flow (Read Path — AI Tool Query)
 
-```
+```text
 LLM Agent: "show me all Shopify products below reorder threshold"
         │
         ▼
@@ -177,7 +177,7 @@ shopify_sync_inventory tool (execute)
 
 ### 2.3 Data Flow (Full Sync Path — Bulk Operation)
 
-```
+```text
 Action Scheduler fires wp_mcp_ai_shopify_full_sync
         │
         ▼
@@ -207,7 +207,7 @@ Sync_Engine::run_full_sync()
 
 ### 2.4 Data Flow (Webhook Path — Real-Time Delta)
 
-```
+```text
 Shopify sends POST to /wp-json/mcp-ai/v1/shopify/webhook
   Headers: X-Shopify-Hmac-SHA256, X-Shopify-Topic, X-Shopify-Shop-Domain
         │
@@ -446,7 +446,7 @@ wp shopify-sync cost-report               # Show 30-day GraphQL cost report
 
 ## Appendix B: File Manifest
 
-```
+```text
 New files (~15):
 ├── addons/pro/includes/
 │   ├── class-wp-mcp-ai-shopify-sync-cct-manager.php       # CCT cache management
@@ -475,7 +475,7 @@ Modified files (2):
 
 ## Appendix C: Webhook Endpoint Specification
 
-```
+```text
 POST /wp-json/mcp-ai/v1/shopify/webhook
 
 Headers:

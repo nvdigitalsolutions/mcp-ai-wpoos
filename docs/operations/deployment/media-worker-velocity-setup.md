@@ -217,7 +217,7 @@ curl -H "X-Site-Token: <tokenA>" https://<velocity-app-url>/api/health/full
 
 ## 8. Deployment Flow (One-way Sync)
 
-```
+```text
 monorepo PR (addons/media-worker/**)
   → merge to alpha-working/main
   → sync-media-worker.yml (git subtree split, ~20 min)

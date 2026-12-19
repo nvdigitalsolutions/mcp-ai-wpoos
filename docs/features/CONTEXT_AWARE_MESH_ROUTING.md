@@ -45,7 +45,7 @@ Implemented context-aware routing in the mesh router based on extensive research
 **Purpose:** Route requests to geographically nearby peers to minimize latency.
 
 **Algorithm:**
-```
+```text
 Score Calculation:
 - Same region: 100 points (e.g., us-east → us-east)
 - Nearby region: 75 points (e.g., us-east → us-west)
@@ -145,7 +145,7 @@ $body['metadata'] = $context['metadata'];  // Custom metadata
 ### Scoring Weight Redistribution
 
 **Original Weights:**
-```
+```text
 Response Time:    25%  (Lower is better)
 Load:             20%  (Lower is better)
 Success Rate:     20%  (Higher is better)
@@ -156,7 +156,7 @@ TOTAL:           100%
 ```
 
 **New Weights:**
-```
+```text
 Response Time:    20%  (-5%)
 Load:             15%  (-5%)
 Success Rate:     15%  (-5%)
@@ -354,7 +354,7 @@ $context = array(
 - Total peers evaluated
 
 **Example:**
-```
+```text
 [mesh_routing_ai_optimized] AI-optimized peer selection completed with context-aware routing.
 {
     "selected_peer": "hub-us-east-1",

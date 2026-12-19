@@ -618,7 +618,7 @@ Same process as Gmail (see above). Enable the **Google Drive API** instead of (o
 
 #### Webhook
 
-```
+```text
 POST {your-site}/wp-json/mcp-ai/v1/webhooks/telegram/{connection_id}
 ```
 
@@ -676,7 +676,7 @@ POST {your-site}/wp-json/mcp-ai/v1/webhooks/telegram/{connection_id}
 
 #### Webhook
 
-```
+```text
 POST {your-site}/wp-json/mcp-ai/v1/webhooks/whatsapp/{connection_id}
 ```
 
@@ -723,7 +723,7 @@ POST {your-site}/wp-json/mcp-ai/v1/webhooks/whatsapp/{connection_id}
 
 #### Webhook
 
-```
+```text
 POST {your-site}/wp-json/mcp-ai/v1/webhooks/slack/{connection_id}
 ```
 
@@ -775,7 +775,7 @@ POST {your-site}/wp-json/mcp-ai/v1/webhooks/slack/{connection_id}
 
 #### Webhook
 
-```
+```text
 POST {your-site}/wp-json/mcp-ai/v1/webhooks/discord/{connection_id}
 ```
 
@@ -834,7 +834,7 @@ POST {your-site}/wp-json/mcp-ai/v1/webhooks/discord/{connection_id}
 
 #### Webhook
 
-```
+```text
 POST {your-site}/wp-json/mcp-ai/v1/webhooks/teams/{connection_id}
 ```
 
@@ -883,7 +883,7 @@ POST {your-site}/wp-json/mcp-ai/v1/webhooks/teams/{connection_id}
 
 #### Webhook
 
-```
+```text
 POST {your-site}/wp-json/mcp-ai/v1/webhooks/messenger/{connection_id}
 ```
 
@@ -1066,7 +1066,7 @@ Same process as Gmail — create OAuth2 credentials, enable the Google Chat API,
 
 #### Webhook
 
-```
+```text
 POST {your-site}/wp-json/mcp-ai/v1/webhooks/apple/{connection_id}
 ```
 
@@ -1126,7 +1126,7 @@ POST {your-site}/wp-json/mcp-ai/v1/webhooks/apple/{connection_id}
 
 #### Webhook
 
-```
+```text
 POST {your-site}/wp-json/mcp-ai/v1/webhooks/office365/{connection_id}
 ```
 
@@ -1177,7 +1177,7 @@ POST {your-site}/wp-json/mcp-ai/v1/webhooks/office365/{connection_id}
 
 #### Webhook
 
-```
+```text
 POST {your-site}/wp-json/mcp-ai/v1/webhooks/icloud/{connection_id}
 ```
 
@@ -1267,7 +1267,7 @@ For Catalog API, a JWT bearer token is dynamically fetched from `https://api.sho
 
 Chat channel connections register webhooks so external platforms can push incoming messages to your WordPress site in real time. All webhook URLs follow the pattern:
 
-```
+```text
 {your-site}/wp-json/mcp-ai/v1/webhooks/{type}/{connection_id}
 ```
 

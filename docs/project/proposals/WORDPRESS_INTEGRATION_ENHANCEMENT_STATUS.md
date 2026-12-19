@@ -48,7 +48,7 @@ This document tracks the implementation status of the WordPress Integration Enha
 - ❌ Metaboxes and settings pages need review
 
 **Files Found with Unescaped Output:**
-```
+```text
 includes/admin/class-wp-mcp-ai-admin-media-library-columns.php
 includes/admin/class-wp-mcp-ai-pro-dashboard-diagnostic.php
 includes/admin/class-wp-mcp-ai-admin-orchestration-dashboard.php
@@ -77,7 +77,7 @@ includes/admin/sections/class-wp-mcp-ai-section-*.php
 - ❌ Standalone HTML/Charts need documentation or conversion
 
 **Files Found with Direct Script/Style Tags:**
-```
+```text
 includes/admin/class-wp-mcp-ai-pro-dashboard.php (multiple instances)
 includes/admin/class-wp-mcp-ai-pro-dashboard-diagnostic.php
 includes/admin/class-wp-mcp-ai-admin-dlq-manager.php

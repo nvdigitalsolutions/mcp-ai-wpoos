@@ -207,7 +207,7 @@ All tools implement:
 ### New Files Created (9 total)
 
 **Tool Classes (6 files):**
-```
+```text
 addons/pro/includes/tools/class-wp-mcp-ai-tool-yahoo-ff-auth.php (7.4KB)
 addons/pro/includes/tools/class-wp-mcp-ai-tool-yahoo-ff-get-leagues.php (12KB)
 addons/pro/includes/tools/class-wp-mcp-ai-tool-yahoo-ff-get-roster.php (12KB)
@@ -217,13 +217,13 @@ addons/pro/includes/tools/class-wp-mcp-ai-tool-yahoo-ff-league-standings.php (15
 ```
 
 **Documentation (2 files):**
-```
+```text
 docs/tools/yahoo-fantasy-football-toolkit.md (14KB)
 docs/tools/yahoo-fantasy-football-quick-reference.md (4KB)
 ```
 
 **Modified Files (1 file):**
-```
+```text
 includes/class-wp-mcp-ai-tool-registry.php
   - Added 6 tool class registrations to $extended_tools array
   - Added 6 tool slug mappings to tool group map

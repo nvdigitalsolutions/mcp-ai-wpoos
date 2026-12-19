@@ -10,7 +10,7 @@
 
 Users returning to a previous ACP conversation from an editor saw:
 
-```
+```text
 Resource not found: {
   "sessionId": "sess_a7d845fd10a3cdb96342cff74432834b"
 }
@@ -187,7 +187,7 @@ and `metadata` = the same allowlisted `{source: acp, acp: {...}}` block.
 
 ## 6. State machine and failure semantics
 
-```
+```text
 create/update/appendMessage ──▶ projection_state = pending, projected_at = 0
         │
         ├─ project() returns synced ──▶ synced

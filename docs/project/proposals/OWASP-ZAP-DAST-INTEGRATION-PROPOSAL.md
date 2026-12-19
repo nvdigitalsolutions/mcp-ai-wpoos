@@ -56,7 +56,7 @@ This plugin is a **high-value DAST candidate** because:
 
 ### Pipeline Placement (Shift-Left Consensus)
 
-```
+```text
 PR opened
   → SAST (lint, PHPStan, dependency audit, regression guards)
   → Unit tests

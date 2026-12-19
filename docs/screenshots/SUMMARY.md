@@ -10,7 +10,7 @@ This documentation effort establishes a complete framework for screenshot docume
 
 ### 1. Documentation Structure Created
 
-```
+```text
 docs/screenshots/
 ├── README.md                  # Master guide with 71-item checklist
 ├── QUICK_START.md             # Quick guide for contributors

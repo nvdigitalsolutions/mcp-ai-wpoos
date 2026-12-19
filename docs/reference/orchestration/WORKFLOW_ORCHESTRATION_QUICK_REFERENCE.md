@@ -425,7 +425,7 @@ Use the `validate_workflow` tool to check workflow syntax and structure:
 - **Loop Iterations**: Total iterations across all loops
 
 **Example Output:**
-```
+```text
 **Performance Metrics:**
 - Total Duration: 12.5s
 - Steps Executed: 8
@@ -458,14 +458,14 @@ Use the `validate_workflow` tool to check workflow syntax and structure:
 - **DAG workflows**: Layer-based dependency visualization
 
 **Example for Sequential Workflow:**
-```
+```text
 1. next-task →
 2. clean-content →
 3. notify_admin →
 ```
 
 **Example for Parallel Workflow:**
-```
+```text
 1. [Parallel Block ⇉]
    ├─ clean-content
    ├─ optimize-perf
@@ -473,7 +473,7 @@ Use the `validate_workflow` tool to check workflow syntax and structure:
 ```
 
 **Example for DAG Workflow:**
-```
+```text
 Layer 0:
   analyze → [process_content, check_perf]
 

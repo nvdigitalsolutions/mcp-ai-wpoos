@@ -119,7 +119,7 @@ The industry consensus loop (Arthur, futureagi, Galileo, 2026): offline eval sui
 
 The enhancement upgrades the existing subsystems into a closed evolutionary loop. New components are marked (New); existing components are reused.
 
-```
+```text
 ┌────────────────────── Artifact Evolution Loop ─────────────────────────┐
 │                                                                        │
 │  ┌── Telemetry (existing) ──────────────────────────────────────────┐  │
@@ -319,7 +319,7 @@ Implemented in Base (deviation from the Pro tag below — every dependency alrea
 
 ## Dependencies Between Phases
 
-```
+```text
 A (wiring + safety) ──► B (fitness) ──► C (population) ──► D (mutators) ──► E (gate) ──► F (deploy)
         │                     │                │                  │
         └── G (governance, cross-cutting) ◄────────────────────────┘

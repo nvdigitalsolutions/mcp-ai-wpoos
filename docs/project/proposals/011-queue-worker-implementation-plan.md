@@ -34,7 +34,7 @@ This implementation delivers **Phase 3** from Proposal 010 and **Phases 2-5** fr
 
 ## Implementation Order
 
-```
+```text
 Step 1: Create new DB tables on activation
    ↓
 Step 2: Migrate WP_MCP_AI_Dead_Letter_Queue → custom table
@@ -83,7 +83,7 @@ Follow the pattern established by `WP_MCP_AI_Async_Job_Queue`:
 
 ## File List
 
-```
+```text
 MODIFIED:
   includes/class-wp-mcp-ai-job-queue-manager.php
   includes/class-wp-mcp-ai-dead-letter-queue.php

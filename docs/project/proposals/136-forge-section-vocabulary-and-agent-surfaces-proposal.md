@@ -308,7 +308,7 @@ New command: `forge export-system <profile.json> --target <dir> [--name <slug>]`
 
 Emits, from an already-scaffolded and built project:
 
-```
+```text
 <dir>/
   tokens.css          flat --forge-* custom properties (and --nvs-* aliases)
   tokens.dtcg.json    the 126 emission, + $extensions.nvoos.pro/* metadata

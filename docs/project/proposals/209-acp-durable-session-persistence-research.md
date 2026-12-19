@@ -21,7 +21,7 @@ hosts so that:
 
 The reported error was:
 
-```
+```text
 Resource not found: {
   "sessionId": "sess_a7d845fd10a3cdb96342cff74432834b"
 }
