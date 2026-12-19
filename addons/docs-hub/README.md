@@ -541,6 +541,7 @@ reference (settings, filters, template markup and status codes).
 | `nvoos_docs_hub_rebuild_chunk_size` | Number of files processed per chunked-rebuild tick (default `25`). |
 | `nvoos_docs_hub_rebuild_tick_budget` | Per-tick wall-clock budget in seconds (default `15`). |
 | `nvoos_docs_hub_max_files_total` | Aggregate cap on total indexed files per rebuild (default `5000`). |
+| `nvoos_docs_hub_remote_max_files` | Per-repository cap on remote Markdown / `.txt` files fetched during a rebuild (default `500`; receives `$max, $owner, $repo`). Selection filters and Excluded paths apply before the cap — see [`docs/remote-repos.md`](docs/remote-repos.md#file-cap-and-large-repositories). |
 | `nvoos_docs_hub_can_read_section` | Return `false` or `WP_Error` to restrict public REST access to a specific slug |
 | `nvoos_docs_hub_can_render` | Return `false` to suppress the shortcode/block output entirely (e.g. for role-gating) |
 | `nvoos_docs_hub_manifest` | Filter the final manifest array before caching |
