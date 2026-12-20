@@ -197,6 +197,16 @@ describe( 'managed runtime — proxy routes', () => {
 		expect( src ).toContain( '../../lib/managed-proxy' );
 		expect( src ).toContain( 'x-nvoos-media-placeholder' );
 	} );
+
+	it( 'never relays an HTML error page from the CMS as a media asset', () => {
+		// A 404/503 + text/html from the CMS (maintenance/coming-soon holding
+		// page) must become a clean non-HTML 404 — otherwise an image URL gets an
+		// HTML body and a route check cannot tell it from a missing route.
+		const src = renderMediaProxyTs();
+		expect( src ).toMatch( /upstream\.status\s*>=\s*400/ );
+		expect( src ).toContain( "'content-type': 'text/plain; charset=utf-8'" );
+		expect( src ).toContain( 'status: 404' );
+	} );
 } );
 
 describe( 'managed runtime — revalidate endpoint', () => {
