@@ -169,20 +169,40 @@ function normalizeLinkPath( path: string ): string {
 }
 
 /**
- * Resolve an internal `.md` link on a LOCAL page to a SPA hash route.
+ * Directory index page candidates, in priority order.
+ *
+ * Mirrors the SPA/README convention (MkDocs accepts README.md as an
+ * index page; this repo has 120 README.md and 0 index.md): a directory
+ * link such as `getting-started/` resolves to `<dir>/readme` when that
+ * page is indexed, then `<dir>/index`, then `<dir>/<dirname>`.
+ *
+ * @param dirSlug The directory path as a slug (e.g. `getting-started/chat`).
+ * @return string[] Candidate slugs in priority order.
+ */
+function directoryIndexSlugs( dirSlug: string ): string[] {
+	const trimmed = dirSlug.replace( /\/+$/, '' );
+	if ( ! trimmed ) {
+		return [];
+	}
+	const lastSegment = trimmed.slice( trimmed.lastIndexOf( '/' ) + 1 );
+	return [ trimmed + '/readme', trimmed + '/index', trimmed ];
+}
+
+/**
+ * Resolve an internal `.md` link or a directory link on a LOCAL page to a
+ * SPA hash route.
  *
  * The server resolves the same way (slug map first, then the filesystem),
  * so the slug computed here matches the manifest when the target page is
+ * indexed. Directory links (no extension, optional trailing slash, e.g.
+ * `features/chat/`) resolve to the directory's index page when one is
  * indexed. Links to files that are not indexed (e.g. `.context/*` for
  * guests) are left untouched so the browser falls back to its default
  * behaviour instead of silently dropping the click.
  */
 function resolveLocalHref( href: string, pagePath: string, slugSet: Set<string> ): string {
-	// Absolute URLs and non-markdown links pass through untouched.
+	// Absolute URLs pass through untouched.
 	if ( /^[a-z][a-z0-9+.-]*:/i.test( href ) ) {
-		return href;
-	}
-	if ( ! /\.md(#[^)]*)?$/i.test( href ) ) {
 		return href;
 	}
 
@@ -192,14 +212,29 @@ function resolveLocalHref( href: string, pagePath: string, slugSet: Set<string> 
 
 	const sourceDir = pagePath.includes( '/' ) ? pagePath.replace( /\/[^/]*$/, '' ) : '';
 	const target = sourceDir ? sourceDir + '/' + hrefPath : hrefPath;
-	const slug = deriveSlugFromPath( normalizeLinkPath( target ) );
+	const normalized = normalizeLinkPath( target );
 
-	if ( ! slug || ! slugSet.has( slug ) ) {
-		return href;
+	if ( /\.md$/i.test( hrefPath ) ) {
+		const slug = deriveSlugFromPath( normalized );
+		if ( ! slug || ! slugSet.has( slug ) ) {
+			return href;
+		}
+		// Preserve heading anchors (e.g. #/slug#installation) for in-page scroll.
+		return '#/' + slug + fragment;
 	}
 
-	// Preserve heading anchors (e.g. #/slug#installation) for in-page scroll.
-	return '#/' + slug + fragment;
+	// Directory link: only resolve bare paths (no extension) to an index page.
+	if ( /\.[a-z0-9]+$/i.test( hrefPath.replace( /\/$/, '' ) ) ) {
+		return href;
+	}
+	const dirSlug = deriveSlugFromPath( normalized );
+	for ( const candidate of directoryIndexSlugs( dirSlug ) ) {
+		if ( slugSet.has( candidate ) ) {
+			return '#/' + candidate + fragment;
+		}
+	}
+
+	return href;
 }
 
 // ---------------------------------------------------------------------------
