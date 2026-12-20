@@ -76,6 +76,7 @@ function nvoos_dh_demo_docs(): array {
 ---
 title: Getting Started
 order: 10
+description: A GitBook-style docs site rendered from ten Markdown files — no build step, no API keys.
 ---
 
 # Welcome to Docs Hub

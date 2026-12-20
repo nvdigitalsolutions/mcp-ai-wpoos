@@ -133,6 +133,50 @@ describe( 'ContentArea', () => {
 		expect( container.querySelector( '.dh-code-block' ) ).not.toBeNull();
 	} );
 
+	it( 'renders a :::note container directive as a Callout (regression: 0.17.0 flattened it to a div)', () => {
+		const md = ':::note\nThis is a note.\n:::\n';
+		const { container } = renderArea( <ContentArea content={ md } /> );
+		const callout = container.querySelector( '.dh-callout' );
+		expect( callout ).not.toBeNull();
+		expect( callout ).toHaveClass( 'dh-callout-note' );
+		expect( callout?.textContent ).toContain( 'This is a note.' );
+		// The raw directive markup must never leak into the rendered output.
+		expect( container.textContent ).not.toContain( ':::' );
+	} );
+
+	it( 'renders :::tip / :::warning / :::danger variants', () => {
+		const md = ':::tip\nTip body\n:::\n\n:::warning\nWarning body\n:::\n\n:::danger\nDanger body\n:::\n';
+		const { container } = renderArea( <ContentArea content={ md } /> );
+		const variants = Array.from( container.querySelectorAll( '.dh-callout' ) ).map(
+			( el ) => el.className
+		);
+		expect( variants ).toEqual(
+			expect.arrayContaining( [
+				expect.stringContaining( 'dh-callout-tip' ),
+				expect.stringContaining( 'dh-callout-warning' ),
+				expect.stringContaining( 'dh-callout-danger' ),
+			] )
+		);
+	} );
+
+	it( 'renders inline code inside a callout as <code>, not a code block (regression: 0.17.0)', () => {
+		const md = ':::note\nThis is what a `:::note` callout looks like.\n:::\n';
+		const { container } = renderArea( <ContentArea content={ md } /> );
+		// The callout body must not contain a block code panel.
+		expect( container.querySelector( '.dh-code-block' ) ).toBeNull();
+		// The inline code span is present with its literal text.
+		const inline = container.querySelector( '.dh-callout code' );
+		expect( inline ).not.toBeNull();
+		expect( inline?.textContent ).toBe( ':::note' );
+	} );
+
+	it( 'renders plain inline code as <code> (not .dh-code-block)', () => {
+		const md = 'Use the `wp nvoos-docs rebuild` command.';
+		const { container } = renderArea( <ContentArea content={ md } /> );
+		expect( container.querySelector( '.dh-code-block' ) ).toBeNull();
+		expect( container.querySelector( 'p code' )?.textContent ).toBe( 'wp nvoos-docs rebuild' );
+	} );
+
 	it( 'opens remote links in a new tab when remoteUrl is supplied', () => {
 		renderArea(
 			<ContentArea

@@ -4,7 +4,7 @@ Tags: documentation, markdown, github
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.17.0
+Stable tag: 0.17.1
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -525,6 +525,14 @@ and https://nvdigitalsolutions.com/refund-policy.
 
 == Changelog ==
 
+= 0.17.1 =
+
+Fix: callouts and inline code rendering (react-markdown v10 regression).
+
+* `:::note` / `:::tip` / `:::warning` / `:::danger` callout blocks render as styled callouts again (they were flattened to plain divs in 0.17.0 because the directive name no longer arrived on `node.data`).
+* Inline code inside paragraphs and callouts renders as inline `code` again instead of a full code block.
+* Demo content: the Playground demo's first page now carries a short description.
+
 = 0.17.0 =
 
 Design system integration and branding.
@@ -753,6 +761,9 @@ Design system integration and branding.
 * Initial release.
 
 == Upgrade Notice ==
+
+= 0.17.1 =
+Fixes callout blocks (`:::note` etc.) and inline code rendering, which 0.17.0 displayed as plain text / code panels. No settings changes.
 
 = 0.17.0 =
 Branding: the Docs Hub now shows a logo/wordmark from the NV oOS Design System brand kit (or Docs Hub settings), a branded footer, and an expanded Design System token bridge. No settings changes required — set the brand via Settings → NV oOS Docs Hub or the Design System brand kit.

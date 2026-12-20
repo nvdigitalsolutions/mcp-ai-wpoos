@@ -1,5 +1,23 @@
 # NV oOS Docs Hub — Changelog
 
+## 0.17.1 — 2026-12-21
+
+Fix: callouts and inline code rendering (react-markdown v10 regression from 0.17.0).
+
+- **Callouts render again.** `:::note` / `:::tip` / `:::warning` / `:::danger` container
+  directives were flattened to plain divs because `node.data.directiveName` no longer
+  survives remark-rehype into the react-markdown v10 `div` renderer. The renderer now
+  reads the `data-directive` prop (the plugin's `hProperties`) and falls back to
+  `node.data.directiveName` for older shapes.
+- **Inline code renders inline again.** react-markdown v10 stopped passing `inline` to
+  the `code` component (undefined) — every inline `code` span was routed through the
+  block `CodeBlock` path (callout bodies like `:::note` turned into dark code panels).
+  Inline is now detected the v10 way: no `language-*` class and no trailing newline.
+- **Tests:** `src/__tests__/components.test.tsx` — callout variants + inline-code
+  regressions. SPA dist rebuilt.
+- **Demo content:** the Playground demo's first page now carries a frontmatter
+  description (subtitle instead of a duplicated opening paragraph).
+
 ## 0.17.0 — 2026-12-19
 
 Design system integration & branding.
