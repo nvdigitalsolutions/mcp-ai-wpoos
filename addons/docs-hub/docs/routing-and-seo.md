@@ -52,6 +52,21 @@ Pages served in route mode are self-contained HTML5 documents:
 Raw HTML in Markdown is escaped (never passed through) and the rendered HTML
 is always filtered through an explicit `wp_kses()` allowlist.
 
+### Link resolution
+
+Relative Markdown links resolve against the page's directory and then the
+indexed slug map, in both render modes:
+
+- `*.md` links become `/{base}/{slug}` (route mode) or `#/{slug}` (hash mode)
+  when the target page is indexed; heading anchors are preserved.
+- **Directory links** (no extension, e.g. `getting-started/`,
+  `user-guides/chat/`) resolve to the directory's landing page in priority
+  order: `<dir>/README.md` → `<dir>/index.md` → the directory slug itself.
+  When no landing page is indexed the link is left untouched. Anchors are
+  preserved (`features/chat/#setup` → `/{base}/features/chat/readme#setup`).
+- Image and other relative assets resolve through `{asset_base_url}` when it
+  is configured; absolute URLs are protocol-checked and passed through.
+
 ## SEO metadata
 
 For each page the head contains:

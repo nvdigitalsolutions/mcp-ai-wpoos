@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-20T19:29:52+00:00\n"
-"Project-Id-Version: NV oOS Docs Hub 0.17.1\n"
+"POT-Creation-Date: 2026-12-20T20:26:37+00:00\n"
+"Project-Id-Version: NV oOS Docs Hub 0.17.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nvoos-docs-hub\n"
 "X-Domain: nvoos-docs-hub\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -563,7 +563,7 @@ msgstr ""
 
 #: includes/admin/class-nvoos-docs-hub-editor.php:536
 #: includes/class-nvoos-docs-hub-privacy.php:193
-#: includes/class-nvoos-docs-hub-renderer.php:870
+#: includes/class-nvoos-docs-hub-renderer.php:918
 #: includes/shortcode/class-nvoos-docs-hub-shortcode.php:669
 msgid "Note"
 msgstr ""
@@ -2990,17 +2990,17 @@ msgstr ""
 msgid "Remote documentation host did not resolve."
 msgstr ""
 
-#: includes/class-nvoos-docs-hub-renderer.php:872
+#: includes/class-nvoos-docs-hub-renderer.php:920
 #: includes/shortcode/class-nvoos-docs-hub-shortcode.php:670
 msgid "Tip"
 msgstr ""
 
-#: includes/class-nvoos-docs-hub-renderer.php:874
+#: includes/class-nvoos-docs-hub-renderer.php:922
 #: includes/shortcode/class-nvoos-docs-hub-shortcode.php:671
 msgid "Warning"
 msgstr ""
 
-#: includes/class-nvoos-docs-hub-renderer.php:876
+#: includes/class-nvoos-docs-hub-renderer.php:924
 #: includes/shortcode/class-nvoos-docs-hub-shortcode.php:672
 msgid "Danger"
 msgstr ""

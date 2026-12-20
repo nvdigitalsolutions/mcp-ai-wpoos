@@ -21,7 +21,7 @@ This directory is subtree-synced to its standalone repository [`nvdigitalsolutio
 | **React SPA** | Hash-router SPA with Sidebar → Content → Right-TOC three-column grid |
 | **Folder-tree navigation** | Nested, collapsible sidebar folders grouped by slug path (`features/ai-providers/gemini` → Features → AI Providers → Gemini); the active page's folders auto-expand |
 | **Full-text search** | Search 2.0: full-body, heading-aware, field-weighted search with phrases, prefixes, bounded typo tolerance, synonyms and boosts, highlighted snippets, source/tag/type filters and a results page + FlexSearch client-side fallback — see [`docs/search.md`](docs/search.md) |
-| **Markdown rendering** | GFM tables, task lists, fenced code blocks, `:::note/tip/warning/danger` callouts |
+| **Markdown rendering** | GFM tables, task lists, fenced code blocks, `:::note/tip/warning/danger` callouts; directory links (`getting-started/`) resolve to the directory's landing page (`README.md`, then `index.md`, then the directory slug) |
 | **Frontmatter metadata** | Descriptions, tags, verification badges, reading time, sidebar titles/icons — see [`docs/metadata-schema.md`](docs/metadata-schema.md) |
 | **Read-access visibility** | Audience groups, drafts, hidden pages and `.context` files filtered per user with signature-keyed caches |
 | **Content linting** | `wp nvoos-docs lint [--format=json] [--strict]`, admin-only `GET /lint`, and a settings-page summary card |
@@ -358,6 +358,7 @@ Because the NV oOS base plugin updates **in place** (the built-in updater copies
 ### Broken-link detection & suggestions (since v0.4.1)
 
 - `detect_broken_links()` resolves relative links against the indexed slug map before falling back to filesystem checks, so repo-relative links on remote-only indexes are no longer flagged as broken.
+- Directory links (a bare path with no `.md` extension, e.g. `getting-started/` or `user-guides/chat`) resolve to the directory's index page in the same priority order the SPA uses — `<dir>/readme`, `<dir>/index`, then `<dir>` itself (since v0.17.2) — so a directory link is no longer flagged when its landing page is indexed.
 - `suggest_fix()` fuzzy matching is case-insensitive and compares both the filename stem and the normalized target path, so moved files produce correct suggestions; confidence is clamped to [0.3, 1.0].
 
 ---
