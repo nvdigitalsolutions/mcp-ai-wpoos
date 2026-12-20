@@ -402,6 +402,7 @@ submission track, NOT something to allowlist. The docs-hub ZIP is clean
 | `mismatched_plugin_name` | Warning | The readme `=== Title ===` must equal the plugin header `Plugin Name` exactly. A marketing suffix (“— Brand Tokens & Emails”) triggers it; keep the short name in both |
 | `plugin_header_tested_up_to_not_allowed` | ERROR | Declare `Tested up to` **only in readme.txt**, never in the plugin header. PCP errors on the duplicate |
 | `upgrade_notice_limit` | Warning | Each version's `== Upgrade Notice ==` entry must be ≤300 characters. Long migration notes belong in the Changelog |
+| `readme_parser_warnings_trimmed_section_description` | Warning — **visible to committers on the wp.org #developers page**, but not an error | The wp.org readme parser truncates every section at **2,500 characters** (except `== Frequently Asked Questions ==` and `== Changelog ==`, which get 5,000). The admin notice says "2,500 words" — it is **characters**. Fix: keep `== Description ==` under 2,500 chars; moving prose to another section does not help (every section is capped). Verify with a regex length count (`== Description ==(.*?)\n== Installation ==`), not the API `sections.description` length — the API renders the whole untruncated text so it will look fine. Hit on docs-hub 0.17.0 (6,278 chars → 2,464, SVN r3880900, 2026-12-21). Same cap applies to `== Privacy ==`, `== External Services ==`, etc. |
 | `DiscouragedFunctions.load_plugin_textdomainFound` | Warning | Omit `load_plugin_textdomain()` for wp.org-hosted plugins; WP auto-loads language packs. Keep it only for non-standard `Domain Path`s |
 | `hidden_files` | ERROR | No dotfiles in the ZIP. `languages/.gitkeep` is the classic offender — add it to `.distignore`, `.gitattributes` (`export-ignore`) and the staging tar excludes |
 | `WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound` | Warning | Hook names must derive from the plugin prefix/slug (`nvoos_nds_*`), not a short abbreviation (`nds_*`). Rename before the first wp.org release |
@@ -1040,6 +1041,14 @@ Layout mirrors `plugins/nvoos-content-graph/.wordpress-org/`:
   trunk-only readme edit (new FAQ entry, caption tweak) does not surface on
   the plugin page until the next tagged release. Confirm by diffing the
   page's last FAQ against `trunk/readme.txt` and `tags/<stable>/readme.txt`.
+- **A readme fix to a shipped release must land in BOTH `trunk/readme.txt`
+  and `tags/<stable>/readme.txt` in the same SVN commit.** The directory reads
+  the stable-tag copy, so a trunk-only readme edit (the 2,500-char Description
+  trim, a FAQ correction) does not clear the import warning on the plugin page
+  until the next tag. Committed both on docs-hub 0.17.0 (SVN r3880900,
+  2026-12-21). The `#developers` import-warning notice is computed at import
+  time — it clears on the next import, not immediately; verify the tag copy
+  with `svn cat https://plugins.svn.wordpress.org/<slug>/tags/<ver>/readme.txt`.
 - **Adding screenshots does not invalidate the plugin-info cache.** The
   authoritative source is
   `https://api.wordpress.org/plugins/info/1.2/?action=plugin_information&request[slug]=<slug>`:
@@ -1246,6 +1255,13 @@ taller fullPage shot:
 - `== Screenshots ==` section with `1. Alt text` lines matching
   `screenshot-{N}.png` in SVN assets; add when the PNGs land.
 - `Stable tag` must equal the plugin header `Version`; `Tested up to` latest WP.
+- **Section length caps are CHARACTERS, not words**: every readme section is
+  truncated at 2,500 chars by the wp.org parser (FAQ and Changelog get 5,000).
+  A `readme_parser_warnings_trimmed_section_description` PCP warning and the
+  "Description section is too long and was truncated" notice on the plugin's
+  `#developers` page both mean the same thing. Trim the section; do not
+  relocate the text to another capped section. Check all sections, not just
+  Description — Privacy / External Services have been over the cap too.
   `Tested up to` must be **major.minor only** (`7.1`) — when the value
   matches the latest stable, a patch-level value (`7.1.1`) is a PCP ERROR
   `invalid_tested_upto_minor` ("The version number should only include major
