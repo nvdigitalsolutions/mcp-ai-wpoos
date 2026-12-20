@@ -414,6 +414,18 @@ export interface ForgeManifest {
 		bundle?: { src: string; css: string; integrity: string; cssIntegrity: string };
 	};
 	/**
+	 * Site MCP surface (Proposal 182/216) — public URLs only; the manifest
+	 * stays safe in a public repo. Present only when `deploy.mcp` is enabled.
+	 * The header Connect AI menu reads it to render its links.
+	 */
+	mcp?: {
+		enabled: boolean;
+		/** Absolute MCP endpoint (`<publicOrigin>/mcp`). */
+		url: string;
+		/** `claude mcp add --transport http …` command for the endpoint. */
+		installCommand: string;
+	};
+	/**
 	 * Tracking provenance (Proposal 130) — vendor names and the consent mode
 	 * only. No ids, no tokens: the manifest must stay safe in a public repo.
 	 */
@@ -6147,7 +6159,18 @@ async function scaffoldProject(
 					},
 			  }
 			: {} ),
-		// Proposal 139 — the media policy, emitted only when the profile sets
+	// Proposal 216 — the site MCP surface, emitted only when deploy.mcp is
+	// enabled. The header Connect AI menu reads this to render its links.
+	...( siteMcp.enabled
+		? {
+				mcp: {
+					enabled: true,
+					url: `${ siteMcpPublicOrigin }/mcp`,
+					installCommand: `claude mcp add --transport http nvoos-site ${ siteMcpPublicOrigin }/mcp`,
+				},
+		  }
+		: {} ),
+	// Proposal 139 — the media policy, emitted only when the profile sets
 		// one: an absent block IS the default (CMS host, localization on).
 		...( profile.media
 			? {

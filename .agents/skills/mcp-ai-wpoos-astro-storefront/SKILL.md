@@ -153,6 +153,14 @@ npm run lhci:ci                                        # CHROME_PATH → Playwri
   caught them on the next mirror build. A bare `npx astro build` does NOT
   type-check; `npm run build` (which chains `astro check`) and CI both do.
 
+- **tsconfig `baseUrl` is a TS 6 deprecation (TS5101, fixed 2026-12-20):** the
+  project runs TypeScript 6.0.3, which warns `Option 'baseUrl' is deprecated
+  and will stop functioning in TypeScript 7.0`. Velocity's `tsconfig.json`
+  carried `"baseUrl": "."` + an unused `@lib/*` path alias; the alias was
+  referenced nowhere, so both were removed (no behaviour change). Do not add a
+  `baseUrl` back — TS 6 prefers `paths` relative to the tsconfig directory, and
+  `astro check` is the authoritative type check (`tsc --noEmit` alone reports
+  `.astro` module-resolution noise that `astro check` resolves).
 - **Windows gotcha:** `astro check` OOMs at the default 4 GB heap on this
   machine — run `NODE_OPTIONS=--max-old-space-size=8192 npm run check` (and
   the same for `npm run build`, which chains `astro check` first).
@@ -317,6 +325,20 @@ npm run lhci:ci                                        # CHROME_PATH → Playwri
   `cms_*` reports `no_commerce_base` (incident 2026-10-31, pinned by the
   rebrand-loop e2e + `tests/unit/mcp-env.test.ts`). Explicit
   `NVOOS_SSR_API_ORIGIN` / `NVOOS_API_BASE` always win.
+- **Header Connect AI menu (Proposal 216):** the forged site emits
+  `manifest.mcp` (`enabled`, `url`, `installCommand`) only for `deploy.mcp`
+  sites; `templates/blog/src/components/ConnectMenu.astro` renders a header
+  "Connect AI" button in `Base.astro`'s header-actions slot **only when
+  `manifest.mcp.enabled`** (copy MCP URL, copy `claude mcp add` command, open
+  `/llms.txt`, open current page as Markdown — delegated listeners so it
+  survives ClientRouter swaps). Ported from docs-hub `ConnectMenu.tsx`.
+- **Operator controls (Proposal 216):** both runtimes (velocity + forged
+  site-MCP) read `NVOOS_MCP_ENABLED` (unset/1 = on; `0`/`false` = kill-switch:
+  `/mcp` answers `404` empty *before* rate limit/auth and the PRM route is not
+  served) and `NVOOS_MCP_TOOLS` (comma-separated allowlist; empty = every
+  scope-permitted tool; a non-empty list narrows `tools/list` and rejects an
+  excluded `tools/call` with `-32601` at HTTP 200 after auth/scope checks). The
+  forge scaffold emits both from `deploy.mcp.enabled` / `deploy.mcp.tools`.
 - **Durability:** token/theme runtime state persists across restarts when
   `NVOOS_MCP_STATE_FILE` is set (atomic tmp+rename writes,
   `src/lib/tokens/persistence.ts`); otherwise process-local. On Velocity,

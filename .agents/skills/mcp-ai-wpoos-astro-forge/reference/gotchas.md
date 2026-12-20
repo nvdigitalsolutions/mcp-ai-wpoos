@@ -311,6 +311,28 @@ short digest of the highest-traffic ones stays in `SKILL.md`.
   failure belongs to your diff, and say which run the numbers came from in the
   PR body.
 
+## Parity gate: the MCP tool extractor + pipeline order are regex checks (2026-12-20)
+
+`bin/check-astro-app-parity.mjs` parses site/velocity MCP tools by splitting the
+tool source on `registerTool(\s*` and reading the name that follows, and it
+enforces the request-pipeline ORDER with literal regexes
+(`preAuthLimiter\.allow\(` → `validateHost\(` → `validateOrigin\(
+`resolvePrincipal\(`). Consequences when editing the MCP slices (Proposal 216):
+
+- **Keep `server.registerTool('name', …)` literal** — wrapping it in a helper
+  alias (`const reg = …; reg('name', …)`) hides every tool from the extractor
+  and the gate reports "X is registered by the site template" FAIL for all of
+  them. Gate per-tool registration with `if (allow('name')) { server.registerTool(…) }`
+  instead, never by renaming the call.
+- **The allowlist/kill-switch must not change those identifiers.** An
+  `NVOOS_MCP_ENABLED` short-circuit goes *above* `preAuthLimiter.allow(` in
+  both BFFs (the gate asserts `!enabled` precedes the limiter); a per-tool
+  `allowlist` check goes *after* `resolvePrincipal` (so scope challenges still
+  fire first, and the allowlist never widens access).
+- **`auth.ts` + `ratelimit.ts` stay byte-identical** between
+  `templates/site-mcp/` and velocity `mcp/`; new operator knobs live in
+  `server.ts`/`bff.ts`, not in those two shared files.
+
 ## Cross-app parity gate: running it from a clean worktree (2026-11-17)
 
 `bin/check-astro-app-parity.mjs` imports the two apps' `.ts` modules directly,

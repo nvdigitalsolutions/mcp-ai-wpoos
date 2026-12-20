@@ -88,6 +88,17 @@ describe('scaffold — site MCP (Proposal 182)', () => {
 		expect(server).toContain('createSiteMcp');
 		expect(server).toContain('oauth-protected-resource');
 		expect(server).toContain('createSiteMcp(mcpEnv)');
+
+		// Proposal 216 — the manifest carries the MCP endpoint for the header
+		// Connect AI menu (public URLs only; no secret).
+		const manifest = JSON.parse(await readFile(path.join(target, 'nvoos.json'), 'utf8')) as {
+			mcp?: { enabled: boolean; url: string; installCommand: string };
+		};
+		expect(manifest.mcp).toEqual({
+			enabled: true,
+			url: 'https://eca.directory/mcp',
+			installCommand: 'claude mcp add --transport http nvoos-site https://eca.directory/mcp',
+		});
 	});
 
 	it('ships nothing for a default scaffold', async () => {
@@ -101,6 +112,10 @@ describe('scaffold — site MCP (Proposal 182)', () => {
 		expect(pkg.dependencies?.['@modelcontextprotocol/server']).toBeUndefined();
 		const server = await readFile(path.join(target, 'server.js'), 'utf8').catch(() => '');
 		expect(server).not.toContain('createSiteMcp');
+		const manifest = JSON.parse(await readFile(path.join(target, 'nvoos.json'), 'utf8')) as {
+			mcp?: unknown;
+		};
+		expect(manifest.mcp).toBeUndefined();
 	});
 
 	it('refuses deploy.mcp on the static runtime', async () => {

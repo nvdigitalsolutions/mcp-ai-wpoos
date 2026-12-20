@@ -198,6 +198,8 @@ export function createSiteMcp(env: McpEnv = process.env) {
 	// Snapshot at construction: callers may mutate process.env after boot.
 	const effectiveEnv: McpEnv = { ...env };
 	const runtime = runtimeFromEnv(effectiveEnv);
+	const allowlist = runtime.toolsAllowlist;
+	const enabled = runtime.enabled;
 
 	const oauthConfig = oauthConfigFromEnv(effectiveEnv);
 	if (oauthConfig.error) {
@@ -258,6 +260,15 @@ export function createSiteMcp(env: McpEnv = process.env) {
 	);
 
 	const runHandler = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
+		if (!enabled) {
+			// Operator kill-switch (Proposal 216): the route is not advertised
+			// or served — 404 with an empty body, before rate limit or auth.
+			if (!res.headersSent) {
+				res.writeHead(404, { 'cache-control': 'no-store' });
+			}
+			res.end();
+			return;
+		}
 		const ip = req.socket.remoteAddress ?? 'unknown';
 
 		if (!preAuthLimiter.allow(ip)) {
@@ -289,6 +300,17 @@ export function createSiteMcp(env: McpEnv = process.env) {
 				'www-authenticate': challenge,
 			});
 			return;
+		}
+
+		if (methodOf(body) === 'tools/call' && allowlist.size > 0) {
+			const name = toolNameOf(body);
+			if (name && !allowlist.has(name)) {
+				// Unknown tool contract (Proposal 182 §4.4): a valid, scope-satisfying
+				// principal gets a JSON-RPC error at HTTP 200. The allowlist narrows
+				// but never widens — auth and scope checks above still ran first.
+				jsonRpcError(res, 200, -32601, 'unknown tool');
+				return;
+			}
 		}
 
 		if (isWriteCall(body)) {
@@ -323,5 +345,5 @@ export function createSiteMcp(env: McpEnv = process.env) {
 		);
 	};
 
-	return { handler: runHandler, prm };
+	return { handler: runHandler, prm: enabled ? prm : undefined };
 }

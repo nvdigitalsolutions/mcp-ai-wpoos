@@ -612,6 +612,29 @@ console.log( 'MCP surface (opt-in, managed only)' );
 	check( scaffold.includes( "templates', 'site-mcp'" ), 'the scaffold copies the site-MCP template only for an opted-in project' );
 	check( gateRuntime.includes( 'mod.createSiteMcp(mcpEnv)' ), 'the front controller mounts the site MCP fail-soft' );
 	check( gateRuntime.includes( 'oauth-protected-resource' ), 'the front controller serves the PRM route' );
+
+	// Proposal 216 — operator controls (enable switch + tool allowlist) live in
+	// BOTH runtimes, and the kill-switch short-circuits before rate limiting.
+	const siteBff = readFileSync( new URL( `../${ SITE_MCP_BFF }`, import.meta.url ), 'utf8' );
+	const velocityBff = readFileSync( new URL( '../examples/nvoos-astro-velocity/mcp/bff.ts', import.meta.url ), 'utf8' );
+	const velocityServer = readFileSync( new URL( '../examples/nvoos-astro-velocity/mcp/server.ts', import.meta.url ), 'utf8' );
+	const siteServer = readFileSync( new URL( `../${ SITE_MCP_DIR }/server.ts`, import.meta.url ), 'utf8' );
+	// The env names are parsed once per runtime: the site registry (server.ts),
+	// and velocity's registry (server.ts). The BFF consumes the parsed value.
+	check( siteServer.includes( 'NVOOS_MCP_ENABLED' ), 'site registry reads the NVOOS_MCP_ENABLED kill-switch' );
+	check( siteServer.includes( 'NVOOS_MCP_TOOLS' ), 'site registry reads the NVOOS_MCP_TOOLS allowlist' );
+	check( velocityBff.includes( 'NVOOS_MCP_ENABLED' ), 'velocity runtime reads the NVOOS_MCP_ENABLED kill-switch' );
+	check( velocityBff.includes( 'NVOOS_MCP_TOOLS' ), 'velocity runtime reads the NVOOS_MCP_TOOLS allowlist' );
+	check( velocityServer.includes( 'parseToolsAllowlist' ) && velocityServer.includes( 'isEnabled' ), 'velocity registry exposes the allowlist + enabled helpers' );
+	check( siteBff.includes( 'runtime.toolsAllowlist' ), 'the site runtime consumes the parsed allowlist' );
+	check( velocityBff.includes( 'parseToolsAllowlist' ), 'the velocity runtime consumes the parsed allowlist' );
+	// The 404 short-circuit is the first check in the handler, before rate limit.
+	for ( const [ label, source ] of [ [ 'site', siteBff ], [ 'velocity', velocityBff ] ] ) {
+		const off = source.indexOf( '!enabled' );
+		const rate = source.search( /\b(?:preAuth)?[lL]imiter\.allow\(/ );
+		check( off >= 0 && rate > off, `${ label } runtime runs the kill-switch before the rate limiter` );
+	}
+	check( siteBff.includes( "-32601" ) && velocityBff.includes( "-32601" ), 'both runtimes reject an allowlist-excluded tool as unknown (-32601)' );
 }
 
 // ---------------------------------------------------------------------------

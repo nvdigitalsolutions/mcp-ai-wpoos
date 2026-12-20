@@ -130,9 +130,15 @@ async function writeRequest(
 
 export function registerContentTools(
 	server: McpServer,
-	options: { splitPublish: boolean; includeReads: boolean; includeWrites: boolean }
+	options: {
+		splitPublish: boolean;
+		includeReads: boolean;
+		includeWrites: boolean;
+		allow?: (name: string) => boolean;
+	}
 ): void {
-	if ( options.includeReads ) {
+	const allow = options.allow ?? (() => true);
+	if ( options.includeReads && allow('content_list') ) {
 		server.registerTool(
 		'content_list',
 		{
@@ -205,7 +211,9 @@ export function registerContentTools(
 			return text(JSON.stringify(summarized, null, 2), summarized);
 		}
 	);
+	}
 
+	if ( options.includeReads && allow('content_get') ) {
 	server.registerTool(
 		'content_get',
 		{
@@ -252,6 +260,7 @@ export function registerContentTools(
 		return;
 	}
 
+	if ( options.includeWrites && allow('content_create') ) {
 	server.registerTool(
 		'content_create',
 		{
@@ -273,7 +282,9 @@ export function registerContentTools(
 			});
 		}
 	);
+	}
 
+	if ( options.includeWrites && allow('content_update') ) {
 	server.registerTool(
 		'content_update',
 		{
@@ -295,7 +306,9 @@ export function registerContentTools(
 			});
 		}
 	);
+	}
 
+	if ( options.includeWrites && allow('content_delete') ) {
 	server.registerTool(
 		'content_delete',
 		{
@@ -314,4 +327,5 @@ export function registerContentTools(
 				wantsPublish: false,
 			})
 	);
+	}
 }

@@ -1306,6 +1306,30 @@ tokens, manager session, audience-bound OAuth JWTs with RFC 9728 PRM), tool
 contracts, standards checklist, tests and rollout — is
 `docs/project/proposals/182-forged-site-mcp-surface-implementation-plan.md`.
 
+### Operator controls + Connect AI menu (Proposal 216 — 2026-12-20)
+
+- **`deploy.mcp.tools?: string[]`** → the scaffold emits `NVOOS_MCP_TOOLS`
+  (comma-separated allowlist) and the runtime narrows `tools/list` to it; an
+  excluded `tools/call` is rejected `-32601` at HTTP 200 (after auth/scope, so
+  the allowlist never widens access). `deploy.mcp.enabled` maps to
+  `NVOOS_MCP_ENABLED` (unset/1 = on; `0`/`false` = kill-switch → `/mcp` answers
+  `404` empty **before** rate limit/auth, PRM route not served).
+- **`manifest.mcp`** (`enabled`, `url`, `installCommand`) is emitted into
+  `nvoos.json` only when `deploy.mcp` is enabled — public URLs only, no secret.
+- **Connect AI menu:** `templates/blog/src/components/ConnectMenu.astro` renders
+  a header button in `Base.astro`'s header-actions slot **only when
+  `manifest.mcp.enabled`** (copy MCP URL, copy `claude mcp add --transport http
+  nvoos-site <url>`, open `/llms.txt`, open current page as Markdown). Same
+  presence gate as docs-hub's `mcp_enabled`. Ported from docs-hub
+  `ConnectMenu.tsx`; delegated document-level listeners so it survives
+  ClientRouter swaps (ThemeToggle / Proposal 104 Defect A lesson).
+- **Parity gate:** the request-pipeline order assertion (`preAuthLimiter.allow`
+  → `validateHost` → `validateOrigin` → `resolvePrincipal`) is byte-sensitive
+  regex on the site `bff.ts` — keep those identifiers when editing, and keep
+  `server.registerTool(` literal in the tool slices (the tool extractor splits
+  on it; a `reg(` alias hides tools and fails the gate). The kill-switch must
+  stay above the rate limiter in both runtimes.
+
 ## Repo conventions
 
 - **Public mirror:** `examples/nvoos-astro-forge/` is subtree-mirrored to
