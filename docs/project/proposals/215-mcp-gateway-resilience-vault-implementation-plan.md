@@ -17,6 +17,13 @@
 >      allowlisted tool may fail over on any non-policy failure even when a
 >      result was surfaced (an idempotent read replay is safe); policy effects
 >      (`-32001`/`-32002`) remain terminal. Default (no allowlist) is unchanged.
+>   3. (2026-12-20 follow-up) `ProviderEntry.model` is now **applied** in
+>      `cleanup/providers/mod.rs::build_one()` — a per-slot override of the
+>      provider's configured model (`lm_studio`/`ollama`/`openai_compat`
+>      `model`; `nvoos` `polish_model`), blank = keep configured. A trait
+>      `CleanupProvider::model()` accessor was added for diagnostics and the
+>      override tests, and `polish_summary()` now renders a configured
+>      `provider_chain` as `a → b → c`. Rust 297/297 tests.
 
 **Scope:** two disjoint codebases, one design language.
 

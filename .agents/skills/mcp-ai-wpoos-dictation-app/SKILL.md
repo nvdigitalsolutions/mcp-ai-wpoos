@@ -1362,6 +1362,11 @@ can never block a paste.
 - `cleanup.provider_chain: Vec<ProviderEntry>` (`{ id, model? }`) adds an
   ordered failover chain. When non-empty it supersedes the single
   `cleanup.provider` selector; an empty chain keeps the old behaviour.
+- `ProviderEntry.model` is a **per-slot model override** (applied in
+  `build_one()`): it replaces the provider's configured model for that slot
+  only (lm_studio/ollama/openai_compat `model`; nvoos `polish_model`).
+  Blank/absent keeps the provider's configured model. `polish_summary()`
+  renders the chain as `a → b → c`.
 - `cleanup/providers/ladder.rs` — `LadderProvider` implements
   `CleanupProvider` and tries each chain entry in order until one succeeds or
   the **total** `cleanup.wait_for_llm_ms` budget is spent (never per-attempt).
