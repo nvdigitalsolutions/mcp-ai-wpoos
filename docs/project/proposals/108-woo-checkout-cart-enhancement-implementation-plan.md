@@ -134,3 +134,28 @@ the sync workflow).
   resource (Proposals 085/090) can replace it without touching the app's
   cart store.
 - PCI scope never changes (INV-1): the app still renders zero payment UI.
+
+## Reference pattern — cart math + the four UI states (Proposal 216)
+
+Pattern donor: `SelvanaNassar/Shoply` (reference only, no code copy). Two
+primitives from its `CartContext` + hooks map onto the storefront cart and
+list surfaces:
+
+- **Derived cart math, never stored.** `subtotal = Σ price × qty`,
+  `shipping = (non-empty && subtotal < threshold) ? flat : 0`,
+  `discount = Σ (price × pct × qty)/100` for qualifying lines, `total =
+  subtotal + shipping − discount`. Compute totals from line items every
+  render; persist only the line items (a persisted total drifts and resists
+  testing). Keep the math a pure, dependency-free module in the storefront's
+  `src/lib/commerce/` and unit-test it (this is the only piece worth porting
+  as code, and it maps 1:1 to the 106 §4.2 / 110 checkout-handoff envelope).
+- **Guarded persistence.** On hydrate, wrap `JSON.parse(localStorage)` in a
+  try/catch that falls back to an empty cart — never trust stored JSON.
+- **The four UI states.** Loading (skeleton) → empty → error (with retry) →
+  content, each as an explicit component. The storefront list/cart views
+  should assert all four (their absence is a recurring QA finding); skeletons
+  must be CLS-safe.
+
+**Where to write it:** this note is the reference; wire the pure cart-math
+module into the storefront cart store's Phase 2 proxy path behind the
+existing cart e2e gate.

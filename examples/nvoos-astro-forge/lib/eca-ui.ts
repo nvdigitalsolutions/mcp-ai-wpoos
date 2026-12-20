@@ -1982,6 +1982,10 @@ const facts = [
 	[ 'Cost', record.pricing.paid ? record.pricing.display ?? 'Paid' : 'Free' ],
 	[ 'How places are allocated', record.booking.requiresAudition ? 'Audition required' : record.booking.type.replace( /[-_]+/g, ' ' ) ],
 ].filter( ( pair ) => Boolean( pair[ 1 ] ) );
+// Never-invent (163 §3.1): when every fact is null (an unauthenticated meta
+// payload), an empty <dl> reads as a rendering fault — say plainly instead.
+const hasFacts = facts.length > 0;
+const bookingNoteId = 'eca-booking-note';
 
 	const jsonLd = {
 	'@context': 'https://schema.org',
@@ -2038,24 +2042,28 @@ const facts = [
 
 				<p>
 					{ url ? (
-						<a class="eca-cta" href={ url } rel="noopener">{ cta }</a>
+						<a class="eca-cta" href={ url } rel="noopener" aria-describedby={ record.pricing.paid && ecaConfig.booking?.note ? bookingNoteId : undefined }>{ cta }</a>
 					) : (
 						<span class="eca-cta" aria-disabled="true">{ cta }</span>
 					) }
 				</p>
 				<p><ShortlistButton slug={ record.slug } /></p>
-				{ record.pricing.paid && ecaConfig.booking?.note && <p class="eca-note">{ ecaConfig.booking.note }</p> }
+				{ record.pricing.paid && ecaConfig.booking?.note && <p class="eca-note" id={ bookingNoteId }>{ ecaConfig.booking.note }</p> }
 				{ record.schedule.day && record.schedule.start && (
 					<p class="eca-note">Add to your calendar: <a href={ record.links.ics }>weekly .ics</a></p>
 				) }
 			</div>
 
 			<aside>
-				<dl class="eca-facts">
-					{ facts.map( ( [ label, value ] ) => (
-						<div><dt>{ label }</dt><dd>{ value }</dd></div>
-					) ) }
-				</dl>
+				{ hasFacts ? (
+					<dl class="eca-facts">
+						{ facts.map( ( [ label, value ] ) => (
+							<div><dt>{ label }</dt><dd>{ value }</dd></div>
+						) ) }
+					</dl>
+				) : (
+					<p class="eca-note">The school has not published the timetable facts for this activity yet.</p>
+				) }
 			</aside>
 		</div>
 

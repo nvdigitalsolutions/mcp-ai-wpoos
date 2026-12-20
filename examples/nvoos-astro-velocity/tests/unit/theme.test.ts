@@ -118,10 +118,16 @@ describe('theme registry', () => {
 		expect(ALL_THEMES).not.toContain('default');
 	});
 
-	it('cycles light → dark → brand → light', () => {
+	it('cycles light → dark → each brand → light', () => {
+		// The head and tail of the cycle are fixed (light → dark → …brands → light);
+		// the brand themes in between are whatever the ADS bundle ships.
 		expect(nextTheme('light', ALL_THEMES)).toBe('dark');
-		expect(nextTheme('dark', ALL_THEMES)).toBe('example-brand');
-		expect(nextTheme('example-brand', ALL_THEMES)).toBe('light');
+		const brands = ALL_THEMES.slice(2);
+		expect(brands).toContain('example-brand');
+		for (let i = 0; i < brands.length; i++) {
+			const expected = i + 1 < brands.length ? brands[i + 1] : 'light';
+			expect(nextTheme(brands[i], ALL_THEMES)).toBe(expected);
+		}
 	});
 
 	it('wraps unknown/removed themes back to light', () => {
