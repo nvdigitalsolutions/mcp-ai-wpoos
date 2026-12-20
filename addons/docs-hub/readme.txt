@@ -13,68 +13,37 @@ Self-contained docs browser for WordPress. Publish Markdown you upload, or optio
 == Description ==
 
 NV oOS Docs Hub discovers, indexes, and renders Markdown documentation in a
-GitBook-style single-page app: sidebar navigation, content area, and a
-per-page table of contents. Embed it anywhere on your WordPress site via a
-shortcode or Gutenberg block.
+GitBook-style app: sidebar navigation, content area, and per-page table of
+contents. Embed it via a shortcode or Gutenberg block.
 
 Out of the box it publishes documentation you upload yourself: drop
 Markdown (`.md`) or text (`.txt`) files into
 `wp-content/uploads/nvoos-docs-hub/content/` (subfolders become sections),
-rebuild the index, and they appear in the browser. No remote services are
-involved.
+rebuild the index, and they appear in the browser. No remote services are involved.
 
-**Optional GitHub import (opt-in, off by default).** Enable *Remote
-Repositories* in the settings to import Markdown from **any public GitHub
-repository** — no GitHub account required. This is a documentation-import
-service: the plugin fetches files server-side, over HTTPS, and only from
-`api.github.com` and `raw.githubusercontent.com`, then stores them in a
-local cache on your server. No requests are made unless you enable the
-setting, configure a repository, and trigger a rebuild. All scripts,
-styles, fonts, and images are bundled locally — nothing is loaded from a
-remote server. See **External Services** below for the full disclosure.
+**Optional GitHub import (off by default).** *Remote Repositories* imports
+Markdown from **any public GitHub repository** — no GitHub account required.
+Files are fetched server-side over HTTPS, only from `api.github.com` and
+`raw.githubusercontent.com`, and cached locally. All assets are bundled
+locally. See **External Services**.
 
 **Key features:**
 
-* Publish Markdown uploaded to `wp-content/uploads/nvoos-docs-hub/content/` — zero configuration, zero remote calls
-* Optional import from public GitHub repositories with per-repo file/folder selection
-* Full-body, heading-aware search with phrases, prefixes, bounded typo tolerance, synonyms and boosts, highlighted snippets, source/tag/type filters and a dedicated results page — plus FlexSearch client-side fallback
-* GitHub Flavored Markdown: tables, task lists, fenced code blocks
-* Custom `:::note`, `:::tip`, `:::warning`, `:::danger` callout blocks
-* Syntax-highlighted code blocks, last-modified dates, and "Edit on GitHub" links
-* Broken-link detection with one-click fix suggestions (local sources)
-* Frontmatter metadata: descriptions, tags, verification badges, reading time, sidebar titles and icons
-* Nested, collapsible sidebar folder tree grouped by page path, with the active page's folders auto-expanded
-* Read-access visibility: audience groups, drafts, hidden pages and per-user cache signatures
-* Content quality linter: WP-CLI, admin REST endpoint and a settings-page summary
-* Privacy-first, opt-in analytics: page views with human / agent / crawler classification, search queries and zero-result searches, search-click attribution and optional AI answer metrics — no IP addresses, user agents, cookies or visitor identifiers stored
-* Page, section and code feedback widgets with accessible controls, optional comments and an optional email field; agent feedback through the Docs MCP server
-* Optional AI documentation assistant (off by default): an "Ask AI" drawer, `[nvoos_docs_assistant]` shortcode and `nvoos/docs-assistant` block that answer only from your published docs with numbered source citations, starter questions, page/selection context, support routing, rate limits and thumbs feedback — uses the NV oOS provider router when active, or your own OpenAI-compatible, Anthropic, Gemini or Ollama provider (API key stored server-side, never sent to the browser)
-* Opt-in Docs Editor (off by default): edit Markdown and frontmatter in wp-admin with live content lint, sanitized preview, drafts and publishing, revisions with diff and restore, rename with automatic alias redirects, and the WordPress media library — images can also live next to your Markdown and are served safely from `/{base}/_assets/` (SVG and executable files rejected, 5 MB cap)
-* Optional GitHub PR authoring (off by default): propose edits to pages imported from GitHub repositories as pull requests from the Docs Editor using your own write-scoped GitHub token (stored server-side; never merged automatically)
-* Docs Hub Insights screen (Settings → Docs Hub Insights) with Traffic, Search, Feedback and Content health tabs, date-range filters and CSV export
-* Content health audit: verification expiry, stale-page detection, unowned pages, broken links and lint counts, plus `wp nvoos-docs audit / verify / stats`
-* WordPress privacy tools integration: suggested privacy policy content plus personal-data exporter and eraser for feedback
-* Viewport-locked app shell (default) with bounded, legacy auto and optional Focus mode
-* Localized SPA interface via a server-built string map
-* Light and dark themes with CSS custom properties, plus optional design-system token mapping
-* Agent-ready endpoints: `llms.txt` directory, `llms-full.txt`, per-page Markdown export with `Link` headers, and a `skill.md` capability summary
-* Pretty page URLs (route mode, on by default for fresh installs): each page served at `/{base}/{slug}` as a self-contained HTML document with server-rendered content, SEO metadata, canonical URLs, Open Graph/Twitter cards, schema.org JSON-LD, `Accept: text/markdown` negotiation, ETag/304 caching and `Link` headers; a noindex search route at `/{base}/search`; frontmatter `aliases` and automatic rename-history 301 redirects
-* Canonical WordPress sitemap entries for documentation pages when route mode is enabled (never hash fragments)
-* Built-in read-only Docs MCP server (`POST /mcp`, JSON-RPC 2.0) with `search`, `read_page`, `list_pages` and `submit_feedback` tools, plus `/.well-known/mcp*` discovery documents and server cards
-* "Connect AI" header menu with copy MCP URL / install command and llms.txt / Markdown links
-* Rate-limited, visibility-aware agent endpoints (rate limits use a salted IP hash; no raw IP addresses stored)
-* Two-layer cache (filesystem + WordPress transients)
-* Async chunked rebuilds with a live progress panel — no more long single-request builds
-* WP-CLI support: `wp nvoos-docs rebuild / clear / status / lint / audit / verify / stats`
-* Nightly cron rebuild; also triggered on plugin activate/deactivate
-* Indexed pages included in the WordPress sitemap
-* `[nvoos_docs]` shortcode and `nvoos/docs-hub` Gutenberg block
+* Heading-aware search; GFM tables, task lists, fenced code blocks and `:::note`/`:::tip`/`:::warning`/`:::danger` callouts; syntax highlighting; "Edit on GitHub" links; frontmatter metadata; optional per-repo GitHub import
+* Nested collapsible sidebar; audience groups, drafts and hidden pages; linter and health audit (`wp nvoos-docs lint / audit / verify / stats`)
+* Optional AI assistant (off by default) answering only from your docs with numbered citations; uses NV oOS or your own OpenAI, Anthropic, Gemini or Ollama key (stored server-side)
+* Opt-in Docs Editor (off by default): edit Markdown in wp-admin with live lint, sanitized preview, drafts, revisions and alias redirects
+* Optional GitHub PR authoring (off by default) with your own write-scoped token; never merged automatically
+* Docs Hub Insights screen; privacy-first analytics with no IP addresses or visitor identifiers stored
+* Agent-ready: `llms.txt`, `llms-full.txt`, per-page Markdown export, `skill.md`, and a read-only Docs MCP server (`POST /mcp`)
+* Pretty page URLs in route mode: SEO metadata, canonical URLs, social cards, JSON-LD, `Accept: text/markdown`, ETag/304 caching, sitemap entries and 301 redirects
+* `[nvoos_docs]` shortcode and `nvoos/docs-hub` Gutenberg block; light and dark themes
+* Two-layer cache; async chunked rebuilds with live progress; nightly cron rebuild
 
-**Optional NV oOS integration.** If the NV oOS base plugin
-(https://github.com/nvdigitalsolutions/mcp-ai-wpoos) is active, the addon
-additionally auto-discovers the `docs/` folders of the base plugin and every
-installed addon, and surfaces rebuild progress in the base plugin's cron-status
-drawer.
+**Optional NV oOS integration.** With the NV oOS base plugin active
+(https://github.com/nvdigitalsolutions/mcp-ai-wpoos), the addon also
+auto-discovers the `docs/` folders of the base plugin and installed addons,
+and surfaces rebuild progress in its cron-status drawer.
 
 == Installation ==
 
