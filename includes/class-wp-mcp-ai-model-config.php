@@ -580,7 +580,7 @@ class WP_MCP_AI_Model_Config {
 	 * Pass `null` to return every modality, or a specific value to filter.
 	 *
 	 * @since 1.0.0
-	 * @since 1.2.38 Added the $modality filter (defaults to 'chat').
+	 * @since 1.2.39 Added the $modality filter (defaults to 'chat').
 	 *
 	 * @param string      $provider Provider slug (e.g., 'openai', 'anthropic').
 	 * @param string|null $modality Modality to filter by, or null for all.
