@@ -79,10 +79,14 @@ description: "Operational guide for the NV oOS MCP Gateway (addons/mcp-gateway �
 
 ## Upstream 401 playbook (the recurring failure)
 
-Symptom: `tools/list` → `_meta.gateway.errors.<slug>: "upstream error (401)"`
-(the gateway degrades gracefully — other sites keep flowing).
+Symptom (Proposal 215, 0.6.0): a `tools/call` error carries
+`error.data.code: "operator_token_stale"` (a `wp_mcp_ai_mcp_auth_required`
+401 is now classified) and an `auth_expired` audit event is emitted; a
+tools/list still degrades to `_meta.gateway.errors.<slug>` so other sites
+keep flowing.
 
 1. Identify the host: `GET /health/full` with any key → `sites.<slug>.url`.
+   The `breaker` field shows whether the site is cooling down.
 2. Probe the site directly:
    `curl -s -X POST https://<host>/wp-json/mcp-ai/v1/mcp -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{...}}'`
    — the plugin's structured `{"code":"wp_mcp_ai_mcp_auth_required",...}`
@@ -96,6 +100,20 @@ Symptom: `tools/list` → `_meta.gateway.errors.<slug>: "upstream error (401)"`
    the app — `/health` `uptime` resets).
 5. Verify: `tools/list` shows no `_meta.gateway.errors` + one safe
    `tools/call` (e.g. `<slug>.get_environment_status`).
+
+**Route ladder & breaker (Proposal 215, 0.6.0):**
+
+- `GATEWAY_ROUTE_LADDER=pattern:slug>slug[?401]` fails a `tools/call` over
+  to the next candidate on eligible errors (429/408/502/503/504/transport;
+  401 only with `?401`). Default off. Response metadata:
+  `_meta.gateway.route = { requested, used, failover, attempts }`.
+- `GATEWAY_BREAKER_THRESHOLD` (default 5) / `GATEWAY_BREAKER_COOLDOWN_MS`
+  (default 30000). `/health` shows `breakers.<slug>: open|half_open|closed`;
+  `/health/full` shows the full breaker view; `GET /admin/route` shows the
+  resolved ladder + breaker state (read-only).
+- `GATEWAY_ADMIN_TOKEN_PREVIOUS` — admin token rotation overlap (warns once).
+- A candidate is only tried when the key is bound to it AND policy allows; the
+  ladder never widens a key's reach. A `403`/policy deny is terminal.
 
 ## Deploy verification ladder
 
