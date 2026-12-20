@@ -179,6 +179,52 @@ impl LocalOpenAiProvider {
         }
     }
 
+    /// Warm the local model so the first real polish does not pay the
+    /// cold-load cost (a local server loads a model on first use).
+    ///
+    /// Sends a minimal completion request (one token, tiny prompt).
+    /// Best-effort: the caller ignores the result, and a failure only
+    /// means the model stays cold. The timeout is deliberately generous
+    /// (cold models take tens of seconds) and is *not* `wait_for_llm_ms`,
+    /// which bounds a live polish call. An empty `model` lets the server
+    /// pick its single loaded model, same as `polish`.
+    pub async fn warm_up(&self, timeout_ms: u64) -> AppResult<()> {
+        if !self.is_local() {
+            // A remote/provider call would cost money and has no cold-load.
+            return Ok(());
+        }
+        let model = if self.model.is_empty() {
+            None
+        } else {
+            Some(self.model.as_str())
+        };
+        let url = format!("{}/chat/completions", self.base_url);
+        let mut body = openai_shape::build_chat_body(model, "warm", AppCategory::Default, 0.0);
+        body["max_tokens"] = serde_json::json!(1);
+
+        let timeout = std::time::Duration::from_millis(timeout_ms.max(1_000));
+        let send = self.http.post(&url).json(&body).send();
+        match tokio::time::timeout(timeout, send).await {
+            Ok(Ok(resp)) if resp.status().is_success() => Ok(()),
+            Ok(Ok(resp)) => Err(AppError::Other(format!(
+                "{} warm-up returned HTTP {}",
+                self.kind.name,
+                resp.status().as_u16()
+            ))),
+            Ok(Err(e)) => Err(self.map_send_error(e)),
+            Err(_) => Err(AppError::Other(format!(
+                "{} warm-up timed out after {} ms",
+                self.kind.name, timeout_ms
+            ))),
+        }
+    }
+
+    /// True when the base URL is a loopback server (no cold-load elsewhere).
+    fn is_local(&self) -> bool {
+        let base = self.base_url.as_str();
+        base.starts_with("http://localhost") || base.starts_with("http://127.0.0.1")
+    }
+
     /// Run a polish round-trip against `/v1/chat/completions`.
     pub async fn polish(
         &self,

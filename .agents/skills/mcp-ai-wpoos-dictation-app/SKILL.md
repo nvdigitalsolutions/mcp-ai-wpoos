@@ -1375,6 +1375,13 @@ can never block a paste.
   `403`, `400`, keychain errors, and a local server that is simply not
   running (LM Studio/Ollama) are terminal — no silent hop to a remote
   provider. Mirrors the gateway's `src/routing/eligible.js` matrix.
+- **Warm-up at startup**: `cleanup::warm_up_provider()` (spawned from
+  `lib.rs` after settings load, best-effort, never blocks setup) pings every
+  local chain slot with a 1-token completion so a cold-load does not eat the
+  first paste's `wait_for_llm_ms` budget. `LadderProvider::warm_up()` calls
+  each slot; a failing slot logs and continues. Remote providers
+  (`nvoos`/`openai_compat`) are a no-op (`LocalOpenAiProvider::is_local()`).
+  Timeout is generous (90 s), not `wait_for_llm_ms`.
 - The chain is user-ordered (local-first): the ladder never reorders it and
   never adds a provider the user did not configure.
 - A migration test can serialize `Settings` to JSON and assert no key value
