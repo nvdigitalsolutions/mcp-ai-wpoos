@@ -27,7 +27,7 @@ cp -r ../../tmp/<previous>/node_modules ../../tmp/<fresh>/node_modules
 cd ../../tmp/<fresh>
 ASTRO_SITE=https://<domain> FORGE_BUILD_ID=handdeploy-<UTCstamp> npm run build
 node scripts/sync-deploy-tree.mjs      # assembles .deploy/
-node scripts/verify-deploy-tree.mjs    # MUST print "booted (HTTP 200)"
+node scripts/verify-deploy-tree.mjs    # MUST print "booted (HTTP 200)" AND pass the BFF checks
 
 # 5. Mirror-push with a token that never appears in argv.
 node ../../tmp/<name>-push.mjs .       # wrapper: execFileSync('gh',['auth','token'])
@@ -39,7 +39,12 @@ node ../../tmp/<name>-push.mjs .       # wrapper: execFileSync('gh',['auth','tok
   generated content (`src/lib/*.generated.ts` is written by `forge.mjs`, not by
   astro).
 - `sync-deploy-tree` / `verify-deploy-tree` live in the *generated* project, not
-  the forge package.
+  the forge package. **"booted (HTTP 200)" is NOT the whole pass:** the
+  verifier then probes the BFF — a missing `/media/` proxy prints `the BFF is
+  incomplete: media proxy: 404 HTML` and exits 1, which fails the site and
+  leaves its mirror branch un-pushed (live keeps the old build). See
+  `shared-mirror-deploy.md` for the runner-offline + failed-site-not-republished
+  notes.
 - The push wrapper reads `gh auth token` via `execFileSync` and passes it in
   `env`, never argv. Recreate it if `tmp/` is cleaned.
 - Velocity's webhook lag is **45–90 s**. Do not conclude a deploy failed before
