@@ -53,6 +53,10 @@ impl CleanupProvider for OllamaProvider {
         self.inner.kind.id
     }
 
+    fn model(&self) -> Option<&str> {
+        Some(self.inner.model())
+    }
+
     async fn polish(&self, text: &str, category: AppCategory) -> AppResult<(String, PolishMeta)> {
         self.inner.polish(text, category).await
     }

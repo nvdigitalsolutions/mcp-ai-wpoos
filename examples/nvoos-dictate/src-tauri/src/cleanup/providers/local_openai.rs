@@ -101,6 +101,12 @@ impl LocalOpenAiProvider {
         })
     }
 
+    /// The model identifier this provider will request (empty = let the
+    /// local server pick its single loaded model).
+    pub(crate) fn model(&self) -> &str {
+        &self.model
+    }
+
     /// Discover models and test connectivity against `GET /v1/models`.
     pub async fn test_connection(&self) -> LocalConnectionTest {
         let url = format!("{}/models", self.base_url);

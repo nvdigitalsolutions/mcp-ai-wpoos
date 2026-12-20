@@ -52,6 +52,13 @@ pub trait CleanupProvider: Send + Sync {
     /// Provider id: `openai_compat` | `nvoos`.
     fn id(&self) -> &'static str;
 
+    /// The model this provider will request, when it is known (empty = let
+    /// the server pick its single loaded/default model). Used by diagnostics
+    /// and by the per-slot override test; `None` = not applicable.
+    fn model(&self) -> Option<&str> {
+        None
+    }
+
     /// Polish already-deterministically-cleaned text.
     async fn polish(&self, text: &str, category: AppCategory) -> AppResult<(String, PolishMeta)>;
 
@@ -93,7 +100,8 @@ pub fn create(
     if !settings.cleanup.provider_chain.is_empty() {
         let mut entries = Vec::with_capacity(settings.cleanup.provider_chain.len());
         for slot in &settings.cleanup.provider_chain {
-            if let Some(provider) = build_one(&slot.id, settings, secrets)? {
+            let model = slot.model.as_deref();
+            if let Some(provider) = build_one(&slot.id, model, settings, secrets)? {
                 entries.push(ladder::LadderEntry {
                     id: slot.id.clone(),
                     provider: std::sync::Arc::from(provider),
@@ -109,36 +117,102 @@ pub fn create(
         )?)));
     }
 
-    build_one(&settings.cleanup.provider, settings, secrets)
+    build_one(&settings.cleanup.provider, None, settings, secrets)
 }
 
 /// Build a single provider by id (`disabled` / unknown → `Ok(None)` for
 /// `disabled`, `Err` for an unknown id).
+///
+/// `model` is the per-chain-slot override from [`crate::config::ProviderEntry`]
+/// (Proposal 215). `None`/blank keeps the provider's configured model.
 fn build_one(
     id: &str,
+    model: Option<&str>,
     settings: &Settings,
     secrets: &dyn SecretStore,
 ) -> AppResult<Option<Box<dyn CleanupProvider>>> {
+    let model = model.map(str::trim).filter(|m| !m.is_empty());
     match id {
         "disabled" | "" => Ok(None),
-        "openai_compat" => Ok(Some(Box::new(openai_compat::OpenAiCompatProvider::new(
-            &settings.openai_compat,
-            secrets,
-        )?))),
-        "lm_studio" => Ok(Some(Box::new(lm_studio::LmStudioProvider::new(
-            &settings.lm_studio,
-            secrets,
-        )?))),
-        "ollama" => Ok(Some(Box::new(ollama::OllamaProvider::new(
-            &settings.ollama,
-            secrets,
-        )?))),
-        "nvoos" => Ok(Some(Box::new(nvoos::NvoosProvider::new(
-            &settings.nvoos,
-            secrets,
-        )?))),
+        "openai_compat" => {
+            let mut config = settings.openai_compat.clone();
+            if let Some(model) = model {
+                config.model = model.to_string();
+            }
+            Ok(Some(Box::new(openai_compat::OpenAiCompatProvider::new(
+                &config, secrets,
+            )?)))
+        }
+        "lm_studio" => {
+            let mut config = settings.lm_studio.clone();
+            if let Some(model) = model {
+                config.model = model.to_string();
+            }
+            Ok(Some(Box::new(lm_studio::LmStudioProvider::new(
+                &config, secrets,
+            )?)))
+        }
+        "ollama" => {
+            let mut config = settings.ollama.clone();
+            if let Some(model) = model {
+                config.model = model.to_string();
+            }
+            Ok(Some(Box::new(ollama::OllamaProvider::new(
+                &config, secrets,
+            )?)))
+        }
+        "nvoos" => {
+            let mut config = settings.nvoos.clone();
+            if let Some(model) = model {
+                config.polish_model = Some(model.to_string());
+            }
+            Ok(Some(Box::new(nvoos::NvoosProvider::new(&config, secrets)?)))
+        }
         other => Err(crate::error::AppError::NotConfigured(format!(
             "unknown cleanup provider '{other}'"
         ))),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::{ProviderEntry, Settings};
+    use crate::state::InMemorySecretStore;
+
+    #[test]
+    fn provider_chain_model_override_applies_to_the_slot() {
+        let mut settings = Settings::default();
+        settings.cleanup.provider_chain = vec![ProviderEntry {
+            id: "lm_studio".into(),
+            model: Some("qwen2.5-7b-instruct".into()),
+        }];
+        settings.lm_studio.model = "configured-default".into();
+
+        let provider = build_one(
+            "lm_studio",
+            Some("qwen2.5-7b-instruct"),
+            &settings,
+            &InMemorySecretStore::default(),
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(provider.model(), Some("qwen2.5-7b-instruct"));
+    }
+
+    #[test]
+    fn provider_chain_without_model_override_keeps_configured_model() {
+        let mut settings = Settings::default();
+        settings.lm_studio.model = "configured-default".into();
+
+        let provider = build_one(
+            "lm_studio",
+            None,
+            &settings,
+            &InMemorySecretStore::default(),
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(provider.model(), Some("configured-default"));
     }
 }

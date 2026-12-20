@@ -49,6 +49,10 @@ impl CleanupProvider for OpenAiCompatProvider {
         "openai_compat"
     }
 
+    fn model(&self) -> Option<&str> {
+        Some(self.model.as_str())
+    }
+
     async fn polish(&self, text: &str, category: AppCategory) -> AppResult<(String, PolishMeta)> {
         let body = openai_shape::build_chat_body(Some(&self.model), text, category, 0.2);
         let url = format!("{}/chat/completions", self.base_url);

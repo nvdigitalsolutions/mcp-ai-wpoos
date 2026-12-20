@@ -47,6 +47,10 @@ impl CleanupProvider for NvoosProvider {
         "nvoos"
     }
 
+    fn model(&self) -> Option<&str> {
+        self.polish_model.as_deref()
+    }
+
     async fn polish(&self, text: &str, category: AppCategory) -> AppResult<(String, PolishMeta)> {
         self.client
             .polish(
