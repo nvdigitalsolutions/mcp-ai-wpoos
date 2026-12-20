@@ -259,6 +259,15 @@ cargo hack test --each-feature --lib --keep-going \
   --exclude-features whisper,parakeet,fastconformer
 ```
 
+**Two traps that only bite on `--all-targets` / `fmt`** (hit on Proposal 215):
+`cargo clippy --lib` alone can pass while `cargo clippy --all-targets
+-- -D warnings` fails on a `clippy::derivable_impls` lint — a hand-written
+`impl Default` for a settings struct (`ProviderEntry`) is flagged; replace it
+with `#[derive(Default)]`. And `cargo fmt --check` is a separate CI job: an
+edit that looks fine still fails the `Format check` step if tabs or
+indentation slipped in. Always run the full `--all-targets` clippy and
+`cargo fmt --check` before pushing, not just `cargo test --lib`.
+
 Native feature compile checks: `parakeet`, `whisper`, `moonshine`,
 `silero-vad`, and the combined `--features parakeet,silero-vad,moonshine`.
 **whisper needs extra env** (below). CI (`build-nvoos-dictate.yml`) runs
@@ -1347,6 +1356,36 @@ in `cleanup/providers/mod.rs::create()` — `disabled` | `openai_compat` |
 `lm_studio` | `ollama` | `nvoos`. Each provider receives text + target-app
 category only (never audio); failure always falls back to Stage-1 text and
 can never block a paste.
+
+**Stage-2 provider ladder (Proposal 215):**
+
+- `cleanup.provider_chain: Vec<ProviderEntry>` (`{ id, model? }`) adds an
+  ordered failover chain. When non-empty it supersedes the single
+  `cleanup.provider` selector; an empty chain keeps the old behaviour.
+- `ProviderEntry.model` is a **per-slot model override** (applied in
+  `build_one()`): it replaces the provider's configured model for that slot
+  only (lm_studio/ollama/openai_compat `model`; nvoos `polish_model`).
+  Blank/absent keeps the provider's configured model. `polish_summary()`
+  renders the chain as `a → b → c`.
+- `cleanup/providers/ladder.rs` — `LadderProvider` implements
+  `CleanupProvider` and tries each chain entry in order until one succeeds or
+  the **total** `cleanup.wait_for_llm_ms` budget is spent (never per-attempt).
+  `PolishMeta.attempts` / `failover` record what happened.
+- **Eligible failures only**: `429`/`5xx`/connect/timeout fail over; `401`,
+  `403`, `400`, keychain errors, and a local server that is simply not
+  running (LM Studio/Ollama) are terminal — no silent hop to a remote
+  provider. Mirrors the gateway's `src/routing/eligible.js` matrix.
+- **Warm-up at startup**: `cleanup::warm_up_provider()` (spawned from
+  `lib.rs` after settings load, best-effort, never blocks setup) pings every
+  local chain slot with a 1-token completion so a cold-load does not eat the
+  first paste's `wait_for_llm_ms` budget. `LadderProvider::warm_up()` calls
+  each slot; a failing slot logs and continues. Remote providers
+  (`nvoos`/`openai_compat`) are a no-op (`LocalOpenAiProvider::is_local()`).
+  Timeout is generous (90 s), not `wait_for_llm_ms`.
+- The chain is user-ordered (local-first): the ladder never reorders it and
+  never adds a provider the user did not configure.
+- A migration test can serialize `Settings` to JSON and assert no key value
+  appears (keys stay in the OS keychain).
 
 **Provider architecture (refactor from this session):**
 
