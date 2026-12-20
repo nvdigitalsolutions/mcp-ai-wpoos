@@ -2,45 +2,444 @@
 # This file is distributed under the GPLv3 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: NV oOS Forge Bridge 0.6.0\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nvoos-forge-bridge\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-10T21:27:16+00:00\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.12.0\n"
+"POT-Creation-Date: 2026-12-20T18:01:59+00:00\n"
+"Project-Id-Version: NV oOS Forge Bridge 0.8.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nvoos-forge-bridge\n"
 "X-Domain: nvoos-forge-bridge\n"
+"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
-#: nvoos-forge-bridge.php
+#: nvoos-forge-bridge.php:3
 msgid "NV oOS Forge Bridge"
 msgstr ""
 
 #. Plugin URI of the plugin
-#: nvoos-forge-bridge.php
+#: nvoos-forge-bridge.php:4
 msgid "https://nvdigitalsolutions.com/wpoos"
 msgstr ""
 
 #. Description of the plugin
-#: nvoos-forge-bridge.php
+#: nvoos-forge-bridge.php:5
 msgid "Rebuild webhook + preview tokens for sites generated with the NV oOS Astro Forge, plus a form submission bridge for forged JetFormBuilder / Elementor Pro forms and a read-only export of the redirect rules stored by Redirection / Rank Math. Fires a signed GitHub repository_dispatch when content changes (debounced), verifies inbound rebuild triggers with HMAC, mints single-use preview tokens, dispatches static-site form submissions to the native form handlers (origin allowlist, rate limit, honeypot/timestamp, optional Turnstile), normalizes stored redirects for the static build, and publishes a bounded media-library inventory (with alt-text write-back) for the forged site's media manifest."
 msgstr ""
 
 #. Author of the plugin
-#: nvoos-forge-bridge.php
+#: nvoos-forge-bridge.php:9
 msgid "NV Digital Solutions"
 msgstr ""
 
 #. Author URI of the plugin
-#: nvoos-forge-bridge.php
+#: nvoos-forge-bridge.php:10
 msgid "https://nvdigitalsolutions.com"
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-plugin.php:89
-#: includes/class-nvoos-forge-bridge-plugin.php:90
+#: includes/claims/class-nvoos-forge-bridge-brands.php:181
+msgid "A brand and a listing are both required."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-brands.php:215
+msgid "Could not queue that candidate."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-brands.php:234
+msgid "Decide between confirmed and rejected."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-brands.php:256
+msgid "Could not record that decision."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-edits.php:123
+msgid "That location is not a latitude/longitude pair."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-edits.php:192
+#: includes/claims/class-nvoos-forge-bridge-edits.php:418
+msgid "That field cannot be changed here."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-edits.php:242
+msgid "Could not queue that change."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-edits.php:314
+#: includes/claims/class-nvoos-forge-bridge-edits.php:385
+msgid "That change is no longer pending."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-edits.php:321
+#: includes/claims/class-nvoos-forge-bridge-invites.php:188
+#: includes/rest/class-nvoos-forge-bridge-claims.php:692
+msgid "That listing no longer exists."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-edits.php:422
+msgid "Titles are reviewed before they go live."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-invites.php:50
+#: includes/claims/class-nvoos-forge-bridge-session.php:65
+msgid "That email address is not valid."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-invites.php:54
+msgid "Choose manager or read-only."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-invites.php:58
+#: includes/rest/class-nvoos-forge-bridge-listings.php:698
+msgid "Only the owner can invite people."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-invites.php:64
+msgid "That person is already on this listing."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-invites.php:106
+msgid "Could not send that invitation."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-invites.php:114
+msgid "You have been invited to manage a listing"
+msgstr ""
+
+#. translators: 1: listing title, 2: role, 3: URL.
+#: includes/claims/class-nvoos-forge-bridge-invites.php:117
+#, php-format
+msgid ""
+"You have been invited to help manage \"%1$s\" as %2$s.\n"
+"\n"
+"Accept the invitation (sign in first): %3$s\n"
+"\n"
+"The link expires in 7 days."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-invites.php:147
+#: includes/claims/class-nvoos-forge-bridge-invites.php:169
+msgid "That invitation is not valid."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-invites.php:153
+msgid "Sign in to accept."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-invites.php:173
+msgid "That invitation was withdrawn."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-invites.php:179
+msgid "This invitation was sent to a different address. Sign in with that address to accept."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-invites.php:205
+msgid "That invitation has already been used."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-invites.php:209
+msgid "That invitation has expired. Ask the owner for a new one."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-invites.php:223
+msgid "Could not accept that invitation."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-invites.php:261
+msgid "That invitation does not exist."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-invites.php:265
+msgid "Only the owner can withdraw an invitation."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-licence.php:94
+msgid "Only staff can review a cannabis licence."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-licence.php:98
+#: includes/rest/class-nvoos-forge-bridge-claims.php:285
+#: includes/rest/class-nvoos-forge-bridge-claims.php:387
+#: includes/rest/class-nvoos-forge-bridge-claims.php:466
+#: includes/rest/class-nvoos-forge-bridge-claims.php:521
+#: includes/rest/class-nvoos-forge-bridge-claims.php:741
+#: includes/rest/class-nvoos-forge-bridge-claims.php:836
+#: includes/rest/class-nvoos-forge-bridge-listings.php:189
+#: includes/rest/class-nvoos-forge-bridge-listings.php:233
+#: includes/rest/class-nvoos-forge-bridge-listings.php:367
+#: includes/rest/class-nvoos-forge-bridge-listings.php:408
+#: includes/rest/class-nvoos-forge-bridge-listings.php:481
+#: includes/rest/class-nvoos-forge-bridge-listings.php:512
+#: includes/rest/class-nvoos-forge-bridge-listings.php:542
+#: includes/rest/class-nvoos-forge-bridge-listings.php:574
+#: includes/rest/class-nvoos-forge-bridge-listings.php:630
+#: includes/rest/class-nvoos-forge-bridge-listings.php:669
+#: includes/rest/class-nvoos-forge-bridge-listings.php:694
+#: includes/rest/class-nvoos-forge-bridge-listings.php:730
+msgid "That listing does not exist."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-licence.php:109
+msgid "Choose verified, rejected or expired."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-licence.php:115
+msgid "Give a reason for the record."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-licence.php:122
+msgid "Add the cannabis licence number to the listing before verifying it."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-licence.php:126
+msgid "The cannabis licence needs a future expiry date before it can be verified."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-licence.php:134
+msgid "Add a link to the registry record you checked."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-notifications.php:41
+msgid "We received your claim"
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-notifications.php:42
+msgid "Your listing claim is verified"
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-notifications.php:43
+msgid "Your listing claim was not approved"
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-notifications.php:44
+msgid "A claim on this listing is disputed"
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-notifications.php:45
+msgid "Your listing claim needs re-verification"
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-notifications.php:46
+msgid "Your listing claim has expired"
+msgstr ""
+
+#. translators: %s: listing title.
+#: includes/claims/class-nvoos-forge-bridge-notifications.php:51
+#, php-format
+msgid ""
+"Thanks — we have your claim for \"%s\".\n"
+"\n"
+"We will email you as soon as it is reviewed."
+msgstr ""
+
+#. translators: %s: listing title.
+#: includes/claims/class-nvoos-forge-bridge-notifications.php:53
+#, php-format
+msgid ""
+"You are now the verified owner of \"%s\".\n"
+"\n"
+"You can update your listing from your account."
+msgstr ""
+
+#. translators: 1: listing title, 2: reason, 3: appeal URL.
+#: includes/claims/class-nvoos-forge-bridge-notifications.php:55
+#, php-format
+msgid ""
+"We could not approve your claim for \"%s\".\n"
+"\n"
+"Reason: %2$s\n"
+"\n"
+"If you believe this is wrong you can appeal: %3$s"
+msgstr ""
+
+#. translators: %s: listing title.
+#: includes/claims/class-nvoos-forge-bridge-notifications.php:57
+#, php-format
+msgid ""
+"A second party has claimed \"%s\".\n"
+"\n"
+"Editing is paused until the dispute is resolved."
+msgstr ""
+
+#. translators: %s: listing title.
+#: includes/claims/class-nvoos-forge-bridge-notifications.php:59
+#, php-format
+msgid "Your claim on \"%s\" needs re-verification within 30 days, or it returns to the queue."
+msgstr ""
+
+#. translators: %s: listing title.
+#: includes/claims/class-nvoos-forge-bridge-notifications.php:61
+#, php-format
+msgid ""
+"Your claim on \"%s\" has expired and the listing is unclaimed again.\n"
+"\n"
+"You can re-claim it at any time."
+msgstr ""
+
+#. translators: 1: template, 2: listing title.
+#: includes/claims/class-nvoos-forge-bridge-notifications.php:102
+#, php-format
+msgid "Claim %1$s: %2$s"
+msgstr ""
+
+#. translators: %s: site URL.
+#: includes/claims/class-nvoos-forge-bridge-notifications.php:108
+#, php-format
+msgid ""
+"A claim needs attention.\n"
+"%s"
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-session.php:89
+msgid "Your sign-in code"
+msgstr ""
+
+#. translators: %s: one-time code.
+#: includes/claims/class-nvoos-forge-bridge-session.php:92
+#, php-format
+msgid ""
+"Your sign-in code is %s\n"
+"\n"
+"It expires in 10 minutes."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-session.php:114
+#: includes/claims/class-nvoos-forge-bridge-verifier.php:123
+msgid "That code has expired. Request a new one."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-session.php:122
+#: includes/claims/class-nvoos-forge-bridge-verifier.php:131
+msgid "Too many attempts. Request a new code."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-session.php:128
+#: includes/claims/class-nvoos-forge-bridge-verifier.php:137
+#: includes/claims/class-nvoos-forge-bridge-verifier.php:241
+#: includes/claims/class-nvoos-forge-bridge-verifier.php:274
+msgid "That code is not correct."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-session.php:137
+msgid "No account uses that address yet."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-session.php:184
+msgid "Malformed session assertion."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-session.php:190
+msgid "Session assertion signature is invalid."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-session.php:197
+msgid "Session assertion has expired."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-session.php:201
+msgid "Session assertion has the wrong purpose."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-tokens.php:76
+msgid "No account to sign in."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-tokens.php:100
+msgid "Could not start a session."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-tokens.php:122
+#: includes/claims/class-nvoos-forge-bridge-tokens.php:146
+#: includes/rest/class-nvoos-forge-bridge-auth.php:210
+msgid "Not signed in."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-tokens.php:140
+msgid "Your session has ended. Sign in again."
+msgstr ""
+
+#. translators: %s: hostname.
+#: includes/claims/class-nvoos-forge-bridge-verifier.php:78
+#, php-format
+msgid "That address is not on %s. Use an address on the listing website."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-verifier.php:99
+msgid "Confirm your listing claim"
+msgstr ""
+
+#. translators: %s: code.
+#: includes/claims/class-nvoos-forge-bridge-verifier.php:102
+#, php-format
+msgid ""
+"Your verification code is %s\n"
+"\n"
+"It expires in 10 minutes."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-verifier.php:186
+#: includes/claims/class-nvoos-forge-bridge-verifier.php:247
+msgid "Phone verification is not configured on this site."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-verifier.php:215
+msgid "The verification service refused that number."
+msgstr ""
+
+#: includes/claims/class-nvoos-forge-bridge-verifier.php:303
+msgid "That listing has no website to verify against."
+msgstr ""
+
+#. translators: 1: hostname, 2: token.
+#: includes/claims/class-nvoos-forge-bridge-verifier.php:339
+#, php-format
+msgid "No token found. Publish TXT %1$s with value %2$s, or serve /\\.well-known/nvoos-verify.txt containing it."
+msgstr ""
+
+#. translators: 1: pairs scored, 2: queued, 3: already decided or queued.
+#: includes/class-nvoos-forge-bridge-brands-cli.php:66
+#, php-format
+msgid "Scored %1$d pairs. Queued %2$d. Skipped %3$d already known."
+msgstr ""
+
+#: includes/class-nvoos-forge-bridge-brands-cli.php:78
+msgid "Review the queue with: wp nvoos-brands links --status=candidate"
+msgstr ""
+
+#: includes/class-nvoos-forge-bridge-brands-cli.php:114
+msgid "No links in that state."
+msgstr ""
+
+#: includes/class-nvoos-forge-bridge-brands-cli.php:190
+#: includes/class-nvoos-forge-bridge-brands-cli.php:209
+msgid "Pass a brand key and a listing key."
+msgstr ""
+
+#: includes/class-nvoos-forge-bridge-brands-cli.php:196
+msgid "Link removed."
+msgstr ""
+
+#: includes/class-nvoos-forge-bridge-brands-cli.php:197
+msgid "No such link."
+msgstr ""
+
+#. translators: %s: status.
+#: includes/class-nvoos-forge-bridge-brands-cli.php:219
+#, php-format
+msgid "Link %s."
+msgstr ""
+
+#. translators: %s: status.
+#: includes/class-nvoos-forge-bridge-brands-cli.php:220
+msgid "No such link. Scan first, or check the keys."
+msgstr ""
+
+#: includes/class-nvoos-forge-bridge-plugin.php:107
+#: includes/class-nvoos-forge-bridge-plugin.php:108
 #: includes/class-nvoos-forge-bridge-settings.php:574
 msgid "Forge Bridge"
 msgstr ""
@@ -267,6 +666,137 @@ msgstr ""
 msgid "Signed-in users who can edit posts keep browsing the CMS front end, so the admin-bar \"Visit Site\" link and post previews still work."
 msgstr ""
 
+#: includes/rest/class-nvoos-forge-bridge-claim-base.php:132
+msgid "Too many attempts. Please wait and try again."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-claims.php:273
+msgid "Choose the listing you want to claim."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-claims.php:289
+msgid "That listing is not published."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-claims.php:297
+msgid "That listing already has an owner. If this is your business, open a dispute."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-claims.php:339
+msgid "Could not start that claim."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-claims.php:375
+#: includes/rest/class-nvoos-forge-bridge-claims.php:680
+#: includes/rest/class-nvoos-forge-bridge-claims.php:954
+msgid "That claim does not exist."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-claims.php:379
+msgid "That claim is no longer pending."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-claims.php:472
+msgid "That listing already has an owner."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-claims.php:510
+msgid "That claim is not verified."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-claims.php:514
+msgid "You already own that listing."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-claims.php:554
+msgid "Could not open that dispute."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-claims.php:600
+msgid "Only the verified owner can transfer a listing."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-claims.php:606
+msgid "You cannot transfer this listing."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-claims.php:615
+msgid "That person needs an account first. Ask them to sign in once, then transfer."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-claims.php:621
+msgid "That is already your account."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-claims.php:641
+msgid "Could not start that transfer."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-claims.php:649
+msgid "A listing has been transferred to you"
+msgstr ""
+
+#. translators: 1: listing title, 2: account URL.
+#: includes/rest/class-nvoos-forge-bridge-claims.php:652
+#, php-format
+msgid ""
+"The owner of \"%1$s\" has transferred it to your account.\n"
+"\n"
+"Sign in to accept: %2$s"
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-claims.php:684
+msgid "That claim is not a transfer waiting for you."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-claims.php:707
+msgid "A listing transfer was accepted"
+msgstr ""
+
+#. translators: %s: listing title.
+#: includes/rest/class-nvoos-forge-bridge-claims.php:710
+#, php-format
+msgid "The transfer of \"%s\" was accepted. It is no longer on your account."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-claims.php:737
+msgid "Pass a listing_key."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-claims.php:745
+msgid "You cannot view that history."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-claims.php:823
+msgid "Only staff can resolve a dispute."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-claims.php:829
+msgid "That claim is not disputed."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-claims.php:856
+msgid "The challenger has not completed verification yet."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-claims.php:958
+msgid "Only a rejected claim can be appealed."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-claims.php:964
+msgid "Tell us why the decision should be reviewed."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-claims.php:984
+msgid "A claim decision was appealed"
+msgstr ""
+
+#. translators: 1: listing title, 2: reason, 3: admin URL.
+#: includes/rest/class-nvoos-forge-bridge-claims.php:987
+#, php-format
+msgid "A rejected claim on \"%1$s\" was appealed. Reason: %2$s. Review it in wp-admin: %3$s"
+msgstr ""
+
 #: includes/rest/class-nvoos-forge-bridge-colours.php:78
 msgid "Bypass the ten-minute cache."
 msgstr ""
@@ -346,21 +876,97 @@ msgstr ""
 msgid "The JetFormBuilder handler is not available."
 msgstr ""
 
-#: includes/rest/class-nvoos-forge-bridge-forms.php:1150
+#: includes/rest/class-nvoos-forge-bridge-forms.php:1155
 msgid "The JetFormBuilder handler did not produce a response."
 msgstr ""
 
-#: includes/rest/class-nvoos-forge-bridge-forms.php:1248
+#: includes/rest/class-nvoos-forge-bridge-forms.php:1295
 msgid "The Elementor Pro form handler is not available."
 msgstr ""
 
-#: includes/rest/class-nvoos-forge-bridge-forms.php:1263
+#: includes/rest/class-nvoos-forge-bridge-forms.php:1310
 msgid "The Elementor Pro handler did not produce a response."
 msgstr ""
 
-#: includes/rest/class-nvoos-forge-bridge-forms.php:1307
-#: includes/rest/class-nvoos-forge-bridge-forms.php:1336
+#: includes/rest/class-nvoos-forge-bridge-forms.php:1354
+#: includes/rest/class-nvoos-forge-bridge-forms.php:1383
 msgid "The form handler returned an unrecognized response."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-listings.php:193
+msgid "You cannot view that listing."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-listings.php:237
+msgid "Send the fields you want to change."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-listings.php:244
+msgid "Only a verified owner can edit this listing."
+msgstr ""
+
+#. translators: %s: field name.
+#: includes/rest/class-nvoos-forge-bridge-listings.php:254
+#, php-format
+msgid "\"%s\" cannot be changed here."
+msgstr ""
+
+#. translators: %s: field name.
+#: includes/rest/class-nvoos-forge-bridge-listings.php:272
+#, php-format
+msgid "You cannot change \"%s\"."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-listings.php:278
+msgid "Editing is paused on this listing while a dispute is open."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-listings.php:371
+msgid "You cannot view that team."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-listings.php:412
+msgid "Only the owner can add managers."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-listings.php:419
+msgid "That person needs an account first."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-listings.php:423
+msgid "You already manage that listing."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-listings.php:449
+msgid "Could not add that manager."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-listings.php:485
+msgid "Only the owner can remove managers."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-listings.php:497
+msgid "That person is not a manager here."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-listings.php:518
+msgid "You cannot view that record."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-listings.php:580
+msgid "You cannot view those changes."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-listings.php:634
+msgid "Only a moderator can review changes."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-listings.php:640
+msgid "That change does not exist."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-listings.php:673
+msgid "You cannot view those invitations."
 msgstr ""
 
 #: includes/rest/class-nvoos-forge-bridge-media.php:130
