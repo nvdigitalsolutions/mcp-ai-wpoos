@@ -10,6 +10,8 @@
 
 import express from 'express';
 import { authMiddleware } from '../middleware/auth.js';
+import { siteBreaker, breakerFor } from './mcp.js';
+import { redact } from '../utils/redact.js';
 
 /**
  * Per-site health registry updated by the MCP router on upstream
@@ -70,12 +72,22 @@ export function healthRouter() {
 				sites[ slug ] = 'ok'; // never contacted yet
 			}
 		}
+		// Breaker state is public-safe (no host/URL): a client can see a site is
+		// cooling down without learning which host it is.
+		const breakers = breakerFor( _req ).snapshot();
+		const publicBreakers = {};
+		for ( const [ slug, view ] of Object.entries( breakers ) ) {
+			if ( isPublic( slug ) ) {
+				publicBreakers[ slug ] = view.state;
+			}
+		}
 		res.json( {
 			status: Object.values( sites ).some( ( s ) => 'degraded' === s ) ? 'degraded' : 'ok',
 			service: 'design-mcp-gateway',
 			version: res.app.get( 'gatewayVersion' ),
 			uptime: process.uptime(),
 			sites,
+			breakers: publicBreakers,
 		} );
 	} );
 
@@ -83,27 +95,31 @@ export function healthRouter() {
 	router.get( '/health/full', authMiddleware, ( req, res ) => {
 		const cfg = res.app.get( 'gatewayConfig' );
 		const sites = {};
+		const breakers = breakerFor( req ).snapshot();
 		for ( const [ slug, site ] of cfg.sites ) {
 			const entry = siteHealth.get( slug ) || { status: 'ok' };
 			sites[ slug ] = {
 				status: entry.status,
 				url: new URL( site.url ).host,
+				breaker: breakers[ slug ] || null,
 				lastOkAt: entry.lastOkAt || null,
 				lastErrorAt: entry.lastErrorAt || null,
 				lastError: entry.lastError || null,
 			};
 		}
-		res.json( {
-			status: 'ok',
-			service: 'design-mcp-gateway',
-			version: res.app.get( 'gatewayVersion' ),
-			node: process.version,
-			uptime: process.uptime(),
-			keys: cfg.keys.size,
-			sites,
-			// The authenticated key's own bindings — public-key ids only.
-			bindings: req.gatewaySites || [],
-		} );
+		res.json(
+			redact( {
+				status: 'ok',
+				service: 'design-mcp-gateway',
+				version: res.app.get( 'gatewayVersion' ),
+				node: process.version,
+				uptime: process.uptime(),
+				keys: cfg.keys.size,
+				sites,
+				// The authenticated key's own bindings — public-key ids only.
+				bindings: req.gatewaySites || [],
+			} )
+		);
 	} );
 
 	return router;

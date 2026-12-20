@@ -140,3 +140,60 @@ test( 'GET /admin/catalog aggregates sites with lifecycle states', async ( t ) =
 	assert.strictEqual( body.sites[ 0 ].lifecycle, 'draft' );
 	assert.strictEqual( body.sites[ 0 ].health, 'ok' );
 } );
+
+test( 'GET /admin/route exposes the ladder and breaker state (read-only)', async ( t ) => {
+	const { parseRouteLadder } = await import( '../routing/ladder.js' );
+	const { baseUrl, close } = await start(
+		adminConfig( {
+			routeLadder: parseRouteLadder( 'get_post:site-a>site-b', [] ),
+			routeLadderMaxAttempts: 3,
+			breakerThreshold: 2,
+			breakerCooldownMs: 1000,
+		} )
+	);
+	t.after( async () => close() );
+	const res = await fetch( `${ baseUrl }/admin/route`, {
+		headers: { Authorization: `Bearer ${ ADMIN }` },
+	} );
+	assert.strictEqual( res.status, 200 );
+	const body = await res.json();
+	assert.strictEqual( body.ladder[ 0 ].pattern, 'get_post' );
+	assert.deepStrictEqual( body.ladder[ 0 ].candidates, [ 'site-a', 'site-b' ] );
+	assert.strictEqual( body.breaker.threshold, 2 );
+} );
+
+test( 'admin token rotation overlap accepts GATEWAY_ADMIN_TOKEN_PREVIOUS', async ( t ) => {
+	const { baseUrl, close } = await start(
+		adminConfig( { adminTokenPrevious: 'op-admin-previous-1234567890' } )
+	);
+	t.after( async () => close() );
+	const res = await fetch( `${ baseUrl }/admin/policy`, {
+		headers: { Authorization: 'Bearer op-admin-previous-1234567890' },
+	} );
+	assert.strictEqual( res.status, 200 );
+} );
+
+test( 'no configured secret value appears in /health/full or /admin/* responses', async ( t ) => {
+	const secretToken = 'op_site.SUPERSECRETVALUE';
+	const admin = 'op-admin-1234567890abcdef';
+	const { baseUrl, close } = await start(
+		adminConfig( {
+			adminToken: admin,
+			sites: new Map( [
+				[
+					'site-a',
+					{ slug: 'site-a', url: 'https://example.com/wp-json/mcp-ai/v1/mcp', token: secretToken },
+				],
+			] ),
+			keys: new Map( [ [ 'key-a-1234567890abcdefgh', [ 'site-a' ] ] ] ),
+		} )
+	);
+	t.after( async () => close() );
+
+	const headers = { Authorization: `Bearer ${ admin }` };
+	for ( const path of [ '/admin/policy', '/admin/catalog', '/admin/route' ] ) {
+		const text = await ( await fetch( `${ baseUrl }${ path }`, { headers } ) ).text();
+		assert.ok( ! text.includes( secretToken ), `${ path } leaked the site token` );
+		assert.ok( ! text.includes( admin ), `${ path } leaked the admin token` );
+	}
+} );

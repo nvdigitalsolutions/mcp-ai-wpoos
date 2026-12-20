@@ -23,13 +23,14 @@ import { healthRouter } from './routes/health.js';
 import { landingRouter } from './routes/landing.js';
 import { adminRouter } from './admin/router.js';
 import { mcpRouter, discoveryHandler } from './routes/mcp.js';
+import { createBreakerStore } from './routing/breaker.js';
 import { oauthRouter } from './routes/oauth.js';
 import { challengeRouter } from './routes/challenge.js';
 
 // Must track `package.json` `version` — the deploy-verification runbook
 // (`docs/operations/deployment/mcp-gateway-velocity-setup.md` §7) keys off
 // `/health` reporting this value.
-export const VERSION = '0.5.1';
+export const VERSION = '0.6.0';
 
 /**
  * Build the gateway app.
@@ -50,6 +51,15 @@ export function createApp( overrides = {} ) {
 	const app = express();
 	app.set( 'gatewayConfig', cfg );
 	app.set( 'gatewayVersion', VERSION );
+	// Per-app circuit breaker store (Proposal 215) built from the config
+	// thresholds so tests can drive a lower threshold without env vars.
+	app.set(
+		'siteBreaker',
+		createBreakerStore( {
+			threshold: cfg.breakerThreshold,
+			cooldownMs: cfg.breakerCooldownMs,
+		} )
+	);
 
 	// Behind NGINX on managed hosts (Cloudways Velocity), X-Forwarded-For is
 	// the only client-IP signal. TRUST_PROXY=1 enables it for rate limiting.
