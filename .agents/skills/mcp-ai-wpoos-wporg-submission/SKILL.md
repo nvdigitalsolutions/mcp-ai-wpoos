@@ -393,7 +393,7 @@ submission track, NOT something to allowlist. The docs-hub ZIP is clean
 
 | Code | Verdict | Handling |
 |---|---|---|
-| `PluginCheck.CodeAnalysis.Offloading.OffloadedContent` | False positive | Allowlist — flags literal `raw.githubusercontent.com` hosts in the SSRF-hardened, host-allowlisted remote fetcher (disclosed in `readme.txt == External Services ==`). On docs-hub 0.5.2/0.5.3 the rows come from `blueprints/seed-content.php` (the Playground demo seed) — the PCP staging includes `blueprints/`, the real ZIP excludes it, so those rows never ship |
+| `PluginCheck.CodeAnalysis.Offloading.OffloadedContent` | False positive | Allowlist — flags literal `raw.githubusercontent.com` hosts in the SSRF-hardened, host-allowlisted remote fetcher (disclosed in `readme.txt == External Services ==`). On docs-hub 0.5.2/0.5.3 the rows come from `blueprints/seed-content.php` (the Playground demo seed) — the PCP staging includes `blueprints/`, the real ZIP excludes it, so those rows never ship. On 0.17.1 the three rows are the settings help text (`class-nvoos-docs-hub-settings.php:2476`) and the `ALLOWED_HOSTS` const + raw-URL build (`class-nvoos-docs-hub-remote-repo.php:50,202`). **Do not obfuscate the host literal** (split/`implode`/base64) to silence the sniff — allowlist it and disclose; reviewers read obfuscation as dodging the check |
 | `WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedTraitFound` | Intentional (docs-hub) | Warning only — the `WP_MCP_AI_Inline_Async_Tick_Trait` stub must carry the BASE plugin's trait name so the real trait replaces it when NV oOS is active |
 | `WordPress.WP.I18n.TextDomainMismatch` | Real blocker (base) | Text domain must equal the wp.org slug/dir name; the repo domain is `mcp-ai-wpoos`. Needs the slug migration track — do not allowlist |
 | `no_plugin_readme` | Real or mount artifact | readme.txt must sit at the ZIP root. If it does and PCP still fires, suspect the bind-mount truncation (pitfall 5) |
@@ -873,6 +873,22 @@ purpose: it is the **source** repo. The installable ZIP is still built from
 | A public GitHub release/tag already exists for that version | **Bump** (1.0.0 → 1.0.1). Two different artifacts must never share one version |
 | wp.org already approved / SVN `tags/<v>` exists | **Bump** — SVN tags are immutable; a new ZIP needs a new tag and a new `Stable tag` |
 
+**Bump choreography (docs-hub 0.17.0 → 0.17.1, 2026-12-21):** the version
+number lives in the plugin header `Version:`, `NVOOS_DOCS_HUB_VERSION`, and
+readme `Stable tag`, plus an `== Changelog ==` entry and an `== Upgrade Notice ==`
+entry (≤300 chars) — and `CHANGELOG.md`. Also bump the POT header
+(`Project-Id-Version` changes when the plugin header does; regenerate AFTER
+the bump), rebuild the SPA dist, rebuild the ZIP AFTER the POT regen, then
+`svn copy trunk tags/<v>` + commit trunk/tag/assets together. A ZIP built
+before the POT regen still carries the old `Project-Id-Version`. The live
+0.17.1 tag was released r3880937; the API reports the new version within
+minutes of the import (poll the plugin-info API).
+
+**A shipped UI bug in an already-tagged release still gets a bump**
+(docs-hub 0.17.1: react-markdown v10 flattened callouts to plain divs and
+routed inline code through the block `CodeBlock`). Do not silently amend a
+tagged SVN copy; bump, changelog, fix, release.
+
 Before re-uploading, keep the artifact manifest honest: `Size`, `SHA-256` and
 the validation table in the submission pack must describe the **exact** ZIP
 being uploaded (`sha256sum dist/<slug>-<v>.zip`). A reviewer comparing bytes
@@ -1167,6 +1183,33 @@ Capture pitfalls (all hit in practice):
   with viewport-relative `clip` from `locator.boundingBox()`.
 - **Red error rows in listing shots** — clip admin captures to exclude
   broken-link tables (they read negatively at thumbnail size).
+- **`docker cp`/WP-CLI-created uploads are root-owned — `chown` before seeding.**
+  Running `wp eval-file` via the cli container creates
+  `wp-content/uploads/...` owned by root; the apache user then silently fails
+  `file_put_contents` (rebuild reports `success:true, pages:0`, the cache dir
+  stays empty). `docker exec nds-demo chown -R www-data:www-data
+  /var/www/html/wp-content/uploads`, and run the rebuild as `www-data` inside
+  the web container (`docker exec -u www-data nds-demo php -r '…'`).
+- **Default sources may not include `uploads`.** `get_settings()` uses
+  `uploads` only on a fresh option; after activation an option may exist with
+  the old `base,addons,root` default and a local-content rebuild indexes 0
+  pages. Set `sources => ['uploads']` on the throwaway stack and re-run
+  `NV_oOS_Docs_Hub_Rebuild_Job::run()`.
+- **Reset a stale rebuild state before the settings-page shot.** A failed
+  WP-CLI rebuild leaves `nvoos_docs_hub_rebuild_state` showing `0 / N (0%)`
+  with disabled buttons; `delete_option('nvoos_docs_hub_rebuild_state')`
+  makes the card read `done — N / N (100%)`.
+- **Hide the admin bar + notices for admin shots.** An element clip of
+  `.nvoos-dh-remote-repo-row` captured the `#wpadminbar` cutting across the
+  top, and a plugin notice added a yellow band under the title. Inject
+  `#wpadminbar { display:none !important; }` and remove
+  `.notice,.updated,.error,.update-nag` before the capture.
+- **Avoid a duplicated subtitle.** A page without frontmatter `description`
+  falls back to the first paragraph as the H1 subtitle, repeating the body.
+  Add a short `description:` to the demo frontmatter.
+- **Capture at a fresh demo with 0 broken links.** The shared QA site's
+  4,577-page / 2,254-broken-link index reads badly in a listing shot; the
+  throwaway stack's 10-page demo is the honest, clean listing.
 - **Icon/banner artwork can be scripted** — render HTML/SVG at DPR 2 and
   downscale with GD (see "Asset sizes and the scripted icon/banner
   pipeline"). Hand-drawn masters still work; a scripted render keeps the
