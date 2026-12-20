@@ -335,6 +335,8 @@ replayed by `/admin/policy-sim`, and the gateway logs a boot warning for it.
 ```bash
 curl -s https://mcp.nvoos.pro/health
 # version must still be 0.3.4 (or the current release); uptime resets on restart
+# 0.6.0+: the response also carries breakers: { "demo": "closed" } — a
+# route-ladder/breaker field; see velocity-setup.md §9.
 ```
 
 ---
