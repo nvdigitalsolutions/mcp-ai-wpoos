@@ -69,6 +69,7 @@ Run every step; stop at the first failure.
 1. **Mirror advanced.** `gh api repos/nvdigitalsolutions/nvoos-mcp-gateway/commits/main --jq '.sha'` — note the SHA.
 2. **A deployment record exists for that SHA.** Read-only MCP `velocity_deployment_history_list` (`app_id: "6711241"`), newest first. Expected: a record created after the mirror push, `status: success`, `git_pull: true`, and `commit_sha` equal to step 1. If absent → §3.
 3. **Version marker.** `curl -sS https://mcp.nvoos.pro/health` — `version` must equal `addons/mcp-gateway/package.json`.
+   From 0.6.0 the payload also carries `breakers: { <slug>: closed|open|half_open }` for each public site (Proposal 215); see `mcp-gateway-velocity-setup.md` §9.
 4. **Surface.** `tools/list` returns the expected `demo_*` tools and `_meta.gateway.sites` contains `demo`.
 5. **One call.** `tools/call` for `demo_get_environment_status` succeeds.
 6. **Identity.** The gateway log line for the call names the key label (`GATEWAY_KEY_LABELS`) or `k_<digest>`, never the raw key.
