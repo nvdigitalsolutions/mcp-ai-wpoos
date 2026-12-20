@@ -251,6 +251,19 @@ pub fn run() {
             dictation::DictationController::spawn(handle.clone())?;
             tracing::info!("startup: starting snippet controller");
             snippet::controller::SnippetController::start(&handle)?;
+
+            // Warm the Stage-2 provider so a local model's cold-load does not
+            // eat the first paste's `wait_for_llm_ms` budget (Proposal 215).
+            // Best-effort and off the startup path: the task is spawned and
+            // never awaited by setup. Remote providers are a no-op.
+            {
+                let settings = app_state.settings_snapshot();
+                let secrets = app_state.secrets.clone();
+                tauri::async_runtime::spawn(async move {
+                    cleanup::warm_up_provider(&settings, secrets.as_ref(), 90_000).await;
+                });
+            }
+
             tracing::info!("startup: setup complete");
             Ok(())
         })

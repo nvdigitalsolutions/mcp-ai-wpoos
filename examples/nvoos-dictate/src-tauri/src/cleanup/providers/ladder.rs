@@ -156,6 +156,19 @@ impl CleanupProvider for LadderProvider {
         "ladder"
     }
 
+    /// Warm every slot in the chain. Best-effort: a slot that fails to warm
+    /// simply stays cold; this never fails the caller and never blocks a
+    /// paste. Each provider gets its own generous timeout (cold-load), not
+    /// the `wait_for_llm_ms` polish budget.
+    async fn warm_up(&self, timeout_ms: u64) -> AppResult<()> {
+        for entry in &self.chain {
+            if let Err(err) = entry.provider.warm_up(timeout_ms).await {
+                tracing::debug!(slot = %entry.id, "provider warm-up skipped: {err}");
+            }
+        }
+        Ok(())
+    }
+
     async fn polish(&self, text: &str, category: AppCategory) -> AppResult<(String, PolishMeta)> {
         let start = Instant::now();
         let deadline = if self.budget_ms > 0 {
@@ -339,5 +352,67 @@ mod tests {
         )
         .unwrap();
         assert!(ladder.polish("hello", AppCategory::Default).await.is_err());
+    }
+
+    /// Records warm-up calls and optionally fails (to prove best-effort).
+    struct Warming {
+        id: &'static str,
+        fail: bool,
+        warmed: Arc<std::sync::atomic::AtomicUsize>,
+    }
+
+    #[async_trait]
+    impl CleanupProvider for Warming {
+        fn id(&self) -> &'static str {
+            self.id
+        }
+        async fn polish(&self, t: &str, _c: AppCategory) -> AppResult<(String, PolishMeta)> {
+            Ok((t.to_string(), PolishMeta::default()))
+        }
+        async fn warm_up(&self, _timeout_ms: u64) -> AppResult<()> {
+            self.warmed
+                .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            if self.fail {
+                Err(AppError::Other("warm failed".into()))
+            } else {
+                Ok(())
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn warm_up_visits_every_slot_even_if_one_fails() {
+        let warmed = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let ladder = LadderProvider::new(
+            vec![
+                entry(
+                    "a",
+                    Arc::new(Warming {
+                        id: "a",
+                        fail: true,
+                        warmed: warmed.clone(),
+                    }),
+                ),
+                entry(
+                    "b",
+                    Arc::new(Warming {
+                        id: "b",
+                        fail: false,
+                        warmed: warmed.clone(),
+                    }),
+                ),
+            ],
+            1500,
+        )
+        .unwrap();
+        ladder.warm_up(5_000).await.unwrap();
+        assert_eq!(warmed.load(std::sync::atomic::Ordering::SeqCst), 2);
+    }
+
+    #[tokio::test]
+    async fn warm_up_default_is_a_noop_for_remote_providers() {
+        // `Succeeding` does not override warm_up; the trait default is Ok.
+        let provider: Arc<dyn CleanupProvider> = Arc::new(Succeeding { id: "remote" });
+        assert!(provider.warm_up(1_000).await.is_ok());
     }
 }

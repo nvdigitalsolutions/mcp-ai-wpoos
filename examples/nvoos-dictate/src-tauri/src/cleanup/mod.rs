@@ -70,6 +70,31 @@ pub fn create_provider(
     providers::create(settings, secrets)
 }
 
+/// Warm the configured Stage-2 provider (Proposal 215 follow-up).
+///
+/// Best-effort: local models cold-load on first use, so pinging them at
+/// startup keeps the first real polish inside `wait_for_llm_ms`. Never
+/// fails the caller and never blocks a paste; a remote provider's
+/// `warm_up` is a no-op (see `LocalOpenAiProvider::warm_up`).
+pub async fn warm_up_provider(
+    settings: &Settings,
+    secrets: &dyn crate::state::SecretStore,
+    timeout_ms: u64,
+) {
+    if !settings.cleanup.polish_enabled {
+        return;
+    }
+    match create_provider(settings, secrets) {
+        Ok(Some(provider)) => {
+            if let Err(err) = provider.warm_up(timeout_ms).await {
+                tracing::debug!("provider warm-up skipped: {err}");
+            }
+        }
+        Ok(None) => {}
+        Err(err) => tracing::debug!("provider warm-up unavailable: {err}"),
+    }
+}
+
 /// Deterministic cleanup for **OCR** output (Proposal 100, snippet path).
 ///
 /// A dedicated, conservative profile — the speech rules (vocabulary

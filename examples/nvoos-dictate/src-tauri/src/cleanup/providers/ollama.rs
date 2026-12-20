@@ -57,6 +57,10 @@ impl CleanupProvider for OllamaProvider {
         Some(self.inner.model())
     }
 
+    async fn warm_up(&self, timeout_ms: u64) -> AppResult<()> {
+        self.inner.warm_up(timeout_ms).await
+    }
+
     async fn polish(&self, text: &str, category: AppCategory) -> AppResult<(String, PolishMeta)> {
         self.inner.polish(text, category).await
     }

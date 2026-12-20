@@ -59,6 +59,13 @@ pub trait CleanupProvider: Send + Sync {
         None
     }
 
+    /// Best-effort warm-up so the first real call does not pay a cold-load
+    /// cost. Default is a no-op (remote providers have no local cold-load).
+    #[allow(unused_variables)]
+    async fn warm_up(&self, timeout_ms: u64) -> AppResult<()> {
+        Ok(())
+    }
+
     /// Polish already-deterministically-cleaned text.
     async fn polish(&self, text: &str, category: AppCategory) -> AppResult<(String, PolishMeta)>;
 
