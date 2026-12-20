@@ -1,4 +1,4 @@
-# NV oOS Plugin Skill - Release Notes (v1.1.66 to v1.2.38)
+# NV oOS Plugin Skill - Release Notes (v1.1.66 to v1.2.39)
 
 Moved out of SKILL.md to stay under the Zed 100KB skill-size limit.
 Operational content stays in SKILL.md; append new per-version sections here.
@@ -9,6 +9,25 @@ Operational content stays in SKILL.md; append new per-version sections here.
 > Substitute the real values from the project settings when running commands.
 
 ---
+
+## Model Catalog 2026.12.20, MCP Gateway 0.6.0 & Docs Hub 0.17.1 (v1.2.39)
+
+- **Model catalog 2026.12.20 (#9054)** — 266 models across 18 providers; new
+  `gpt-6.3-astra`, `gemini-helium`, `gemini-live-1`/`-duplex-1`,
+  `gemini-transcribe-1`/`-live-1`, `gemini-decision-1`/`-2`,
+  `gemini-nano-banana-3`; `gpt-5` family + `gemini-4-argon` retired with
+  migration entries; new optional `modality` field for the 19 non-chat entries,
+  chat-only `get_models_by_provider()` default.
+- **MCP Gateway 0.6.0 (Proposal 215)** — route-ladder failover, breaker,
+  `GET /admin/route`, `GATEWAY_ADMIN_TOKEN_PREVIOUS`, `operator_token_stale`.
+- **Docs Hub 0.17.1** — sidebar folder tree, design-system branding, lint
+  accuracy, broken-link filter, react-markdown v10 callout + inline-code fix.
+- **Astro Forge (Proposal 216)** — site MCP operator controls, publication-gate
+  triage; **dictation app** Stage-2 provider chain; **learning-repo patterns**
+  (cart math, ECA accessibility, cart UI states, `misk-example` theme).
+- **Tooling** — `bin/check-content-html.php`; wp.org runner scripts.
+- Counts: ~413 base + ~1,453 Pro (~1,866); addons 34 (Docs Hub 0.17.1, MCP
+  Gateway 0.6.0); catalog 2026.12.20 (266 models).
 
 ## Unsloth Local AI Provider, Docs Hub 0.13.0 & Graphic Editor Placement Engine (v1.2.38)
 

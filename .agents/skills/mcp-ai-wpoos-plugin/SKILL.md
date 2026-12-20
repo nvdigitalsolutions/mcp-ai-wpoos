@@ -5,13 +5,13 @@ description: Operational guide for the NV oOS (Open Operator System) WordPress p
 license: Proprietary. See LICENSE.txt
 metadata:
   plugin: mcp-ai-wpoos
-  plugin-version: "1.2.38"
-  plugin-version-tested: "1.2.38"
+  plugin-version: "1.2.39"
+  plugin-version-tested: "1.2.39"
   last-updated: "2026-12-19"
 ---
 # NV oOS Plugin — Docker/WSL2 Setup & Operational Guide
 
-> **Spec current as of v1.2.38** (last verified 2026-12-19). The console
+> **Spec current as of v1.2.39** (last verified 2026-12-21). The console
 > install at console.nvoos.cloud runs v1.2.15 with DeepSeek as the default
 > provider. Version-tagged facts are CI-enforced by
 > `tests/test-knowledge-base-facts-sync.php` for the shipped knowledge base.
@@ -917,7 +917,7 @@ Historical per-version release notes (v1.1.66 through v1.1.96) moved to
 [RELEASE-NOTES.md](RELEASE-NOTES.md) to keep SKILL.md under the Zed 100KB
 skill-size limit. Older quick notes (v1.1.93 through v1.2.34) moved to
 [reference/release-notes-archive.md](reference/release-notes-archive.md);
-the newest entries stay inline under `### v1.2.38` / `### v1.2.37` in
+the newest entries stay inline under `### v1.2.39` / `### v1.2.38` in
 Plugin Internals Reference. Append new version sections to
 [RELEASE-NOTES.md](RELEASE-NOTES.md), not here.
 
@@ -954,6 +954,36 @@ Plugin Internals Reference. Append new version sections to
 - `acp_require_approval` prompts for policy-`ask` tool calls and fails closed on
   timeout (120 s), cancellation or disconnect. See `docs/features/acp-server.md`
   and `docs/developer/acp-bridge-contract.md`.
+
+### v1.2.39 — Model catalog 2026.12.20, MCP Gateway 0.6.0, Docs Hub 0.17.1
+
+- **Model catalog 2026.12.20 (#9054)** — 266 models across 18 catalog
+  providers; new `gpt-6.3-astra`, `gemini-helium`, `gemini-live-1`/`-duplex-1`,
+  `gemini-transcribe-1`/`-live-1`, `gemini-decision-1`/`-2`,
+  `gemini-nano-banana-3`; `gpt-5` family + `gemini-4-argon` retired with
+  migration entries. New optional `modality` field on the 19 non-chat entries
+  (chat implies `chat`); `WP_MCP_AI_Model_Config::get_models_by_provider()`
+  defaults to chat-only (pass `null` for all).
+- **MCP Gateway 0.6.0 (Proposal 215, #9056)** — `GATEWAY_ROUTE_LADDER`
+  failover (`_meta.gateway.route`), circuit breaker
+  (`GATEWAY_BREAKER_THRESHOLD`/`GATEWAY_BREAKER_COOLDOWN_MS`),
+  `GET /admin/route`, `GATEWAY_ADMIN_TOKEN_PREVIOUS`,
+  `operator_token_stale` classification.
+- **Docs Hub 0.13.0 → 0.17.1** (#9042/#9043/#9047/#9049/#9051/#9077) —
+  sidebar folder tree, design-system branding, lint accuracy, broken-link
+  out-of-scope filter; 0.17.1 fixes react-markdown v10 callout and
+  inline-code rendering.
+- **Astro Forge (Proposal 216, #9062–#9075)** — site MCP operator controls
+  (`deploy.mcp.tools`, `deploy.mcp.enabled` kill switch, `manifest.mcp`,
+  `ConnectMenu.astro`), publication-gate Coming-soon triage, shared-mirror
+  deploy notes, ECA media-proxy error-page hardening.
+- **Dictation app (#9060/#9061)** — `cleanup.provider_chain` Stage-2 ladder
+  with per-slot `ProviderEntry.model` overrides and startup warm-up.
+- **Tooling (#9074/#9076)** — `bin/check-content-html.php` detects malformed
+  `post_content` HTML; wp.org runner scripts; refreshed release artifacts.
+- Counts: ~413 base + ~1,453 Pro (~1,866); addons 34 (Docs Hub 0.17.1,
+  MCP Gateway 0.6.0); skills 100; catalog 2026.12.20 (266 models).
+  Detail: `RELEASE-NOTES.md`.
 
 ### v1.2.38 — Unsloth local AI, Docs Hub 0.13.0, add_logo placement engine
 

@@ -1,13 +1,62 @@
 # oOS – Changelog
 
-## [Unreleased]
+## [1.2.39] - 2026-12-21
 
-### Changed — December 20, 2026 model catalog refresh (`2026.12.20`)
+### Changed — December 20, 2026 model catalog refresh (`2026.12.20`, #9054)
 
-- **Catalog version `2026.12.20`, 266 models across 18 providers.** New: OpenAI `gpt-6.3-astra`; Google `gemini-helium`, `gemini-live-1`, `gemini-live-duplex-1`, `gemini-transcribe-1`, `gemini-transcribe-live-1`, `gemini-decision-1`/`-2` and `gemini-nano-banana-3`.
+- **Catalog version `2026.12.20`, 266 models across 18 catalog providers.** New: OpenAI `gpt-6.3-astra`; Google `gemini-helium`, `gemini-live-1`, `gemini-live-duplex-1`, `gemini-transcribe-1`, `gemini-transcribe-live-1`, `gemini-decision-1`/`-2` and `gemini-nano-banana-3`.
 - **Retirements processed:** `gpt-5`, `gpt-5-mini`, `gpt-5-nano` and `gpt-5-pro` (OpenAI shutdown 2026-12-11) and `gemini-4-argon` (Google shutdown 2026-12-15) are removed with migration entries (`gpt-5`/`gpt-5-pro` → `gpt-6.2-sol`, `gpt-5-mini` → `gpt-6.1-terra`, `gpt-5-nano` → `gpt-6-luna`, `gemini-4-argon` → `gemini-4-carbon`). `gemini-4-hydrogen` and `gemini-4-neon` fall back to `gemini-helium`.
-- **New `modality` field.** Non-chat entries (19: image, video, realtime, transcribe, decision) now carry an explicit `modality`; chat models omit it (implied `chat`). `Model_Config::get_models_by_provider()` filters to chat by default so non-chat models never reach chat dropdowns, and the Laravel `ModelConfigCatalogue::entries()` does the same. Pricing added for the new models across the cost calculator, usage tracker and token-budget service; the GDACS tool default moves from `gpt-5` to `gpt-6.2-sol`.
-- Laravel mirror regenerated (`bin/generate-laravel-model-catalog.php`, 266 models with `modality`) and `resources/settings/catalogue.json` updated; model docs refreshed in `docs/reference/models/`.
+- **New `modality` field.** Non-chat entries (19: image, video, realtime, transcribe, decision) now carry an explicit `modality`; chat models omit it (implied `chat`). `WP_MCP_AI_Model_Config::get_models_by_provider()` filters to chat by default so non-chat models never reach chat dropdowns (pass `null` for every modality), and the Laravel `ModelConfigCatalogue::entries()` does the same. Pricing added for the new models across the cost calculator, usage tracker and token-budget service; the GDACS tool default moves from `gpt-5` to `gpt-6.2-sol`.
+- Laravel mirror regenerated (`bin/generate-laravel-model-catalog.php`, 266 models with `modality`), `resources/settings/catalogue.json` updated, `contracts/surface-ownership.json` model-count note updated; model docs refreshed in `docs/reference/models/`.
+
+### Added — MCP Gateway 0.6.0 route ladder (Proposal 215, #9056)
+
+- **Gateway route-ladder failover.** `GATEWAY_ROUTE_LADDER=pattern:slug>slug[?401]` fails a `tools/call` over to the next candidate on eligible errors (429/408/502/503/504/transport; 401 only with `?401`), default off. Responses carry `_meta.gateway.route = { requested, used, failover, attempts }`, and an upstream auth 401 is classified as `error.data.code: "operator_token_stale"` with an `auth_expired` audit event.
+- **Circuit breaker + rotation.** `GATEWAY_BREAKER_THRESHOLD` (default 5) and `GATEWAY_BREAKER_COOLDOWN_MS` (default 30000); `/health` and `/health/full` expose breaker state, `GET /admin/route` shows the resolved ladder + breaker state read-only, and `GATEWAY_ADMIN_TOKEN_PREVIOUS` allows admin-token rotation overlap.
+- A resilience env + runbook (`#9057`) and CI-trap/compat notes in the skills (`#9059`) ship alongside.
+
+### Changed — Docs Hub 0.13.0 → 0.17.1 (#9042, #9043, #9047, #9049, #9051, #9077)
+
+- **0.13.0 → 0.17.0:** sidebar folder tree (`#9043`), design-system integration and branding (`#9051`, `NV_oOS_Docs_Hub_Brand`), lint accuracy pass (`#9047`), broken-link out-of-scope filter (`#9049`) and 0.17.0 commerce notes.
+- **0.17.1 (`#9077`):** react-markdown v10 regression fixed — `:::note`/`:::tip`/`:::warning`/`:::danger` callouts render again (read the `data-directive` prop with a `node.data.directiveName` fallback) and inline code renders inline again (v10 no longer passes `inline`; detected via missing `language-*` class + trailing newline). SPA dist + ZIP rebuilt, POT regenerated, listing screenshots recaptured.
+- `build/nvoos-docs-hub-v0.17.1.zip` is the current artifact; 0.13.0-0.17.0 are superseded.
+
+### Added — Astro Forge operator controls, publication-gate triage & shared-mirror deploy (#9062, #9063, #9064, #9066-#9072)
+
+- **Site MCP operator controls + Connect AI menu (Proposal 216, #9062):** `deploy.mcp.tools` allowlist (`NVOOS_MCP_TOOLS`, excluded `tools/call` rejected `-32601`), `deploy.mcp.enabled` kill switch (`NVOOS_MCP_ENABLED`, unset/1 = on, `0`/`false` → `/mcp` answers 404 empty before rate limit/auth), `manifest.mcp` in `nvoos.json` when enabled, and a `ConnectMenu.astro` header button (copy MCP URL / `claude mcp add` command, open `/llms.txt`, open page as Markdown) gated on `manifest.mcp.enabled`.
+- **Publication-gate Coming-soon triage** documented (`x-nvoos-gate: coming-soon`, `/wp-json/nvoos-forge/v1/gate`, Elementor maintenance mode, `?nvoos-gate=<token>` preview) and shared-mirror deploy notes.
+- **Proxy hardening:** the ECA media proxy never relays an HTML error page from the CMS (`#9066`, `#9070`), contact Turnstile action dropped from two profiles (`#9068`), `entryKey` kept in the places cache-keys helper (`#9067`), ECA subnav/breadcrumb raised to the body scale (`#9072`) and the theme e2e driven through the menu (`#9075`).
+
+### Added — Learning-repo patterns: ECA, storefront and design system (Proposal 216, #9073)
+
+- **Storefront cart math:** pure `commerce/cart-math.ts` totals module (display-only; server stays authoritative) with 14 unit tests.
+- **ECA detail accessibility:** `aria-describedby` ties the booking note to the CTA; an empty facts list renders an explicit fallback instead of an empty `<dl>`.
+- **Cart UI states:** explicit `data-state` (empty/content/error) with a `role="alert"` error message, covered by a Playwright spec.
+- **Design system:** `misk-example` reference theme (storefront tokens + NDS preset) using the contrast-corrected value table.
+
+### Added — Dictation app Stage-2 provider chain (#9060, #9061)
+
+- `cleanup.provider_chain: Vec<ProviderEntry>` ordered failover chain supersedes the single `cleanup.provider`; `ProviderEntry.model` is a per-slot model override; `LadderProvider` (`cleanup/providers/ladder.rs`) tries each slot until success or the total `cleanup.wait_for_llm_ms` budget is spent; eligible failures only (429/5xx/connect/timeout; 401/403/400/keychain/not-running local server are terminal); `cleanup::warm_up_provider()` pings local chain slots at startup so a cold load does not eat the first paste budget.
+
+### Added — Tooling & wp.org artifacts (#9074, #9076)
+
+- **`bin/check-content-html.php`** detects stray inline closers and broken Gutenberg block comments in `post_content` (standalone file/SQL dump or WP-CLI `eval-file`; exit 1 on findings; read-only) with `tests/test-check-content-html.php`.
+- **`bin/run-wporg-plugin-check.sh`** and **`bin/run-pcp-extracted.sh`** runners added; wp.org release artifacts refreshed for Content Graph 1.0.13, Forge Bridge 0.8.0 and Docs Hub 0.17.0 (POTs regenerated, Forge Bridge readme External Services disclosure, docs-hub readme Description trimmed to the 2,500-char cap, signoff sections appended).
+
+### Fixed — docs, CI and tests
+
+- Three broken internal doc links repaired (`#9052`), Proposal 214 docs lint (`#9053`), relative links corrected after a docs move (`#9046`), stray docs pages moved into section folders (`#9045`), remaining lint pages described (`#9048`).
+- Toolkit MCP server rate-limit test de-flaked (`#9055`); docs-hub lint and image false-positive fixes (`#9042`); Velocity e2e menu-driven (`#9075`).
+- Skill references updated in-window for the gateway, wporg-submission, dictation-app, astro-forge, public-chat-bubble, test-suite and updates skills.
+
+### Versioning
+
+- Plugin 1.2.38 → **1.2.39** (header, `WP_MCP_AI_VERSION`, `WP_MCP_AI_PRO_VERSION`, `package.json`, readme.txt Stable tag).
+- Model catalog **2026.12.07 → 2026.12.20** (262 → **266 models**, 18 catalog providers unchanged); the **19th chat provider Unsloth** is unchanged.
+- Tool count unchanged: **~413 base + ~1,453 Pro (~1,866)** — zero registry diff in-window; only `get_gdacs_events` changes its default model.
+- Addons **34** unchanged (Docs Hub **0.13.0 → 0.17.1**, MCP Gateway **0.5.1 → 0.6.0**); packages **28** unchanged; coding-time skills **100** unchanged; security classes **13**; base REST controllers **37**.
+- One in-window `@since 1.2.38` in `includes/class-wp-mcp-ai-model-config.php` corrected to **1.2.39** (`get_models_by_provider()` `$modality` filter — added after 1.2.38 shipped).
+- Stale **1.2.37** oOS build set (**30 files** — 9 root incl. 4 `.sha256`, 2 optional-components, 19 toolkit-addons) and the superseded `build/nvoos-docs-hub-v0.13.0.zip` ... `v0.17.0.zip` (with `.sha256` pairs) removed; the 1.2.38 set stays as the fallback and `build/nvoos-docs-hub-v0.17.1.zip` is the current docs-hub artifact.
 
 ## [1.2.38] - 2026-12-19
 
@@ -6855,7 +6904,7 @@ Capability credentials still reached `wp_mcp_ai_recent_activity` in plaintext wh
 
 ### Fixed — Gemini Prompt Caching cache_control Error (PR #5463)
 
-### Fixed — GPT Image Models -> Responses API Routing (PR #5461)
+### Fixed — GPT Image Models → Responses API Routing (PR #5461)
 
 ### Fixed — http-proxy-middleware CVE-2026-55602 (PR #5464)
 
