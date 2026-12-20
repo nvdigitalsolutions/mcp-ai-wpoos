@@ -660,7 +660,6 @@
 		},
 		"turnstile": {
 			"siteKey": "0x4AAAAAAGCKYhseWgY5Z15-",
-			"action": "contact",
 			"onProviderError": "allow"
 		}
 	},
