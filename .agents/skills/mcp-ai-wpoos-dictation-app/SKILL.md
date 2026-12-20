@@ -259,6 +259,15 @@ cargo hack test --each-feature --lib --keep-going \
   --exclude-features whisper,parakeet,fastconformer
 ```
 
+**Two traps that only bite on `--all-targets` / `fmt`** (hit on Proposal 215):
+`cargo clippy --lib` alone can pass while `cargo clippy --all-targets
+-- -D warnings` fails on a `clippy::derivable_impls` lint — a hand-written
+`impl Default` for a settings struct (`ProviderEntry`) is flagged; replace it
+with `#[derive(Default)]`. And `cargo fmt --check` is a separate CI job: an
+edit that looks fine still fails the `Format check` step if tabs or
+indentation slipped in. Always run the full `--all-targets` clippy and
+`cargo fmt --check` before pushing, not just `cargo test --lib`.
+
 Native feature compile checks: `parakeet`, `whisper`, `moonshine`,
 `silero-vad`, and the combined `--features parakeet,silero-vad,moonshine`.
 **whisper needs extra env** (below). CI (`build-nvoos-dictate.yml`) runs
