@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Route Ladder integration tests (Proposal 215).
+ * @fileoverview Route Ladder integration tests (Proposal 215).
  *
  * Proves the failover contract end to end against fake upstreams:
  * eligible failover, terminal policy/binding denial, and the breaker.

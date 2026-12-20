@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Route ladder configuration and candidate resolution (Proposal 215).
+ * @fileoverview Route ladder configuration and candidate resolution (Proposal 215).
  *
  * Compact env form, mirroring TOOL_QUOTAS so operators already know it:
  *

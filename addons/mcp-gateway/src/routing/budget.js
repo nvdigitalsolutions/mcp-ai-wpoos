@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Request deadline helper for the route ladder (Proposal 215).
+ * @fileoverview Request deadline helper for the route ladder (Proposal 215).
  *
  * The ladder must never multiply the upstream budget by its chain length.
  * One deadline is created at request entry and every attempt is bounded by

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Secret redaction for operator surfaces and logs (Proposal 215).
+ * @fileoverview Secret redaction for operator surfaces and logs (Proposal 215).
  *
  * Default-reject: any object value whose key looks like a credential
  * (token/secret/key/password) is replaced before it can reach a response,

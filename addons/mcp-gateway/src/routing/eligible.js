@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Eligible-error classification for the route ladder (Proposal 215).
+ * @fileoverview Eligible-error classification for the route ladder (Proposal 215).
  *
  * Failover is allowed ONLY when the request is safe to re-dispatch to a
  * different candidate. That is the load-bearing rule of the design:

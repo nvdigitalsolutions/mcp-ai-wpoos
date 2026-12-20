@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Eligible-error matrix tests (Proposal 215).
+ * @fileoverview Eligible-error matrix tests (Proposal 215).
  *
  * The matrix is the load-bearing rule of the ladder: failover is allowed
  * only when the request is safe to re-dispatch. Each row cites the rule it

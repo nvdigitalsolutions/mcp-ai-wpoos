@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Circuit breaker state-machine tests (Proposal 215).
+ * @fileoverview Circuit breaker state-machine tests (Proposal 215).
  *
  * Deterministic clock: the store takes an injectable `now()`.
  */

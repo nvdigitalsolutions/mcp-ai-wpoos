@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Route ladder parsing and candidate-resolution tests (Proposal 215).
+ * @fileoverview Route ladder parsing and candidate-resolution tests (Proposal 215).
  *
  * Resolution is pure (no network), so these prove: the compact grammar,
  * pattern specificity, the binding/policy constraints, and the health

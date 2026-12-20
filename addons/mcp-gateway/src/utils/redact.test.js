@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Secret redaction tests (Proposal 215).
+ * @fileoverview Secret redaction tests (Proposal 215).
  */
 
 import { test } from 'node:test';

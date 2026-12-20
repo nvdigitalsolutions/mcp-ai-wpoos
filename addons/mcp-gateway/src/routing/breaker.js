@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Circuit breaker for the route ladder (Proposal 215).
+ * @fileoverview Circuit breaker for the route ladder (Proposal 215).
  *
  * State machine (resilience4j/Hystrix shape):
  *

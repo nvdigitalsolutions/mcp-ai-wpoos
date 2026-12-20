@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Deadline helper tests (Proposal 215).
+ * @fileoverview Deadline helper tests (Proposal 215).
  *
  * One deadline per request: the ladder never multiplies the upstream
  * budget by its chain length.
