@@ -103,7 +103,11 @@ function summaryOf(record: EcaRecord) {
 
 const categoryParam = () => envValue('NVOOS_ECA_CATEGORY_PARAM') || 'mcp_ai_eca_category';
 
-export function registerEcaTools(server: McpServer): void {
+export function registerEcaTools(
+	server: McpServer,
+	allow: (name: string) => boolean = () => true
+): void {
+	if (allow('eca_list')) {
 	server.registerTool(
 		'eca_list',
 		{
@@ -177,6 +181,8 @@ export function registerEcaTools(server: McpServer): void {
 		}
 	);
 
+	}
+	if (allow('eca_get')) {
 	server.registerTool(
 		'eca_get',
 		{
@@ -240,6 +246,8 @@ export function registerEcaTools(server: McpServer): void {
 		}
 	);
 
+	}
+	if (allow('eca_availability')) {
 	server.registerTool(
 		'eca_availability',
 		{
@@ -284,4 +292,5 @@ export function registerEcaTools(server: McpServer): void {
 			return text(JSON.stringify(payload, null, 2), payload);
 		}
 	);
+	}
 }

@@ -29,11 +29,13 @@ import {
 export interface OpsOptions {
 	name: string;
 	toolCount: number;
+	includeStatus: boolean;
 	includePreview: boolean;
 	includeRebuild: boolean;
 }
 
 export function registerOpsTools(server: McpServer, options: OpsOptions): void {
+	if ( options.includeStatus ) {
 	server.registerTool(
 		'site_status',
 		{
@@ -78,6 +80,7 @@ export function registerOpsTools(server: McpServer, options: OpsOptions): void {
 			return text(JSON.stringify(payload, null, 2), payload);
 		}
 	);
+	}
 
 	if ( options.includePreview ) {
 	server.registerTool(

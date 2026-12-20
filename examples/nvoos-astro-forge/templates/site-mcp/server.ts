@@ -28,6 +28,19 @@ export interface SiteMcpRuntime {
 	reads: 'public' | 'auth';
 	splitPublish: boolean;
 	envelope: Set<Scope>;
+	/** Operator kill-switch (Proposal 216): false ⇒ /mcp answers 404. */
+	enabled: boolean;
+	/** Operator tool allowlist (Proposal 216); empty ⇒ no narrowing. */
+	toolsAllowlist: Set<string>;
+}
+
+/** Parse a comma-separated allowlist into a set (empty ⇒ no narrowing). */
+export function parseToolsAllowlist(value: string | undefined): Set<string> {
+	const entries = (value ?? '')
+		.split(',')
+		.map((entry) => entry.trim())
+		.filter(Boolean);
+	return new Set(entries);
 }
 
 function trimBase(value: string): string {
@@ -55,12 +68,15 @@ export function runtimeFromEnv(env: Record<string, string | undefined>): SiteMcp
 		reads,
 		splitPublish,
 		envelope: new Set(envelopeScopes(access, splitPublish)),
+		enabled: (env.NVOOS_MCP_ENABLED ?? '').trim().toLowerCase() !== '0'
+			&& (env.NVOOS_MCP_ENABLED ?? '').trim().toLowerCase() !== 'false',
+		toolsAllowlist: parseToolsAllowlist(env.NVOOS_MCP_TOOLS),
 	};
 }
 
 /** The tools this profile exposes to a principal with the given scopes. */
 export function toolNamesFor(runtime: SiteMcpRuntime, scopes: ReadonlySet<Scope>): string[] {
-	const names = ['site_status'];
+	let names = ['site_status'];
 	if (scopes.has('mcp:read')) {
 		names.push('preview_url', 'eca_list', 'eca_get', 'eca_availability');
 		names.push('content_list', 'content_get');
@@ -68,6 +84,9 @@ export function toolNamesFor(runtime: SiteMcpRuntime, scopes: ReadonlySet<Scope>
 	}
 	if (scopes.has('mcp:write')) {
 		names.push('content_create', 'content_update', 'content_delete', 'rebuild_trigger');
+	}
+	if (runtime.toolsAllowlist.size > 0) {
+		names = names.filter((tool) => runtime.toolsAllowlist.has(tool));
 	}
 	return names;
 }
@@ -89,24 +108,33 @@ export function buildServer(runtime?: SiteMcpRuntime): McpServer {
 
 	const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION });
 	const scopes = principal.scopes;
-	const toolCount = toolNamesFor(resolved, scopes).length;
+	const exposed = new Set(toolNamesFor(resolved, scopes));
+	const allow = resolved.toolsAllowlist;
+	const allowTool = (name: string): boolean =>
+		(allow.size === 0 || allow.has(name)) && exposed.has(name);
+	const toolCount = exposed.size;
 
 	registerOpsTools(server, {
 		name: resolved.name,
 		toolCount,
-		includePreview: scopes.has('mcp:read'),
-		includeRebuild: scopes.has('mcp:write'),
+		includeStatus: allowTool('site_status'),
+		includePreview: allowTool('preview_url'),
+		includeRebuild: allowTool('rebuild_trigger'),
 	});
 
-	if (scopes.has('mcp:read')) {
-		registerEcaTools(server);
-		registerDesignTools(server);
+	if (exposed.has('eca_list') || exposed.has('eca_get') || exposed.has('eca_availability')) {
+		registerEcaTools(server, allowTool);
+	}
+	if (exposed.has('tokens_get') || exposed.has('contrast_check')) {
+		registerDesignTools(server, allowTool);
 	}
 
 	registerContentTools(server, {
 		splitPublish: resolved.splitPublish,
-		includeReads: scopes.has('mcp:read'),
-		includeWrites: scopes.has('mcp:write'),
+		includeReads: allowTool('content_list') || allowTool('content_get'),
+		includeWrites:
+			allowTool('content_create') || allowTool('content_update') || allowTool('content_delete'),
+		allow: allowTool,
 	});
 
 	return server;

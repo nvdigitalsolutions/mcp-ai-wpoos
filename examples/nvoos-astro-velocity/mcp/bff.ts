@@ -20,7 +20,7 @@ import {
 	originValidation,
 } from '@modelcontextprotocol/node';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { buildServer } from './server';
+import { buildServer, isEnabled, parseToolsAllowlist } from './server';
 import { authorizeRequest, firstHeaderValue, isWriteToolCall } from './auth';
 import { mcpRequestContext } from './context';
 import { createRateLimiter } from './ratelimit';
@@ -34,6 +34,8 @@ interface McpEnv {
 	NVOOS_MCP_RATE_MAX?: string;
 	NVOOS_MCP_RATE_WINDOW_MS?: string;
 	NVOOS_STOREFRONT_ORIGIN?: string;
+	NVOOS_MCP_ENABLED?: string;
+	NVOOS_MCP_TOOLS?: string;
 }
 
 function allowedHosts(env: McpEnv): string[] {
@@ -127,7 +129,9 @@ export function createAstroMcpNodeHandler(env: McpEnv = process.env) {
 	// boot (the SSR-origin rewrite), and auth must keep reading the env the
 	// handler was configured with (2026-10-30 manager-session 401 incident).
 	const effectiveEnv: McpEnv = { ...env };
-	const handler = createMcpHandler(() => buildServer(), {
+	const enabled = isEnabled(effectiveEnv.NVOOS_MCP_ENABLED);
+	const allowlist = parseToolsAllowlist(effectiveEnv.NVOOS_MCP_TOOLS);
+	const handler = createMcpHandler(() => buildServer(undefined, allowlist), {
 		legacy: 'stateless',
 		onerror: (error) => {
 			console.error('[mcp] handler error:', error.message);
@@ -145,6 +149,15 @@ export function createAstroMcpNodeHandler(env: McpEnv = process.env) {
 	const contextEnv: Record<string, string | undefined> = { ...process.env, ...env };
 
 	return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
+		if (!enabled) {
+			// Operator kill-switch (Proposal 216): the route is not advertised or
+			// served — 404 with an empty body, before rate limit or auth.
+			if (!res.headersSent) {
+				res.writeHead(404, { 'cache-control': 'no-store' });
+			}
+			res.end();
+			return;
+		}
 		const ip = req.socket.remoteAddress ?? 'unknown';
 		if (!limiter.allow(ip)) {
 			if (!res.headersSent) {
@@ -174,6 +187,20 @@ export function createAstroMcpNodeHandler(env: McpEnv = process.env) {
 					id: null,
 				})
 			);
+			return;
+		}
+		if (
+			allowlist.size > 0 &&
+			(body as { method?: string } | null)?.method === 'tools/call' &&
+			toolNameFrom(body) !== 'unknown' &&
+			!allowlist.has(toolNameFrom(body))
+		) {
+			// Unknown tool contract: a valid, scope-satisfying principal gets a
+			// JSON-RPC error at HTTP 200. Auth above still ran first.
+			if (!res.headersSent) {
+				res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+			}
+			res.end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32601, message: 'unknown tool' }, id: null }));
 			return;
 		}
 		if (isWriteToolCall(body)) {

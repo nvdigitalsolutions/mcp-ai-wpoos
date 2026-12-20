@@ -16,6 +16,7 @@ import { commerce } from '../lib/commerce.generated.ts';
 import { Font } from 'astro:assets';
 import { useCopy } from '../copy/index.ts';
 import ThemeToggle from '../components/ThemeToggle.astro';
+import ConnectMenu from '../components/ConnectMenu.astro';
 import Tracking from '../components/Tracking.astro';
 import ConsentBanner from '../components/ConsentBanner.astro';
 import BuilderAccordion from '../components/BuilderAccordion.astro';
@@ -424,6 +425,16 @@ const headerActions = (chrome?.headerActions ?? [])
 	})
 	.filter((action) => Boolean(action.href));
 
+// Proposal 216 — the header Connect AI menu. Present only when the site has
+// an MCP surface (`manifest.mcp` is emitted by the scaffold for `deploy.mcp`
+// sites). Read defensively so a static/template build without the key is safe.
+const mcpMenuRaw = (manifest as unknown as { mcp?: { enabled?: boolean; url?: string; installCommand?: string } })
+	.mcp;
+const mcpMenu =
+	mcpMenuRaw?.enabled && typeof mcpMenuRaw.url === 'string' && typeof mcpMenuRaw.installCommand === 'string'
+		? { enabled: true, url: mcpMenuRaw.url, installCommand: mcpMenuRaw.installCommand }
+		: null;
+
 /**
  * A site pinned to ONE theme must tell the UA so.
  *
@@ -716,8 +727,9 @@ const forcedScheme =
 			{/* The actions cell is a FLEX SLOT: with `space-between`, an empty one
 			 * splits brand | nav | (nothing) and centres the nav instead of
 			 * right-aligning it. Render it only when it has something to show. */}
-			{(commerce.mode === 'on-site' || hasInfiniteMotion || chrome?.call || chrome?.themeToggle || headerActions.length > 0) && (
+			{(commerce.mode === 'on-site' || hasInfiniteMotion || chrome?.call || chrome?.themeToggle || headerActions.length > 0 || mcpMenu) && (
 			<div class="header-actions">
+				{mcpMenu && <ConnectMenu mcp={mcpMenu} />}
 				{commerce.mode === 'on-site' && (
 					<a class="header-cart" href="/cart/" aria-label="Shopping cart">
 						<span aria-hidden="true">Cart</span>

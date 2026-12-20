@@ -28,6 +28,8 @@ export interface NormalizedSiteMcp {
 		managerSession: boolean;
 		oauth: NormalizedSiteMcpOAuth | false;
 	};
+	/** Operator tool allowlist (Proposal 216); empty ⇒ no narrowing. */
+	tools: string[];
 }
 
 export interface SiteMcpContext {
@@ -112,6 +114,7 @@ export function normalizeSiteMcp(
 		reads: 'public',
 		splitPublish: false,
 		auth: { siteToken: false, managerSession: false, oauth: false },
+		tools: [],
 	};
 
 	if (value === undefined || value === false) {
@@ -124,6 +127,7 @@ export function normalizeSiteMcp(
 	let siteToken = true;
 	let managerSession = context.manage;
 	let oauth: ForgeMcpOAuth | false = false;
+	let tools: string[] = [];
 
 	if (value === true || value === 'read' || value === 'write') {
 		access = value === 'write' ? 'write' : 'read';
@@ -134,6 +138,14 @@ export function normalizeSiteMcp(
 		siteToken = value.auth?.siteToken !== false;
 		managerSession = value.auth?.managerSession ?? context.manage;
 		oauth = value.auth?.oauth ?? false;
+		if (value.tools !== undefined) {
+			if (!Array.isArray(value.tools)) {
+				throw new Error('deploy.mcp.tools must be an array of tool names.');
+			}
+			tools = value.tools
+				.map((tool) => (typeof tool === 'string' ? tool.trim() : ''))
+				.filter(Boolean);
+		}
 	} else {
 		throw new Error('deploy.mcp must be false, true, "read", "write", or an options object.');
 	}
@@ -175,6 +187,7 @@ export function normalizeSiteMcp(
 			managerSession,
 			oauth: oauthConfig,
 		},
+		tools,
 	};
 }
 
@@ -187,6 +200,7 @@ export function siteMcpEnvNotes(config: NormalizedSiteMcp, publicOrigin: string)
 		`NVOOS_MCP_ACCESS=${config.access}`,
 		`NVOOS_MCP_READS=${config.reads}`,
 		config.splitPublish ? 'NVOOS_MCP_SPLIT_PUBLISH=1' : '',
+		config.tools.length > 0 ? `NVOOS_MCP_TOOLS=${config.tools.join(',')}` : '',
 		config.auth.siteToken
 			? 'NVOOS_MCP_TOKENS=<id>:<sha256hex>   # forge mcp-token --site <name>'
 			: '',

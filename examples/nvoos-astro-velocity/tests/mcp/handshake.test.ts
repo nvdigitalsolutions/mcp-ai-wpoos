@@ -411,4 +411,52 @@ describe('nvoos-astro-mcp HTTP conformance', () => {
 			await new Promise<void>((resolve) => authed.close(() => resolve()));
 		}
 	});
+
+	it('answers 404 with an empty body when NVOOS_MCP_ENABLED=0 (operator kill-switch)', async () => {
+		const handler = createAstroMcpNodeHandler({ NVOOS_MCP_ENABLED: '0' });
+		const off = createServer((req, res) => {
+			void handler(req, res);
+		});
+		await new Promise<void>((resolve) => off.listen(4394, '127.0.0.1', resolve));
+		try {
+			const response = await fetch('http://127.0.0.1:4394/mcp', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json', ...modernHeaders('tools/list') },
+				body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: { ...modernEnvelope() } }),
+			});
+			expect(response.status).toBe(404);
+			expect(await response.text()).toBe('');
+		} finally {
+			await new Promise<void>((resolve) => off.close(() => resolve()));
+		}
+	});
+
+	it('filters tools/list to the NVOOS_MCP_TOOLS allowlist (Proposal 216)', async () => {
+		const handler = createAstroMcpNodeHandler({ NVOOS_MCP_TOOLS: 'tokens_get,site_status' });
+		const narrowed = createServer((req, res) => {
+			void handler(req, res);
+		});
+		await new Promise<void>((resolve) => narrowed.listen(4395, '127.0.0.1', resolve));
+		try {
+			const response = await fetch('http://127.0.0.1:4395/mcp', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json', ...modernHeaders('tools/list') },
+				body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: { ...modernEnvelope() } }),
+			});
+			expect(response.status).toBe(200);
+			const raw = await response.text();
+			const contentType = response.headers.get('content-type') ?? '';
+			let message: JsonRpcResult;
+			if (contentType.includes('text/event-stream')) {
+				const lines = raw.split('\n').filter((line) => line.startsWith('data: '));
+				message = JSON.parse(lines.map((line) => line.slice(6)).join('')) as JsonRpcResult;
+			} else {
+				message = JSON.parse(raw) as JsonRpcResult;
+			}
+			const names = (message.result?.tools ?? []).map((tool) => tool.name);
+			expect(names).toEqual(['tokens_get', 'site_status']);
+		} finally {
+			await new Promise<void>((resolve) => narrowed.close(() => resolve()));
+		}
+	});
 });

@@ -121,4 +121,24 @@ describe('normalizeSiteMcp', () => {
 		expect(notes).toContain('NVOOS_MCP_OAUTH_AUDIENCE=https://eca.directory/mcp');
 		expect(notes).toContain('NVOOS_MCP_HOSTS=eca.directory');
 	});
+
+	it('normalizes the operator tool allowlist and emits it only when set (Proposal 216)', () => {
+		expect(normalizeSiteMcp('read', ECA).tools).toEqual([]);
+		expect(normalizeSiteMcp({ tools: [' site_status ', 'eca_list', ''] }, ECA).tools).toEqual([
+			'site_status',
+			'eca_list',
+		]);
+		expect(() => normalizeSiteMcp({ tools: 'site_status' as unknown as string[] }, ECA)).toThrow(
+			/deploy\.mcp\.tools/
+		);
+
+		const broad = siteMcpEnvNotes(normalizeSiteMcp('read', ECA), ECA.publicOrigin).join('\n');
+		expect(broad).not.toContain('NVOOS_MCP_TOOLS');
+
+		const narrowed = siteMcpEnvNotes(
+			normalizeSiteMcp({ tools: ['site_status', 'eca_list'] }, ECA),
+			ECA.publicOrigin
+		).join('\n');
+		expect(narrowed).toContain('NVOOS_MCP_TOOLS=site_status,eca_list');
+	});
 });
