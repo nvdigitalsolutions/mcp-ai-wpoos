@@ -93,18 +93,20 @@ pub fn create(
     if !settings.cleanup.provider_chain.is_empty() {
         let mut entries = Vec::with_capacity(settings.cleanup.provider_chain.len());
         for slot in &settings.cleanup.provider_chain {
-            			if let Some(provider) = build_one(&slot.id, settings, secrets)? {
-            				entries.push(ladder::LadderEntry {
-            					id: slot.id.clone(),
-            					provider: std::sync::Arc::from(provider),
-            				});
-            			}
+            if let Some(provider) = build_one(&slot.id, settings, secrets)? {
+                entries.push(ladder::LadderEntry {
+                    id: slot.id.clone(),
+                    provider: std::sync::Arc::from(provider),
+                });
+            }
         }
         if entries.is_empty() {
             return Ok(None);
         }
         let budget_ms = settings.cleanup.wait_for_llm_ms;
-        return Ok(Some(Box::new(ladder::LadderProvider::new(entries, budget_ms)?)));
+        return Ok(Some(Box::new(ladder::LadderProvider::new(
+            entries, budget_ms,
+        )?)));
     }
 
     build_one(&settings.cleanup.provider, settings, secrets)

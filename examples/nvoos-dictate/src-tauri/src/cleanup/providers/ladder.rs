@@ -106,9 +106,7 @@ impl LadderProvider {
     /// chain is empty (nothing to try).
     pub fn new(chain: Vec<LadderEntry>, budget_ms: u64) -> AppResult<Self> {
         if chain.is_empty() {
-            return Err(AppError::NotConfigured(
-                "provider_chain is empty".into(),
-            ));
+            return Err(AppError::NotConfigured("provider_chain is empty".into()));
         }
         Ok(Self { chain, budget_ms })
     }
@@ -296,14 +294,23 @@ mod tests {
     }
 
     fn entry(id: &str, p: Arc<dyn CleanupProvider>) -> LadderEntry {
-        LadderEntry { id: id.to_string(), provider: p }
+        LadderEntry {
+            id: id.to_string(),
+            provider: p,
+        }
     }
 
     #[tokio::test]
     async fn fails_over_on_a_429_to_the_next_provider() {
         let ladder = LadderProvider::new(
             vec![
-                entry("a", Arc::new(Failing { id: "a", message: "a returned HTTP 429".into() })),
+                entry(
+                    "a",
+                    Arc::new(Failing {
+                        id: "a",
+                        message: "a returned HTTP 429".into(),
+                    }),
+                ),
                 entry("b", Arc::new(Succeeding { id: "b" })),
             ],
             1500,
@@ -319,7 +326,13 @@ mod tests {
     async fn does_not_fail_over_on_a_401() {
         let ladder = LadderProvider::new(
             vec![
-                entry("a", Arc::new(Failing { id: "a", message: "a returned HTTP 401".into() })),
+                entry(
+                    "a",
+                    Arc::new(Failing {
+                        id: "a",
+                        message: "a returned HTTP 401".into(),
+                    }),
+                ),
                 entry("b", Arc::new(Succeeding { id: "b" })),
             ],
             1500,

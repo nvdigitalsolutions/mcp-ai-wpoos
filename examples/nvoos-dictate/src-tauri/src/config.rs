@@ -225,21 +225,12 @@ impl Default for NumberRuleConfig {
 /// `id` names a provider (`lm_studio`, `ollama`, `nvoos`, `openai_compat`);
 /// the optional `model` overrides the provider's configured model for this
 /// chain slot.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(default)]
 pub struct ProviderEntry {
     pub id: String,
     #[serde(default)]
     pub model: Option<String>,
-}
-
-impl Default for ProviderEntry {
-    fn default() -> Self {
-        Self {
-            id: String::new(),
-            model: None,
-        }
-    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
