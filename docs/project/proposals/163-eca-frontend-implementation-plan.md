@@ -159,6 +159,35 @@ Acceptance
   a canonical, a breadcrumb.
 - ICS files parse with a strict parser; no duplicate `UID` across the site.
 
+### Reference pattern — detail modal + facts grid + never-invent (Proposal 216)
+
+Pattern donor: `SelvanaNassar/misk-menu` (reference only, no code copy). Its
+`DishDetails` modal is a small, correct model for the ECA detail surface:
+
+- **Accessible dialog**: `role="dialog"` + `aria-modal` + `aria-labelledby`,
+  Escape-to-close, backdrop-click close, body-scroll lock. Add a **focus trap**
+  and `aria-describedby` (the donor omits these).
+- **Facts grid**: labelled facts (When / Where / How long / Cost / Spaces) +
+  chips for `yearGroups`/`stages` — same shape as the donor's
+  Preparation/Availability/Highlights grid.
+- **Never invent**: an explicit "Not provided" fallback for every absent field
+  (the donor's "No allergen information listed.") — never a blank or a guess
+  (163 §3.1 rule 2). Disable the CTA when `capacity.state` is full/waitlisted.
+
+### Deferred — portal route guard + simulated-auth caveat (Proposal 216)
+
+If/when a login-gated ECA portal lands (a v1 **non-goal**, 163 §1), the
+`Learnify-react` reference uses the standard **layout-route guard** idiom:
+`<PrivateRoute>` renders `<Navigate to="/" />` when unauthenticated, else
+`<Outlet />`, composed `PrivateRoute → Layout → protected routes`.
+
+**Caveat — simulated auth is not auth.** That donor's `AuthContext` persists a
+`user` flag to `localStorage` and the guard checks only that local flag: a UI
+gate, trivially bypassed, **never** an access-control boundary. Any future
+portal must authenticate and authorize **server-side** (WP capability /
+read-only profile gate / Laravel middleware); the client route guard is
+cosmetic only. Do not cargo-cult the `localStorage` pattern.
+
 ---
 
 ## Phase 4 — Calendar, timetable, terms (2.5 d)

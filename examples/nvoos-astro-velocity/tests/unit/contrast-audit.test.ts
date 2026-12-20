@@ -21,6 +21,7 @@ import componentSource from '../../src/tokens/component.json';
 import semanticSource from '../../src/tokens/semantic.json';
 import defaultTheme from '../../src/tokens/themes/default.json';
 import exampleBrand from '../../src/tokens/themes/example-brand.json';
+import miskExample from '../../src/tokens/themes/misk-example.json';
 
 // --- Text pairs -------------------------------------------------------------
 // WCAG 2.2 SC 1.4.3 (Contrast Minimum): body copy and other normal-size text
@@ -122,6 +123,10 @@ const MODES: Array<{ name: string; palette: Record<string, string> }> = [
 		name: 'example-brand overlays on light',
 		palette: { ...LIGHT_BASE, ...(exampleBrand.tokens as Record<string, string>) },
 	},
+	{
+		name: 'misk-example overlays on light (Proposal 216 P3)',
+		palette: { ...LIGHT_BASE, ...(miskExample.tokens as unknown as Record<string, string>) },
+	},
 ];
 
 function semanticColorNames(tree: unknown): string[] {
@@ -217,4 +222,21 @@ describe('WCAG 2.2 contrast audit (Phase 1 gate)', () => {
 			});
 		});
 	}
+});
+
+describe('misk-example theme pins the shared corrected value table (Proposal 216 P3)', () => {
+	// The storefront ADS theme and the NDS preset are two artefacts over ONE
+	// corrected palette (216 §5.4). Pinning the same three corrected values here
+	// and in the NDS preset test (`test_corrected_tokens_present`) keeps them in
+	// step without a cross-runtime bridge.
+	it('keeps the corrected accent / focus-independent semantic values', () => {
+		const tokens = miskExample.tokens as unknown as Record<string, string>;
+		// Donor accent gold (#C99A58) was 2.25:1 on ivory and failed the gate;
+		// the corrected accent is the donor terracotta.
+		expect(tokens.accent).toBe('#8C493A');
+		// Donor muted (#78695B) failed on surface-alt; darkened here.
+		expect(tokens.muted).toBe('#6e5f52');
+		// Ivory surface is kept from the donor.
+		expect(tokens.surface).toBe('#F6F0E6');
+	});
 });

@@ -618,6 +618,33 @@ describe( 'ecaDataPages — which pages become data views', () => {
 	} );
 } );
 
+describe( 'the activity detail accessibility (Proposal 216 P1)', () => {
+	const detail = (): string =>
+		ecaRouteFiles( {
+			url: 'https://school.test',
+			collections: [],
+			eca: { basePath: '/activities', schoolName: 'Test School' },
+		} ).find( ( file ) => file.content.includes( 'const hasInstance =' ) )?.content ?? '';
+
+	it( 'renders an explicit fallback when the facts block is empty, not an empty <dl>', () => {
+		// Never-invent (163 §3.1): an unauthenticated meta payload yields zero
+		// facts; an empty <dl> reads as a rendering fault.
+		const content = detail();
+		expect( content ).toContain( 'const hasFacts = facts.length > 0;' );
+		expect( content ).toContain( 'hasFacts ? (' );
+		expect( content ).toContain(
+			'The school has not published the timetable facts for this activity yet.'
+		);
+	} );
+
+	it( 'associates the booking note with the CTA via aria-describedby', () => {
+		const content = detail();
+		expect( content ).toContain( 'const bookingNoteId = ' );
+		expect( content ).toContain( 'aria-describedby={ record.pricing.paid && ecaConfig.booking?.note ? bookingNoteId : undefined }' );
+		expect( content ).toContain( 'id={ bookingNoteId }' );
+	} );
+} );
+
 describe( 'ECA structured data', () => {
 	// The listing must be eligible for Google's Course carousel: an ItemList
 	// whose entries are Course objects carrying name + provider, and a detail

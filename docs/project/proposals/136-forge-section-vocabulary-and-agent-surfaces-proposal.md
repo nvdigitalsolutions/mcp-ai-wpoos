@@ -586,6 +586,32 @@ Also fixed: the gallery's `image` demo pointed at `/favicon.svg`, which is **404
 - The `system_export` / `sections_list` MCP tools (they wrap the deferred CLI).
 - Skill + `AGENTS.md` inventory notes.
 
+## Reference fixtures — token set + section primitives (Proposal 216)
+
+Pattern donor: `SelvanaNassar/misk-menu` (reference only, no code copy). Its
+`tailwind.config.js` is a compact, clean example of the **core → semantic**
+token shape this proposal's `export-system` package (and Proposal 104 §P1's
+Tailwind-v4 `@theme inline` bridge) should be able to emit/consume:
+
+- **Semantic colour names, not raw hexes in components** — a small palette
+  (espresso/walnut/gold/ivory/beige/sandstone/olive/terracotta/clay + tl
+  text-primary/secondary/muted/light + border), a font pair
+  (`display`/`body`), `maxWidth.container`, radius + transition tokens. That is
+  exactly the shape the DTCG/ADS registry exports (095/126); use it as a
+  **reference token-set fixture** to prove the `export-system` scope-CSS +
+  token path against a real, non-forged project.
+- **Section primitives** — the donor's hero / category-filter grid / dish
+  detail maps onto the kind vocabulary in §4.1 and 137's vendor-agnostic
+  band map; pair them as reference fixtures (see 137 §8).
+- **Explicit-empty content rule** — the donor's "No allergen information
+  listed." fallback is the customer-facing analog of the "no invented facts"
+  rule (163) and belongs in the emitted-README guidance for optional-fact
+  bands.
+
+This is a documentation/fixture note — no code change to the forge. (The
+`097` cross-surface NDS file referenced in several proposals does not exist as
+a file; 136/137 are the live homes for this note.)
+
 ## 13. References
 - Repository: `examples/nvoos-astro-forge` (forge), `templates/blog` (template),
   `plugins/nvoos-forge-bridge` (untouched here)

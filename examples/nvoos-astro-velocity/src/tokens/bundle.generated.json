@@ -319,6 +319,30 @@
 				"accent-ink": "#ffffff",
 				"surface-alt": "#f0f4ff"
 			}
+		},
+		"misk-example": {
+			"$comment": "Proposal 216 P3 — worked-example brand theme from the misk-menu palette (reference only; opt-in, not a default). The donor's gold accent (#C99A58) measured 2.25:1 on the ivory surface and failed the WCAG gate, so the accent is corrected to the donor terracotta (#8C493A, 5.92:1) with a white accent-ink; the donor muted (#78695B) failed on surface-alt so it is darkened to #6e5f52 (5.41/4.83:1). Every gated pair passes — see tests/unit/contrast-audit.test.ts.",
+			"name": "misk-example",
+			"version": "1.0.0",
+			"description": "Worked-example theme from the misk-menu palette (contrast-corrected). Reference only — not a shipped default.",
+			"tokens": {
+				"ink": "#241B15",
+				"muted": "#6e5f52",
+				"surface": "#F6F0E6",
+				"surface-alt": "#EDE3D4",
+				"line": "#DFD0BC",
+				"line-strong": "#8a7a66",
+				"accent": "#8C493A",
+				"accent-ink": "#ffffff",
+				"danger": "#8C493A",
+				"success": "#3f6b3a",
+				"warning": "#8a5300",
+				"info": "#0b5fa5",
+				"font": [
+					"Cormorant Garamond",
+					"serif"
+				]
+			}
 		}
 	},
 	"_resolved": {

@@ -140,3 +140,27 @@ generalised widget vocabulary (7 tests).
 | virtuallyjamaica rebuild | 7 pages, build clean |
 | `verify --seo --tracking` | language parity **91 %**, tokens, band flow, facts, tracking, SEO all pass |
 | `bin/check-astro-app-parity.mjs` | clean (section-kind vocabularies still in sync) |
+
+## 8. Reference fixtures — a tiny vendor-agnostic truth set (Proposal 216)
+
+Pattern donors: `SelvanaNassar/misk-menu` and `SelvanaNassar/Shoply` —
+reference only, no code copy. Both are small, non-Elementor sites whose
+bands map cleanly onto this proposal's kind vocabulary, so they make a
+*fixture-sized* truth set for the classifier (the vendor-agnostic question —
+"can the band extractor classify something that was never built in
+Elementor?").
+
+| Donor band | Kind | Why it matters |
+|---|---|---|
+| misk-menu hero (eyebrow + display h1 + image + CTA) | `hero` | editorial hero with a labelled kicker, not a grid |
+| misk-menu category grid | `feature-grid` / card grid | facet chips + card grid |
+| misk-menu dish detail (image, facts grid, chips, quantity stepper) | detail/split band | the longest-content shape in the small site |
+| Shoply shop grid + pagination | `feature-grid` + list | paginated product grid with facets |
+| Shoply product detail | detail band | priced detail with tabs/ratings |
+
+Use these as *classifier fixtures* (shape-ladder + negative cases) alongside
+the jayainc-shaped Elementor fixture — a band that only classifies when it
+was authored in Elementor is not vendor-agnostic. Add them to the
+`tests/bands.test.ts` fixture set; they are HTML/README facts, not vendored
+code. (The `097` cross-surface token file referenced elsewhere does not
+exist yet — Proposals 136/137 are the live homes for this note.)

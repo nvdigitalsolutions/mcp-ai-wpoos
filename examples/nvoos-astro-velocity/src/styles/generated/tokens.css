@@ -96,3 +96,18 @@
 	--ads-semantic-accent-ink: #ffffff;
 	--ads-semantic-surface-alt: #f0f4ff;
 }
+
+[data-theme="misk-example"] {
+	--ads-semantic-ink: #241B15;
+	--ads-semantic-muted: #6e5f52;
+	--ads-semantic-surface: #F6F0E6;
+	--ads-semantic-surface-alt: #EDE3D4;
+	--ads-semantic-line: #DFD0BC;
+	--ads-semantic-line-strong: #8a7a66;
+	--ads-semantic-accent: #8C493A;
+	--ads-semantic-accent-ink: #ffffff;
+	--ads-semantic-danger: #8C493A;
+	--ads-semantic-success: #3f6b3a;
+	--ads-semantic-warning: #8a5300;
+	--ads-semantic-info: #0b5fa5;
+}

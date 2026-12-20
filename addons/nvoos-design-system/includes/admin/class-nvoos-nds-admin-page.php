@@ -53,9 +53,10 @@ class NV_oOS_Design_System_Admin_Page {
 		$this->registry = $registry;
 
 		$this->presets = array(
-			'NV_oOS_Design_System_Preset_Minimal'   => __( 'Minimal (Default)', 'nvoos-design-system' ),
-			'NV_oOS_Design_System_Preset_Ecommerce' => __( 'Ecommerce', 'nvoos-design-system' ),
-			'NV_oOS_Design_System_Preset_Directory' => __( 'Directory', 'nvoos-design-system' ),
+			'NV_oOS_Design_System_Preset_Minimal'      => __( 'Minimal (Default)', 'nvoos-design-system' ),
+			'NV_oOS_Design_System_Preset_Ecommerce'    => __( 'Ecommerce', 'nvoos-design-system' ),
+			'NV_oOS_Design_System_Preset_Directory'    => __( 'Directory', 'nvoos-design-system' ),
+			'NV_oOS_Design_System_Preset_Misk_Example' => __( 'Misk Example (Reference)', 'nvoos-design-system' ),
 		);
 
 		$this->group_labels = array(
