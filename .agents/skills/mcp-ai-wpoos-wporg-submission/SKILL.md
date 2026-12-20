@@ -1077,7 +1077,15 @@ Templates in `bin/`: `capture-nvoos-content-graph-screenshots.js` (origin),
    in 20–60s (`setDefaultTimeout(240000)`).
 3. Element captures for settings widgets; viewport/fullPage for the frontend.
 4. Verify with a pixel-level QA pass (sub-agent can decode text/layout
-   without vision) before committing.
+   without vision) before committing. **Look at the rendered text, not just
+   the layout** — a screenshot pass is how the 0.17.0 docs-hub react-markdown
+   regression was caught: `:::note` callout bodies rendered as dark code
+   panels showing `:::note` literally, and inline `` `code` `` became a block
+   `CodeBlock`. react-markdown v10 no longer passes `inline` to the `code`
+   component and no longer preserves `node.data.directiveName` through
+   remark-rehype into the `div` component: detect inline by the missing
+   `language-` class + no trailing newline, and read the `data-directive`
+   prop (`hProperties`) for directives. Fixed in docs-hub 0.17.1 (PR #9077).
 
 ### Asset sizes and the scripted icon/banner pipeline (verified 2026-12-11)
 
