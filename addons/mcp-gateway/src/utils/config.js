@@ -121,7 +121,8 @@
  */
 
 import fs from 'node:fs';
-import { parseToolQuotas } from '../quota/config.js';
+import { parseToolQuotas, compileToolPattern } from '../quota/config.js';
+import { parseRouteLadder } from '../routing/ladder.js';
 import { parsePolicy } from '../policy/evaluator.js';
 import { parseGeoMap } from '../policy/geo.js';
 import { parseKeyLabels } from './key-labels.js';
@@ -450,6 +451,36 @@ export function parsePublicSlugs( raw ) {
 }
 
 /**
+ * Parse a positive integer env value with a fallback default.
+ *
+ * @param {string} raw     Raw env value.
+ * @param {number} fallback Default when unset/invalid.
+ * @return {number} Positive integer.
+ */
+function parsePositiveInt( raw, fallback ) {
+	const value = Number( raw );
+	return Number.isFinite( value ) && value > 0 ? Math.floor( value ) : fallback;
+}
+
+/**
+ * Parse a comma-separated list of glob patterns (e.g. GATEWAY_RETRY_SAFE_TOOLS).
+ *
+ * @param {string} raw Raw env value.
+ * @return {Array|null} Compiled matchers, or null when unset.
+ */
+function parsePatternList( raw ) {
+	if ( ! raw || ! String( raw ).trim() ) {
+		return null;
+	}
+	const matchers = String( raw )
+		.split( ',' )
+		.map( ( p ) => p.trim() )
+		.filter( Boolean )
+		.map( ( p ) => compileToolPattern( p ) );
+	return matchers.length ? matchers : null;
+}
+
+/**
  * Load and validate the full gateway configuration from an env object.
  * Collects errors rather than throwing so every problem is reported at once.
  *
@@ -593,6 +624,24 @@ export function loadConfig( env = process.env ) {
 	// ── Per-tool quotas (Proposal 094, Phase 1) ─────────────────────
 	const quotas = parseToolQuotas( env.TOOL_QUOTAS, errors );
 
+	// ── Route ladder & breaker (Proposal 215) ───────────────────────
+	const routeLadder = parseRouteLadder( env.GATEWAY_ROUTE_LADDER, errors );
+	if ( routeLadder ) {
+		for ( const rule of routeLadder ) {
+			for ( const slug of rule.candidates ) {
+				if ( ! sites.has( slug ) ) {
+					warnings.push(
+						`GATEWAY_ROUTE_LADDER rule "${ rule.pattern }" lists "${ slug }" which is not a configured site — that candidate is ignored.`
+					);
+				}
+			}
+		}
+	}
+	const routeLadderMaxAttempts = parsePositiveInt( env.GATEWAY_ROUTE_LADDER_MAX_ATTEMPTS, 3 );
+	const breakerThreshold = parsePositiveInt( env.GATEWAY_BREAKER_THRESHOLD, 5 );
+	const breakerCooldownMs = parsePositiveInt( env.GATEWAY_BREAKER_COOLDOWN_MS, 30000 );
+	const retrySafeTools = parsePatternList( env.GATEWAY_RETRY_SAFE_TOOLS );
+
 	// ── Policy & governance (Proposal 094, Phases 2–5) ──────────────
 	const policy = parsePolicy( loadPolicySource( env, errors ), errors );
 	const shadowPolicy = parsePolicy( String( env.SHADOW_POLICY || '' ).trim(), errors );
@@ -612,6 +661,17 @@ export function loadConfig( env = process.env ) {
 	}
 	const geoMap = parseGeoMap( env.GEO_MAP, errors );
 	const adminToken = String( env.GATEWAY_ADMIN_TOKEN || '' ).trim();
+	const adminTokenPrevious = String( env.GATEWAY_ADMIN_TOKEN_PREVIOUS || '' ).trim();
+	if ( adminTokenPrevious && ! adminToken ) {
+		warnings.push(
+			'GATEWAY_ADMIN_TOKEN_PREVIOUS is set without GATEWAY_ADMIN_TOKEN — rotation overlap needs the new token too.'
+		);
+	}
+	if ( adminTokenPrevious && adminTokenPrevious === adminToken ) {
+		warnings.push(
+			'GATEWAY_ADMIN_TOKEN_PREVIOUS equals GATEWAY_ADMIN_TOKEN — the rotation overlap is a no-op.'
+		);
+	}
 	const openaiChallengeToken = String( env.GATEWAY_OPENAI_CHALLENGE_TOKEN || '' ).trim();
 	// Operator-published demo credential for the landing page — a scoped,
 	// public-by-design key, not a secret (unset = the page keeps placeholders).
@@ -634,10 +694,16 @@ export function loadConfig( env = process.env ) {
 		oauth,
 		access,
 		quotas,
+		routeLadder,
+		routeLadderMaxAttempts,
+		breakerThreshold,
+		breakerCooldownMs,
+		retrySafeTools,
 		policy,
 		shadowPolicy,
 		geoMap,
 		adminToken,
+		adminTokenPrevious,
 		openaiChallengeToken,
 		trustProxy,
 		siteLifecycle,

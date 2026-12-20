@@ -220,11 +220,29 @@ impl Default for NumberRuleConfig {
     }
 }
 
+/// One entry in the Stage-2 provider chain (Proposal 215).
+///
+/// `id` names a provider (`lm_studio`, `ollama`, `nvoos`, `openai_compat`);
+/// the optional `model` overrides the provider's configured model for this
+/// chain slot.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(default)]
+pub struct ProviderEntry {
+    pub id: String,
+    #[serde(default)]
+    pub model: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct CleanupConfig {
-    /// Stage-2 provider: `disabled` | `openai_compat` | `nvoos`.
+    /// Stage-2 provider: `disabled` | `openai_compat` | `nvoos` | `lm_studio` | `ollama`.
+    /// Legacy single-provider selector — when `provider_chain` is set, the chain wins.
     pub provider: String,
+    /// Ordered provider chain (Proposal 215). When non-empty, `LadderProvider`
+    /// tries each entry in order until one succeeds or the budget expires.
+    /// An empty chain preserves the single-`provider` behaviour byte-for-byte.
+    pub provider_chain: Vec<ProviderEntry>,
     /// Master switch for Stage-2 polish. Off by default — the provider must
     /// be explicitly enabled before any polish request is dispatched. This is
     /// intentionally separate from `wait_for_llm_ms` so that a `0` latency knob
@@ -247,6 +265,7 @@ impl Default for CleanupConfig {
     fn default() -> Self {
         Self {
             provider: "disabled".to_string(),
+            provider_chain: Vec::new(),
             polish_enabled: false,
             wait_for_llm_ms: 1500,
             replace_on_completion: true,

@@ -23,6 +23,7 @@ import { timingSafeEqual, createHash } from 'crypto';
 import { evaluatePolicy, parsePolicy } from '../policy/evaluator.js';
 import { recorder } from './recorder.js';
 import { siteHealth } from '../routes/health.js';
+import { siteBreaker, breakerFor } from '../routes/mcp.js';
 import { keyIdentity } from '../utils/key-labels.js';
 
 /**
@@ -53,7 +54,12 @@ export function adminAuth( req, res, next ) {
 	}
 	const header = String( req.get( 'Authorization' ) || '' );
 	const provided = /^Bearer\s+(.+)$/i.exec( header.trim() )?.[ 1 ]?.trim() || '';
-	if ( ! provided || ! timingSafeEqual( digest( provided ), digest( cfg.adminToken ) ) ) {
+	const accepted =
+		Boolean( provided ) &&
+		( timingSafeEqual( digest( provided ), digest( cfg.adminToken ) ) ||
+			( cfg.adminTokenPrevious &&
+				timingSafeEqual( digest( provided ), digest( cfg.adminTokenPrevious ) ) ) );
+	if ( ! accepted ) {
 		return res.status( 401 ).json( { error: 'unauthorized', message: 'Invalid operator token.' } );
 	}
 	return next();
@@ -174,6 +180,25 @@ export function adminRouter() {
 				lifecycle: 'published',
 			},
 			sites,
+		} );
+	} );
+
+	// ── Resolved route ladder + breaker (Proposal 215, read-only) ──
+	router.get( '/route', ( req, res ) => {
+		const cfg = req.app.get( 'gatewayConfig' );
+		const breakers = breakerFor( req ).snapshot();
+		res.json( {
+			ladder: ( cfg.routeLadder || [] ).map( ( rule ) => ( {
+				pattern: rule.pattern,
+				candidates: rule.candidates,
+				allow401: Boolean( rule.allow401 ),
+			} ) ),
+			maxAttempts: cfg.routeLadderMaxAttempts || 3,
+			breaker: {
+				threshold: cfg.breakerThreshold || 5,
+				cooldownMs: cfg.breakerCooldownMs || 30000,
+				states: breakers,
+			},
 		} );
 	} );
 

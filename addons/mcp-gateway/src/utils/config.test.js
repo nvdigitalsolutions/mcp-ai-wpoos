@@ -362,3 +362,59 @@ test( 'GATEWAY_ACCESS_REQUIRED_HOSTS normalises hostnames and rejects non-hosts'
 	assert.strictEqual( bad.length, 1 );
 	assert.match( bad[ 0 ], /not a bare hostname/ );
 } );
+
+test( 'GATEWAY_ROUTE_LADDER is parsed and unknown slugs are warnings, not errors', () => {
+	const base = {
+		AUTH_MODE: 'open',
+		GATEWAY_PUBLIC_KEYS: 'key-example-1234567890abcd=site-a',
+		NVOOS_SITE_SITE_A_URL: 'https://a.example.com/wp-json/mcp-ai/v1/mcp',
+		NVOOS_SITE_SITE_A_TOKEN: 'op_a.SECRET',
+	};
+	const cfg = loadConfig( {
+		...base,
+		GATEWAY_ROUTE_LADDER: 'get_post:site-a>site-ghost',
+	} );
+	assert.deepEqual( cfg.errors, [] );
+	assert.ok(
+		cfg.warnings.some( ( w ) => w.includes( 'site-ghost' ) ),
+		'unknown ladder candidate is a warning'
+	);
+	assert.strictEqual( cfg.routeLadder.length, 1 );
+	assert.deepStrictEqual( cfg.routeLadder[ 0 ].candidates, [ 'site-a', 'site-ghost' ] );
+} );
+
+test( 'GATEWAY_BREAKER_* parse positive ints with defaults', () => {
+	const cfg = loadConfig( { AUTH_MODE: 'open' } );
+	assert.strictEqual( cfg.breakerThreshold, 5 );
+	assert.strictEqual( cfg.breakerCooldownMs, 30000 );
+	assert.strictEqual( cfg.routeLadderMaxAttempts, 3 );
+
+	const custom = loadConfig( {
+		AUTH_MODE: 'open',
+		GATEWAY_BREAKER_THRESHOLD: '2',
+		GATEWAY_BREAKER_COOLDOWN_MS: '1000',
+		GATEWAY_ROUTE_LADDER_MAX_ATTEMPTS: '4',
+	} );
+	assert.strictEqual( custom.breakerThreshold, 2 );
+	assert.strictEqual( custom.breakerCooldownMs, 1000 );
+	assert.strictEqual( custom.routeLadderMaxAttempts, 4 );
+} );
+
+test( 'GATEWAY_RETRY_SAFE_TOOLS compiles glob matchers', () => {
+	const cfg = loadConfig( {
+		AUTH_MODE: 'open',
+		GATEWAY_RETRY_SAFE_TOOLS: 'get_*,read_*',
+	} );
+	assert.ok( Array.isArray( cfg.retrySafeTools ) );
+	assert.strictEqual( cfg.retrySafeTools.length, 2 );
+	assert.ok( cfg.retrySafeTools[ 0 ].test( 'get_post' ) );
+} );
+
+test( 'GATEWAY_ADMIN_TOKEN_PREVIOUS warns when set without the current token', () => {
+	const cfg = loadConfig( {
+		AUTH_MODE: 'open',
+		GATEWAY_ADMIN_TOKEN_PREVIOUS: 'prev-admin-token-1234567890',
+	} );
+	assert.ok( cfg.warnings.some( ( w ) => w.includes( 'GATEWAY_ADMIN_TOKEN_PREVIOUS' ) ) );
+	assert.strictEqual( cfg.adminTokenPrevious, 'prev-admin-token-1234567890' );
+} );

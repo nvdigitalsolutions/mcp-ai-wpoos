@@ -6,6 +6,7 @@
 //! falls back to Stage-1 text, so a provider can never block a paste.
 
 mod disabled;
+pub mod ladder;
 pub mod lm_studio;
 pub(crate) mod local_openai;
 pub mod nvoos;
@@ -39,6 +40,10 @@ pub struct PolishMeta {
     pub provider: Option<String>,
     pub ttft_ms: Option<i64>,
     pub total_ms: Option<i64>,
+    /// Number of chain candidates tried (Proposal 215; 0/1 when not a ladder).
+    pub attempts: u32,
+    /// True when a candidate other than the first answered (failover happened).
+    pub failover: bool,
 }
 
 /// A Stage-2 polish provider.
@@ -76,11 +81,45 @@ pub trait CleanupProvider: Send + Sync {
 }
 
 /// Build the configured provider. `Ok(None)` = disabled.
+///
+/// When `cleanup.provider_chain` is non-empty a [`ladder::LadderProvider`]
+/// is built (Proposal 215) and the legacy single-`provider` selector is
+/// ignored; an empty chain preserves the single-provider behaviour exactly.
 pub fn create(
     settings: &Settings,
     secrets: &dyn SecretStore,
 ) -> AppResult<Option<Box<dyn CleanupProvider>>> {
-    match settings.cleanup.provider.as_str() {
+    // ── Route ladder (Proposal 215) ───────────────────────────────
+    if !settings.cleanup.provider_chain.is_empty() {
+        let mut entries = Vec::with_capacity(settings.cleanup.provider_chain.len());
+        for slot in &settings.cleanup.provider_chain {
+            if let Some(provider) = build_one(&slot.id, settings, secrets)? {
+                entries.push(ladder::LadderEntry {
+                    id: slot.id.clone(),
+                    provider: std::sync::Arc::from(provider),
+                });
+            }
+        }
+        if entries.is_empty() {
+            return Ok(None);
+        }
+        let budget_ms = settings.cleanup.wait_for_llm_ms;
+        return Ok(Some(Box::new(ladder::LadderProvider::new(
+            entries, budget_ms,
+        )?)));
+    }
+
+    build_one(&settings.cleanup.provider, settings, secrets)
+}
+
+/// Build a single provider by id (`disabled` / unknown → `Ok(None)` for
+/// `disabled`, `Err` for an unknown id).
+fn build_one(
+    id: &str,
+    settings: &Settings,
+    secrets: &dyn SecretStore,
+) -> AppResult<Option<Box<dyn CleanupProvider>>> {
+    match id {
         "disabled" | "" => Ok(None),
         "openai_compat" => Ok(Some(Box::new(openai_compat::OpenAiCompatProvider::new(
             &settings.openai_compat,

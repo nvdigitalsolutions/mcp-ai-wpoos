@@ -1348,6 +1348,24 @@ in `cleanup/providers/mod.rs::create()` — `disabled` | `openai_compat` |
 category only (never audio); failure always falls back to Stage-1 text and
 can never block a paste.
 
+**Stage-2 provider ladder (Proposal 215):**
+
+- `cleanup.provider_chain: Vec<ProviderEntry>` (`{ id, model? }`) adds an
+  ordered failover chain. When non-empty it supersedes the single
+  `cleanup.provider` selector; an empty chain keeps the old behaviour.
+- `cleanup/providers/ladder.rs` — `LadderProvider` implements
+  `CleanupProvider` and tries each chain entry in order until one succeeds or
+  the **total** `cleanup.wait_for_llm_ms` budget is spent (never per-attempt).
+  `PolishMeta.attempts` / `failover` record what happened.
+- **Eligible failures only**: `429`/`5xx`/connect/timeout fail over; `401`,
+  `403`, `400`, keychain errors, and a local server that is simply not
+  running (LM Studio/Ollama) are terminal — no silent hop to a remote
+  provider. Mirrors the gateway's `src/routing/eligible.js` matrix.
+- The chain is user-ordered (local-first): the ladder never reorders it and
+  never adds a provider the user did not configure.
+- A migration test can serialize `Settings` to JSON and assert no key value
+  appears (keys stay in the OS keychain).
+
 **Provider architecture (refactor from this session):**
 
 - `openai_shape.rs` owns the provider-agnostic OpenAI `/v1/chat/completions`
