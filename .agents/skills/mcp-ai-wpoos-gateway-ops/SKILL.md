@@ -114,6 +114,14 @@ keep flowing.
 - `GATEWAY_ADMIN_TOKEN_PREVIOUS` — admin token rotation overlap (warns once).
 - A candidate is only tried when the key is bound to it AND policy allows; the
   ladder never widens a key's reach. A `403`/policy deny is terminal.
+- **Compatibility when upgrading to 0.6.0** (verified against the 0.5.1 tree):
+  `initialize`, `ping`, `tools/list`, OAuth, auth/middleware, policy, quotas
+  and `resources/*` / `prompts/*` are byte-identical. The only additions are
+  `_meta.gateway.route` on `tools/call`, the `breakers` field on `/health`
+  (and `breaker` per site on `/health/full`), and `error.data.code:
+  "operator_token_stale"` on a stale-operator 401. Existing clients (Claude
+  Desktop/Code, ChatGPT connector, OpenAI-compatible) are unaffected; the
+  ladder is default-off, so a deploy with no env edit changes nothing.
 
 ## Deploy verification ladder
 
@@ -514,6 +522,19 @@ call every tool. Full pack:
   run targeted files instead — `node --test src/routes/health.test.js
   src/utils/config.test.js src/middleware/auth.test.js`). `node --test <dir>`
   does not recurse — pass explicit files or the package script.
+- **Doc-contract ratchet** (Proposal 166, `bin/check-file-docs.php --strict`):
+  every new TS/JS file under `addons/` must carry an `@fileoverview` (or
+  `@file`) tag in its top docblock — otherwise `ts:addons.missing_overview`
+  climbs past its budget and both the *Documentation contract* and *Licence
+  boundary intact* jobs fail on the same cause. A file needs the tag plus
+  two meaningful lines (≥20 chars, not the filename, not the blocked
+  "this file contains" phrasing). New-file gate: `--new-files-only
+  --base=origin/alpha-working`; explain one file: `--explain=<path>`. Only
+  run the whole `--strict` ratchet after committing — it compares against
+  the repo tree.
+- **CI lint gates that bite on a new module**: `node --check` over every
+  non-test JS (syntax gate), and the PR keeps the gateway tests at 250
+  (`node --test "src/**/*.test.js"`).
 
 ## Private plane — Tailscale / Aperture (Proposal 206, piloted 2026-12-14)
 
