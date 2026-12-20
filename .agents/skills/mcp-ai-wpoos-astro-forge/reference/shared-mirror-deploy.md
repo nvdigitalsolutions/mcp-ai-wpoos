@@ -129,6 +129,31 @@ snapshots land in the source repo.
   `hello-world` post referencing a CMS asset not localized under `/media/` —
   localize it in the profile. Also `The collection "products" does not exist`
   and element-surface contrast failures are warnings, not run-failure.
+- **The media-proxy probe 404s on a gated CMS (fixed 2026-12-20, #9066).**
+  `verify-deploy-tree` probes `/media/__forge_probe__.png`; a CMS behind
+  maintenance/coming-soon answers that missing upload with `404` + `text/html`.
+  The media proxy now turns any upstream `>= 400` `text/html` into a clean
+  `404 text/plain` (no-store), so a *real* missing route is still `404 HTML`
+  and a gated CMS is a plain 404. If you still see `media proxy: 404 HTML — the
+  route is missing`, the route itself is absent, not the CMS gate.
+- **A Places preset build overwrites the blog template's `src/lib/cache-keys.ts`.**
+  That generated helper must export **both** `hashKey` and `entryKey` — the
+  `posts/products/[slug]` entry routes import `entryKey`. If it is missing the
+  Vite build fails with `MISSING_EXPORT "entryKey" is not exported by
+  "src/lib/cache-keys.ts"` (fixed #9067; assert it in the places scaffold test).
+- **`forms.turnstile.action` in a profile must be `nvoos_forge_form` or omitted.**
+  The bridge pins the Turnstile action (`class-nvoos-forge-bridge-forms.php:
+  verify_turnstile`), so `"action": "contact"` is refused at scaffold time
+  ("not accepted by the bridge"). Omit the field — the scaffold defaults it to
+  `nvoos_forge_form` (`scaffold.ts`, `action ?? 'nvoos_forge_form'`) (fixed
+  #9068).
+- **A `push` builds `site/<name>-preview`; production needs a dispatch, and the
+  dispatch must target `alpha-working`.** A merge to `alpha-working` writes the
+  preview mirror branch only. Promote with `gh workflow run "Forge Sites" --ref
+  alpha-working -f site=<name> -f preview=false` — without `--ref` the workflow
+  runs the **default branch** (`main`), which may lack the fix you just merged
+  (`main` was behind `alpha-working` on #9066). Verify the probe run's
+  `headSha` matches the merged commit before trusting the deploy.
 - **Local preview of a built site** (a `dist/` exists): the Zed terminal
   reaps backgrounded children, so detach the server —
   `powershell.exe -NoProfile -Command "Start-Process -FilePath 'node' -ArgumentList 'node_modules/astro/bin/astro.mjs','preview','--port','4199' -WorkingDirectory '<abs target>' -WindowStyle Hidden"`.

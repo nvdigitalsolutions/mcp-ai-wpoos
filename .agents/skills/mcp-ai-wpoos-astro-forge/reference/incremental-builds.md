@@ -57,6 +57,14 @@ dayBucket()                       // clock-bearing pages
 A conservative key (a whole-collection epoch) re-renders more pages but cannot
 go stale. Start conservative; narrow only with a verification run.
 
+**The Places preset overwrites this helper — it must keep `entryKey`.** The
+places route files write their own `src/lib/cache-keys.ts` (with `hashKey`,
+`placesEpoch`, `facetsEpoch`, `taxonomyEpoch`, `dayBucket`), but the blog
+template's `posts`/`products`/`[slug]` entry routes import `entryKey` from that
+same path. If the places variant drops it the build fails with `MISSING_EXPORT
+"entryKey" is not exported by "src/lib/cache-keys.ts"` (fixed #9067). Keep
+`entryKey` in the generated helper and assert it in the places scaffold test.
+
 ### Pagination is the trap
 
 Page 2 of an archive depends on *which* entries land on it, not only their

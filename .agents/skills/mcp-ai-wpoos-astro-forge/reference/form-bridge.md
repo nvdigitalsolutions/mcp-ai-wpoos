@@ -42,7 +42,11 @@ through WordPress.**
   floor)→silent 200 discard; optional Turnstile with `action`=
   `nvoos_forge_form` + hostname pinned to the allowlisted origin (fails
   closed on network errors); server-side `sanitize_textarea_field` on every
-  field (count/length caps). Dispatch ladder: JFB (`jet_fb_handler()->
+  field (count/length caps). The **profile must not set a different action**:
+  `forms.turnstile.action` other than `nvoos_forge_form` is refused at scaffold
+  time (`scaffold.ts`) because the bridge rejects any token whose action differs
+  — omit `action` and the scaffold defaults it to `nvoos_forge_form`. Dispatch
+  ladder: JFB (`jet_fb_handler()->
   process_form()` driven through the `_jet_engine_booking_form_id` +
   `_jet_engine_refer` `$_POST` carriers, `is_ajax = true` for the JSON
   response; form-id resolution via the `jet-form-builder` CPT) → Elementor
