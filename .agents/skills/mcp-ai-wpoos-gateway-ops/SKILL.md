@@ -356,14 +356,15 @@ this is the directory discoverability layer). Plan doc:
   published 2026-12-10 (demo key in the description, WordPress-only copy —
   immutable) and **0.3.4 staged 2026-12-10** with the final `NV oOS WordPress
   and Laravel MCP gateway` description (95 chars). The repo now carries
-  **0.5.1** (0.4.0's protocol negotiation, `MCP-Protocol-Version` validation,
-  key labels/fingerprints and Cloudflare Access identity, plus 0.5.0's
-  per-user OAuth site binding, `GATEWAY_OAUTH_PUBLIC_SITES` and `tools/list`
-  titles, and the 0.5.1 OAuth-first landing page); no 0.4.0/0.5.x publish run
-  was verified in-window, so publish **0.5.1** and mark the superseded
-  0.3.3/0.3.4 versions `deprecated`. Re-run `mcp-publisher login github`
-  (the JWT expires) + `publish` from `addons/mcp-gateway/` on every version
-  bump.
+  **0.6.0** (Proposal 215: `GATEWAY_ROUTE_LADDER` failover with `_meta.gateway.route`,
+  `GATEWAY_BREAKER_THRESHOLD`/`GATEWAY_BREAKER_COOLDOWN_MS` breaker, `GET /admin/route`,
+  `GATEWAY_ADMIN_TOKEN_PREVIOUS` rotation overlap, `operator_token_stale` classification,
+  `GATEWAY_RETRY_SAFE_TOOLS`; plus 0.5.x per-user OAuth site binding,
+  `GATEWAY_OAUTH_PUBLIC_SITES`, `tools/list` titles and the 0.5.1 OAuth-first landing
+  page); no 0.4.0/0.5.x/0.6.0 publish run was verified in-window, so publish **0.6.0**
+  and mark the superseded 0.3.3/0.3.4/0.5.x versions `deprecated`. Re-run
+  `mcp-publisher login github` (the JWT expires) + `publish` from `addons/mcp-gateway/`
+  on every version bump.
 - **Walkthrough recording (D.2)**: gateway-side demo recorded
   `C:\Users\%USERNAME%\Videos\nvoos-gateway-walkthrough.mp4` (H.264, ~47 s: demo
   page live calls → `/health` → OAuth well-known → Pages listing). Recording
@@ -387,7 +388,7 @@ Two marketplace-installable distributions, both pointing at the same gateway:
 
 - **Gateway addon plugin** — `addons/mcp-gateway/.claude-plugin/`
   (`nvoos-mcp-gateway`; manifest `version` tracks the gateway release,
-  currently 0.5.1). Marketplace `nvoos-marketplace` ships in the same
+  currently 0.6.0). Marketplace `nvoos-marketplace` ships in the same
   folder, so the mirror installs by name:
   `/plugin marketplace add nvdigitalsolutions/nvoos-mcp-gateway` →
   `/plugin install nvoos-mcp-gateway@nvoos-marketplace`.
