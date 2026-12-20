@@ -345,6 +345,27 @@ built-in copy rather than 500.
 Full contract, the `honor` policy, the session HMAC recipe and the artifact rules:
 [`reference/proposal-165-publication-gate.md`](reference/proposal-165-publication-gate.md).
 
+**Triage: a live forged site shows the "Coming soon" page (not a build bug).**
+The holding page is served by the publication gate, which mirrors the CMS's
+anonymous mode — check the two surfaces before touching the build:
+
+- `curl -sI https://<site>/` → the response carries `x-nvoos-gate: coming-soon`
+  (or `maintenance`). That header alone proves the gate is honoured.
+- `curl -s https://<cms>/wp-json/nvoos-forge/v1/gate` → `{maintenance, mode,
+  plugin, checkedAt}`. `mode: coming_soon` + `plugin: elementor` means
+  **Elementor → Tools → Maintenance Mode** is set on the CMS (option
+  `elementor_maintenance_mode_mode` + a non-zero template id) — the gate
+  detects it, it does not set it. Turn Elementor maintenance mode **Off** to
+  publish (the managed app polls and serves the real site within the interval).
+- **Preview without un-gating:** `?nvoos-gate=<token>` — mint with
+  `node scripts/forge.mjs gate-link --site https://<site> [--ttl 3600]` on a
+  host that carries the signing secret (`NVOOS_FORGE_GATE_SECRET`, or
+  `--secret-file`, or `--target <dir>` with `.forge-gate-secret`). The token is
+  HMAC-signed with the **deployed** app's secret, so a local `tmp/*/.forge-gate-secret`
+  from an old build cannot mint a valid link for production — a 403 from the
+  gate means the wrong secret, not a wrong URL. A bypass or manager session
+  serves the real site with `x-nvoos-gate: bypass-*` and no-store/noindex.
+
 **A prerendered page only answers at its slashed URL** (since 2026-11-26,
 #8330). `build.format 'directory'` writes `dist/client/<slug>/index.html` and
 nothing else, so `/about-us` matched no route and 404'd on a managed build —
