@@ -154,6 +154,15 @@ snapshots land in the source repo.
   runs the **default branch** (`main`), which may lack the fix you just merged
   (`main` was behind `alpha-working` on #9066). Verify the probe run's
   `headSha` matches the merged commit before trusting the deploy.
+- **Dispatch production promotions ONE AT A TIME — a second queued dispatch
+  cancels the first.** The workflow has a `forge-sites` concurrency group with
+  `cancel-in-progress: false`, but GitHub still keeps **only one pending run per
+  group**: firing `gh workflow run … -f site=A` then `-f site=B` while A is
+  queued cancels A (the newest wins). A cancelled promotion shows
+  `conclusion=cancelled`, no jobs created, ~5–7 s after dispatch. Serialise:
+  dispatch the canary, wait for it to finish and confirm the live
+  build id, then dispatch the next site. Re-dispatch any site whose run was
+  `cancelled` (the mirror branch was not touched).
 - **Local preview of a built site** (a `dist/` exists): the Zed terminal
   reaps backgrounded children, so detach the server —
   `powershell.exe -NoProfile -Command "Start-Process -FilePath 'node' -ArgumentList 'node_modules/astro/bin/astro.mjs','preview','--port','4199' -WorkingDirectory '<abs target>' -WindowStyle Hidden"`.
