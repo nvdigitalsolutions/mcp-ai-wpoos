@@ -76,6 +76,13 @@ Optionally, when you enable the Cloudflare Turnstile captcha for the forms bridg
 
 Optionally, when you save a revalidate endpoint, each content change also sends one server-to-server POST to that URL (the site you configure — normally your own managed frontend) with the affected cache tags and a `Bearer` token. The target is whatever URL you enter; nothing is sent unless both the URL and the token are saved, and no data goes to NV Digital Solutions.
 
+Optionally, when phone verification is configured for the listing-claim flow (a Twilio Account SID, auth token and Verify Service SID saved programmatically), each claim verification sends one server-to-server POST to `https://verify.twilio.com/v2/Services/{service}/Verifications` (the number being verified) and then to `…/VerificationCheck` (the number and the submitted code) to confirm it. Without these credentials saved, phone verification is unavailable and no request is made.
+
+* **Twilio Terms of Service:** https://www.twilio.com/legal/tos
+* **Twilio Privacy Policy:** https://www.twilio.com/legal/privacy
+
+Optionally, when a listing claim is verified by DNS or website token, the claim check fetches `https://<claimed-domain>/.well-known/nvoos-verify.txt` server-side to look for the verification token (and falls back to a `_nvoos-verify.<domain>` DNS TXT lookup). This request goes to the domain the claimant supplies for the listing; no data is sent to NV Digital Solutions.
+
 == Source Code ==
 
 The uncompiled source of this plugin lives in the public repository at https://github.com/nvdigitalsolutions/mcp-ai-wpoos under `plugins/nvoos-forge-bridge/`. The plugin ships no compiled assets; everything in the package is the readable source.

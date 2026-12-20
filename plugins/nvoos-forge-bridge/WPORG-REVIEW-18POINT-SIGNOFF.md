@@ -399,3 +399,57 @@ Public URL: https://wordpress.org/plugins/nvoos-forge-bridge/ (HTTP 200;
 version 0.3.4; all four screenshots served by ps.w.org). The listing page is
 cached from the trunk commit and picks up the screenshot section on the next
 cache refresh — an assets-only commit does not change visibility.
+
+## 0.6.0 → 0.8.0 re-verification (2026-12-20, pre-upload pass)
+
+The directory is live at 0.6.0; this pass folds in the post-0.6.0 feature
+releases before upload: 0.6.1 (front-end redirect exempts site-management
+agents), 0.6.2 (JetFormBuilder origin/referrer fix), 0.7.0 (claim engine —
+passwordless owner auth and `/claims/*`), 0.8.0 (cannabis licence
+verification, team invitations and owner appeals, brand link queue,
+`listing-*` read-only meta).
+
+### What this pass changed
+
+- **External Services disclosure (Guideline 6/7):** added the two outbound
+  calls introduced by the claim engine, which were not in the readme:
+  - **Twilio Verify** (`verify.twilio.com`): optional phone verification —
+    `POST .../Verifications` and `.../VerificationCheck`, only when a Twilio
+    Account SID, auth token and Verify Service SID are configured; without
+    them the call is unavailable. Terms + privacy links added.
+  - **Claimed-domain check**: `GET https://<claimed-domain>/.well-known/nvoos-verify.txt`
+    (plus a `_nvoos-verify.<domain>` DNS TXT lookup) during DNS/website
+    verification of a listing claim.
+- **i18n:** POT regenerated via `wp i18n make-pot` — `Project-Id-Version:
+  NV oOS Forge Bridge 0.8.0`, **114 msgids added** (the 0.5.0–0.8.0 claim /
+  media / licence UI strings), 0 lost.
+
+### Version sweep (all 0.8.0)
+
+| Location | Value |
+|---|---|
+| `nvoos-forge-bridge.php` header `Version:` | 0.8.0 |
+| `NVOOS_FORGE_BRIDGE_VERSION` constant | 0.8.0 |
+| `readme.txt` `Stable tag:` | 0.8.0 (changelog + upgrade notice up to 0.8.0) |
+| `languages/nvoos-forge-bridge.pot` | NV oOS Forge Bridge 0.8.0 (220 msgids) |
+| `.wordpress-org/README.md` | 0.8.0 |
+
+### Validation run (2026-12-20)
+
+| Gate | Result |
+|---|---|
+| `php -l` on every shipped PHP (PHP 8.1–8.4) | no syntax errors / no deprecations |
+| `phpcs --standard=phpcs.xml.dist` (includes + main file + uninstall) | exit 0 (0 errors, 0 warnings) |
+| `wp plugin check` (PCP) against the ZIP-shaped tree, full severity | exit 0, **0 ERRORs**, 26 WARNINGs (25 `UnescapedDBParameter` on constant-derived table names, 1 dynamic-hook indirection) — same profile as 0.6.0; no allowlist |
+| `check-wporg-compliance.php` (trialware gate) | PASS — no licence-machinery or upsell signals (the `licence` here is a state cannabis *operating* licence, marked `wporg-ok:` in code) |
+| `check-public-write-routes.php` | OK — every `__return_true` write route reviewed (`/forms/submit`, `/preview-tokens/verify`, `/auth/request-code`, `/auth/exchange` in the allowlist) |
+| POT msgid set diff | 114 added, 0 lost |
+| ZIP (`bin/build-nvoos-forge-bridge.py --version 0.8.0`) | 44 plugin files + 31 `vendor/nvoos/forms-core` package files; readme.txt at root; forward-slash entries; no dev files leaked |
+
+### Notes
+
+- The bundled `vendor/nvoos/forms-core` (MIT) ships from `lib/forms-core` —
+  the source vendor tree stays dev-only; the build script injects the package.
+- The 6 `AIProvider`/`OffloadedContent`-class findings do not apply here;
+  forge-bridge's readme External Services now matches the code's outbound
+  host list.
