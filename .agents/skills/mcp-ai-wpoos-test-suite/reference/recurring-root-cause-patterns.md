@@ -1215,3 +1215,17 @@
        across the image tests, while the same files pass in `oos-wp`. Check
        `php -m | grep -i '^gd$'` before attributing the failure to the
        change, and run image suites in the Docker runner from the start.
+
+  103. **Time-window bucket flakes (2026-12-20).** A rate limiter whose bucket
+       key embeds `floor( time() / 60 )` (e.g.
+       `WP_MCP_AI_Toolkit_MCP_REST_Controller::enforce_limits()`:
+       `wp_mcp_ai_tk_mcp_rl_<slug>_<uid>_<minute>`) starts a fresh bucket when
+       the test's repeated requests straddle a minute boundary, so the
+       "third request is blocked" assertion fails only sometimes. Symptom:
+       a single test fails in the full-suite CI run but passes in isolation
+       (and on other runs). Fix in the test, not the implementation: clear the
+       bucket transients, then align to a fresh minute window before dispatching
+       (`$seconds_left = 60 - ( time() % 60 ); if ( $seconds_left < 5 ) { usleep( ( $seconds_left + 1 ) * 1000000 ); }`),
+       so all requests share one bucket. Same class of flake: any test that
+       assumes `time()` is frozen across requests or that a transient written
+       in one request is readable in the next.

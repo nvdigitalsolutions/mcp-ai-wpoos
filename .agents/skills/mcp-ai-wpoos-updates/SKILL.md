@@ -7,7 +7,7 @@ metadata:
   plugin: mcp-ai-wpoos
   plugin-version: "1.2.15"
   plugin-version-tested: "1.2.15"
-  last-updated: "2026-11-08"
+  last-updated: "2026-12-20"
 ---
 
 # NV oOS Updates — Docs Catch-Up, Model Catalog & PR Deferred-Item Sweeps
@@ -617,7 +617,14 @@ Full reference: `docs/project/releases/MIRROR_RELEASES.md`.
   `rpd_limit`, `context_window`, `max_output_tokens`, `tier`,
   `supports_streaming`/`supports_function_calling`/`supports_vision`,
   `cost_per_1k_input_tokens`/`cost_per_1k_output_tokens`, `fallback_model`,
-  `status`, `sunset_date`, `notes`.
+  `status`, `sunset_date`, `notes`, and the optional `modality`.
+- **`modality` (since 2026.12.20, PR #9054):** non-chat entries carry an
+  explicit `modality` — `image`, `video`, `realtime`, `transcribe`, `decision`.
+  Chat models **omit** the key (implied `chat`). `Model_Config::get_default_configs()`
+  copies it into the config array, and `get_models_by_provider( $provider, $modality = 'chat' )`
+  filters to chat by default (pass `null` for all). Add `modality` to every new
+  image/video/realtime/transcribe/decision entry or it will leak into chat
+  dropdowns; never add it to a chat entry.
 - **Migration trigger:** `WP_MCP_AI_Model_Catalog_Migration` runs once per
   catalog `version` bump and rewrites stored references (`wp_mcp_ai_model_configs`
   option, assistant `_wp_mcp_ai_model` meta, `wp_mcp_ai_settings.default_model`
@@ -779,6 +786,8 @@ path, never the whole check. Then update:
 | `tests/test-onboarding-wizard.php` | Per-provider fallback map |
 | `tests/test-image-tool-settings.php` + `tests/test-openai-image-tool.php` | Image tool `DEFAULT_MODEL` const + schema fallback |
 | `tests/test-model-rate-limits-cct.php` | Image-model presence/absence assertions |
+| `tests/test-usage-tracker.php` | `calculate_cost()` prefix-match tests — retarget removed ids (e.g. `gpt-5*` → `gpt-6.2-sol`/`gpt-6.1-terra`) and recompute expected totals |
+| `tests/test-tool-token-limits.php` | `get_available_models()` per-provider options — asserts a specific OpenAI id is present (retarget to a current id) |
 | `addons/pro/tests/test-oos-composition-service.php` | Seeded `_wp_mcp_ai_model` ids |
 | `tests/test-default-assistants.php` | Orchestrator (and sibling) assistant `model` values |
 | `tests/test-assistant-builder-assistant.php` | Assistant-builder config `model` + installed CPT meta `model` |
@@ -787,6 +796,12 @@ path, never the whole check. Then update:
 | `tests/test-tpm-limit-validation.php` | High-capacity fallback model (`gemini-3.5-flash-lite`) |
 | `tests/test-get-environment-status-tool.php` | Plugin `default_model` in the status payload |
 | `tests/test-gemini-image-pattern-consistency.php` | Gemini image `DEFAULT_MODEL` allowlist (see fragile-check rule below) |
+
+**Duplicate array key in `format_model_label_static` (December 2026):** adding a new
+`gpt-6.x` key to the special-cases array in `includes/admin/class-wp-mcp-ai-admin-settings.php`
+can duplicate an existing key — phpcs reports `Duplicate array key found` (not auto-fixed
+by phpcbf). Check the key isn't already present before adding; the same applies to any
+hand-maintained label/price arrays.
 
 **Fragile-check rule (November 2026):**
 `test-gemini-image-pattern-consistency.php` used
@@ -845,6 +860,13 @@ Files the 24-file map misses (all touched in the September 2026 run):
   catalogue — and because sync is **additive** (`insertOrIgnore`), the stale rows
   persist rather than being replaced. Regenerate, then run
   `php artisan nvoos:sync-models`, as part of the refresh.
+  - The generator emits `modality` (chat entries get `'chat'`);
+    `ModelConfigCatalogue::entries()` filters to `modality === 'chat'`, so the
+    mirror may list the whole portfolio while the table stays chat-only.
+  - `resources/settings/catalogue.json` is **hand-edited, not generated** — update
+    dropdown labels that name a removed id (`gemini-4-argon` → `gemini-helium`).
+  - `contracts/surface-ownership.json` carries a hardcoded model-count note in
+    the `models` surface entry — update it when the chat-model count changes.
 
 - The catalog JSON is the single source of truth — never hand-edit a derived
   file without a matching catalog entry.
@@ -889,6 +911,15 @@ Files the 24-file map misses (all touched in the September 2026 run):
   "Last reviewed" line in
   `docs/reference/models/keeping-the-model-catalog-up-to-date.md`. If the real
   derived-file count outgrows the "~24 files" description, update that too.
+- **After the PR merges, a follow-up fix goes on a new branch cut from
+  `origin/alpha-working`** — the merge is a squash (`80c4447eb5`), so the local
+  branch's commit hash will never be an ancestor of `alpha-working` (`git
+  merge-base --is-ancestor` says no), and diffing the old branch shows only the
+  merge + release ZIPs. Do `git checkout -b fix/<topic> origin/alpha-working`,
+  not a branch off the old worktree HEAD. If CI failed on an unrelated flaky test
+  after the merge (e.g. `Test_Toolkit_Server_Limits::test_rate_limit_blocks_after_threshold`
+  in PR #9054), the follow-up is a test-hardening PR only — see the
+  `mcp-ai-wpoos-test-suite` skill's time-window flake note.
 
 ---
 
