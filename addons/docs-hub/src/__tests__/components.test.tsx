@@ -253,4 +253,82 @@ describe( 'ContentArea', () => {
 		const link = screen.getByRole( 'link', { name: 'Site' } );
 		expect( link ).toHaveAttribute( 'href', 'https://example.com/x.md' );
 	} );
+
+	it( 'resolves a local directory link with trailing slash to its README slug', () => {
+		const slugSet = new Set( [ 'getting-started/readme', 'features/chat/readme' ] );
+		renderArea(
+			<ContentArea
+				content="[Getting Started](getting-started/)"
+				slugSet={ slugSet }
+				pagePath="docs/README.md"
+			/>
+		);
+		const link = screen.getByRole( 'link', { name: 'Getting Started' } );
+		expect( link ).toHaveAttribute( 'href', '#/getting-started/readme' );
+	} );
+
+	it( 'resolves a local directory link without trailing slash', () => {
+		const slugSet = new Set( [ 'user-guides/chat/readme' ] );
+		renderArea(
+			<ContentArea
+				content="[Chat](user-guides/chat)"
+				slugSet={ slugSet }
+				pagePath="docs/README.md"
+			/>
+		);
+		const link = screen.getByRole( 'link', { name: 'Chat' } );
+		expect( link ).toHaveAttribute( 'href', '#/user-guides/chat/readme' );
+	} );
+
+	it( 'falls back to an index slug then the directory slug itself', () => {
+		const slugSet = new Set( [ 'reference/models' ] );
+		renderArea(
+			<ContentArea
+				content="[Models](reference/models/)"
+				slugSet={ slugSet }
+				pagePath="docs/README.md"
+			/>
+		);
+		const link = screen.getByRole( 'link', { name: 'Models' } );
+		expect( link ).toHaveAttribute( 'href', '#/reference/models' );
+	} );
+
+	it( 'preserves the fragment on a directory link', () => {
+		const slugSet = new Set( [ 'features/chat/readme' ] );
+		renderArea(
+			<ContentArea
+				content="[Chat setup](features/chat/#setup)"
+				slugSet={ slugSet }
+				pagePath="docs/README.md"
+			/>
+		);
+		const link = screen.getByRole( 'link', { name: 'Chat setup' } );
+		expect( link ).toHaveAttribute( 'href', '#/features/chat/readme#setup' );
+	} );
+
+	it( 'leaves an unindexed directory link untouched', () => {
+		const slugSet = new Set( [ 'features/chat' ] );
+		renderArea(
+			<ContentArea
+				content="[Missing](does-not-exist/)"
+				slugSet={ slugSet }
+				pagePath="docs/README.md"
+			/>
+		);
+		const link = screen.getByRole( 'link', { name: 'Missing' } );
+		expect( link ).toHaveAttribute( 'href', 'does-not-exist/' );
+	} );
+
+	it( 'leaves a non-markdown file link untouched', () => {
+		const slugSet = new Set( [ 'features/chat/readme' ] );
+		renderArea(
+			<ContentArea
+				content="[Diagram](assets/diagram.png)"
+				slugSet={ slugSet }
+				pagePath="docs/README.md"
+			/>
+		);
+		const link = screen.getByRole( 'link', { name: 'Diagram' } );
+		expect( link ).toHaveAttribute( 'href', 'assets/diagram.png' );
+	} );
 } );

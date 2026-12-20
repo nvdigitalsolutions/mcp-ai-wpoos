@@ -772,25 +772,41 @@ class NV_oOS_Docs_Hub_Indexer {
 				continue;
 			}
 
-			// Only check .md links.
-			if ( ! preg_match( '/\.md(#[^)]*)?$/', $href ) ) {
-				continue;
-			}
-
 			// Strip anchor fragment.
 			$href_path = preg_replace( '/#[^)]*$/', '', $href );
 
-			// Resolve against the indexed slug map first. This is the only
-			// reliable resolution for remote sources, whose local cache
-			// files are stored flat under content-hash filenames — a
-			// filesystem realpath() there can never resolve repo-relative
-			// links even when the target page exists.
-			$resolved_slug = $this->resolve_link_to_slug( $relative_path, $href_path );
-			$is_resolved   = null !== $resolved_slug;
+			// Directory link (bare path, no extension, optional trailing
+			// slash): resolved when the directory has an indexed index page
+			// (README / index / folder-name). Not a broken link otherwise.
+			if ( ! preg_match( '/\.md$/i', $href_path ) && ! preg_match( '/\.[a-z0-9]+$/i', rtrim( $href_path, '/' ) ) ) {
+				if ( null !== $this->resolve_directory_to_slug( $relative_path, $href_path ) ) {
+					continue;
+				}
+				// A directory that exists on disk but has no README/index is
+				// still a valid directory to link to; only flag directories
+				// whose target does not resolve at all.
+				if ( is_dir( $base_dir . DIRECTORY_SEPARATOR . $href_path ) ) {
+					continue;
+				}
+				$is_resolved = false;
+			} else {
+				// Only check .md links from here on.
+				if ( ! preg_match( '/\.md$/i', $href_path ) ) {
+					continue;
+				}
 
-			if ( ! $is_resolved ) {
-				$resolved    = realpath( $base_dir . DIRECTORY_SEPARATOR . $href_path );
-				$is_resolved = false !== $resolved && file_exists( $resolved );
+				// Resolve against the indexed slug map first. This is the only
+				// reliable resolution for remote sources, whose local cache
+				// files are stored flat under content-hash filenames — a
+				// filesystem realpath() there can never resolve repo-relative
+				// links even when the target page exists.
+				$resolved_slug = $this->resolve_link_to_slug( $relative_path, $href_path );
+				$is_resolved   = null !== $resolved_slug;
+
+				if ( ! $is_resolved ) {
+					$resolved    = realpath( $base_dir . DIRECTORY_SEPARATOR . $href_path );
+					$is_resolved = false !== $resolved && file_exists( $resolved );
+				}
 			}
 
 			if ( $is_resolved ) {
@@ -878,6 +894,43 @@ class NV_oOS_Docs_Hub_Indexer {
 		}
 
 		return isset( $this->slug_map[ $slug ] ) ? $slug : null;
+	}
+
+	/**
+	 * Resolve a directory link to its indexed landing page slug.
+	 *
+	 * A directory link such as `getting-started/` resolves to the first of
+	 * `<dir>/readme`, `<dir>/index`, `<dir>` that is in the slug map (the
+	 * repo uses README.md for directory indexes — MkDocs accepts README.md
+	 * as an index page). Returns null when no directory index is indexed.
+	 *
+	 * @since 0.17.2
+	 *
+	 * @param string $source_relative_path Relative path of the page containing the link.
+	 * @param string $href_path            Directory link target with any anchor stripped.
+	 * @return string|null Slug when the directory resolves to an indexed page, null otherwise.
+	 */
+	private function resolve_directory_to_slug( $source_relative_path, $href_path ) {
+		$source_dir = str_replace( DIRECTORY_SEPARATOR, '/', dirname( $source_relative_path ) );
+		if ( '.' === $source_dir ) {
+			$source_dir = '';
+		}
+
+		$target     = '' === $source_dir ? $href_path : $source_dir . '/' . $href_path;
+		$normalized = $this->normalize_link_path( $target );
+		$dir_slug   = $this->derive_slug( $normalized );
+
+		if ( '' === $dir_slug ) {
+			return null;
+		}
+
+		foreach ( array( $dir_slug . '/readme', $dir_slug . '/index', $dir_slug ) as $candidate ) {
+			if ( isset( $this->slug_map[ $candidate ] ) ) {
+				return $candidate;
+			}
+		}
+
+		return null;
 	}
 
 	/**

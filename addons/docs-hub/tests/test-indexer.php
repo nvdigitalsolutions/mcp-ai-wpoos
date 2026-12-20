@@ -685,6 +685,59 @@ class Test_Docs_Hub_Indexer extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A directory link with an indexed README resolves (not flagged broken).
+	 */
+	public function test_directory_link_resolves_to_readme_slug() {
+		$indexer = new NV_oOS_Docs_Hub_Indexer();
+		$indexer->set_slug_map(
+			array(
+				'getting-started/readme' => array(
+					'path'          => $this->test_dir . '/gs.md',
+					'title'         => 'Getting Started',
+					'source'        => 'base',
+					'plugin_name'   => 'plugin',
+					'relative_path' => 'docs/getting-started/README.md',
+				),
+			)
+		);
+
+		$broken = $indexer->detect_broken_links(
+			'[Start](getting-started/) and [Start2](getting-started).',
+			$this->test_dir . '/README.md',
+			'docs/README.md'
+		);
+
+		$this->assertEmpty( $broken );
+	}
+
+	/**
+	 * A directory link without an index page is flagged as broken.
+	 */
+	public function test_directory_link_without_index_is_broken() {
+		$indexer = new NV_oOS_Docs_Hub_Indexer();
+		$indexer->set_slug_map(
+			array(
+				'getting-started/readme' => array(
+					'path'          => $this->test_dir . '/gs.md',
+					'title'         => 'Getting Started',
+					'source'        => 'base',
+					'plugin_name'   => 'plugin',
+					'relative_path' => 'docs/getting-started/README.md',
+				),
+			)
+		);
+
+		$broken = $indexer->detect_broken_links(
+			'[Nowhere](nowhere/)',
+			$this->test_dir . '/README.md',
+			'docs/README.md'
+		);
+
+		$this->assertCount( 1, $broken );
+		$this->assertEquals( 'nowhere/', $broken[0]['target'] );
+	}
+
+	/**
 	 * Recursively remove a directory.
 	 *
 	 * @param string $dir Directory to remove.
