@@ -486,6 +486,15 @@ describe( 'placesRouteFiles', () => {
 		expect( detail ).toContain( 'ogImage=' );
 	} );
 
+	it( 'keeps the blog template entryKey export in the generated cache-keys helper', () => {
+		const helper = byPath( paths() ).get( 'src/lib/cache-keys.ts' ) as string;
+		// The Places preset overwrites the blog template's src/lib/cache-keys.ts.
+		// Entry routes (posts/products/[slug]) import entryKey from it, so the
+		// overwrite must keep that export or the build fails on MISSING_EXPORT.
+		expect( helper ).toContain( 'export function entryKey' );
+		expect( helper ).toContain( 'export function hashKey' );
+	} );
+
 	it( 'gives every catalogue surface an ItemList and a breadcrumb trail', () => {
 		const files = byPath( paths() );
 		for ( const path of [
