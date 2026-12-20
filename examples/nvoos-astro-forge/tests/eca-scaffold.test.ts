@@ -482,6 +482,15 @@ describe( 'the committed ECA profile', () => {
 		expect( css ).toContain( 'background: var(--forge-card, var(--forge-surface))' );
 	} );
 
+	it( 'sets the section nav and breadcrumb at the body scale, not the small scale', async () => {
+		// Both rows sit directly under one another at the top of the page; at the
+		// 14px small scale they read as a crowded cluster. They use the body scale
+		// so the nav and breadcrumb are legible above the H1.
+		const css = ecaRouteFiles( await load() ).find( ( file ) => file.path === 'src/styles/eca.css' )?.content ?? '';
+		expect( css ).toMatch( /\.eca-subnav \{[^}]*font-size: var\(--forge-scale-body\)/ );
+		expect( css ).toMatch( /\.eca-crumbs \{[^}]*font-size: var\(--forge-scale-body\)/ );
+	} );
+
 	it( 'renders the calendar as counts, not a wall of links', async () => {
 		// The month grid used to list every activity in every cell: 645 links across
 		// 147 cells, 13 in the busiest, 17,611px tall on a phone. A cell now carries
