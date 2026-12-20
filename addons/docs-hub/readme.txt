@@ -4,7 +4,7 @@ Tags: documentation, markdown, github
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.17.1
+Stable tag: 0.17.2
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -525,6 +525,12 @@ and https://nvdigitalsolutions.com/refund-policy.
 
 == Changelog ==
 
+= 0.17.2 =
+
+Fix: directory links resolve to their landing page.
+
+* Directory links such as `getting-started/` or `user-guides/chat/` on a page now resolve to the directory's indexed landing page (`<dir>/README.md`, then `index.md`, then the directory slug itself) instead of a dead relative URL. Covers the Docs Hub readme navigation, route-mode prerendered HTML and the broken-link report.
+
 = 0.17.1 =
 
 Fix: callouts and inline code rendering (react-markdown v10 regression).
@@ -761,6 +767,9 @@ Design system integration and branding.
 * Initial release.
 
 == Upgrade Notice ==
+
+= 0.17.2 =
+Directory links resolve to their landing page. No settings changes.
 
 = 0.17.1 =
 Fixes callout blocks (`:::note` etc.) and inline code rendering, which 0.17.0 displayed as plain text / code panels. No settings changes.

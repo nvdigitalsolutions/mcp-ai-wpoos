@@ -1,5 +1,18 @@
 # NV oOS Docs Hub — Changelog
 
+## 0.17.2 — 2026-12-21
+
+Fix: directory links resolve to their landing page.
+
+- **Directory links work.** A link such as `[Getting Started](getting-started/)` or `[Chat](user-guides/chat)` now resolves
+  to the directory's indexed landing page — `<dir>/README.md` (repo convention; MkDocs accepts README.md as an index),
+  then `<dir>/index.md`, then the directory slug itself — in the SPA (`ContentArea.tsx` `resolveLocalHref`), the
+  server-side renderer (route + hash modes) and the broken-link report (an indexed directory index is no longer flagged).
+  Anchors are preserved (`features/chat/#setup` → `#/features/chat/readme#setup`). Unindexed directories and
+  non-markdown file links are left untouched.
+- **Tests:** `src/__tests__/components.test.tsx` (6 directory-link cases) + `tests/test-indexer.php` (2) +
+  `tests/test-renderer.php` (2). SPA dist rebuilt.
+
 ## 0.17.1 — 2026-12-21
 
 Fix: callouts and inline code rendering (react-markdown v10 regression from 0.17.0).
