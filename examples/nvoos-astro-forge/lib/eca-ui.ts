@@ -586,7 +586,7 @@ const ECA_CSS = `/* eca.css — the catalogue's own surface (Proposal 163 §P2).
 /* The utility nav sits directly under the breadcrumbs and the H1 follows it.
  * The rule separates it from the page title; without it the two link rows and
  * the heading read as one crowded cluster (measured on /activities/). */
-.eca-subnav { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0 0 var(--forge-space); padding-bottom: 0.6rem; border-bottom: 1px solid var(--forge-line); font-size: var(--forge-scale-small); }
+.eca-subnav { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0 0 var(--forge-space); padding-bottom: 0.6rem; border-bottom: 1px solid var(--forge-line); font-size: var(--forge-scale-body); }
 .eca-subnav a { color: var(--forge-accent); font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; min-height: 1.5rem; padding: 0 0.25rem; }
 .eca-subnav a:hover { text-decoration: underline; }
 
@@ -775,7 +775,7 @@ const ECA_CSS = `/* eca.css — the catalogue's own surface (Proposal 163 §P2).
 .eca-contacts span, .eca-contacts a { color: var(--forge-muted); font-size: var(--forge-scale-small); }
 
 /* --- breadcrumbs (one trail drives the visible list and the JSON-LD) --- */
-.eca-crumbs { margin-bottom: var(--forge-space-sm); font-size: var(--forge-scale-small); }
+.eca-crumbs { margin-bottom: var(--forge-space-sm); font-size: var(--forge-scale-body); }
 .eca-crumbs ol { list-style: none; display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; padding: 0; }
 .eca-crumbs li { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--forge-muted); }
 .eca-crumbs li + li::before { content: '/'; color: var(--forge-line-strong); }
