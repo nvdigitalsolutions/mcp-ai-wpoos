@@ -66,7 +66,7 @@ is root-only. The deployable form there is therefore a venv + `nohup` process,
 not a container:
 
 ```bash
-# on the host (ppuhgmkjff@143.198.220.232:22556)
+# on the host (<ssh-user>@<host-ip>:<ssh-port>)
 cd ~/services/media-worker-py
 /opt/hermes/.venv/bin/python3 -m venv .venv           # ensurepip bootstraps pip
 .venv/bin/python -m pip install fastapi uvicorn pydantic pydantic-settings \

@@ -12,7 +12,7 @@
 
 ## Executive Summary
 
-The Hermes host (hermes-1659557-533.cloudwaysagents.com) is now wired for
+The Hermes host (<hermes-host>) is now wired for
 MCP-first work: Proposal 218 fixed the operator MCP loop and mounted the
 nv-oos-* operator servers + cloudways; Proposal 219 added the WebUI
 extension bundle. But the host's **skills and context** still reflect the

@@ -4,7 +4,7 @@
 **Status:** 🟢 Phases 1–3 executed (2026-12-21) — host hardened (rotation, version lock, secrets perms, supervision documented, backup proven), runbook + verification matrix published, app-build surfaces wired (extension scaffold, MCP operator loop fixed + verified, cron/skills). **One open DoD item:** tailnet/firewall hardening (owner `tailscale up` auth key or Cloudways firewall rule — cannot be done autonomously; host pre-staged).
 **Proposal:** [`218-hermes-cloudways-deployment-and-app-platform-proposal.md`](./218-hermes-cloudways-deployment-and-app-platform-proposal.md)
 **Audience:** Hermes operators, NV oOS developers
-**Live host (verified 2026-12-21):** `hermes-1659557-533.cloudwaysagents.com` (Cloudways server 1659557 / app 533)
+**Live host (verified 2026-12-21):** `<hermes-host>` (a dedicated Cloudways server/app)
 
 ---
 
@@ -36,25 +36,25 @@ changes.
 
 ## 1. Verified host facts (2026-12-21)
 
-These are measured from the live host over SSH (`ppuhgmkjff@143.198.220.232:22556`,
+These are measured from the live host over SSH (`<ssh-user>@<host-ip>:<ssh-port>`,
 uid 1003, Debian 13 "trixie", kernel 6.1). **Record actual values; do not trust
 earlier proposal assumptions.**
 
 | Fact | Value | Notes |
 |---|---|---|
-| SSH | `ppuhgmkjff@143.198.220.232:22556` | app user (uid 1003), not root; no sudo. **SSH key auth installed 2026-12-21** (`~/.ssh/authorized_keys` 0600; `ssh-rsa … rsa-key-20261221`); password still a fallback — **rotate it** (it appeared in chat). |
-| Public WebUI | `https://hermes-1659557-533.cloudwaysagents.com:9610` | HTTP 200 on `/login`; **no Cloudflare Access** (DNS → origin 143.198.220.232; `Server: HermesWebUI`, `Via: 1.1 Caddy`); direct-IP HTTPS also 200; HTTP → 308 https |
+| SSH | `<ssh-user>@<host-ip>:<ssh-port>` | app user (uid 1003), not root; no sudo. **SSH key auth installed 2026-12-21** (`~/.ssh/authorized_keys` 0600; dedicated key); password still a fallback — **rotate it** (it appeared in chat). |
+| Public WebUI | `https://<hermes-host>:9610` | HTTP 200 on `/login`; **no Cloudflare Access** (DNS → origin <host-ip>; `Server: HermesWebUI`, `Via: 1.1 Caddy`); direct-IP HTTPS also 200; HTTP → 308 https |
 | OS / Python | Debian 13 trixie; Python 3.13.5 | `/opt/hermes/.venv/bin/python3` |
 | Hermes Agent | `/opt/hermes` (package `hermes-agent` 1.0.0) | venv `/opt/hermes/.venv`; `hermes` launcher in `/opt/hermes/bin` |
 | Hermes WebUI | `/opt/hermes-webui` (source tree, `server.py`) | `VERSION` file empty; package.json 1.0.0 |
 | Gateway | `hermes gateway run --no-supervise` (PID 98) | started Dec 18 09:58 |
 | WebUI | `server.py` (PID 189) | started Dec 18 09:59; `ctl.state` STARTED_AT 2026-12-18T09:59:01Z |
-| Ports | 9610 WebUI · 10610 gateway/API · 13989 webhook · 22556 SSH | `HERMES_WEBUI_PORT=9610`, `HERMES_GATEWAY_PORT=API_SERVER_PORT=10610`, `WEBHOOK_PORT=13989` |
+| Ports | 9610 WebUI · 10610 gateway/API · 13989 webhook · <ssh-port> SSH | `HERMES_WEBUI_PORT=9610`, `HERMES_GATEWAY_PORT=API_SERVER_PORT=10610`, `WEBHOOK_PORT=13989` |
 | Bind | `HERMES_WEBUI_HOST=0.0.0.0`, `API_SERVER_HOST=0.0.0.0` | HTTPS only via Caddy; gate = WebUI password (rate-limited 5/IP) — see §4 |
-| State dir | `/home/ppuhgmkjff/.hermes` (`HERMES_HOME`) | config.yaml, .env (0600), skills/, plugins/, webui/, cron/, memories |
-| WebUI state | `/home/ppuhgmkjff/.hermes/webui` | sessions, settings, workspace |
-| Plugins dir | `/home/ppuhgmkjff/.hermes/plugins` | `ops-dashboard`, `test-page` |
-| Skills dir | `/home/ppuhgmkjff/.hermes/skills` | many `cloudways-*`, `design-*`, `autonomous-ai-agents`, … |
+| State dir | `<hermes-home>/.hermes` (`HERMES_HOME`) | config.yaml, .env (0600), skills/, plugins/, webui/, cron/, memories |
+| WebUI state | `<hermes-home>/.hermes/webui` | sessions, settings, workspace |
+| Plugins dir | `<hermes-home>/.hermes/plugins` | `ops-dashboard`, `test-page` |
+| Skills dir | `<hermes-home>/.hermes/skills` | many `cloudways-*`, `design-*`, `autonomous-ai-agents`, … |
 | Extensions | `HERMES_WEBUI_EXTENSION_DIR` **unset** → gallery default `~/.hermes/webui/extensions/` | **4 gallery extensions already installed**: `backup-download`, `custom-branding`, `external-app-tab`, `mcp-tool-shortcuts` (manifest `extension-install-manifest.json`; `extension-overrides.json` disables `backup-download`). No NV oOS bundle yet. |
 | Tailscale | `/usr/bin/tailscale` installed, **`tailscaled` not running**; state dir empty | Proposal 206/218 tailnet plane is NOT deployed |
 | Supervision | **Cloudways `/entrypoint.sh` (PID 1, root 0700) supervises** both gateway + WebUI — it re-spawns each on death (SIGTERM → restart) | no systemd/cron/sudo for the app user; **an external `setsid` watchdog does NOT survive** — the entrypoint's stack recycle sweeps non-owned processes (verified). A restart cycle briefly interrupts SSH (~10s). |
@@ -133,9 +133,9 @@ Old 1.0.0 kept as `/home/master/nvoos-fleet-operator-backup-20261221.tgz`
 ### 1.4 Access-posture correction + Secure cookie (2026-12-21, fourth pass)
 
 10. **Cloudflare Access was a misread.** Verified there is **no Access app in
-    front**: the hostname resolves to the origin `143.198.220.232`; the response
+    front**: the hostname resolves to the origin `<host-ip>`; the response
     is `Server: HermesWebUI Python/3.13.5` / `Via: 1.1 Caddy` (no `cf-*`);
-    `https://143.198.220.232:9610/login` → 200; `http://…:9610` → 308 https.
+    `https://<host-ip>:9610/login` → 200; `http://…:9610` → 308 https.
     The CSP `connect-src https://*.cloudflareaccess.com` is the WebUI's default
     CSP. Corrected §4.1/§4.2, the runbook, the skill, and the proposal.
 11. **`HERMES_WEBUI_SECURE=0` → `1`** in `~/.hermes/.env` (read from `.env`;
@@ -171,7 +171,7 @@ is directly reachable). WP-side `tools/list` + `tools/call` now **fixed + verifi
 
 | # | Decision | Live evidence | Recommendation |
 |---|---|---|---|
-| D-1 | Host model | Bare-metal source install on Cloudways server 1659557 | **Keep bare-metal**; Docker optional later |
+| D-1 | Host model | Bare-metal source install on the dedicated Cloudways server | **Keep bare-metal**; Docker optional later |
 | D-2 | Access plane | **No Cloudflare Access** (DNS → origin, Caddy TLS); tailnet not running | **Add tailnet** (bind loopback + `tailscale serve`) or firewall 9610; interim = password gate (HTTPS, Secure cookie) |
 | D-3 | Auth | WebUI password (`.env`) + login rate-limit 5/IP; Secure cookie (fixed) | Add **passkey/OIDC** in WebUI; keep password as recovery |
 | D-4 | Version pin | `VERSION` empty, no `versions.lock` | Add `versions.lock` recording Agent + WebUI + build sha + date |
@@ -192,10 +192,10 @@ is directly reachable). WP-side `tools/list` + `tools/call` now **fixed + verifi
 > (CSP `connect-src` mentions `*.cloudflareaccess.com`, login has `?next=/`).
 > **That was a misread**: the cloudflareaccess entry is the WebUI's built-in
 > default CSP; there is no Access app in front. Verified:
-> - `hermes-1659557-533.cloudwaysagents.com` resolves to **143.198.220.232**
+> - `<hermes-host>` resolves to **<host-ip>**
 >   (the origin) and the response is `Server: HermesWebUI Python/3.13.5`,
 >   `Via: 1.1 Caddy` — no `cf-*` / `server: cloudflare` headers.
-> - `https://143.198.220.232:9610/login` (direct IP) serves the Hermes login
+> - `https://<host-ip>:9610/login` (direct IP) serves the Hermes login
 >   page (200); `http://…:9610` → 308 to https.
 
 So the live gate is:
@@ -358,7 +358,7 @@ Run every row and record PASS/FAIL in the runbook before Phase 3 starts.
 |---|---|---|
 | WebUI health | `curl http://127.0.0.1:9610/health` (from host) | 200 |
 | Gateway up | `ss`/`/proc` shows 10610 listening + gateway PID alive | yes |
-| External Access | `curl -sk https://hermes-1659557-533.cloudwaysagents.com:9610/login` | 200 (or Access challenge) |
+| External Access | `curl -sk https://<hermes-host>:9610/login` | 200 (or Access challenge) |
 | Auth gate | Unauthenticated `/api/*` → 401 | 401 |
 | Session cookie | Browser devtools → cookie is `Secure; HttpOnly` | yes |
 | Tool scoping | Hermes lists only allowlisted `op_*` tools | **✅ fixed + verified** — `tools/list` returns the 3 allowlisted tools, `tools/call` succeeds, out-of-allowlist call denied (§8.3) |

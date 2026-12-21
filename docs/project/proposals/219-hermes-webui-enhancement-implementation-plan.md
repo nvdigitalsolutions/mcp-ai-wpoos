@@ -35,22 +35,22 @@ GPL-3.0-or-later SPDX header to that file, and a `ts:deploy` budget entry to
 
 ```bash
 PLINK="/c/Program Files/PuTTY/plink.exe"
-KEY="/c/Users/rasta/Documents/ssh keys/hermes_private_key.ppk"
-HOST="ppuhgmkjff@143.198.220.232"
+KEY="/path/to/hermes_private_key.ppk"
+HOST="<ssh-user>@<host-ip>"
 
 # 0.a Snapshot state (rollback point) — proposal 218 §6 procedure
-"$PLINK" -ssh -P 22556 -batch -i "$KEY" "$HOST" \
+"$PLINK" -ssh -P <ssh-port> -batch -i "$KEY" "$HOST" \
   'cd ~ && tar czf ~/hermes-backup-$(date +%Y%m%d-%H%M%S).tar.gz .hermes && ls -lh ~/hermes-backup-*.tar.gz | tail -1'
 
 # 0.b Record versions
-"$PLINK" -ssh -P 22556 -batch -i "$KEY" "$HOST" 'cat ~/hermes-ops/versions.lock'
+"$PLINK" -ssh -P <ssh-port> -batch -i "$KEY" "$HOST" 'cat ~/hermes-ops/versions.lock'
 
 # 0.c Confirm WebUI auth is ON (sidecar token-v1 requires it)
-"$PLINK" -ssh -P 22556 -batch -i "$KEY" "$HOST" \
+"$PLINK" -ssh -P <ssh-port> -batch -i "$KEY" "$HOST" \
   'grep -c "^HERMES_WEBUI_PASSWORD=" ~/.hermes/.env'
 
 # 0.d Health
-"$PLINK" -ssh -P 22556 -batch -i "$KEY" "$HOST" 'curl -sS http://127.0.0.1:9610/health | head -c 200'
+"$PLINK" -ssh -P <ssh-port> -batch -i "$KEY" "$HOST" 'curl -sS http://127.0.0.1:9610/health | head -c 200'
 ```
 
 **Exit gate:** snapshot exists, health 200, `HERMES_WEBUI_PASSWORD` present.
@@ -130,7 +130,7 @@ edit (only a page reload). Deploy with a tarball over the SSH pipe (no `scp`):
 tar czf /tmp/nv-oos-webui-ops.tgz extensions/nv-oos-webui-ops
 
 # host: extract into the managed extension dir
-"$PLINK" -ssh -P 22556 -batch -i "$KEY" "$HOST" \
+"$PLINK" -ssh -P <ssh-port> -batch -i "$KEY" "$HOST" \
   'mkdir -p ~/.hermes/webui/extensions && tar xzf - -C ~/.hermes/webui/extensions --strip-components=1' \
   < /tmp/nv-oos-webui-ops.tgz
 ```
@@ -144,7 +144,7 @@ use the cookie the operator already has, or check the filesystem + the
 app-shell injection):
 
 ```bash
-"$PLINK" -ssh -P 22556 -batch -i "$KEY" "$HOST" \
+"$PLINK" -ssh -P <ssh-port> -batch -i "$KEY" "$HOST" \
   'ls -la ~/.hermes/webui/extensions/nv-oos-webui-ops && cat ~/.hermes/webui/extensions/nv-oos-webui-ops/manifest.json'
 ```
 
