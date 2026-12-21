@@ -451,7 +451,12 @@ examples/…` and `M .agents/skills/…` paths nobody on the task had touched. T
   2026-11-12). A worktree created with `git worktree add` also takes minutes
   and can be killed mid-checkout on this repo — if it times out, `rm -rf` the
   leftover, `git worktree prune`, and check the branch was not already
-  registered.
+  registered. **`write_file` into `.wt-*` fails with a misleading "parent
+  directory doesn't exist" when the target subdirectory is missing there
+  (2026-12-21)** — the tool checks the parent on disk, not the git index, so a
+  scratch dir like `build/` that exists in the main checkout may not exist in
+  a fresh worktree; `mkdir` it first (or write into an existing dir) and the
+  same call succeeds.
 - **A worktree can hold a STALE copy of a committed file** (2026-11-17). A gate
   that is red there but green on the branch is usually a file patched on one
   side only, not a logic bug — compare `git hash-object <file>` with
@@ -868,7 +873,14 @@ comm -13 /tmp/staged.txt /tmp/expected.txt   # missing      — must be empty
   `git -C <path> status --porcelain` is empty and
   `git -C <path> rev-list --count '@{u}..HEAD'` is 0 (branch pushed), finish
   with `rm -rf <path>` + `git worktree prune`. Verified on
-  `.wt-forge-preview-fix`.
+  `.wt-forge-preview-fix`. **Sometimes the directory is gone by the time you
+  look (2026-12-21)**: the `Permission denied` came from a late file lock, but
+  the next `ls`/`git worktree list` already showed the tree deregistered and
+  absent (the lock released and the delete finished). Do not `rm -rf` a path
+  that no longer exists or assume the half-removed state — re-check
+  `ls -d <path>` and `git worktree list | grep <name>` first, then
+  `git worktree prune` and delete the now-unneeded local branch
+  (`git branch -D <fix-branch>`) if its commit is already on the PR branch.
 - **`vendor/` is partly TRACKED here — never prune it, and never `rm -rf` a
   junction** (2026-11-20). `git ls-files vendor | wc -l` = **810**, so the
   familiar "`--force` gets past ignored `vendor/`" does not apply: pruning it
