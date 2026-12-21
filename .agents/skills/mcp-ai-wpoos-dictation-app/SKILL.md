@@ -5,7 +5,7 @@ description: "Operational guide for the NV oOS Cognition desktop app (Tauri v2 +
 license: Proprietary. See examples/nvoos-dictate/LICENSE.txt
 metadata:
   app: nvoos-dictate
-  app-version: "0.5.0"
+  app-version: "0.6.0"
   proposal: "067"
   pr: "7043"
   last-updated: "2026-12-02"
