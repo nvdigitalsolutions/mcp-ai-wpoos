@@ -29,7 +29,7 @@ on the host (`~/.hermes/.env`, 0600) and in the operator's password manager.
 | State dir | `/home/ppuhgmkjff/.hermes` (config.yaml, `.env` 0600, skills/, plugins/, webui/, cron/, memories/) |
 | WebUI state | `/home/ppuhgmkjff/.hermes/webui` (sessions, settings.json, workspace, `env.snapshot.json` **0600**) |
 | Plugins | `/home/ppuhgmkjff/.hermes/plugins` — `ops-dashboard`, `test-page` |
-| Extensions | `~/.hermes/webui/extensions/` — `backup-download`, `custom-branding`, `external-app-tab`, `mcp-tool-shortcuts` |
+| Extensions | `~/.hermes/webui/extensions/` — `backup-download`, `custom-branding`, `external-app-tab`, `mcp-tool-shortcuts`, `nv-oos-webui-ops` |
 | Ops scripts | `~/hermes-ops/rotate-logs.sh`, `~/hermes-ops/versions.lock` |
 | Logs | `~/logs/webui.log` (bounded to ~2 MB tail 2026-12-21), `~/logs/gateway.log` (6.3 MB) |
 | Public WebUI | `https://hermes-1659557-533.cloudwaysagents.com:9610` — HTTPS via Cloudways Caddy (**no Cloudflare Access**), WebUI password gate |
@@ -311,3 +311,66 @@ in `~/.hermes/webui/extensions/nv-oos-hello/` (registered in
 > Note: `mcp-tool-inventory` is registered in `extension-install-manifest.json`
 > but its extension directory does not exist (pre-existing leftover) — that is
 > why it is absent from the runtime manifest. Not ours; clean it up later.
+
+---
+
+## 11. WebUI enhancement + NV oOS bundle (Proposal 219, 2026-12-21)
+
+### 11.1 `nv-oos-webui-ops` (the NV oOS WebUI bundle)
+
+Source: `extensions/nv-oos-webui-ops/` (repo). Installed at
+`~/.hermes/webui/extensions/nv-oos-webui-ops/` and registered in
+`extension-install-manifest.json` (backup: `.bak-20261221`).
+
+- Rail button **NV oOS** → overlay with **Overview** (agent alive, MCP
+  server/tool counts, active profile/model, CPU/memory), **Tools** (live MCP
+  tool list, each row **Draft** inserts `Use the <name> tool …: ` into the
+  composer — never executes), **Health** (read-only JSON snapshot).
+- Registers the **NV oOS** skin (`window.registerHermesSkin`) → Settings → Appearance.
+- `settings_schema`: `show_badge` (bool), `poll_seconds` (int), `default_tab` (enum).
+- Read-only same-origin fetches only (`health/agent`, `system/health`,
+  `mcp/tools`, `mcp/servers`, `profiles`, `profile/active`, `models`); no
+  sidecar, no network_external, no filesystem.
+
+Deploy (no WebUI restart needed for a manifest bundle — just reload):
+```bash
+tar czf /tmp/nv-oos-webui-ops.tgz -C extensions nv-oos-webui-ops
+"$PLINK" -ssh -P 22556 -batch -i "$KEY" "$HOST" \
+  'tar xzf - -C ~/.hermes/webui/extensions' < /tmp/nv-oos-webui-ops.tgz
+```
+
+Verify (auth'd status API):
+```bash
+# → nv-oos-webui-ops: effective_enabled=true storage_owned=true schema=show_badge,poll_seconds,default_tab
+```
+
+**Gotcha:** the gallery-installed runtime manifest reads `permissions` and
+`settings_schema` from the **manifest.json entry** (`extensions[0]`), not from
+`extension.json`. `settings_schema` is only honored when the entry carries
+`permissions.storage.owned: true` — otherwise `storage_owned=false` and the
+schema is dropped.
+
+### 11.2 Curated gallery install (operator one-click)
+
+**Settings → Extensions → gallery → Install** (the installer verifies `sha256`
+and `artifact_size`; registry is `hermes-webui.github.io/hermes-webui-extensions`).
+
+No-sidecar wave (safe on 0.52.106): `message-pins`, `model-favorites`,
+`auto-list`, `session-export-pdf`, `theme-toggle`, `skin-pack`, `e-ink-skin`,
+`flightdeck`, `sigakhwa-click`, `mobile-haptics`, `mobile-conversations`,
+`user-avatar`, `custom-avatar`, `assistant-avatar`, `selene`, `theme-creator`,
+`chat-tiling`.
+
+**Blocked on 0.52.106** (`min_webui_version`): `typography` (≥0.52.184),
+`project-folders` (≥0.52.515) — upgrade WebUI first (§7). Sidecar entries
+(`btop`, `sysinfo`, `profile-avatars`, `rss-feeds`, `opencode-go-usage`) need
+per-extension consent (`token-v1`; WebUI auth is ON).
+
+### 11.3 Tailnet state
+
+The host's pre-staged userspace `tailscaled` was started 2026-12-21
+(`--tun=userspace-networking --statedir=~/tailscale --socket=/run/tailscale/tailscaled.sock`,
+log `~/logs/tailscaled.log`) and reports `Logged out.` — the actual join is the
+owner's `tailscale up --auth-key=…` (no auth key in env). Local operator
+Tailscale is also unauthenticated (`NoState`). Until then the access plane stays
+HTTPS + WebUI password + Secure cookie (no Cloudflare Access).

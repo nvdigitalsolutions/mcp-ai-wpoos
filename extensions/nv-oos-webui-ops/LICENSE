@@ -1,0 +1,22 @@
+NV oOS WebUI Ops — proprietary licence
+======================================
+
+Copyright (c) 2025-2026 NV Digital Solutions (https://nvdigitalsolutions.com)
+All rights reserved.
+
+This directory and the files in it are part of the NV oOS WebUI Ops bundle.
+They are licensed under the terms recorded in `LICENSES/LicenseRef-Proprietary.txt`
+at the root of the repository, i.e. SPDX identifier `LicenseRef-Proprietary`.
+
+Scope
+-----
+
+Covers the first-party files under `extensions/nv-oos-webui-ops/` whose SPDX
+header reads `LicenseRef-Proprietary`.
+
+The other WebUI extensions in `extensions/` (`backup-download`,
+`external-app-tab`, `mcp-tool-shortcuts`) and the base plugin in `includes/`
+are GPL-3.0-or-later; this bundle's licence does not apply to them, and their
+licence does not apply to this bundle.
+
+Third-party or vendored components keep their own licences.

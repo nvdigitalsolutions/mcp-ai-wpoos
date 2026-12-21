@@ -1,0 +1,134 @@
+/* NV oOS WebUI Ops extension for the Hermes WebUI.
+   Scoped to nv-oos-ops-* classes; uses core CSS variables so it follows the
+   active theme/skin. */
+
+.nv-oos-ops-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg, #0b1220);
+  color: var(--text, #e8eefc);
+}
+
+.nv-oos-ops-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border, #24324f);
+  background: var(--surface, #111a2e);
+}
+
+.nv-oos-ops-title { font-weight: 700; letter-spacing: .02em; }
+.nv-oos-ops-spacer { flex: 1 1 auto; }
+
+.nv-oos-ops-tabs { display: inline-flex; gap: 4px; }
+.nv-oos-ops-tab {
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text2, #b9c6e0);
+  cursor: pointer;
+  font-size: 13px;
+}
+.nv-oos-ops-tab:hover { background: var(--hover-bg, rgba(127,127,127,.14)); }
+.nv-oos-ops-tab.active {
+  color: var(--accent-text, #fff);
+  background: var(--accent, #2f6fed);
+}
+
+.nv-oos-ops-btn {
+  padding: 6px 10px;
+  border: 1px solid var(--border2, #31426a);
+  border-radius: 8px;
+  background: var(--surface2, #16213a);
+  color: var(--text, #e8eefc);
+  cursor: pointer;
+  font-size: 13px;
+}
+.nv-oos-ops-btn:hover { background: var(--hover-bg, rgba(127,127,127,.14)); }
+
+.nv-oos-ops-body {
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: 14px;
+}
+
+.nv-oos-ops-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.nv-oos-ops-card {
+  padding: 12px;
+  border: 1px solid var(--border, #24324f);
+  border-radius: 12px;
+  background: var(--surface, #111a2e);
+}
+.nv-oos-ops-card-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--muted, #8a9bbd);
+  margin-bottom: 6px;
+}
+.nv-oos-ops-card-value { font-size: 22px; font-weight: 700; }
+.nv-oos-ops-card-sub { font-size: 12px; color: var(--muted, #8a9bbd); margin-top: 4px; }
+
+.nv-oos-ops-card.is-ok .nv-oos-ops-card-value { color: var(--success, #3fb950); }
+.nv-oos-ops-card.is-bad .nv-oos-ops-card-value { color: var(--danger, #f85149); }
+.nv-oos-ops-card.is-unk .nv-oos-ops-card-value { color: var(--warning, #d29922); }
+
+.nv-oos-ops-list { display: flex; flex-direction: column; gap: 8px; }
+.nv-oos-ops-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border, #24324f);
+  border-radius: 10px;
+  background: var(--surface, #111a2e);
+}
+.nv-oos-ops-row-main { flex: 1 1 auto; min-width: 0; }
+.nv-oos-ops-row-name { font-weight: 600; }
+.nv-oos-ops-row-sub {
+  font-size: 12px;
+  color: var(--muted, #8a9bbd);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nv-oos-ops-pre {
+  margin: 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--code-bg, #0d1729);
+  color: var(--code-text, #cfe0ff);
+  font-size: 12px;
+  overflow: auto;
+  max-height: calc(100vh - 140px);
+}
+
+.nv-oos-ops-empty,
+.nv-oos-ops-meta { color: var(--muted, #8a9bbd); font-size: 12px; }
+.nv-oos-ops-meta { margin-top: 12px; }
+
+.nv-oos-ops-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 10000;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--surface2, #16213a);
+  color: var(--text, #e8eefc);
+  border: 1px solid var(--border2, #31426a);
+  font-size: 13px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.3);
+}
