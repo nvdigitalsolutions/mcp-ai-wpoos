@@ -3,6 +3,33 @@
 Release history for NV oOS Cognition (`examples/nvoos-dictate`). Earlier
 builds are documented on the GitHub releases page.
 
+## [0.6.0] — 2026-12-21
+
+### Added
+
+- **Builder Profile panel** (feature `builder`, Proposals 179/180) — a
+  read-only, aggregate analysis of local AI coding-agent sessions (Zed,
+  Codex CLI, Claude Code) promoted from the CLI to a Builder tab. Renders
+  the `nvoos.builder.stats/1` report the engine writes; runs off the UI
+  thread with cooperative cancellation that writes nothing.
+- **Stage-2 provider chain warm-up** — `CleanupProvider::warm_up()` warms
+  the local model at startup (best-effort, 90 s budget) so the first paste
+  after launch no longer pays the cold-load cost inside `wait_for_llm_ms`
+  and falls back to unpolished Stage-1 text. Remote base URLs are skipped.
+- **Per-slot provider model** — a provider-chain slot can override the
+  provider's configured model (`lm_studio`/`ollama`/`openai_compat`
+  `model`, `nvoos` `polish_model`); a blank slot keeps the configured one.
+  `polish_summary()` renders the chain as `a → b → c`.
+
+### Changed
+
+- **`npm run tauri build` / `npm run tauri dev` pass the full feature
+  union by default.** `scripts/tauri.mjs` injects `--features` from
+  `scripts/feature-union.txt` unless the caller already supplied one, so a
+  hand-built app exe carries every engine and opt-in surface. The cargo
+  `default = []` stays toolchain-free for CI and tests; pass your own
+  `--features`/`-f` to override.
+
 ## [0.5.0] — 2026-12-02
 
 ### Added

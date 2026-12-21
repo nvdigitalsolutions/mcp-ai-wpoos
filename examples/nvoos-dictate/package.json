@@ -1,7 +1,7 @@
 {
   "name": "nvoos-dictate",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.6.0",
   "type": "module",
   "description": "NV oOS Cognition — local-first push-to-talk dictation, screen OCR and meeting transcription companion for the NV oOS WordPress plugin.",
   "license": "UNLICENSED",
@@ -9,7 +9,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "tauri": "tauri",
+    "tauri": "node scripts/tauri.mjs",
     "build:helper": "node scripts/build-helper.mjs",
     "test:ui": "playwright test --config e2e/playwright.config.ts",
     "test:model": "node --test tests/builderModel.test.ts",

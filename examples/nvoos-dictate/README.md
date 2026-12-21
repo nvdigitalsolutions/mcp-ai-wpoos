@@ -129,6 +129,13 @@ The default build ships the mock engine (full pipeline, no models) plus the
 URL and a WP application password). Native engines are cargo features —
 build inside `src-tauri`:
 
+> **Note:** `npm run tauri build` / `npm run tauri dev` pass the full
+> feature union (`scripts/feature-union.txt`) to the Tauri CLI by default,
+> via `scripts/tauri.mjs`, so a hand-built app exe carries every engine and
+> opt-in surface. The cargo `default = []` stays toolchain-free for CI and
+> tests (plain `cargo build`/`test`/`clippy`). Pass your own
+> `--features`/`-f` to override, e.g. `npm run tauri -- build --features parakeet`.
+
 ```bash
 cargo build --release --features parakeet          # Parakeet TDT via official sherpa-onnx
 cargo build --release --features whisper           # whisper.cpp via whisper-rs (needs CMake + libclang)
