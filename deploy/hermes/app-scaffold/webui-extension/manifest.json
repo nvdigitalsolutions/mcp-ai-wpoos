@@ -1,0 +1,15 @@
+{
+  "extensions": [
+    {
+      "id": "nv-oos-hello",
+      "name": "NV oOS Hello",
+      "description": "Minimal NV oOS extension scaffold for the Hermes WebUI.",
+      "scripts": [
+        "assets/panel.js"
+      ],
+      "stylesheets": [
+        "assets/panel.css"
+      ]
+    }
+  ]
+}

@@ -62,7 +62,7 @@ Both tiers hit the same endpoint and both filter `tools/list` server-side. They 
 | Expiry | No per-credential expiry | `--expires=<days>` (default 90; `0` = never) |
 | Revocation | Revoke the credential | Revoke the operator independently of any assistant |
 | Audit | Assistant and user | `operator_id`, `operator_label`, `operator_user` |
-| Config generation | Hand-written | Hermes, Zed, Claude Desktop, Claude Code, Codex (`--format=…`, CLI and admin) |
+| Config generation | Hand-written | Hermes, Zed, Claude Desktop, Claude Code, Codex (`--client=…`, CLI and admin) |
 
 **Decision rule.**
 
@@ -185,7 +185,7 @@ wp mcp-ai operator create "Coding Agent — read-only" \
   --tools=get_environment_status,get_site_summary,get_site_health,get_update_status,search_content,get_recent_posts,get_post,get_media,list_taxonomies,paper_store_search
 ```
 
-Defaults: `--mode=readwrite`, `--expires=90`, `--rate-limit=60`, `--user=1`. The token (`op_<id>.<secret>`) is printed once. The command also prints a Hermes config fragment; add `--format=claude-code` or `--format=codex` to print that client's fragment instead.
+Defaults: `--mode=readwrite`, `--expires=90`, `--rate-limit=60`, `--user-id=1`. The token (`op_<id>.<secret>`) is printed once. The command also prints a Hermes config fragment; add `--client=claude-code` or `--client=codex` to print that client's fragment instead.
 
 Equivalent admin path: **Settings → External Operators**. The page issues the credential, previews the scoped tool list, and shows Zed and Claude Desktop `mcpServers` fragments (through the published npx bridge).
 
@@ -239,13 +239,13 @@ tool_timeout_sec = 600
 The generator emits these fragments directly:
 
 ```bash
-wp mcp-ai operator config <id> --token="$NVOOS_OPERATOR_TOKEN" --format=claude-code
-wp mcp-ai operator config <id> --token="$NVOOS_OPERATOR_TOKEN" --format=codex
+wp mcp-ai operator config <id> --token="$NVOOS_OPERATOR_TOKEN" --client=claude-code
+wp mcp-ai operator config <id> --token="$NVOOS_OPERATOR_TOKEN" --client=codex
 ```
 
 `claude-code` prints a `.mcp.json` fragment and the equivalent `claude mcp add` command; both reference `NVOOS_<SERVER>_TOKEN`, never the secret. `codex` prints a `~/.codex/config.toml` block using `bearer_token_env_var`; the token stays out of the file. Export the env line the command prints in the shell that launches the client.
 
-`--format=zed` and `--format=claude-desktop` emit the npx-bridge fragments, which carry the token inline. `--format=hermes` (the default) emits YAML plus an env line. `create --format=…` prints the chosen fragment at issue time, when the token is available.
+`--client=zed` and `--client=claude-desktop` emit the npx-bridge fragments, which carry the token inline. `--client=hermes` (the default) emits YAML plus an env line. `create --client=…` prints the chosen fragment at issue time, when the token is available.
 
 ### 5.4 Endpoint choice: operator tokens vs gateway keys
 
@@ -261,7 +261,7 @@ Operator and assistant credentials authenticate the **site's** MCP endpoint. Oth
 **Private transport for an operator credential.** Point the client at a tailnet-only Serve of the *site* (or any HTTPS alias that resolves to the same WordPress). The operator audience check compares the credential's stored site URL with the site's canonical `home_url()`, not the request host, so an alias still authenticates. Emit the fragment for that host with:
 
 ```bash
-wp mcp-ai operator config <id> --token="$NVOOS_OPERATOR_TOKEN" --format=claude-code --site=https://agent-host.ts.net
+wp mcp-ai operator config <id> --token="$NVOOS_OPERATOR_TOKEN" --client=claude-code --site=https://agent-host.ts.net
 ```
 
 **Fleet aggregation is a different config.** The 206 replica is a gateway, not a site endpoint: it needs a gateway key, and it exposes prefixed tool names. Do not emit an `op_` config for it. Aperture holds the gateway key inside its connector, so the agent client sends no bearer token at all.

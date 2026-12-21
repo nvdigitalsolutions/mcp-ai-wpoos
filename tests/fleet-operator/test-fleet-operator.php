@@ -392,6 +392,43 @@ class Test_WP_MCP_AI_Fleet_Operator extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Operator credentials are not capped by the site's default assistant.
+	 *
+	 * Tools/list must fall back to the full registry (then the operator
+	 * allowlist filter narrows it) rather than intersect with the default
+	 * assistant's toolset.
+	 */
+	public function test_skip_default_assistant_only_for_operator() {
+		$auth = new WP_MCP_AI_Operator_Authenticator();
+
+		// Without an operator the site default passes through untouched.
+		$this->assertSame( 9757, $auth->skip_default_assistant( 9757 ) );
+
+		$created = $this->create_operator();
+		$this->assertTrue( $auth->pre_validate_bearer( null, $created['token'], new WP_REST_Request() ) );
+
+		// With an operator authenticated, the default assistant is skipped.
+		$this->assertSame( 0, $auth->skip_default_assistant( 9757 ) );
+	}
+
+	/**
+	 * Only an operator credential opts an unscoped tools/call into the full registry.
+	 */
+	public function test_allow_unscoped_tool_call_only_for_operator() {
+		$auth = new WP_MCP_AI_Operator_Authenticator();
+		$req  = new WP_REST_Request();
+
+		// Base default (false) passes through when no operator authenticated.
+		$this->assertFalse( $auth->allow_unscoped_tool_call( false, $req ) );
+
+		$created = $this->create_operator();
+		$this->assertTrue( $auth->pre_validate_bearer( null, $created['token'], $req ) );
+
+		// Operator authenticated → opt in to the full registry.
+		$this->assertTrue( $auth->allow_unscoped_tool_call( false, $req ) );
+	}
+
+	/**
 	 * Hooks are registered on the base plugin's integration points.
 	 */
 	public function test_register_hooks() {
@@ -400,6 +437,8 @@ class Test_WP_MCP_AI_Fleet_Operator extends WP_UnitTestCase {
 
 		$this->assertSame( 10, has_filter( 'wp_mcp_ai_pre_validate_bearer_token', array( $auth, 'pre_validate_bearer' ) ) );
 		$this->assertSame( 10, has_filter( 'wp_mcp_ai_mcp_tools_list', array( $auth, 'scope_tools_list' ) ) );
+		$this->assertSame( 10, has_filter( 'wp_mcp_ai_default_assistant_for_request', array( $auth, 'skip_default_assistant' ) ) );
+		$this->assertSame( 10, has_filter( 'wp_mcp_ai_tool_call_full_registry_when_unscoped', array( $auth, 'allow_unscoped_tool_call' ) ) );
 		$this->assertSame( 10, has_filter( 'wp_mcp_ai_pre_execute_tool', array( $auth, 'enforce_tool_call' ) ) );
 		$this->assertSame( 10, has_action( 'wp_mcp_ai_after_tool_execution', array( $auth, 'audit_tool_execution' ) ) );
 	}

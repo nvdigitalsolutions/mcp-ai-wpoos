@@ -1,0 +1,13 @@
+/* NV oOS Hello scaffold — a small fixed badge rendered by assets/panel.js. */
+.nv-oos-hello-badge {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #202236;
+  color: #fff;
+  font: 12px system-ui, sans-serif;
+  z-index: 9999;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}

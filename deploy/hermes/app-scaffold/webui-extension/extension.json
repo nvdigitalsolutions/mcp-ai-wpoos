@@ -1,0 +1,49 @@
+{
+  "id": "nv-oos-hello",
+  "name": "NV oOS Hello",
+  "description": "Minimal NV oOS extension scaffold: injects a small badge into the Hermes WebUI shell and (optionally) calls a WebUI API. Copy this bundle to define a real NV oOS extension.",
+  "version": "0.1.0",
+  "author": "nv-oos",
+  "assets": {
+    "scripts": [
+      "assets/panel.js"
+    ],
+    "stylesheets": [
+      "assets/panel.css"
+    ]
+  },
+  "capabilities": [
+    "manifest-bundle"
+  ],
+  "lifecycle": {
+    "webui_restart_required": false,
+    "sidecar_start_required": false,
+    "native_host_start_required": false,
+    "native_host_autostart": "none"
+  },
+  "screenshots": [],
+  "permissions": {
+    "webui_api": {
+      "read": [],
+      "write": []
+    },
+    "webui_navigation": false,
+    "dom": {
+      "owned": true,
+      "mutates_core_views": false
+    },
+    "storage": {
+      "owned": [
+        "hermes-ext-nv-oos-hello"
+      ],
+      "shared_webui_keys": []
+    },
+    "loopback_sidecar": false,
+    "native_host": false,
+    "filesystem": {
+      "arbitrary": false,
+      "serves_bundled_assets": true
+    },
+    "network_external": false
+  }
+}

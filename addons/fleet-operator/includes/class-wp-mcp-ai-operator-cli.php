@@ -56,7 +56,7 @@ class WP_MCP_AI_Operator_CLI {
 	 * <label>
 	 * : Human-readable label for the operator (e.g. "Hermes").
 	 *
-	 * [--user=<id>]
+	 * [--user-id=<id>]
 	 * : WordPress user ID the operator acts as. Default: 1.
 	 *
 	 * [--tools=<csv>]
@@ -71,7 +71,7 @@ class WP_MCP_AI_Operator_CLI {
 	 * [--rate-limit=<n>]
 	 * : Requests per minute. Default: 60.
 	 *
-	 * [--format=<format>]
+	 * [--client=<client>]
 	 * : Client config to print alongside the token. Default: hermes.
 	 * ---
 	 * default: hermes
@@ -91,12 +91,12 @@ class WP_MCP_AI_Operator_CLI {
 		self::require_capability();
 
 		$label   = isset( $args[0] ) ? $args[0] : '';
-		$user_id = isset( $assoc_args['user'] ) ? absint( $assoc_args['user'] ) : 1;
+		$user_id = isset( $assoc_args['user-id'] ) ? absint( $assoc_args['user-id'] ) : 1;
 		$mode    = isset( $assoc_args['mode'] ) ? $assoc_args['mode'] : 'readwrite';
 		$expires = isset( $assoc_args['expires'] ) ? absint( $assoc_args['expires'] ) : 90;
 		$limit   = isset( $assoc_args['rate-limit'] ) ? absint( $assoc_args['rate-limit'] ) : 60;
 		$tools   = isset( $assoc_args['tools'] ) ? array_map( 'trim', explode( ',', $assoc_args['tools'] ) ) : array();
-		$format  = isset( $assoc_args['format'] ) ? sanitize_key( $assoc_args['format'] ) : 'hermes';
+		$format  = isset( $assoc_args['client'] ) ? sanitize_key( $assoc_args['client'] ) : 'hermes';
 
 		$created = WP_MCP_AI_Operator_Credential_Repository::create( $label, $user_id, $tools, $mode, $expires, $limit );
 		if ( is_wp_error( $created ) ) {
@@ -181,7 +181,7 @@ class WP_MCP_AI_Operator_CLI {
 	 * [--site=<url>]
 	 * : Site URL. Default: home_url().
 	 *
-	 * [--format=<format>]
+	 * [--client=<client>]
 	 * : Client config to print. Default: hermes.
 	 * ---
 	 * default: hermes
@@ -199,7 +199,7 @@ class WP_MCP_AI_Operator_CLI {
 	 *     $ wp mcp-ai operator config op_abc123 --token=op_abc123.SECRET
 	 *
 	 *     # Emit a Claude Code .mcp.json fragment instead.
-	 *     $ wp mcp-ai operator config op_abc123 --token=op_abc123.SECRET --format=claude-code
+	 *     $ wp mcp-ai operator config op_abc123 --token=op_abc123.SECRET --client=claude-code
 	 *
 	 * @param array $args       Positional arguments.
 	 * @param array $assoc_args Associative arguments.
@@ -211,7 +211,7 @@ class WP_MCP_AI_Operator_CLI {
 		$id     = isset( $args[0] ) ? sanitize_key( $args[0] ) : '';
 		$token  = isset( $assoc_args['token'] ) ? sanitize_text_field( $assoc_args['token'] ) : '';
 		$site   = isset( $assoc_args['site'] ) ? esc_url_raw( $assoc_args['site'] ) : untrailingslashit( home_url( '/' ) );
-		$format = isset( $assoc_args['format'] ) ? sanitize_key( $assoc_args['format'] ) : 'hermes';
+		$format = isset( $assoc_args['client'] ) ? sanitize_key( $assoc_args['client'] ) : 'hermes';
 
 		$record = WP_MCP_AI_Operator_Credential_Repository::get( $id );
 		if ( null === $record ) {
