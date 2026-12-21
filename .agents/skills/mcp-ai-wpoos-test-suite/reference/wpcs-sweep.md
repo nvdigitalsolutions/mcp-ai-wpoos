@@ -77,6 +77,34 @@ The gate deliberately runs **before** `tj-actions/changed-files`, which has
 wedged `in_progress` for hours; a check placed after it is decorative because a
 pending check does not fail a PR.
 
+### When a scope is OVER budget: is it your PR or base drift?
+
+The failure says `addons-pro warnings: 1660 (budget 1643 + noise 10)`. Before
+changing anything, prove whether the overshoot is yours — a PR that touches
+**zero** files in the scope cannot have caused it (2026-12-21, Proposal 221):
+
+```sh
+git diff --name-only origin/alpha-working...HEAD -- addons/pro/ | wc -l   # 0 = not yours
+# strongest proof: the scope subtree is byte-identical on base and your branch
+git rev-parse origin/alpha-working:addons/pro
+git rev-parse HEAD:addons/pro
+```
+
+If the tree hashes match (and `.github/phpcs-budget.json` is unchanged from
+base), the overshoot is **pre-existing base drift** — other merges since
+`measured_at` pushed the scope over. Do NOT "fix" it by touching your PR's
+scope or by editing the budget: check `gh pr list --head
+fix/wpcs-budget-*-drift` / search open PRs first, because a parallel agent is
+often already recording the drift (there was a `fix/wpcs-budget-addons-pro-drift`
+PR #9093 for exactly this). If none exists, open a tiny separate PR that only
+bumps the drifted scope via `phpcs-ratchet.php --update --allow-increase` (see
+above), then merge that first and re-merge/update your branch so your own
+gate goes green.
+
+The diagnosis must be written down (PR comment) so the red check is not
+misread as a blocker from your PR: state the CI numbers, the 0-files-touched
+fact, and the tree-hash equality.
+
 ## 1. Measure, then do arithmetic
 
 ```bash
