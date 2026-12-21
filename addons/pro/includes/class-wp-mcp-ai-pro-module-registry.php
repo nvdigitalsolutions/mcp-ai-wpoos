@@ -1216,6 +1216,7 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Module_Registry' ) ) {
 				'fnb'                     => 'Food & Beverage',
 				'database'                => 'Database',
 				'robotics_training'       => 'Robotics Training',
+				'robotics_math'           => 'Robotics Mathematics',
 			);
 
 			foreach ( $conditional_toolkits as $slug => $label ) {
@@ -1253,6 +1254,7 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Module_Registry' ) ) {
 					'fnb'                     => 'food-beverage',
 					'database'                => 'database',
 					'robotics_training'       => 'robotics-training',
+					'robotics_math'           => 'robotics-math',
 				);
 
 				$toolkit_dir = isset( $dir_map[ $slug ] ) ? $dir_map[ $slug ] : $slug;

@@ -1036,6 +1036,12 @@ n#### New Audit & Compliance Docs
 - **[docs/reference/tools/tool-reference.md](reference/tools/tool-reference.md)** ⭐ **UPDATED** — new Conversation import section covering `conversation_import_detect` / `_run` / `_status` / `_delete`. (August 20, 2026)
 - **[includes/conversation-import/README.md](../includes/conversation-import/README.md)** ⭐ **NEW** — folder context for the conversation import pipeline (public surface, neighbors, tests). (August 20, 2026)
 
+### New and updated documents (December 21, 2026)
+
+- **[docs/features/robotics-math.md](features/robotics-math.md)** ⭐ **NEW** — Robotics Mathematics Pro Toolkit (Proposal 220): 18 deterministic `robo_math_*` tools across geometry/rotations, kinematics, sensing, planning/control and RL evaluation, a deterministic SVG plot, REP 103 conventions, per-result `diagnostics`, and a 20-fixture oracle catalog. (December 21, 2026)
+- **[docs/project/proposals/220-robotics-mathematics-pro-toolkit-proposal.md](project/proposals/220-robotics-mathematics-pro-toolkit-proposal.md)** + **[-research.md](project/proposals/220-robotics-mathematics-pro-toolkit-research.md)** + **[-implementation-plan.md](project/proposals/220-robotics-mathematics-pro-toolkit-implementation-plan.md)** ⭐ **NEW** — Proposal, research ledger and implementation plan for the Robotics Mathematics toolkit (18 `robo_math_*` tools, toggle `enable_robotics_math_toolkit`). (December 21, 2026)
+- **[addons/pro/includes/tools/robotics-math/TOOL_INDEX.md](../addons/pro/includes/tools/robotics-math/TOOL_INDEX.md)** + **[README.md](../addons/pro/includes/tools/robotics-math/README.md)** ⭐ **NEW** — Toolkit folder docs: tool index by family, public surface, conventions, tests. (December 21, 2026)
+
 ### New and updated documents (December 17, 2026)
 
 - **[docs/features/robotics-training.md](features/robotics-training.md)** + **[docs/features/robot-companion.md](features/robot-companion.md)** ⭐ **NEW** — Robotics Training Pro Toolkit (Proposal 210): Team Academy curriculum/checkoff/session surfaces and the off-robot read-only Robot Companion with FRC 2026 rules citations and the gated B4a/B4b sketch. (December 17, 2026)
