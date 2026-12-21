@@ -13,6 +13,7 @@ import {
   type PermissionInfo,
   type Settings,
   type StatusInfo,
+  type UnslothConnectionTest,
 } from '../lib/ipc';
 
 interface Props {
@@ -27,6 +28,7 @@ type SettingsTab =
   | 'openai'
   | 'lmstudio'
   | 'ollama'
+  | 'unsloth'
   | 'agent'
   | 'snippet'
   | 'documents'
@@ -258,6 +260,9 @@ export default function SettingsView({ onChanged, status }: Props) {
         </button>
         <button className={tab === 'ollama' ? 'tab active' : 'tab'} onClick={() => setTab('ollama')}>
           Ollama
+        </button>
+        <button className={tab === 'unsloth' ? 'tab active' : 'tab'} onClick={() => setTab('unsloth')}>
+          Unsloth
         </button>
         <button className={tab === 'agent' ? 'tab active' : 'tab'} onClick={() => setTab('agent')}>
           Browser Agent
@@ -880,6 +885,7 @@ export default function SettingsView({ onChanged, status }: Props) {
               <option value="openai_compat">OpenAI-compatible API</option>
               <option value="lm_studio">LM Studio (local model)</option>
               <option value="ollama">Ollama (local model)</option>
+              <option value="unsloth">Unsloth (local model)</option>
             </select>
           </label>
           <label className="row">
@@ -934,6 +940,8 @@ export default function SettingsView({ onChanged, status }: Props) {
       {tab === 'lmstudio' && <LmStudioTab settings={settings} onPatch={patch} status={status} onChanged={onChanged} />}
 
       {tab === 'ollama' && <OllamaTab settings={settings} onPatch={patch} status={status} onChanged={onChanged} />}
+
+      {tab === 'unsloth' && <UnslothTab settings={settings} onPatch={patch} status={status} onChanged={onChanged} />}
 
       {tab === 'agent' && (
         <section className="card">
@@ -2342,6 +2350,126 @@ function patchOllama(
   partial: Partial<Settings['ollama']>,
 ) {
   return void onPatch({ ollama: { ...settings.ollama, ...partial } });
+}
+
+function UnslothTab({
+  settings,
+  onPatch,
+  status,
+  onChanged,
+}: {
+  settings: Settings;
+  onPatch: (p: Partial<Settings>) => Promise<void>;
+  status: StatusInfo | null;
+  onChanged: () => void;
+}) {
+  const [test, setTest] = useState<UnslothConnectionTest | null>(null);
+  const [testing, setTesting] = useState(false);
+
+  const runTest = async () => {
+    setTesting(true);
+    setTest(null);
+    try {
+      const result = await api.testUnslothConnection();
+      setTest(result);
+      // Auto-select a discovered model that isn't already pinned.
+      if (result.ok && result.recommended_model && !settings.unsloth.model) {
+        onPatch({ unsloth: { ...settings.unsloth, model: result.recommended_model } });
+      }
+    } catch (e) {
+      setTest({ ok: false, message: String(e), models: [], recommended_model: null });
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  return (
+    <section className="card">
+      <h2>Unsloth (local model)</h2>
+      <p className="muted">
+        Run Stage-2 polish against a model served locally by Unsloth Studio / `unsloth run` —
+        text never leaves your machine by default. Unsloth requires an API key (Unsloth →
+        Settings → API, `sk-unsloth-…`). Start the server (e.g.{' '}
+        <code>unsloth run --model unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL --disable-tools</code>
+        ), then test the connection here to discover the loaded model.
+      </p>
+      <label className="row">
+        <span>Base URL (include /v1)</span>
+        <input
+          type="text"
+          value={settings.unsloth.base_url}
+          placeholder="http://localhost:8888/v1"
+          onChange={(e) => patchUnsloth(onPatch, settings, { base_url: e.target.value })}
+        />
+      </label>
+      <label className="row">
+        <span>Model (empty = server's loaded model)</span>
+        <input
+          type="text"
+          value={settings.unsloth.model}
+          placeholder="e.g. unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL"
+          onChange={(e) => patchUnsloth(onPatch, settings, { model: e.target.value })}
+        />
+      </label>
+      {test && test.models.length > 0 && (
+        <label className="row">
+          <span>Discovered models</span>
+          <select
+            value={settings.unsloth.model}
+            onChange={(e) => patchUnsloth(onPatch, settings, { model: e.target.value })}
+          >
+            <option value="">Use the server's loaded model</option>
+            {test.models.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <ApiKeyPanel
+        onSet={(token) => api.setUnslothToken(token).then(() => onChanged())}
+        onClear={() => api.clearUnslothToken().then(() => onChanged())}
+        stored={!!status?.unsloth_token_stored}
+        label="API key (required — `sk-unsloth-…`, stored in the OS keychain)"
+      />
+      <label className="row">
+        <span>Cold-load wait (ms, 0 = default)</span>
+        <input
+          type="number"
+          min={0}
+          max={30000}
+          value={settings.unsloth.load_timeout_ms}
+          onChange={(e) =>
+            patchUnsloth(onPatch, settings, { load_timeout_ms: Number(e.target.value) })
+          }
+        />
+      </label>
+      <p className="muted">
+        Unsloth loads a model on demand; the next dictation can pay a one-time cold-load cost.
+        Increase the wait in the General tab's <em>Wait for polish</em> field if the first
+        dictation after a pause falls back to deterministic text. Server-side tools
+        (Python/terminal/web-search) are always disabled by the app.
+      </p>
+      <button className="btn" disabled={testing} onClick={() => void runTest()}>
+        {testing ? 'Testing…' : 'Test connection'}
+      </button>
+      {test && (
+        <p className={test.ok ? 'ok-text' : 'warn-text'}>
+          {test.ok ? '✓ ' : '✗ '}
+          {test.message}
+        </p>
+      )}
+    </section>
+  );
+}
+
+function patchUnsloth(
+  onPatch: (p: Partial<Settings>) => Promise<void>,
+  settings: Settings,
+  partial: Partial<Settings['unsloth']>,
+) {
+  return void onPatch({ unsloth: { ...settings.unsloth, ...partial } });
 }
 
 function CredentialPanel({

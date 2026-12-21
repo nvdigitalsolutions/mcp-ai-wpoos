@@ -1,7 +1,7 @@
 ---
 type: Skill
 name: mcp-ai-wpoos-dictation-app
-description: "Operational guide for the NV oOS Cognition desktop app (Tauri v2 + Rust, examples/nvoos-dictate): local-first engines (parakeet/whisper/fastconformer/moonshine/silero-vad), Stage-2 polish providers (openai_compat/nvoos, LM Studio, Ollama), camera detection + VLM relabeling, screen and document OCR (pdfium-render, DeepSeek-OCR), the CDP browser agent, and the test/clippy gates. Use when building/debugging the dictation app, adding an engine, provider, vision/OCR feature, or the browser agent."
+description: "Operational guide for the NV oOS Cognition desktop app (Tauri v2 + Rust, examples/nvoos-dictate): local-first engines (parakeet/whisper/fastconformer/moonshine/silero-vad), Stage-2 polish providers (openai_compat/nvoos, LM Studio, Ollama, Unsloth), camera detection + VLM relabeling, screen and document OCR (pdfium-render, DeepSeek-OCR), the CDP browser agent, and the test/clippy gates. Use when building/debugging the dictation app, adding an engine, provider, vision/OCR feature, or the browser agent."
 license: Proprietary. See examples/nvoos-dictate/LICENSE.txt
 metadata:
   app: nvoos-dictate
@@ -1377,7 +1377,7 @@ union was a separate, measured decision).
 Stage-2 is the optional LLM polish that runs **after** Stage-1 deterministic
 rules, gated by `cleanup.wait_for_llm_ms` (ADR 0001). Provider dispatch lives
 in `cleanup/providers/mod.rs::create()` — `disabled` | `openai_compat` |
-`lm_studio` | `ollama` | `nvoos`. Each provider receives text + target-app
+`lm_studio` | `ollama` | `unsloth` | `nvoos`. Each provider receives text + target-app
 category only (never audio); failure always falls back to Stage-1 text and
 can never block a paste.
 
@@ -1418,15 +1418,26 @@ can never block a paste.
   text, category, temperature)` (omits the `model` field entirely when `None`),
   and `parse_chat_response` (defensive string-or-segment-array content).
 - `local_openai.rs` owns the shared **local**-server behaviour
-  (`LocalOpenAiProvider` parameterized by a `LocalKind { name, id }`): the
-  local-http-vs-remote-https invariant, optional bearer auth, `GET /v1/models`
-  discovery, `ttft_ms`/`total_ms` timing, `load_timeout_ms` cold-load budget
-  enforcement, and actionable error mapping. LM Studio and Ollama are thin
-  `LocalKind` wrappers over it — they share ~95% of their logic.
+  (`LocalOpenAiProvider` parameterized by a `LocalKind { name, id,
+  requires_auth, unsloth_safety }`): the local-http-vs-remote-https invariant,
+  optional bearer auth, `GET /v1/models` discovery, `ttft_ms`/`total_ms`
+  timing, `load_timeout_ms` cold-load budget enforcement, and actionable error
+  mapping. LM Studio and Ollama are thin `LocalKind` wrappers over it — they
+  share ~95% of their logic.
 - `lm_studio.rs` (`LmStudioProvider`) and `ollama.rs` (`OllamaProvider`) supply
   only their identity (`name`/`id`) and read their own keychain token
   (`KEY_LM_STUDIO_TOKEN`, `KEY_OLLAMA_TOKEN`). `id()` returns `lm_studio` /
   `ollama` so transcript/history labelling stays correct.
+- `unsloth.rs` (`UnslothProvider`) is the same wrapper shape with `LocalKind`
+  `requires_auth: true` + `unsloth_safety: true` and `KEY_UNSLOTH_TOKEN`
+  (`unsloth/api-key`). Default endpoint `http://localhost:8888/v1` (Unsloth
+  Studio / `unsloth run`). **Auth is required** on every request incl.
+  `GET /v1/models` (`sk-unsloth-…`); a missing key is a construction-time
+  `AppError::Auth`. `apply_safety()` sends `enable_tools: false` +
+  `enable_thinking: false` on every request (Unsloth server-side
+  Python/terminal/web-search runs on the host; thinking defaults on and would
+  blow the polish budget). Model ids keep `/` and `:` (`unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL`).
+  Unsloth as a VLM/agent-brain provider is deferred (Proposal 217 Phase 4).
 
 **Key facts that shaped the design:**
 

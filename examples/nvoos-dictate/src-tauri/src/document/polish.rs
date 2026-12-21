@@ -64,6 +64,8 @@ pub fn build_local_provider(
         LocalKind {
             name: "LM Studio",
             id: "lm_studio",
+            requires_auth: false,
+            unsloth_safety: false,
         },
         &settings.lm_studio.base_url,
         &lm_model,
@@ -82,6 +84,8 @@ pub fn build_local_provider(
         LocalKind {
             name: "Ollama",
             id: "ollama",
+            requires_auth: false,
+            unsloth_safety: false,
         },
         &settings.ollama.base_url,
         &ollama_model,

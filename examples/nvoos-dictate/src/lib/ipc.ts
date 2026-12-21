@@ -39,7 +39,7 @@ export interface Settings {
     num_threads: number;
   };
   cleanup: {
-    provider: string; // disabled | openai_compat | lm_studio | ollama | nvoos
+    provider: string; // disabled | openai_compat | lm_studio | ollama | unsloth | nvoos
     polish_enabled: boolean;
     wait_for_llm_ms: number;
     replace_on_completion: boolean;
@@ -63,6 +63,11 @@ export interface Settings {
     load_timeout_ms: number;
   };
   ollama: {
+    base_url: string;
+    model: string;
+    load_timeout_ms: number;
+  };
+  unsloth: {
     base_url: string;
     model: string;
     load_timeout_ms: number;
@@ -202,6 +207,7 @@ export interface StatusInfo {
   openai_key_stored: boolean;
   lm_studio_token_stored: boolean;
   ollama_token_stored: boolean;
+  unsloth_token_stored: boolean;
   wp_app_password_stored: boolean;
   meeting_recording: boolean;
   system_audio_available: boolean;
@@ -348,6 +354,13 @@ export interface LmStudioConnectionTest {
 }
 
 export interface OllamaConnectionTest {
+  ok: boolean;
+  message: string;
+  models: string[];
+  recommended_model: string | null;
+}
+
+export interface UnslothConnectionTest {
   ok: boolean;
   message: string;
   models: string[];
@@ -572,6 +585,7 @@ export interface DiagnosticsInfo {
     openai_key_stored: boolean;
     lm_studio_token_stored: boolean;
     ollama_token_stored: boolean;
+    unsloth_token_stored: boolean;
     wp_credentials_stored: boolean;
   };
   vision: {
@@ -814,6 +828,9 @@ export const api = {
   setOllamaToken: (token: string) => invoke<void>('set_ollama_token', { token }),
   clearOllamaToken: () => invoke<void>('clear_ollama_token'),
   testOllamaConnection: () => invoke<OllamaConnectionTest>('test_ollama_connection'),
+  setUnslothToken: (token: string) => invoke<void>('set_unsloth_token', { token }),
+  clearUnslothToken: () => invoke<void>('clear_unsloth_token'),
+  testUnslothConnection: () => invoke<UnslothConnectionTest>('test_unsloth_connection'),
   setWpAppPassword: (username: string, appPassword: string) =>
     invoke<void>('set_wp_app_password', { username, appPassword }),
   clearWpAppPassword: () => invoke<void>('clear_wp_app_password'),

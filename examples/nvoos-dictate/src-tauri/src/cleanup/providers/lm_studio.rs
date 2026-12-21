@@ -25,6 +25,8 @@ fn kind() -> LocalKind {
     LocalKind {
         name: "LM Studio",
         id: "lm_studio",
+        requires_auth: false,
+        unsloth_safety: false,
     }
 }
 

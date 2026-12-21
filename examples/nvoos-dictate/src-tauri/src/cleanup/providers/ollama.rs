@@ -21,6 +21,8 @@ fn kind() -> LocalKind {
     LocalKind {
         name: "Ollama",
         id: "ollama",
+        requires_auth: false,
+        unsloth_safety: false,
     }
 }
 

@@ -236,7 +236,7 @@ pub struct ProviderEntry {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct CleanupConfig {
-    /// Stage-2 provider: `disabled` | `openai_compat` | `nvoos` | `lm_studio` | `ollama`.
+    /// Stage-2 provider: `disabled` | `openai_compat` | `nvoos` | `lm_studio` | `ollama` | `unsloth`.
     /// Legacy single-provider selector — when `provider_chain` is set, the chain wins.
     pub provider: String,
     /// Ordered provider chain (Proposal 215). When non-empty, `LadderProvider`
@@ -367,6 +367,34 @@ impl Default for OllamaConfig {
     fn default() -> Self {
         Self {
             base_url: "http://localhost:11434/v1".to_string(),
+            model: String::new(),
+            load_timeout_ms: 0,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct UnslothConfig {
+    /// OpenAI-compatible base URL, e.g. `http://localhost:8888/v1`. Local
+    /// servers are plain http; a remote/headless server must be https://.
+    /// Both `http://host:port` and `http://host:port/v1` are accepted; the
+    /// base must carry the `/v1` path (`GET /v1/models`, `/v1/chat/completions`).
+    pub base_url: String,
+    /// Unsloth model id (from `GET /v1/models`), e.g.
+    /// `unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL`, or `"default"` for the active
+    /// model. Empty = omit the `model` field and let the server pick.
+    pub model: String,
+    /// Cold-load awareness: wait up to this many ms for a model that Unsloth
+    /// must load on demand before the polish call gives up (0 = rely on
+    /// `cleanup.wait_for_llm_ms` only).
+    pub load_timeout_ms: u64,
+}
+
+impl Default for UnslothConfig {
+    fn default() -> Self {
+        Self {
+            base_url: "http://localhost:8888/v1".to_string(),
             model: String::new(),
             load_timeout_ms: 0,
         }
@@ -949,6 +977,7 @@ pub struct Settings {
     pub openai_compat: OpenAiCompatConfig,
     pub lm_studio: LmStudioConfig,
     pub ollama: OllamaConfig,
+    pub unsloth: UnslothConfig,
     pub audio: AudioConfig,
     pub paste: PasteConfig,
     pub camera: CameraConfig,
