@@ -12,7 +12,7 @@
 | Phase | State | Evidence |
 |---|---|---|
 | 0 — snapshot + versions | ✅ | `~/hermes-backup-20261221-112553.tar.gz` (104 MB); health 200; `HERMES_WEBUI_PASSWORD` present |
-| 1 — build `nv-oos-webui-ops` | ✅ | `extensions/nv-oos-webui-ops/` — `node --check` / `json.tool` clean; only `innerHTML` is the static rail SVG |
+| 1 — build `nv-oos-webui-ops` | ✅ | `extensions/nv-oos-webui-ops/` — `node --check` / `json.tool` clean; only `innerHTML` is the static rail SVG; **licence `LicenseRef-Proprietary`** (see §11.4) |
 | 2 — deploy + verify | ✅ | bundle in `~/.hermes/webui/extensions/nv-oos-webui-ops/`; install-manifest registered (`.bak-20261221` kept); `GET /api/extensions/status` → `effective_enabled: true`, `storage_owned: true`, schema `show_badge/poll_seconds/default_tab`; JS/CSS serve 200 |
 | 3 — gallery no-sidecar wave | ⏳ operator | one-click in **Settings → Extensions → gallery** |
 | 4 — sidecar wave | ⏳ operator (optional) | per-extension `token-v1` consent; auth is ON |
@@ -272,3 +272,27 @@ Follow Proposal 218 §7 exactly:
 - [ ] T4-01 (optional) sidecar wave behind `token-v1` consent
 - [ ] T5-01 (optional) upgrade WebUI → unlock version-gated entries
 - [ ] T6-01 record results here + in the runbook + host skill reference
+
+---
+
+## Licensing (mixed-licence repo decision, 2026-12-21)
+
+`nv-oos-webui-ops` is **proprietary** (`LicenseRef-Proprietary`), per the
+operator's intent to sell it later. The other `extensions/*` bundles and the
+base plugin stay GPL-3.0-or-later.
+
+| Piece | Value |
+|---|---|
+| `extensions/nv-oos-webui-ops/assets/nv-oos-webui-ops.js` | `SPDX-License-Identifier: LicenseRef-Proprietary` |
+| `extensions/nv-oos-webui-ops/package.json` | `"license": "UNLICENSED"` (normalises to `LicenseRef-Proprietary`) |
+| `extensions/nv-oos-webui-ops/LICENSE` | points at `LICENSES/LicenseRef-Proprietary.txt` |
+| `.github/docs-scopes.json` → `product_licences` | `"extensions/nv-oos-webui-ops": "LicenseRef-Proprietary"` |
+
+**Mechanics:** `resolve_licence()` prefers a nearest `package.json` licence,
+then `product_licences` (longest prefix), then the `ts:extensions` GPL fallback.
+So the bundle-local `package.json` is the authoritative switch.
+`extensions/` is excluded from the wp.org ZIP (`.distignore`) and is not a
+boundary-script product tree, so the proprietary bundle never leaks into a GPL
+artefact. Because a proprietary file must carry its own SPDX tag, the
+docs-contract gate enforces the match (`ts:extensions`, 4 files / 3 overview
+budget).

@@ -245,6 +245,7 @@ gallery waves are operator time, not engineering.
 | D-3 | Upgrade WebUI to unlock `typography`/`project-folders`? | **Later** — follow 218 §7 (backup, upgrade Agent+WebUI together, verify) |
 | D-4 | Bundle id + scope for the NV extension | **`nv-oos-webui-ops`** — status panel + skin, no sidecar |
 | D-5 | Where do NV bundles live in the repo? | **`extensions/<id>/`** (existing home; excluded from wp.org build) |
+| D-6 | Licence of `nv-oos-webui-ops` | **`LicenseRef-Proprietary`** (operator may sell it later); other `extensions/*` stay GPL-3.0-or-later — see implementation plan §Licensing |
 
 ---
 
