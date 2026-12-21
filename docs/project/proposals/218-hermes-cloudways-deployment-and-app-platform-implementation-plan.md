@@ -1,7 +1,7 @@
 # Hermes on Cloudways — Deployment & App-Platform Implementation Plan
 
 **Date:** 2026-12-21
-**Status:** 🟡 Phase 1 executed (2026-12-21) — log rotation, version lock, secrets perms, supervision documented; Phases 2–3 (runbook, backup, scaffold, verification matrix) remain
+**Status:** 🟢 Phases 1–3 executed (2026-12-21) — host hardened (rotation, version lock, secrets perms, supervision documented, backup proven), runbook + verification matrix published, app-build surfaces wired (extension scaffold, MCP operator loop fixed + verified, cron/skills). **One open DoD item:** tailnet/firewall hardening (owner `tailscale up` auth key or Cloudways firewall rule — cannot be done autonomously; host pre-staged).
 **Proposal:** [`218-hermes-cloudways-deployment-and-app-platform-proposal.md`](./218-hermes-cloudways-deployment-and-app-platform-proposal.md)
 **Audience:** Hermes operators, NV oOS developers
 **Live host (verified 2026-12-21):** `hermes-1659557-533.cloudwaysagents.com` (Cloudways server 1659557 / app 533)

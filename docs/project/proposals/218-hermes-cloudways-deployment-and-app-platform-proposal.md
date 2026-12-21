@@ -1,7 +1,7 @@
 # Hermes on Cloudways — Deployment, Hardening & App-Platform Proposal
 
 **Date:** 2026-12-21
-**Status:** 📋 Proposed
+**Status:** ✅ Implemented (Phases 1–3, 2026-12-21) — see [`218-…-implementation-plan.md`](./218-hermes-cloudways-deployment-and-app-platform-implementation-plan.md) and `docs/operations/fleet/hermes-cloudways-deployment.md`. Only open DoD item: tailnet/firewall hardening (owner action).
 **Phase:** 1 — Proposal / Research
 **Author:** Agent (nv-oos-analyst)
 **Related:** [024 Hermes Agent Fleet Operator](./024-hermes-agent-fleet-operator-implementation-plan.md) · [206 MCP Gateway × Tailscale/Aperture](./206-mcp-gateway-tailscale-aperture-integration-proposal.md) · [207 Tailscale Remote Agent Access](./207-tailscale-remote-agent-access-proposal.md) · [083 NV oOS Complete Console](./083-nvoos-complete-console-app-proposal.md)
