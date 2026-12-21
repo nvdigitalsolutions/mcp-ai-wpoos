@@ -350,23 +350,62 @@ Verify (auth'd status API):
 `permissions.storage.owned: true` — otherwise `storage_owned=false` and the
 schema is dropped.
 
-### 11.2 Curated gallery install (operator one-click)
+### 11.2 Curated gallery install — ✅ done 2026-12-21
 
-**Settings → Extensions → gallery → Install** (the installer verifies `sha256`
-and `artifact_size`; registry is `hermes-webui.github.io/hermes-webui-extensions`).
+Installed **17 no-sidecar extensions** via `POST /api/extensions/install`
+(server-side `sha256` verified; registry is `hermes-webui.github.io/hermes-webui-extensions`):
+`message-pins`, `model-favorites`, `auto-list`, `session-export-pdf`,
+`theme-toggle`, `skin-pack`, `e-ink-skin`, `flightdeck`, `sigakhwa-click`,
+`mobile-haptics`, `mobile-conversations`, `user-avatar`, `custom-avatar`,
+`assistant-avatar`, `selene`, `theme-creator`, `chat-tiling`.
+Status: **26 enabled / 27 total** (1 disabled: pre-existing `backup-download`).
 
-No-sidecar wave (safe on 0.52.106): `message-pins`, `model-favorites`,
-`auto-list`, `session-export-pdf`, `theme-toggle`, `skin-pack`, `e-ink-skin`,
-`flightdeck`, `sigakhwa-click`, `mobile-haptics`, `mobile-conversations`,
-`user-avatar`, `custom-avatar`, `assistant-avatar`, `selene`, `theme-creator`,
-`chat-tiling`.
+> **Installing from the shell** (no browser needed): the install endpoint is
+> `POST /api/extensions/install {id, download_url, sha256}` and needs the
+> session cookie + `X-Hermes-CSRF-Token` (read from the authenticated shell
+> HTML's `csrfToken:"…"`). The cookie is `Secure` (`HERMES_WEBUI_SECURE=1`) so
+> Python's `urllib` won't re-send it over `http://127.0.0.1` — attach the
+> `Set-Cookie` pair as a manual `Cookie:` header. Script:
+> `~/hermes-ops/install-extensions.py` (no-sidecar wave) and
+> `~/hermes-ops/install-sidecars.py` (sidecar extensions, install only).
 
 **Blocked on 0.52.106** (`min_webui_version`): `typography` (≥0.52.184),
-`project-folders` (≥0.52.515) — upgrade WebUI first (§7). Sidecar entries
-(`btop`, `sysinfo`, `profile-avatars`, `rss-feeds`, `opencode-go-usage`) need
-per-extension consent (`token-v1`; WebUI auth is ON).
+`project-folders` (≥0.52.515) — upgrade WebUI first (§7). `min_webui_version` is
+not enforced server-side, so do NOT force-install them.
 
-### 11.3 Tailnet state
+### 11.3 Sidecars — installed, NOT consented (decision 2026-12-21)
+
+The 4 `token-v1` sidecar extensions are installed (`profile-avatars` 17798,
+`sysinfo` 17796, `btop` 17797, `rss-feeds` 17797) but **no consent granted and
+no sidecar process running** — they show the "next step" card, inert.
+
+Why: the loopback port is reachable by any local process and `token-v1` does not
+defend against same-UID code; no systemd/cron so a sidecar won't auto-restart;
+`btop`/`rss-feeds` both bind **17797** (pick one); no `docker`/`speedtest-cli`/
+`OPENCODE_GO_API_KEY` so `sysinfo` Docker/speedtest and `opencode-go-usage` are
+empty; `desktop-companion` is native. Marginal value over the client-side
+avatar extensions already installed.
+
+To enable **one** later: start its sidecar, then grant consent in Settings →
+Extensions → Diagnostics → Loopback sidecars:
+
+```bash
+cd ~/.hermes/webui/extensions/profile-avatars/sidecar && \
+  HERMES_WEBUI_STATE_DIR=$HOME/.hermes/webui \
+  nohup /opt/hermes/.venv/bin/python3 -S -u sidecar.py \
+  > ~/logs/profile-avatars-sidecar.log 2>&1 &
+curl -sS http://127.0.0.1:17798/health   # expect {"ok": true, ...}
+```
+
+The token (`~/.hermes/webui/sidecar-auth/<id>.token`) is minted on consent.
+It will NOT auto-restart after a host recycle.
+
+**NV oOS Cognition** (`examples/nvoos-dictate`) is a local-first Windows Tauri
+app using Tauri IPC — it has no HTTP loopback server and is **not** a sidecar
+candidate. Use it as a desktop companion beside the WebUI (dictate into the
+composer). A future Tauri loopback bridge would be its own proposal.
+
+### 11.4 Tailnet state
 
 The host's pre-staged userspace `tailscaled` was started 2026-12-21
 (`--tun=userspace-networking --statedir=~/tailscale --socket=/run/tailscale/tailscaled.sock`,
