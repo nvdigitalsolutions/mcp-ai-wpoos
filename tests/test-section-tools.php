@@ -555,8 +555,8 @@ class Test_Section_Tools extends WP_UnitTestCase {
 
 		// Verify all toolkits have valid memory requirements.
 		// Using actual keys from memory requirements ensures test stays in sync.
-		// Bump this when a toolkit lands (database toolkit added two keys in #8431; robotics training toolkit added one key in #9022).
-		$this->assertCount( 40, $memory_requirements, 'Should have exactly 40 pro toolkits' );
+		// Bump this when a toolkit lands (database toolkit added two keys in #8431; robotics training toolkit added one key in #9022; robotics math toolkit added one key in Proposal 220).
+		$this->assertCount( 41, $memory_requirements, 'Should have exactly 41 pro toolkits' );
 
 		foreach ( $memory_requirements as $toolkit => $memory_mb ) {
 			$this->assertStringStartsWith( 'enable_', $toolkit, "Toolkit key '{$toolkit}' should start with 'enable_'" );
