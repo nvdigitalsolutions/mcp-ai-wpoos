@@ -1,0 +1,49 @@
+{
+  "extensions": [
+    {
+      "id": "nv-oos-webui-ops",
+      "name": "NV oOS WebUI Ops",
+      "description": "NV oOS operator panel: live WebUI/agent health, MCP tool inventory, active profile/model, draft-a-tool-prompt; registers the NV oOS skin.",
+      "scripts": [
+        "assets/nv-oos-webui-ops.js"
+      ],
+      "stylesheets": [
+        "assets/nv-oos-webui-ops.css"
+      ],
+      "storage_owned": true,
+      "permissions": {
+        "storage": {
+          "owned": true
+        }
+      },
+      "settings_schema": [
+        {
+          "key": "show_badge",
+          "type": "boolean",
+          "label": "Show NV oOS rail button",
+          "description": "Show the NV oOS button in the WebUI rail.",
+          "default": true
+        },
+        {
+          "key": "poll_seconds",
+          "type": "integer",
+          "label": "Refresh interval (seconds)",
+          "description": "How often the open panel refreshes health and tool data (paused while the tab is hidden).",
+          "default": 30
+        },
+        {
+          "key": "default_tab",
+          "type": "enum",
+          "label": "Default tab",
+          "description": "Which tab the panel opens on.",
+          "options": [
+            { "value": "overview", "label": "Overview" },
+            { "value": "tools", "label": "Tools" },
+            { "value": "health", "label": "Health" }
+          ],
+          "default": "overview"
+        }
+      ]
+    }
+  ]
+}

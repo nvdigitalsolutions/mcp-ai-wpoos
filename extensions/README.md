@@ -12,6 +12,7 @@ the WordPress plugin** — `extensions` is excluded from the wp.org build via
 | [`backup-download/`](backup-download/) | Hermes WebUI manifest-bundle (`HERMES_WEBUI_EXTENSION_DIR`) | Floating 💾 Backup button wrapping `hermes backup` via a loopback sidecar | complete |
 | [`external-app-tab/`](external-app-tab/) | Hermes WebUI manifest-bundle | Pin a self-hosted web app (Grafana, Vaultwarden, …) as an iframe tab in the WebUI | complete |
 | [`mcp-tool-shortcuts/`](mcp-tool-shortcuts/) | Hermes WebUI manifest-bundle | Pin MCP tools; one click drafts a review-before-send prompt into the composer | complete |
+| [`nv-oos-webui-ops/`](nv-oos-webui-ops/) | Hermes WebUI manifest-bundle (`~/.hermes/webui/extensions/`) | NV oOS operator panel: live health/MCP/profile/model, draft-a-prompt, NV oOS skin | complete (Proposal 219) |
 
 Two different extension systems live side by side:
 
@@ -19,11 +20,45 @@ Two different extension systems live side by side:
   (`~/.hermes/plugins/<name>/dashboard/manifest.json` + IIFE bundle +
   FastAPI `plugin_api.py`; see
   [Hermes docs](https://hermes-agent.nousresearch.com/docs/user-guide/features/extending-the-dashboard)).
-- **`backup-download`, `external-app-tab`, `mcp-tool-shortcuts`** target the
-  **Hermes WebUI extension system** (`extension.json` + `manifest.json`
+- **`backup-download`, `external-app-tab`, `mcp-tool-shortcuts`, `nv-oos-webui-ops`**
+  target the **Hermes WebUI extension system** (`extension.json` + `manifest.json`
   manifest-bundle format, installed via `HERMES_WEBUI_EXTENSION_DIR` /
   served under `/extensions/assets/`). See each folder's README for its
   install command, permissions model, and verification steps.
+
+## Licensing
+
+NV oOS is a **mixed-licence repository** (GPL-3.0-or-later base plugin, MIT
+`lib/core`, proprietary Pro/Laravel/Canvas addons — see
+`bin/check-license-boundary.sh`). **`extensions/` is a developer-facing companion
+tree, excluded from the wp.org ZIP (`.distignore`), and is NOT one of the
+enumerated product trees** in the boundary script.
+
+- **Current default:** `extensions/**` is scoped **GPL-3.0-or-later**
+  (`.github/docs-scopes.json` `ts:extensions` fallback). The `backup-download`,
+  `external-app-tab` and `mcp-tool-shortcuts` bundles carry
+  `// SPDX-License-Identifier: GPL-3.0-or-later` headers. **Exception:**
+  `nv-oos-webui-ops/` is **proprietary** (`LicenseRef-Proprietary` — see its
+  `LICENSE`, `package.json` `"license": "UNLICENSED"`, and the
+  `product_licences` entry `extensions/nv-oos-webui-ops`).
+- **Per-bundle relicensing is a deliberate change** if a bundle is later sold
+  or separately licensed (e.g. the NV oOS WebUI bundle as a standalone
+  Hermes-product):
+  1. change that file's `SPDX-License-Identifier` header;
+  2. add the per-path `product_licences` entry in `.github/docs-scopes.json`
+     (a prefix map; overrides the `ts:extensions` fallback), and/or a
+     bundle-local `package.json` with `"license": "UNLICENSED"`;
+  3. update the `.github/docs-budget.json` `ts:extensions` entry if the counts
+     change;
+  4. for proprietary: keep it out of any GPL artefact (it already is —
+     `extensions/` never ships in the plugin ZIP) and record the licence in
+     the bundle's `LICENSE` + `README.md`.
+
+**Rule of thumb:** a bundle that is distributed *with the GPL plugin* stays
+GPL; a bundle that is *sold/licensed separately* gets its own licence + scope.
+Do not relicense silently — the docs-contract gate (`ts:extensions`) treats a
+licence mismatch as a violation, so the scope entry and the header must move
+together.
 
 ## nv-oos-fleet — install
 
@@ -80,12 +115,36 @@ is declared here — mirroring the WebUI `extension.json` permissions model:
   (collection, record_id, tool name, job_id) is pattern-checked and rejected
   with 422; free-text fields are length-capped.
 
+## Extension-change checklist (WebUI manifest-bundles)
+
+Before adding or changing a WebUI extension bundle in this tree (Proposal 219):
+
+1. **Permissions match the code.** `extension.json` `permissions` must list
+   exactly the endpoints/keys/DOM the code touches. NV bundles keep
+   `network_external: false`, `loopback_sidecar: false`,
+   `filesystem.arbitrary: false`.
+2. **Settings via `settings_schema`**, not ad-hoc localStorage — declare
+   `permissions.storage.owned` (true or the key list) and a typed schema
+   (boolean/string/number/integer/enum; defaults must match the type).
+3. **Absolute same-origin fetches** — `fetch('/api/...', {credentials:'same-origin'})`;
+   never route-relative (breaks on `/session/[id]`).
+4. **Escape by construction** — `textContent` / `createElement`; no `innerHTML`
+   with upstream data (a static trusted SVG is fine).
+5. **Capability detection, not version checks** — `window.hermesExt.register()`
+   returning `null` / missing `registerHermesSkin` must degrade cleanly.
+6. **No sidecar without `token-v1`** — and only when WebUI password auth is on
+   (`auth-off` fails closed with 403).
+7. **Rollback documented** — disable via **Settings → Extensions**, uninstall
+   the directory, or restore the pre-install `~/.hermes` snapshot.
+8. **Record the bundle in this README index** (table row above).
+
 ## Development
 
 Static checks:
 
 ```bash
 python3 -m py_compile extensions/nv-oos-fleet/dashboard/plugin_api.py
+node --check extensions/nv-oos-webui-ops/assets/nv-oos-webui-ops.js
 node --check extensions/nv-oos-fleet/dashboard/dist/index.js
 node --check extensions/external-app-tab/assets/external-app-tab.js
 bash -n extensions/install.sh
