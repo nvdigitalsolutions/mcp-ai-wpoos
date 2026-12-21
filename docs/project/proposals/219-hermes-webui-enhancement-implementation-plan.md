@@ -14,9 +14,9 @@
 | 0 — snapshot + versions | ✅ | `~/hermes-backup-20261221-112553.tar.gz` (104 MB); health 200; `HERMES_WEBUI_PASSWORD` present |
 | 1 — build `nv-oos-webui-ops` | ✅ | `extensions/nv-oos-webui-ops/` — `node --check` / `json.tool` clean; only `innerHTML` is the static rail SVG; **licence `LicenseRef-Proprietary`** (see §11.4) |
 | 2 — deploy + verify | ✅ | bundle in `~/.hermes/webui/extensions/nv-oos-webui-ops/`; install-manifest registered (`.bak-20261221` kept); `GET /api/extensions/status` → `effective_enabled: true`, `storage_owned: true`, schema `show_badge/poll_seconds/default_tab`; JS/CSS serve 200 |
-| 3 — gallery no-sidecar wave | ⏳ operator | one-click in **Settings → Extensions → gallery** |
-| 4 — sidecar wave | ⏳ operator (optional) | per-extension `token-v1` consent; auth is ON |
-| 5 — WebUI upgrade to unlock `typography`/`project-folders` | ⏳ operator (optional) | follow 218 §7 |
+| 3 — gallery no-sidecar wave | ✅ done (2026-12-21) | 17 extensions installed via `POST /api/extensions/install` (sha256-verified): `message-pins`, `model-favorites`, `auto-list`, `session-export-pdf`, `theme-toggle`, `skin-pack`, `e-ink-skin`, `flightdeck`, `sigakhwa-click`, `mobile-haptics`, `mobile-conversations`, `user-avatar`, `custom-avatar`, `assistant-avatar`, `selene`, `theme-creator`, `chat-tiling`. Status → 22 enabled |
+| 4 — sidecar wave | ⏸ installed, **not consented** (recommended) | 4 sidecar extensions installed (`profile-avatars`, `sysinfo`, `btop`, `rss-feeds`); **no** `sidecar-proxy-consent` granted, **no** sidecar process running — see §Phase 4 decision |
+| 5 — WebUI upgrade to unlock `typography`/`project-folders` | ⏸ deferred | needs version pin + Agent+WebUI together upgrade (218 §7) — see §Phase 5 decision |
 
 **Tailnet note:** the host's pre-staged userspace `tailscaled` was started
 (`--tun=userspace-networking --statedir=~/tailscale --socket=/run/tailscale/tailscaled.sock`,
@@ -205,29 +205,84 @@ console errors.
 
 ---
 
-## Phase 4 — Sidecar wave (optional, deferred)
+## Phase 4 — Sidecar wave — decision: installed, NOT consented (2026-12-21)
 
-Only after the operator accepts, per extension, in the sidecar consent card
-(`POST /api/extensions/sidecar-proxy-consent`). Requires WebUI auth ON (true
-on this host). Candidates: `btop` (17797), `sysinfo` (17796),
-`profile-avatars` (17798), `rss-feeds` (17797), `opencode-go-usage` (17799).
-`desktop-companion` is a native host (skip unless the desktop app is wanted).
+**Outcome:** the 4 `token-v1` sidecar extensions are installed (`profile-avatars`
+17798, `sysinfo` 17796, `btop` 17797, `rss-feeds` 17797) but **no
+`sidecar-proxy-consent` was granted and no sidecar process is running.** They
+appear in Settings → Extensions with the "next step" card, inert.
 
-**Exit gate:** sidecar card shows **healthy** (fetches `health_path` with
-`credentials:'omit'`); proxy calls succeed; 401 when token missing.
+**Why (research-backed):**
+
+- Upstream `docs/EXTENSIONS.md`: *"the loopback port a sidecar binds is
+  reachable by any local process"* and `token-v1` *"does not defend against
+  arbitrary same-UID code"*. Security delta on a single-user host is neutral.
+- **Operational cost on this host is real:** no systemd/cron → sidecars are
+  `nohup` processes that die on recycle; `btop` and `rss-feeds` both bind
+  **17797** (cannot coexist); no `docker` CLI, no `speedtest-cli`, no
+  `OPENCODE_GO_API_KEY` → `sysinfo` Docker/speedtest cards and
+  `opencode-go-usage` are empty here; `desktop-companion` is native.
+- **Benefit is marginal:** `profile-avatars` overlaps the already-installed
+  client-side avatar extensions (`user-avatar`, `custom-avatar`,
+  `assistant-avatar`); `btop`/`sysinfo` are read-only monitors.
+- Industry/upstream guidance: prefer a static extension; add a loopback sidecar
+  only for something you cannot otherwise do.
+
+**If you later want one:** start its sidecar as the WebUI user, then grant
+consent from Settings → Extensions, e.g.:
+
+```bash
+cd ~/.hermes/webui/extensions/profile-avatars/sidecar && \
+  HERMES_WEBUI_STATE_DIR=$HOME/.hermes/webui \
+  nohup /opt/hermes/.venv/bin/python3 -S -u sidecar.py \
+  > ~/logs/profile-avatars-sidecar.log 2>&1 &
+curl -sS http://127.0.0.1:17798/health
+```
+
+Then approve the sidecar proxy in **Settings → Extensions → Diagnostics →
+Loopback sidecars** (`POST /api/extensions/sidecar-proxy-consent`). Note: it
+will not auto-restart after a host recycle (no systemd). Pick **one** of
+`btop` / `rss-feeds` for 17797.
+
+**Exit gate (if ever consented):** sidecar card shows healthy; proxy calls
+succeed; 401 when token missing.
 
 ---
 
-## Phase 5 — Upgrade WebUI to unlock version-gated entries (optional)
+## Phase 5 — Upgrade WebUI — decision: deferred (2026-12-21)
 
-Follow Proposal 218 §7 exactly:
+`typography` (≥0.52.184) and `project-folders` (≥0.52.515) are blocked on this
+build. `min_webui_version` is **not enforced server-side** (0.52.106), so
+force-installing them would appear to work then fail at runtime on newer core
+APIs. The running version string reports `unknown` (`WEBUI_VERSION='unknown'`),
+so a safe upgrade needs the version pin resolved first. Upgrading means
+**Agent + WebUI together** (shared internals) per 218 §7.
 
-1. Backup (`tar` of `~/.hermes`, above).
-2. Upgrade **Agent + WebUI together** (they share internals).
-3. Re-verify health, extensions status, operator loop.
-4. Then install `typography` (≥0.52.184) and `project-folders` (≥0.52.515).
+**Recommended path when taken:** backup → resolve/pin the target version →
+upgrade both → re-verify health, extensions status, operator loop → then
+install `typography` + `project-folders`. Not worth an unplanned upgrade while
+the box is healthy.
 
 **Exit gate:** `versions.lock` updated; health 200; `project-folders` installs.
+
+---
+
+## Native app note — NV oOS Cognition (`examples/nvoos-dictate`)
+
+Cognition is a **local-first Windows Tauri desktop app**; its UI↔backend channel
+is **Tauri IPC**, not an HTTP loopback server (`tauri.conf.json` CSP allows only
+`ipc:`/`http://ipc.localhost`; no `TcpListener`). It therefore **cannot be a
+Hermes WebUI sidecar** (a sidecar must speak HTTP on `127.0.0.1` with `/health`
++ the `token-v1` header), and shouldn't be contorted into one — a dictation app's
+value is local/private audio→transcript, and wrapping it in a WebUI extension
+(full session authority) would *increase* trust surface for no benefit.
+
+**Correct relationship:** keep Cognition as a **desktop companion** used
+alongside the WebUI (dictate into the WebUI composer with Cognition in focus).
+If a real cross-tool feature ever needs it, add a small loopback HTTP bridge
+in Tauri (e.g. 127.0.0.1:17780 + `/health`) — then it is a legitimate
+`token-v1` sidecar — but only when a concrete feature needs it (track as its own
+proposal, not a toggle).
 
 ---
 
@@ -261,17 +316,17 @@ Follow Proposal 218 §7 exactly:
 
 ## Task checklist
 
-- [ ] T0-01 snapshot `~/.hermes` + record versions + confirm auth on
-- [ ] T1-01 scaffold `extensions/nv-oos-webui-ops/{extension.json,manifest.json,README.md,assets/*}`
-- [ ] T1-02 implement rail button + overlay + settings + skin
-- [ ] T1-03 static checks (`node --check`, `json.tool`, `innerHTML` review)
-- [ ] T2-01 deploy bundle to host extension dir
-- [ ] T2-02 merge install-manifest entry (backup first)
-- [ ] T2-03 browser reload + console clean + status entry
-- [ ] T3-01 install no-sidecar gallery wave
-- [ ] T4-01 (optional) sidecar wave behind `token-v1` consent
-- [ ] T5-01 (optional) upgrade WebUI → unlock version-gated entries
-- [ ] T6-01 record results here + in the runbook + host skill reference
+- [x] T0-01 snapshot `~/.hermes` + record versions + confirm auth on
+- [x] T1-01 scaffold `extensions/nv-oos-webui-ops/{extension.json,manifest.json,README.md,assets/*}`
+- [x] T1-02 implement rail button + overlay + settings + skin
+- [x] T1-03 static checks (`node --check`, `json.tool`, `innerHTML` review)
+- [x] T2-01 deploy bundle to host extension dir
+- [x] T2-02 merge install-manifest entry (backup first)
+- [x] T2-03 browser reload + console clean + status entry
+- [x] T3-01 install no-sidecar gallery wave (17 installed, 26 enabled)
+- [ ] T4-01 (optional) sidecar wave behind `token-v1` consent — **deferred, not consented**
+- [ ] T5-01 (optional) upgrade WebUI → unlock version-gated entries — **deferred**
+- [x] T6-01 record results here + in the runbook + host skill reference
 
 ---
 
