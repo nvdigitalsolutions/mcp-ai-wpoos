@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
-// Wrapper around the Tauri CLI that enables the full feature union by default
-// for `build` and `dev`.
-//
+/**
+ * @fileoverview Wrapper around the Tauri CLI that enables the full feature
+ * union by default for `build` and `dev`.
+ *
+ * The union lives in `scripts/feature-union.txt` (shared with the CI
+ * windows-bundle / publish jobs), and is only injected when the caller passes
+ * no `--features`/`-f` of their own.
+ */
 // Why: `src-tauri/Cargo.toml` keeps `default = []` so the default cargo
 // build stays toolchain-free for CI and tests (MockEngine, no CMake/libclang,
 // no model downloads). But a hand-built app exe should carry the real
