@@ -37,14 +37,14 @@ WP admin: **Settings → External Operators → Create operator credential**.
 Or via WP-CLI:
 
 ```bash
-wp mcp-ai operator create Hermes --user=1 --tools=get_site_summary,get_recent_posts,create_post --mode=readwrite
+wp mcp-ai operator create Hermes --user-id=1 --tools=get_site_summary,get_recent_posts,create_post --mode=readwrite
 ```
 
 ## 2. Add the generated config to Hermes
 
 The admin page prints both fragments on creation. For CLI: `wp mcp-ai operator config <id> --token=<op_xxxx.SECRET>`.
 
-For another MCP client, add `--format=claude-code`, `--format=codex`, `--format=zed`, or `--format=claude-desktop` (or pass the same flag to `create`). Hermes remains the default. See [`docs/operations/agent-host/coding-agent-mcp-tools.md`](../agent-host/coding-agent-mcp-tools.md) for the coding-agent wiring and verification.
+For another MCP client, add `--client=claude-code`, `--client=codex`, `--client=zed`, or `--client=claude-desktop` (or pass the same flag to `create`). Hermes remains the default. See [`docs/operations/agent-host/coding-agent-mcp-tools.md`](../agent-host/coding-agent-mcp-tools.md) for the coding-agent wiring and verification.
 
 `~/.hermes/.env`:
 
