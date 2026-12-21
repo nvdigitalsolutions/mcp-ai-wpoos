@@ -26,6 +26,12 @@
             "wrong_spdx": 0,
             "missing_overview": 3
         },
+        "ts:deploy": {
+            "files": 1,
+            "missing_spdx": 0,
+            "wrong_spdx": 0,
+            "missing_overview": 0
+        },
         "ts:docs": {
             "files": 2,
             "missing_spdx": 0,
