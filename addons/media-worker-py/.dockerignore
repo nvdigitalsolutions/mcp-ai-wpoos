@@ -1,0 +1,13 @@
+# Never ship test/dev/scratch into the image.
+tests/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+dist/
+build/
+*.egg-info/
+.env
+.git/
+.github/
+.python-version

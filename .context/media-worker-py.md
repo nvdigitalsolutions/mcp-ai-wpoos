@@ -1,0 +1,135 @@
+# NV oOS Python Worker Sidecar (`addons/media-worker-py`)
+
+> **GSD Context File** — Load this when working on the Python sidecar (Proposal 221):
+> the FastAPI service, its route families, the Node forwarder that reaches it, or
+> the transcription extra.
+> Last reviewed: December 21, 2026 (Phases 0–4 complete).
+
+---
+
+## What It Is
+
+`addons/media-worker-py/` is a **sidecar** (Proposal 174 role table) — the container
+that runs the heavy-lifting capabilities with **no Node equivalent**. It is **not**
+an adapter, client, gateway or tool pack, and it must never re-implement anything
+the Node `media-worker` already serves.
+
+```
+WordPress (PHP) → addons/media-worker (Node :3100) → addons/media-worker-py (Python :3200)
+                    owns the token + SSRF edge          private-network only
+```
+
+The plugin **never** talks to Python directly: the Node worker forwards over
+`MEDIA_WORKER_PY_URL`, using the same envelope it uses for the `CRAWL4AI_FULL_URL`
+proxy (`503 service_not_configured` when unset, `502 upstream_unreachable` on
+fetch failure, verbatim relay).
+
+## Key Paths
+
+| Area | Files |
+|---|---|
+| FastAPI app | `src/main.py`, `src/config.py`, `src/auth.py`, `src/version.py` |
+| Route families | `src/routes/{health,geometry,crs,barcode,audio,transcribe}.py` |
+| Node forwarder | `addons/media-worker/src/routes/python.js` (+ `python.test.js`) |
+| Env | `addons/media-worker/.env.example` (`MEDIA_WORKER_PY_URL`, `PY_TIMEOUT_MS`, `RATE_LIMIT_PY`) |
+| Packaging | `pyproject.toml`, `uv.lock`, `Dockerfile` |
+| Proposal + plan | `docs/project/proposals/221-python-worker-heavy-lifting-{proposal,implementation-plan}.md` |
+| Deployment | `docs/operations/deployment/media-worker-py-deployment.md` |
+
+## Ownership Matrix (the anti-drift rule)
+
+Only **new** capabilities live here. The Node worker owns everything else, and the
+CI gate in `routes/python.test.js` fails on overlap.
+
+| Family | Owner | Notes |
+|---|---|---|
+| image, video, document, pdf, email, social, crawl, browser, code, data, ocr, math, status | Node | unchanged |
+| geometry, crs, barcode, audio, transcribe | **Python** | new |
+
+**G-1 (symbolic integral/solve) is closed — do not add a Python math route.**
+`routes/math.js` 3.7.0 implements `/solve` and `/integral` (mathjs + nerdamer,
+derivative-verified).
+
+## Route Families
+
+| Method | Path | Input |
+|---|---|---|
+| GET | `/api/health` | public (no auth) |
+| GET | `/api/health/full` | auth — capability matrix (runtime `importlib` check per package) |
+| POST | `/api/py/geometry/{buffer,intersect,union,simplify}` | GeoJSON geometry |
+| POST | `/api/py/crs/transform` | `{geometry, source, target}` — `always_xy=True` |
+| POST | `/api/py/crs/list` | `{crs}` |
+| POST | `/api/py/barcode/decode` | multipart `file` or `{image_base64}` |
+| POST | `/api/py/audio/analyze` | multipart `file` or `{audio_base64}` |
+| POST | `/api/py/audio/metadata` | multipart `file` or `{audio_base64}` |
+| POST | `/api/py/transcribe` | multipart `file` or `{audio_base64, model?, language?}` — **opt-in extra** |
+
+## Auth
+
+Same contract as the Node worker (`src/auth.py` is the twin of
+`middleware/auth.js`): `WORKER_API_TOKEN` (single-tenant) or `SITE_TOKENS`
+(multi-tenant JSON map), with `*_PREVIOUS` for rotation and `AUTH_MODE=strict`
+to fail closed when no token is configured. Token comparison is constant-time
+(`hmac.compare_digest` over a SHA-256 digest, so lengths can't leak).
+
+The Node forwarder sends `X-Site-Token`; the plugin never carries the Python
+secret.
+
+## Capability Tiers
+
+| Tier | Packages | Image |
+|---|---|---|
+| Tier 1 (default) | shapely, pyproj, zxing-cpp, librosa, soundfile, mutagen, pillow | 964 MB |
+| Tier 2 (opt-in) | `uv sync --extra transcribe` → faster-whisper (CPU int8) | 1.4 GB |
+
+- **No torch, no GPU, no model weights in the default image.**
+- Transcription weights are fetched on first use into `$HF_HOME`
+  (`~/.cache/huggingface`) — never baked, the `nvoos-dictate` registry convention.
+- When the transcribe extra or the model is absent, the route answers
+  `503 capability_unavailable` and the plugin's local fallback runs unchanged.
+
+## Version Sync
+
+**One source:** `src/version.py` (`WORKER_VERSION`). Keep it in lockstep with
+`pyproject.toml`'s `project.version`. (The Node worker's five-spot sync —
+PRs #6881/#6895 — is the cautionary precedent; this tree avoids it by having a
+single module-level constant.)
+
+## Licensing
+
+Sold-product tier (Proposal 174 §2) → **Proprietary**. `pyproject.toml` uses
+PEP 639 (`license = "LicenseRef-Proprietary"`, `license-files = ["LICENSE"]`, no
+`License ::` classifier). `.github/docs-scopes.json` maps
+`addons/media-worker-py` → `LicenseRef-Proprietary`.
+
+## Tests
+
+```bash
+cd addons/media-worker-py && uv run pytest        # 35 tests
+cd addons/media-worker && node --test src/routes/python.test.js   # 11 forwarder tests
+```
+
+Oracle fixtures: a 2×2 square buffered by 1 has a known area; a QR generated by
+`qrcode` decodes back to its text; a 440 Hz sine has a spectral centroid near
+440 Hz; a silence transcribes to empty text.
+
+## Gotchas
+
+- **Docker Desktop E2E:** a container's bridge IP (e.g. `172.17.0.2`) is not
+  routable from the Windows host — publish the port on `127.0.0.1` and point
+  `MEDIA_WORKER_PY_URL` at it. On a shared private network use
+  `http://media-worker-py:3200`.
+- **The Python container must bind `0.0.0.0` *inside* the container** so sibling
+  containers can reach it, but it **publishes no public port** (D-9) — the Node
+  worker is the only public edge.
+- **The Hermes host is a venv deploy, not a container** — it has Python 3.13.5
+  but **no Docker, no `uv`, no `pip`** (bootstrap with `venv` + `ensurepip`),
+  no systemd-user bus, `/entrypoint.sh` root-only. Deployed 2026-12-21 at
+  `~/services/media-worker-py` (`ctl.sh start|stop|status`, binds
+  `127.0.0.1:3200`, token in `~/.hermes/.env` as `MEDIA_WORKER_PY_TOKEN`).
+- **Reachability from the Node worker is gated on one owner action** — the
+  worker binds loopback, so Velocity cannot reach it until the tailnet is up
+  (`tailscale up`, Proposal 218) or a Caddy route exists. Until then
+  `MEDIA_WORKER_PY_URL` stays unset (the safe state: `/api/py/*` → 503).
+- The forwarder is **private-network only**; never set `MEDIA_WORKER_PY_URL` to
+  a public host.

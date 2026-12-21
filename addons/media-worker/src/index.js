@@ -13,6 +13,7 @@ import {
 	crawlLimiter,
 	workflowLimiter,
 	statusLimiter,
+	pyLimiter,
 } from './middleware/rate-limit.js';
 import { detectCapabilities } from './utils/capabilities.js';
 import { isMultiTenant, cleanupSiteTemp, tempStats } from './utils/site-paths.js';
@@ -35,6 +36,7 @@ import { browserRouter } from './routes/browser.js';
 import { crawlRouter } from './routes/crawl.js';
 import { crawl4aiRouter } from './routes/crawl4ai.js';
 import { ingestRouter } from './routes/ingest.js';
+import { pythonRouter } from './routes/python.js';
 import { statusRouter, counters, alertBus, buildSummary } from './routes/status.js';
 import { startSweeper } from './status/sweeper.js';
 import { startSyntheticLoop, seedExternalTargets } from './status/synthetic.js';
@@ -333,6 +335,7 @@ app.use( '/api/browser', browserLimiter, browserRouter );
 app.use( '/api/crawl', crawlLimiter, crawlRouter );
 app.use( '/api/crawl4ai', crawlLimiter, crawl4aiRouter );
 app.use( '/api/ingest', ingestRouter );
+app.use( '/api/py', pyLimiter, pythonRouter );
 
 // ── 404 ────────────────────────────────────────────────────
 app.use( (_req, res) => {
