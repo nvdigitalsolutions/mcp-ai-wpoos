@@ -579,7 +579,7 @@ jobs:
           echo "launching $BIN (native)"
           "$BIN" > /tmp/nvoos-boot-native.log 2>&1 &
           BOOT_PID=$!
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             sleep 1
             if ! kill -0 "$BOOT_PID" 2>/dev/null; then
               echo "app exited before the 30 s mark (native) — boot log:"
@@ -613,7 +613,7 @@ jobs:
           # Tear down the native instance cleanly first — the single-instance
           # guard must not redirect this boot to a dying process.
           pkill -f "$APP/Contents/MacOS" 2>/dev/null || true
-          for i in $(seq 1 10); do
+          for _ in $(seq 1 10); do
             pgrep -f "$APP/Contents/MacOS" >/dev/null 2>&1 || break
             sleep 1
           done
@@ -622,7 +622,7 @@ jobs:
           echo "launching $BIN (Intel slice under Rosetta)"
           arch -x86_64 "$BIN" > /tmp/nvoos-boot-rosetta.log 2>&1 &
           BOOT_PID=$!
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             sleep 1
             if ! kill -0 "$BOOT_PID" 2>/dev/null; then
               echo "app exited before the 30 s mark (rosetta) — boot log:"
