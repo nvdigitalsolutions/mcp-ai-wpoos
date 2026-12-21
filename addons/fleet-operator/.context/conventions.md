@@ -4,13 +4,13 @@
 
 | Path | Role |
 |------|------|
-| `/home/ppuhgmkjff` | Workspace root — context layer + skills + Hermes home |
-| `/home/ppuhgmkjff/.context/` | Layered context files (this file lives here) |
-| `/home/ppuhgmkjff/.context/active/` | Active task files (`<task-slug>.md`) |
-| `/home/ppuhgmkjff/.context/archive/` | Completed task files |
-| `/home/ppuhgmkjff/.context/roles/` | Sub-agent role prompts |
-| `/home/ppuhgmkjff/.agents/skills/` | Curated skills (progressive disclosure) |
-| `/home/ppuhgmkjff/.hermes/` | Hermes runtime state |
+| `<hermes-home>` | Workspace root — context layer + skills + Hermes home |
+| `<hermes-home>/.context/` | Layered context files (this file lives here) |
+| `<hermes-home>/.context/active/` | Active task files (`<task-slug>.md`) |
+| `<hermes-home>/.context/archive/` | Completed task files |
+| `<hermes-home>/.context/roles/` | Sub-agent role prompts |
+| `<hermes-home>/.agents/skills/` | Curated skills (progressive disclosure) |
+| `<hermes-home>/.hermes/` | Hermes runtime state |
 | Plugin worktree | Host-dependent; Windows host: `F:\GITHUB\worktrees\mcp-ai-wpoos\<branch>\mcp-ai-wpoos` |
 
 ## File conventions
