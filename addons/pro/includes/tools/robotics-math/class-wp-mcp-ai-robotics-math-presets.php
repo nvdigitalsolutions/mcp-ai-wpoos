@@ -47,6 +47,66 @@ final class WP_MCP_AI_Robotics_Math_Presets {
 					),
 				),
 			),
+			'robo_math_weekly_sensing_check'  => array(
+				'name'          => __( 'Weekly Robotics Math Sensing Check', 'mcp-ai-wpoos-pro' ),
+				'description'   => __( 'Runs triangulation, LiDAR mapping, sensor fusion and a Kalman filter step over fixed inputs and presents the returned numbers. Never sends anything.', 'mcp-ai-wpoos-pro' ),
+				'toolkit'       => 'robotics_math',
+				'category'      => 'education',
+				'icon'          => 'dashicons-visibility',
+				'schedule_type' => 'assistant_run',
+				'schedule'      => 'weekly',
+				'tags'          => array( 'robotics', 'math', 'sensing', 'weekly' ),
+				'schedule_data' => array(
+					'assistant_config' => array(
+						'message' => 'Call robo_math_triangulate for two rays, robo_math_lidar_to_points for a short scan, robo_math_sensor_fusion for two estimates and robo_math_kalman_filter for one 1D step. Summarise the returned values only and end without sending anything.',
+					),
+				),
+			),
+			'robo_math_weekly_planning_check' => array(
+				'name'          => __( 'Weekly Robotics Math Planning Check', 'mcp-ai-wpoos-pro' ),
+				'description'   => __( 'Runs path planning, obstacle avoidance and trajectory generation over fixed inputs and presents the returned numbers. Never sends anything.', 'mcp-ai-wpoos-pro' ),
+				'toolkit'       => 'robotics_math',
+				'category'      => 'education',
+				'icon'          => 'dashicons-editor-ol',
+				'schedule_type' => 'assistant_run',
+				'schedule'      => 'weekly',
+				'tags'          => array( 'robotics', 'math', 'planning', 'weekly' ),
+				'schedule_data' => array(
+					'assistant_config' => array(
+						'message' => 'Call robo_math_plan_path on a small grid, robo_math_avoid_obstacles for one obstacle and robo_math_trajectory for a trapezoidal profile. Summarise the returned values only and end without sending anything.',
+					),
+				),
+			),
+			'robo_math_weekly_control_check'  => array(
+				'name'          => __( 'Weekly Robotics Math Control Check', 'mcp-ai-wpoos-pro' ),
+				'description'   => __( 'Runs a PID step and a step-response simulation over fixed inputs and presents the returned numbers. Never sends anything.', 'mcp-ai-wpoos-pro' ),
+				'toolkit'       => 'robotics_math',
+				'category'      => 'education',
+				'icon'          => 'dashicons-admin-generic',
+				'schedule_type' => 'assistant_run',
+				'schedule'      => 'weekly',
+				'tags'          => array( 'robotics', 'math', 'control', 'weekly' ),
+				'schedule_data' => array(
+					'assistant_config' => array(
+						'message' => 'Call robo_math_pid_step with kp=1, ki=0.5, kd=0.1, dt=0.1, setpoint 2, measurement 0 and robo_math_simulate_step_response for a short horizon. Summarise the returned values only and end without sending anything.',
+					),
+				),
+			),
+			'robo_math_weekly_rl_check'       => array(
+				'name'          => __( 'Weekly Robotics Math RL Check', 'mcp-ai-wpoos-pro' ),
+				'description'   => __( 'Evaluates a deterministic policy and aggregates rewards over fixed inputs and presents the returned numbers. Never sends anything.', 'mcp-ai-wpoos-pro' ),
+				'toolkit'       => 'robotics_math',
+				'category'      => 'education',
+				'icon'          => 'dashicons-chart-line',
+				'schedule_type' => 'assistant_run',
+				'schedule'      => 'weekly',
+				'tags'          => array( 'robotics', 'math', 'rl', 'weekly' ),
+				'schedule_data' => array(
+					'assistant_config' => array(
+						'message' => 'Call robo_math_evaluate_policy for a short reward sequence and robo_math_reward_aggregate over fixed per-step rewards. Summarise the returned values only and end without sending anything.',
+					),
+				),
+			),
 		);
 	}
 
