@@ -31,6 +31,11 @@ repo root for the full design).
 - **Optional AI polish** — Stage-2 pass via your NV oOS WordPress assistant
   (transcript text only, assistant credential in the OS keychain) or any
   OpenAI-compatible endpoint. A provider failure never blocks the paste.
+  Local providers: **LM Studio**, **Ollama**, and **Unsloth** (Unsloth Studio /
+  `unsloth run`, default `http://localhost:8888/v1`, bearer API key
+  `sk-unsloth-…` required) — e.g. `unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL`.
+  The Unsloth provider sends `enable_tools: false` on every request
+  (no host code execution) and `enable_thinking: false` by default.
 - **Live camera preview + object detection** (feature `camera`/`vision`) — a
   local webcam preview with on-device YOLO object detection and stable
   per-object tracking (SORT + click-to-pin). An opt-in **label-polish layer**

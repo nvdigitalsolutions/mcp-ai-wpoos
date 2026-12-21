@@ -29,6 +29,7 @@ pub const KEY_NVOOS_CREDENTIAL: &str = "nvoos/assistant-credential";
 pub const KEY_OPENAI_API_KEY: &str = "openai-compat/api-key";
 pub const KEY_LM_STUDIO_TOKEN: &str = "lm-studio/bearer-token";
 pub const KEY_OLLAMA_TOKEN: &str = "ollama/bearer-token";
+pub const KEY_UNSLOTH_TOKEN: &str = "unsloth/api-key";
 pub const KEY_WP_USERNAME: &str = "nvoos/wp-username";
 pub const KEY_WP_APP_PASSWORD: &str = "nvoos/wp-app-password";
 
@@ -254,6 +255,10 @@ impl AppState {
 
     pub fn has_ollama_token(&self) -> bool {
         self.secrets.get(KEY_OLLAMA_TOKEN).ok().flatten().is_some()
+    }
+
+    pub fn has_unsloth_token(&self) -> bool {
+        self.secrets.get(KEY_UNSLOTH_TOKEN).ok().flatten().is_some()
     }
 
     /// Whether a WP application password (for embedded STT) is stored.
@@ -512,6 +517,8 @@ impl AppState {
                 crate::cleanup::providers::local_openai::LocalKind {
                     name: "Ollama",
                     id: "ollama",
+                    requires_auth: false,
+                    unsloth_safety: false,
                 },
                 &settings.ollama.base_url,
                 &settings.vision.polish_model,
@@ -523,6 +530,8 @@ impl AppState {
                 crate::cleanup::providers::local_openai::LocalKind {
                     name: "LM Studio",
                     id: "lm_studio",
+                    requires_auth: false,
+                    unsloth_safety: false,
                 },
                 &settings.lm_studio.base_url,
                 &settings.vision.polish_model,
@@ -779,6 +788,8 @@ impl AppState {
                 crate::cleanup::providers::local_openai::LocalKind {
                     name: "Ollama",
                     id: "ollama",
+                    requires_auth: false,
+                    unsloth_safety: false,
                 },
                 &settings.ollama.base_url,
                 &settings.gestures.deictic_model,
@@ -789,6 +800,8 @@ impl AppState {
                 crate::cleanup::providers::local_openai::LocalKind {
                     name: "LM Studio",
                     id: "lm_studio",
+                    requires_auth: false,
+                    unsloth_safety: false,
                 },
                 &settings.lm_studio.base_url,
                 &settings.gestures.deictic_model,
@@ -848,6 +861,18 @@ impl AppState {
         let settings = self.settings_snapshot();
         crate::cleanup::providers::ollama::OllamaProvider::new(
             &settings.ollama,
+            self.secrets.as_ref(),
+        )
+    }
+
+    /// Build an Unsloth provider from stored settings + keychain API key
+    /// (required; a missing key is an auth error).
+    pub fn unsloth_provider(
+        &self,
+    ) -> AppResult<crate::cleanup::providers::unsloth::UnslothProvider> {
+        let settings = self.settings_snapshot();
+        crate::cleanup::providers::unsloth::UnslothProvider::new(
+            &settings.unsloth,
             self.secrets.as_ref(),
         )
     }

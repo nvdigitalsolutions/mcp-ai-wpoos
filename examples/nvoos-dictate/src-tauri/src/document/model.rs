@@ -114,6 +114,8 @@ fn provider_for(
             LocalKind {
                 name: "LM Studio",
                 id: "lm_studio",
+                requires_auth: false,
+                unsloth_safety: false,
             },
             settings.lm_studio.base_url.clone(),
             settings.lm_studio.load_timeout_ms,
@@ -123,6 +125,8 @@ fn provider_for(
             LocalKind {
                 name: "Ollama",
                 id: "ollama",
+                requires_auth: false,
+                unsloth_safety: false,
             },
             settings.ollama.base_url.clone(),
             settings.ollama.load_timeout_ms,

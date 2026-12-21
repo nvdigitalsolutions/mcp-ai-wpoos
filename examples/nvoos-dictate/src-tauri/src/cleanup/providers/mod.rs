@@ -13,9 +13,11 @@ pub mod nvoos;
 pub mod ollama;
 mod openai_compat;
 pub(crate) mod openai_shape;
+pub mod unsloth;
 
 pub use lm_studio::LmStudioConnectionTest;
 pub use ollama::OllamaConnectionTest;
+pub use unsloth::UnslothConnectionTest;
 
 use async_trait::async_trait;
 
@@ -49,7 +51,7 @@ pub struct PolishMeta {
 /// A Stage-2 polish provider.
 #[async_trait]
 pub trait CleanupProvider: Send + Sync {
-    /// Provider id: `openai_compat` | `nvoos`.
+    /// Provider id: `openai_compat` | `nvoos` | `lm_studio` | `ollama` | `unsloth`.
     fn id(&self) -> &'static str;
 
     /// The model this provider will request, when it is known (empty = let
@@ -168,6 +170,15 @@ fn build_one(
                 &config, secrets,
             )?)))
         }
+        "unsloth" => {
+            let mut config = settings.unsloth.clone();
+            if let Some(model) = model {
+                config.model = model.to_string();
+            }
+            Ok(Some(Box::new(unsloth::UnslothProvider::new(
+                &config, secrets,
+            )?)))
+        }
         "nvoos" => {
             let mut config = settings.nvoos.clone();
             if let Some(model) = model {
@@ -221,5 +232,30 @@ mod tests {
         .unwrap()
         .unwrap();
         assert_eq!(provider.model(), Some("configured-default"));
+    }
+
+    #[test]
+    fn unsloth_chain_slot_builds_with_model() {
+        let settings = Settings::default();
+        let store = InMemorySecretStore::default();
+        store
+            .set(crate::state::KEY_UNSLOTH_TOKEN, "sk-unsloth-test")
+            .unwrap();
+
+        let provider = build_one(
+            "unsloth",
+            Some("unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL"),
+            &settings,
+            &store,
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(provider.id(), "unsloth");
+        assert_eq!(
+            provider.model(),
+            Some("unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL")
+        );
+        // The default config is untouched by the per-slot override.
+        assert_eq!(settings.unsloth.base_url, "http://localhost:8888/v1");
     }
 }

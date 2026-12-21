@@ -16,7 +16,7 @@ use crate::config::Settings;
 use crate::error::{AppError, AppResult};
 use crate::state::{
     AppState, SecretStore, KEY_LM_STUDIO_TOKEN, KEY_NVOOS_CREDENTIAL, KEY_OLLAMA_TOKEN,
-    KEY_OPENAI_API_KEY, KEY_WP_APP_PASSWORD, KEY_WP_USERNAME,
+    KEY_OPENAI_API_KEY, KEY_UNSLOTH_TOKEN, KEY_WP_APP_PASSWORD, KEY_WP_USERNAME,
 };
 use crate::storage::db::{MeetingRow, TranscriptRow};
 
@@ -34,6 +34,7 @@ pub struct StatusInfo {
     pub openai_key_stored: bool,
     pub lm_studio_token_stored: bool,
     pub ollama_token_stored: bool,
+    pub unsloth_token_stored: bool,
     pub wp_app_password_stored: bool,
     pub meeting_recording: bool,
     pub system_audio_available: bool,
@@ -147,6 +148,7 @@ pub fn get_status(state: State<'_, AppState>) -> AppResult<StatusInfo> {
         openai_key_stored: state.has_openai_key(),
         lm_studio_token_stored: state.has_lm_studio_token(),
         ollama_token_stored: state.has_ollama_token(),
+        unsloth_token_stored: state.has_unsloth_token(),
         wp_app_password_stored: state.has_wp_app_password(),
         meeting_recording: state.recorder.is_recording(),
         system_audio_available: crate::meetings::system_audio_available(),
@@ -211,6 +213,7 @@ fn polish_summary(settings: &Settings) -> String {
         "openai_compat" => ("OpenAI-compatible", Some(&settings.openai_compat.model)),
         "lm_studio" => ("LM Studio", Some(&settings.lm_studio.model)),
         "ollama" => ("Ollama", Some(&settings.ollama.model)),
+        "unsloth" => ("Unsloth", Some(&settings.unsloth.model)),
         "nvoos" => ("NV oOS", settings.nvoos.polish_model.as_deref()),
         _ => return "off (deterministic only)".to_string(),
     };
@@ -507,6 +510,7 @@ pub struct CredentialDiagnostics {
     pub openai_key_stored: bool,
     pub lm_studio_token_stored: bool,
     pub ollama_token_stored: bool,
+    pub unsloth_token_stored: bool,
     pub wp_credentials_stored: bool,
 }
 
@@ -668,6 +672,7 @@ pub fn get_diagnostics(state: State<'_, AppState>) -> AppResult<DiagnosticsInfo>
             openai_key_stored: state.has_openai_key(),
             lm_studio_token_stored: state.has_lm_studio_token(),
             ollama_token_stored: state.has_ollama_token(),
+            unsloth_token_stored: state.has_unsloth_token(),
             wp_credentials_stored: state.has_wp_app_password(),
         },
         vision: vision_diagnostics(&state, &settings),
@@ -1158,6 +1163,33 @@ pub async fn test_ollama_connection(
     Ok(provider.test_connection().await)
 }
 
+#[tauri::command]
+pub fn set_unsloth_token(
+    window: tauri::Window,
+    state: State<'_, AppState>,
+    token: String,
+) -> AppResult<()> {
+    main_window_only(&window)?;
+    if token.trim().is_empty() {
+        return Err(AppError::Auth("token must not be empty".into()));
+    }
+    persist_secret_verified(&state.secrets, KEY_UNSLOTH_TOKEN, token.trim())
+}
+
+#[tauri::command]
+pub fn clear_unsloth_token(window: tauri::Window, state: State<'_, AppState>) -> AppResult<()> {
+    main_window_only(&window)?;
+    state.secrets.delete(KEY_UNSLOTH_TOKEN)
+}
+
+#[tauri::command]
+pub async fn test_unsloth_connection(
+    state: State<'_, AppState>,
+) -> AppResult<crate::cleanup::providers::unsloth::UnslothConnectionTest> {
+    let provider = state.unsloth_provider()?;
+    Ok(provider.test_connection().await)
+}
+
 // ---- WP application password (embedded STT auth) --------------------------
 
 #[tauri::command]
@@ -1468,6 +1500,8 @@ pub async fn test_vision_polish(
         crate::cleanup::providers::local_openai::LocalKind {
             name: "LM Studio",
             id: "lm_studio",
+            requires_auth: false,
+            unsloth_safety: false,
         },
         &settings.lm_studio.base_url,
         &settings.vision.polish_model,
