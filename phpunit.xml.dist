@@ -40,6 +40,9 @@
             <!-- Robotics Training standalone smoke harness (Proposal 210). Run directly:
                  php tests/pro/tools/robotics-training/smoke-run.php -->
             <exclude>tests/pro/tools/robotics-training/smoke-run.php</exclude>
+            <!-- Robotics Mathematics standalone smoke harness (Proposal 220). Run directly:
+                 php tests/pro/tools/robotics-math/smoke-run.php -->
+            <exclude>tests/pro/tools/robotics-math/smoke-run.php</exclude>
             <exclude>tests/helpers</exclude>
             <!-- Shared corpus/harness helpers: plain functions, no TestCase
                  subclass, so discovery warns "Class <name> cannot be found".

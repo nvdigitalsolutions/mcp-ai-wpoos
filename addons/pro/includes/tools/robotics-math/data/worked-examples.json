@@ -1,0 +1,337 @@
+{
+  "name": "robotics-math-worked-examples",
+  "version": "1.0.0",
+  "description": "Deterministic oracle fixtures for the twelve robotics mathematics concepts. Expected values are analytical (closed form) or fixed by the textbook definition.",
+  "examples": [
+    {
+      "id": "rot-roundtrip",
+      "concept": "rotation_matrices",
+      "tool": "robo_math_rotation",
+      "inputs": {
+        "operation": "convert",
+        "format": "quaternion",
+        "values": [0.0, 0.0, 0.7071067811865476, 0.7071067811865476],
+        "to_format": "matrix"
+      },
+      "expected": {
+        "matrix": [[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]],
+        "tolerance": 1e-9
+      }
+    },
+    {
+      "id": "tf-compose",
+      "concept": "rotation_matrices",
+      "tool": "robo_math_transform",
+      "inputs": {
+        "operation": "compose",
+        "transforms": [
+          { "rotation": [0.0, 0.0, 0.7071067811865476, 0.7071067811865476], "translation": [1.0, 0.0, 0.0] },
+          { "rotation": [0.0, 0.0, 0.0, 1.0], "translation": [0.0, 2.0, 0.0] }
+        ]
+      },
+      "expected": {
+        "translation": [-1.0, 0.0, 0.0],
+        "tolerance": 1e-9
+      }
+    },
+    {
+      "id": "fk-two-link",
+      "concept": "forward_kinematics",
+      "tool": "robo_math_forward_kinematics",
+      "inputs": {
+        "model": { "type": "chain", "links": [{ "length": 1.0 }, { "length": 1.0 }] },
+        "joints": { "values": [0.0, 0.0] }
+      },
+      "expected": {
+        "position": [2.0, 0.0, 0.0],
+        "tolerance": 1e-9
+      }
+    },
+    {
+      "id": "fk-dh",
+      "concept": "forward_kinematics",
+      "tool": "robo_math_forward_kinematics",
+      "inputs": {
+        "model": {
+          "type": "dh",
+          "params": [
+            { "a": 1.0, "alpha": 0.0, "d": 0.0, "theta": 0.0 },
+            { "a": 1.0, "alpha": 0.0, "d": 0.0, "theta": 0.0 }
+          ]
+        },
+        "joints": { "values": [0.0, 0.0] }
+      },
+      "expected": {
+        "position": [2.0, 0.0, 0.0],
+        "tolerance": 1e-9
+      }
+    },
+    {
+      "id": "ik-two-link-reach",
+      "concept": "inverse_kinematics",
+      "tool": "robo_math_inverse_kinematics",
+      "inputs": {
+        "model": { "type": "chain", "links": [{ "length": 1.0 }, { "length": 1.0 }] },
+        "target": [1.2, 0.8],
+        "elbow": "up"
+      },
+      "expected": {
+        "converged": true,
+        "residual_max": 1e-4,
+        "tolerance": 1e-4
+      }
+    },
+    {
+      "id": "ik-unreachable",
+      "concept": "inverse_kinematics",
+      "tool": "robo_math_inverse_kinematics",
+      "inputs": {
+        "model": { "type": "chain", "links": [{ "length": 1.0 }, { "length": 1.0 }] },
+        "target": [5.0, 0.0]
+      },
+      "expected": {
+        "error": "robo_math_unreachable"
+      }
+    },
+    {
+      "id": "triangulate-2ray",
+      "concept": "triangulation",
+      "tool": "robo_math_triangulate",
+      "inputs": {
+        "rays": [
+          { "origin": [0.0, 0.0, 0.0], "direction": [1.0, 1.0, 0.0] },
+          { "origin": [2.0, 0.0, 0.0], "direction": [-1.0, 1.0, 0.0] }
+        ]
+      },
+      "expected": {
+        "position": [1.0, 1.0, 0.0],
+        "tolerance": 1e-9
+      }
+    },
+    {
+      "id": "lidar-90deg",
+      "concept": "lidar_mapping",
+      "tool": "robo_math_lidar_to_points",
+      "inputs": {
+        "scan": [{ "range": 1.0, "angle": 0.0 }, { "range": 1.0, "angle": 90.0 }],
+        "angle_unit": "deg"
+      },
+      "expected": {
+        "points": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]],
+        "tolerance": 1e-9
+      }
+    },
+    {
+      "id": "fusion-2est",
+      "concept": "sensor_fusion",
+      "tool": "robo_math_sensor_fusion",
+      "inputs": {
+        "estimates": [
+          { "value": [10.0], "variance": 1.0 },
+          { "value": [12.0], "variance": 1.0 }
+        ]
+      },
+      "expected": {
+        "estimate": [11.0],
+        "variance": 0.5,
+        "weights": [0.5, 0.5],
+        "tolerance": 1e-9
+      }
+    },
+    {
+      "id": "fusion-asym",
+      "concept": "sensor_fusion",
+      "tool": "robo_math_sensor_fusion",
+      "inputs": {
+        "estimates": [
+          { "value": [10.0], "variance": 1.0 },
+          { "value": [12.0], "variance": 9.0 }
+        ]
+      },
+      "expected": {
+        "estimate": [10.2],
+        "weights": [0.9, 0.1],
+        "tolerance": 1e-9
+      }
+    },
+    {
+      "id": "kalman-1d",
+      "concept": "kalman_filtering",
+      "tool": "robo_math_kalman_filter",
+      "inputs": {
+        "model": "1d_position",
+        "state": { "mean": [0.0], "covariance": [[1.0]] },
+        "Q": [[0.1]],
+        "R": [[1.0]],
+        "measurement": [2.0]
+      },
+      "expected": {
+        "posterior_mean": [1.0476190476190477],
+        "gain": [[0.5238095238095238]],
+        "innovation": [2.0],
+        "tolerance": 1e-6
+      }
+    },
+    {
+      "id": "kalman-cv",
+      "concept": "kalman_filtering",
+      "tool": "robo_math_kalman_filter",
+      "inputs": {
+        "model": "2d_constant_velocity",
+        "dt": 0.5,
+        "state": { "mean": [0.0, 1.0], "covariance": [[1.0, 0.0], [0.0, 1.0]] },
+        "Q": [[0.01, 0.0], [0.0, 0.01]],
+        "R": [[0.5]]
+      },
+      "expected": {
+        "prior_mean": [0.5, 1.0],
+        "tolerance": 1e-9
+      }
+    },
+    {
+      "id": "astar-grid",
+      "concept": "path_planning",
+      "tool": "robo_math_plan_path",
+      "inputs": {
+        "planner": "astar",
+        "grid": {
+          "occupancy": [
+            [0, 0, 0, 0, 0],
+            [0, 0, 1, 0, 0],
+            [0, 0, 1, 0, 0],
+            [0, 0, 0, 0, 0],
+            [0, 0, 0, 0, 0]
+          ],
+          "resolution": 1.0,
+          "origin": [0.0, 0.0]
+        },
+        "start": [0, 0],
+        "goal": [4, 4]
+      },
+      "expected": {
+        "cost": 6.82842712,
+        "collision_free": true,
+        "tolerance": 1e-6
+      }
+    },
+    {
+      "id": "plan-no-path",
+      "concept": "path_planning",
+      "tool": "robo_math_plan_path",
+      "inputs": {
+        "planner": "astar",
+        "grid": {
+          "occupancy": [
+            [0, 0, 1, 0],
+            [0, 0, 1, 0],
+            [1, 1, 1, 0],
+            [0, 0, 0, 0]
+          ],
+          "resolution": 1.0,
+          "origin": [0.0, 0.0]
+        },
+        "start": [0, 0],
+        "goal": [3, 3]
+      },
+      "expected": {
+        "error": "robo_math_no_path"
+      }
+    },
+    {
+      "id": "traj-quintic",
+      "concept": "trajectory_planning",
+      "tool": "robo_math_trajectory",
+      "inputs": {
+        "type": "quintic",
+        "start": [0.0],
+        "end": [1.0],
+        "duration": 1.0,
+        "samples": 5
+      },
+      "expected": {
+        "boundary_check": true,
+        "start_pos": [0.0],
+        "end_pos": [1.0],
+        "tolerance": 1e-9
+      }
+    },
+    {
+      "id": "traj-trapezoid",
+      "concept": "trajectory_planning",
+      "tool": "robo_math_trajectory",
+      "inputs": {
+        "type": "trapezoidal",
+        "start": [0.0],
+        "end": [2.0],
+        "v_max": 1.0,
+        "a_max": 1.0,
+        "samples": 21
+      },
+      "expected": {
+        "duration": 3.0,
+        "boundary_check": true,
+        "tolerance": 1e-9
+      }
+    },
+    {
+      "id": "avoid-1obs",
+      "concept": "obstacle_avoidance",
+      "tool": "robo_math_avoid_obstacles",
+      "inputs": {
+        "position": [0.0, 0.0],
+        "goal": [10.0, 0.0],
+        "obstacles": [{ "position": [1.0, 0.0], "radius": 0.5 }],
+        "max_speed": 1.0,
+        "influence_radius": 2.0
+      },
+      "expected": {
+        "safe_velocity": [1.0, 0.0],
+        "repulsive": [-0.5, 0.0],
+        "tolerance": 1e-9
+      }
+    },
+    {
+      "id": "pid-step",
+      "concept": "pid_control",
+      "tool": "robo_math_pid_step",
+      "inputs": {
+        "config": { "kp": 1.0, "ki": 0.5, "kd": 0.1 },
+        "setpoint": 2.0,
+        "measurement": 0.0,
+        "dt": 0.1
+      },
+      "expected": {
+        "output": 2.1,
+        "terms_p": 2.0,
+        "terms_i": 0.1,
+        "tolerance": 1e-9
+      }
+    },
+    {
+      "id": "rl-return",
+      "concept": "reinforcement_learning",
+      "tool": "robo_math_reward_aggregate",
+      "inputs": {
+        "rewards": [1.0, 1.0, 1.0],
+        "discount": 0.9
+      },
+      "expected": {
+        "return": 3.0,
+        "discounted_return": 2.71,
+        "tolerance": 1e-9
+      }
+    },
+    {
+      "id": "rl-value",
+      "concept": "reinforcement_learning",
+      "tool": "robo_math_evaluate_policy",
+      "inputs": {
+        "q_table": [[1.0, 2.0], [3.0, 4.0]]
+      },
+      "expected": {
+        "value": [2.0, 4.0],
+        "tolerance": 1e-9
+      }
+    }
+  ]
+}

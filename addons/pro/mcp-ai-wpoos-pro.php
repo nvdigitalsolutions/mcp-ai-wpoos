@@ -1915,6 +1915,31 @@ if ( ! function_exists( 'wp_mcp_ai_pro_register_tools' ) ) {
 			$pro_tools               = array_merge( $pro_tools, $robotics_training_tools );
 		}
 
+		// Add Robotics Mathematics Toolkit tools if enabled (Proposal 220 — deterministic math & control verification).
+		if ( ! empty( $settings['enable_robotics_math_toolkit'] ) ) {
+			$robotics_math_tools = array(
+				'WP_MCP_AI_Tool_Robo_Math_Rotation'              => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-math/class-wp-mcp-ai-tool-robo-math-rotation.php',
+				'WP_MCP_AI_Tool_Robo_Math_Transform'             => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-math/class-wp-mcp-ai-tool-robo-math-transform.php',
+				'WP_MCP_AI_Tool_Robo_Math_Forward_Kinematics'    => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-math/class-wp-mcp-ai-tool-robo-math-forward-kinematics.php',
+				'WP_MCP_AI_Tool_Robo_Math_Inverse_Kinematics'    => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-math/class-wp-mcp-ai-tool-robo-math-inverse-kinematics.php',
+				'WP_MCP_AI_Tool_Robo_Math_Jacobian'              => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-math/class-wp-mcp-ai-tool-robo-math-jacobian.php',
+				'WP_MCP_AI_Tool_Robo_Math_Workspace'             => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-math/class-wp-mcp-ai-tool-robo-math-workspace.php',
+				'WP_MCP_AI_Tool_Robo_Math_Triangulate'           => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-math/class-wp-mcp-ai-tool-robo-math-triangulate.php',
+				'WP_MCP_AI_Tool_Robo_Math_Lidar_To_Points'       => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-math/class-wp-mcp-ai-tool-robo-math-lidar-to-points.php',
+				'WP_MCP_AI_Tool_Robo_Math_Sensor_Fusion'         => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-math/class-wp-mcp-ai-tool-robo-math-sensor-fusion.php',
+				'WP_MCP_AI_Tool_Robo_Math_Kalman_Filter'         => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-math/class-wp-mcp-ai-tool-robo-math-kalman-filter.php',
+				'WP_MCP_AI_Tool_Robo_Math_Plan_Path'             => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-math/class-wp-mcp-ai-tool-robo-math-plan-path.php',
+				'WP_MCP_AI_Tool_Robo_Math_Avoid_Obstacles'       => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-math/class-wp-mcp-ai-tool-robo-math-avoid-obstacles.php',
+				'WP_MCP_AI_Tool_Robo_Math_Trajectory'            => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-math/class-wp-mcp-ai-tool-robo-math-trajectory.php',
+				'WP_MCP_AI_Tool_Robo_Math_Pid_Step'              => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-math/class-wp-mcp-ai-tool-robo-math-pid-step.php',
+				'WP_MCP_AI_Tool_Robo_Math_Simulate_Step_Response' => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-math/class-wp-mcp-ai-tool-robo-math-simulate-step-response.php',
+				'WP_MCP_AI_Tool_Robo_Math_Evaluate_Policy'       => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-math/class-wp-mcp-ai-tool-robo-math-evaluate-policy.php',
+				'WP_MCP_AI_Tool_Robo_Math_Reward_Aggregate'      => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-math/class-wp-mcp-ai-tool-robo-math-reward-aggregate.php',
+				'WP_MCP_AI_Tool_Robo_Math_Plot'                  => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-math/class-wp-mcp-ai-tool-robo-math-plot.php',
+			);
+			$pro_tools           = array_merge( $pro_tools, $robotics_math_tools );
+		}
+
 		// Add GTmetrix Performance Toolkit tools if enabled (Pro feature — GTmetrix API testing, deterministic analysis, WPCode fix delivery).
 		if ( ! empty( $settings['enable_gtmetrix_toolkit'] ) ) {
 			$gtmetrix_toolkit_tools = array(
