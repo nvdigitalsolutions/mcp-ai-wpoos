@@ -316,17 +316,17 @@ proposal, not a toggle).
 
 ## Task checklist
 
-- [ ] T0-01 snapshot `~/.hermes` + record versions + confirm auth on
-- [ ] T1-01 scaffold `extensions/nv-oos-webui-ops/{extension.json,manifest.json,README.md,assets/*}`
-- [ ] T1-02 implement rail button + overlay + settings + skin
-- [ ] T1-03 static checks (`node --check`, `json.tool`, `innerHTML` review)
-- [ ] T2-01 deploy bundle to host extension dir
-- [ ] T2-02 merge install-manifest entry (backup first)
-- [ ] T2-03 browser reload + console clean + status entry
-- [ ] T3-01 install no-sidecar gallery wave
-- [ ] T4-01 (optional) sidecar wave behind `token-v1` consent
-- [ ] T5-01 (optional) upgrade WebUI → unlock version-gated entries
-- [ ] T6-01 record results here + in the runbook + host skill reference
+- [x] T0-01 snapshot `~/.hermes` + record versions + confirm auth on
+- [x] T1-01 scaffold `extensions/nv-oos-webui-ops/{extension.json,manifest.json,README.md,assets/*}`
+- [x] T1-02 implement rail button + overlay + settings + skin
+- [x] T1-03 static checks (`node --check`, `json.tool`, `innerHTML` review)
+- [x] T2-01 deploy bundle to host extension dir
+- [x] T2-02 merge install-manifest entry (backup first)
+- [x] T2-03 browser reload + console clean + status entry
+- [x] T3-01 install no-sidecar gallery wave (17 installed, 26 enabled)
+- [ ] T4-01 (optional) sidecar wave behind `token-v1` consent — **deferred, not consented**
+- [ ] T5-01 (optional) upgrade WebUI → unlock version-gated entries — **deferred**
+- [x] T6-01 record results here + in the runbook + host skill reference
 
 ---
 
