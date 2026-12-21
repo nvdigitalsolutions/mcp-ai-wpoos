@@ -112,6 +112,7 @@ abstract class WP_MCP_AI_Robotics_Math_Tool_Base implements WP_MCP_AI_Tool_Inter
 	 * @return WP_Error|null
 	 */
 	protected function guard() {
+		// phpcs:ignore WordPress.WP.Capabilities.Undetermined -- Capability comes from get_required_capability(), which returns 'read'.
 		if ( ! current_user_can( $this->get_required_capability() ) ) {
 			return new WP_Error(
 				'robo_math_forbidden',

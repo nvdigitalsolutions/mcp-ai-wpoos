@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable -- Standalone CLI oracle harness with minimal WordPress stubs; not loaded by WordPress or PHPUnit.
 /**
  * Robotics Mathematics toolkit — standalone oracle smoke harness.
  *
