@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * Tests for the Python worker forwarder (Proposal 221 Phase 2).
+ * @fileoverview Tests for the Python worker forwarder (Proposal 221 Phase 2).
  *
  * The forwarder mirrors the full-Crawl4AI proxy (routes/crawl.js): 503 when
  * MEDIA_WORKER_PY_URL is unset, 502 when the upstream fetch throws, and a

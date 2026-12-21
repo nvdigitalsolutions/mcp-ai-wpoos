@@ -32,11 +32,20 @@ def test_transcribe_missing_input_is_400(client):
 
 
 def test_transcribe_invalid_audio_is_400(client):
+    """Invalid audio is 400 when the transcribe extra is installed.
+
+    Without faster-whisper (the default install — the extra is opt-in) the
+    route answers 503 capability_unavailable before decoding, so the
+    invalid-audio check never runs. Accept either.
+    """
+    import importlib.util
+
     r = client.post(
         "/api/py/transcribe",
         files={"file": ("bad.wav", b"not audio", "audio/wav")},
     )
-    assert r.status_code == 400
+    expected = 400 if importlib.util.find_spec("faster_whisper") else 503
+    assert r.status_code == expected
 
 
 def test_transcribe_degrades_to_503_when_dependency_missing(client, monkeypatch):

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * Python worker forwarder — the SSRF-validated, token-gated relay to the
+ * @fileoverview Python worker forwarder — the SSRF-validated, token-gated relay to the
  * NV oOS Python sidecar (`addons/media-worker-py`, Proposal 221).
  *
  * When MEDIA_WORKER_PY_URL points at the Python worker, the Node worker
