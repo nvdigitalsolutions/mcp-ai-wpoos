@@ -132,6 +132,7 @@
     "addons/mcp-wordpress-gateway": "GPL-3.0-or-later",
     "addons/media-studio": "GPL-3.0-or-later",
     "addons/media-worker": "LicenseRef-Proprietary",
+    "addons/media-worker-py": "LicenseRef-Proprietary",
     "addons/nvoos-astro-bridge": "LicenseRef-Proprietary",
     "addons/nvoos-design-system": "GPL-3.0-or-later",
     "addons/nvoos-wifi": "GPL-3.0-or-later",

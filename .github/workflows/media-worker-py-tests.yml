@@ -1,0 +1,112 @@
+name: Media Worker Python Tests
+
+# Proposal 221. The Python sidecar (addons/media-worker-py) had no CI — the
+# `uv run pytest` suite and the Node forwarder tests were unproven on a runner.
+#
+# Non-blocking soak, same convention as media-worker-tests.yml: the job stays
+# `continue-on-error: true` until it has been green on ten consecutive pull
+# requests. A first-time blocking job that fails for an installation reason
+# blocks every merge.
+#
+# The forwarder job is included because the Node worker's `/api/py/*` routes
+# are the only path the plugin reaches the Python side through — a green Python
+# suite alone does not prove the seam.
+
+on:
+  pull_request:
+    paths:
+      - 'addons/media-worker-py/**'
+      - 'addons/media-worker/src/routes/python.js'
+      - 'addons/media-worker/src/routes/python.test.js'
+      - '.github/workflows/media-worker-py-tests.yml'
+  push:
+    branches: [ main ]
+    paths:
+      - 'addons/media-worker-py/**'
+      - 'addons/media-worker/src/routes/python.js'
+      - 'addons/media-worker/src/routes/python.test.js'
+      - '.github/workflows/media-worker-py-tests.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: media-worker-py-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-worker:
+    runs-on: ubuntu-latest
+
+    # SOAK — see the header. Non-blocking by decision, not by accident.
+    continue-on-error: true
+
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # PEP 735 dependency-groups need a uv that reads them; pin the version
+      # (Proposal 174 §6: an older uv cannot read dependency-groups).
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: '0.12.3'
+
+      - name: Install dependencies
+        working-directory: addons/media-worker-py
+        run: uv sync --locked
+
+      # The tests are dependency-free, so a green suite alone would not prove
+      # the native wheels resolved. `shapely` is the geometry engine the
+      # first capability cannot run without; loading it is the cheapest honest
+      # assertion that the native tree installed.
+      - name: Assert native modules load
+        working-directory: addons/media-worker-py
+        run: |
+          uv run python -c "import shapely, pyproj, zxingcpp, librosa, mutagen; print('shapely', shapely.__version__)"
+
+      - name: Version sync gate (pyproject == version.py)
+        working-directory: addons/media-worker-py
+        run: |
+          uv run python -c "
+          import re
+          pp = open('pyproject.toml').read()
+          v = re.search(r'^version = \"([0-9.]+)\"', pp, re.M).group(1)
+          vp = open('src/version.py').read()
+          w = re.search(r'WORKER_VERSION = \"([0-9.]+)\"', vp).group(1)
+          assert v == w, f'pyproject {v} != version.py {w}'
+          print('version sync ok:', v)
+          "
+
+      - name: Run the test suite
+        working-directory: addons/media-worker-py
+        run: uv run pytest
+
+  forwarder:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: 'npm'
+          cache-dependency-path: addons/media-worker/package-lock.json
+
+      - name: Install dependencies
+        working-directory: addons/media-worker
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+          PUPPETEER_SKIP_CHROMIUM_DOWNLOAD: 'true'
+        run: npm ci --ignore-engines --no-audit --no-fund
+
+      - name: Run the forwarder tests
+        working-directory: addons/media-worker
+        run: node --test src/routes/python.test.js
