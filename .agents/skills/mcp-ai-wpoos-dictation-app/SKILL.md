@@ -63,6 +63,30 @@ examples/nvoos-dictate/
   (whisper needs CMake + libclang on PATH — see below; whisper+parakeet
   co-link because the vendored whisper-rs-sys compiles whisper.cpp with
   the static CRT /MT, matching sherpa-onnx's prebuilt libs).
+  **`whisper` + an `ort` feature, without `silero-vad`, does NOT link
+  (LNK2038).**
+  `ort-sys` links the ONNX Runtime **statically** by default (that is why
+  `vision`/`moonshine`/`memory`/`snippet-onnx`/`gestures`, none of which
+  set ort's `cuda` feature, bring a `/MD` static `onnxruntime.lib`). Those
+  `/MD` objects collide with `whisper`'s `/MT` whisper.cpp at link time:
+  `LNK2038: 'RuntimeLibrary': value 'MT_StaticRelease' doesn't match value
+  'MD_DynamicRelease'`, then `LNK1169`. Verified 2026-12-21 on the
+  reference PC: `--features whisper,vision` (also `whisper,moonshine`,
+  `whisper,memory`, `whisper,snippet-onnx`) fail to link; so does
+  `whisper,vision,camera,gestures`. **Having `silero-vad` in the set flips
+  the link to succeed.** Empirically, `--features whisper,vision,silero-vad`
+  and `whisper,moonshine,silero-vad` both link (verified 2026-12-21), while
+  the same sets without `silero-vad` fail. (Mechanism: `silero-vad-rs`
+  depends on `ort` with ort's `cuda` feature, which makes `ort-sys`'s
+  `prefer_dynamic_linking()` return true — but the union exe still shows
+  no `onnxruntime.dll` import, so do not rely on the *why*, only on the
+  measured matrix.) This is why the complete union links — it carries
+  `silero-vad` — but a
+  hand-picked subset with `whisper` plus any ort feature and **without**
+  `silero-vad` will not. **Complete builds work** because the union keeps
+  `silero-vad`; **minimal clippy/check subsets** that pair `whisper` with an
+  ort feature must include `silero-vad` (the complete build is the only
+  documented gold path — do not drop `silero-vad` from it).
   **"Complete" build** (every opt-in surface) is the union of all
   feature-gated modules — engines + vision + agent + mcp + snippet OCR + document:
   `npm run tauri -- build --debug --no-bundle --features fastconformer,parakeet,whisper,silero-vad,camera,vision,gestures,agent,mcp,snippet,snippet-onnx,document,snippet-pdf,memory,capture`.
