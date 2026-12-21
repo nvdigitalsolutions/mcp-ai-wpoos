@@ -491,6 +491,11 @@ has `jobs.json`, `executions.db`, and a fresh `ticker_heartbeat` (seconds-scale)
   — the script pointed at `/opt/hermes/hermes-venv/bin/python3.13`, a path that
   does not exist (real venv = `/opt/hermes/.venv/bin/python3`). Fixed the script;
   the next tick went **`completed`** (2026-12-21 09:15:49). ✅
+- **Verified holding (2026-12-21 11:03):** `executions` table — 19 completed, all
+  after 09:15; the 981 failures are **historical** (min 2026-12-17 23:28, max
+  2026-12-21 09:09:55) from before the venv-path fix. Recent runs (every ~6 min)
+  are all `completed`. Note: `sqlite3` CLI is absent on the host — query via
+  `/opt/hermes/.venv/bin/python3 -c "import sqlite3 …"`.
 - **Skills:** 77 skills under `~/.hermes/skills/`. Sync path is
   `bin/sync-skills-to-hermes.js` (wraps `bin/hermes-skill-sync.js`; needs
   `HERMES_WEBUI_URL` + `HERMES_WEBUI_PASSWORD` from env / `~/.nvoos-bridge.env`;
@@ -562,10 +567,15 @@ has `jobs.json`, `executions.db`, and a fresh `ticker_heartbeat` (seconds-scale)
       the allowlisted tools and `tools/call` executes + denies out-of-allowlist
       (§8.3, fixed 2026-12-21).
 - [x] **Extension scaffold + install**: `deploy/hermes/app-scaffold/webui-extension/`
-      → `~/.hermes/webui/extensions/nv-oos-hello/`, runtime manifest includes it;
-      `HERMES_WEBUI_EXTENSION_DIR` decision still open (gallery dir works as-is).
+      → `~/.hermes/webui/extensions/nv-oos-hello/`, runtime manifest includes it.
+      **`HERMES_WEBUI_EXTENSION_DIR` decision resolved:** leave unset — the gallery
+      default `~/.hermes/webui/extensions/` (0700-owned by the app user) works and
+      the install manifest already drives discovery; setting a separate dir adds
+      no isolation value (same user) and would hide the 4 gallery extensions.
 - [ ] Tailnet/firewall hardening: decide + execute (needs the owner's `tailscale up`
-      auth key — cannot be done autonomously; host is pre-staged. §4.2).
+      auth key — cannot be done autonomously; host is pre-staged. §4.2). Interim:
+      restrict 9610 at the Cloudways firewall, or accept the password gate
+      (HTTPS + rate-limit 5/IP + Secure cookie). Tracked as the only open DoD item.
 
 ---
 
