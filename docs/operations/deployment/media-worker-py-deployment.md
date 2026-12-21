@@ -94,24 +94,40 @@ Verified live on Hermes:
 **Reachability from the Node worker (Velocity) — one owner gate.** The worker
 binds loopback, so it is reachable **only from Hermes itself** until one of:
 
-1. **Tailnet (Proposal 206/218)** — `tailscale up` on Hermes is the open DoD
-   item (installed, logged out; needs the owner's auth key). Then the Node
-   worker reaches it at the tailnet name.
+1. **Tailnet (Proposal 206/218)** — **done on Hermes (2026-12-21):** Hermes
+   joined the tailnet in userspace-networking mode (`tailscaled --tun=userspace-networking`,
+   `tailscale up` as the app user, no root needed). `http://<hermes-tailnet-ip>:3200`
+   answers from any tailnet peer (verified from the laptop). **Still open:** the
+   Velocity host is **not** a tailnet node, so it cannot route the tailnet IP —
+   `POST /api/py/geometry/buffer` through `worker.nvoos.cloud` answers `502`
+   (connect timeout). Installing Tailscale on the Velocity app is a
+   Cloudways-managed step (needs support / dashboard access).
 2. **A Caddy route** on Hermes's HTTPS front (the same one serving `:9610`) —
-   `root`-owned config, not accessible to the app user.
+   Cloudways Caddy terminates TLS on `:9610`; its config is `root`-owned and
+   not accessible to the app user. A path block such as
+   `handle_path /media-worker-py/* { reverse_proxy 127.0.0.1:3200 }` would
+   expose the worker over HTTPS (`…:9610/media-worker-py/`). Needs Cloudways
+   support or whoever holds root on the host.
 
-Until one exists, set on the Node worker:
+Until either route exists the forwarder is in its designed safe state: when
+`MEDIA_WORKER_PY_URL` is set but the route does not exist, `/api/py/*` answers
+`502 upstream_unreachable` (connect timeout) — distinct from
+`503 service_not_configured` when the URL is unset — and the plugin's local
+fallback runs unchanged.
 
-```
-MEDIA_WORKER_PY_URL=                     # unset → /api/py/* answer 503
-```
+**Token alignment (done 2026-12-21).** The Python worker's `WORKER_API_TOKEN`
+must equal the Node worker's `WORKER_API_TOKEN` (the forwarder sends the
+latter as `X-Site-Token`). On Hermes that value is read from
+`~/.hermes/.env` → `MEDIA_WORKER_PY_TOKEN` by `ctl.sh`; set it to the
+Velocity `WORKER_API_TOKEN` and `./ctl.sh stop && ./ctl.sh start`. Verified:
+the Velocity token returns **200** from the Hermes worker on
+`POST /api/py/geometry/buffer` (it was 401 before).
 
-(an unset URL is the designed safe state — the plugin's local fallback runs).
-
-**Node worker (separate host — Velocity).** Once the route exists, set
+**Node worker (separate host — Velocity).** Once a route exists, set
 `MEDIA_WORKER_PY_URL` to the private address (e.g. the tailnet URL
-`http://hermes:3200`) and the **same** `WORKER_API_TOKEN` as
-`MEDIA_WORKER_PY_TOKEN` on Hermes.
+`http://<hermes-tailnet-ip>:3200`, or `…:9610/media-worker-py` for the Caddy
+path) and the **same** `WORKER_API_TOKEN` as `MEDIA_WORKER_PY_TOKEN` on
+Hermes.
 
 **Plain Docker (E2E on a dev box):**
 
