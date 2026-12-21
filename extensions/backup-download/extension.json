@@ -3,7 +3,7 @@
   "name": "Backup Download",
   "description": "Create a downloadable Hermes backup right from the WebUI. Wraps the native `hermes backup` command via a loopback sidecar — full or quick snapshot — and assembles the zip in the browser through the authenticated WebUI proxy (proxied responses are capped at 512 KB, so the file is fetched in 448 KB chunks and saved as one download).",
   "version": "0.1.0",
-  "author": "ppuhgmkjff-workspace",
+  "author": "hermes-workspace",
   "assets": {
     "scripts": [
       "assets/backup-download.js"

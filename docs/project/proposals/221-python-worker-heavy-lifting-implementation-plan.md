@@ -66,12 +66,12 @@ prefixes mounted in `src/index.js` are `/api/{image,video,social,workflow,pdf,do
 
 ### 1.3 Host check — PASSED (2026-12-21)
 
-SSH via `C:\Users\rasta\Documents\ssh keys\hermes_private_key.ppk` to
-`ppuhgmkjff@143.198.220.232:22556` (app user, no sudo). Verified:
+SSH via a private key from the operator key store to
+`<ssh-user>@<host-ip>:<ssh-port>` (app user, no sudo). Verified:
 
 | Check | Result |
 |---|---|
-| Identity | `ppuhgmkjff` on `hermes-1659557-533.cloudwaysagents.com` |
+| Identity | `<ssh-user>` on `<hermes-host>` |
 | Python | **3.13.5** (stdlib `http.server` importable) |
 | Port 3200 | **free** before, **clean after** the probe |
 | Loopback service | `python3 -m http.server 3200 --bind 127.0.0.1` → **HTTP 200** on `127.0.0.1:3200/` |

@@ -11,7 +11,7 @@
 ## Executive Summary
 
 > **Live-state correction (verified on the host, 2026-12-21):** the host runs
-> bare-metal (source install) on Cloudways server 1659557 / app 533 and is
+> bare-metal (source install) on a dedicated Cloudways server/app and is
 > reachable over HTTPS via **Cloudways Caddy — there is no Cloudflare Access**
 > in front (the `cloudflareaccess.com` CSP entry is the WebUI's built-in default
 > CSP). The live gate is the WebUI password + HTTPS; `HERMES_WEBUI_SECURE` was

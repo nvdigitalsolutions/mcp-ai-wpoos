@@ -16,7 +16,7 @@
 ## Executive Summary
 
 Proposal 218 stood up the hosting side of the Hermes integration on Cloudways
-(server 1659557 / app 533, WebUI **0.52.106**, Agent **0.19.0**) and left a
+(the dedicated Cloudways server/app, WebUI **0.52.106**, Agent **0.19.0**) and left a
 documented gap: the WebUI already exposes a rich **extension contract**
 (`docs/EXTENSIONS.md`) and points at a **vetted one-click gallery**
 (`hermes-webui/hermes-webui-extensions`), but the host carries only the four

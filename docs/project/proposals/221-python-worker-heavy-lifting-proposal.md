@@ -222,7 +222,7 @@ Only if demand exists (OQ-3). Pick one of these three, in order of preference:
 | **Dedicated Cloudways app** | when CPU/GPU pressure shares the box | separate deploy cadence |
 | **GPU host** (RunPod/Modal, §11.3) | only if tier 2/3 is justified | $0.75–$3.95 per GPU-hour; not a default |
 
-**The Hermes host is a real advantage here** (OQ-2): it is a managed, supervised, Python-capable box that already exists, so Phase 1 can prove the forwarder against a live host without provisioning anything new. Port 3200 is free (the host uses 9610/10610/13989/22556).
+**The Hermes host is a real advantage here** (OQ-2): it is a managed, supervised, Python-capable box that already exists, so Phase 1 can prove the forwarder against a live host without provisioning anything new. Port 3200 is free (the host uses 9610/10610/13989/<ssh-port>).
 
 ### 6.3 Statelessness and the deploy-cleanup rule
 

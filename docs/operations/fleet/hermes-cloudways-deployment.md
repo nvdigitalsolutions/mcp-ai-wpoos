@@ -17,37 +17,37 @@ on the host (`~/.hermes/.env`, 0600) and in the operator's password manager.
 
 | Item | Value |
 |---|---|
-| Hostname | `hermes-1659557-533.cloudwaysagents.com` |
-| Cloudways server / app | **1659557** / **533** |
-| SSH | `ppuhgmkjff@143.198.220.232` **port 22556** (app user uid 1003, **no sudo**) |
+| Hostname | `<hermes-host>` |
+| Cloudways server / app | <server-id> / <app-id> |
+| SSH | `<ssh-user>@<host-ip>` **port <ssh-port>** (app user uid 1003, **no sudo**) |
 | OS / Python | Debian 13 "trixie", kernel 6.1; Python **3.13.5** (`/opt/hermes/.venv`) |
 | Hermes Agent | `/opt/hermes` — **v0.19.0 (2026.7.20)**, upstream `3ef6bbd2`, pkg 1.0.0 |
 | Hermes WebUI | `/opt/hermes-webui` — **0.52.106**, pkg 1.0.0, `server.py` |
 | Gateway | `hermes gateway run --no-supervise` — port **10610** |
 | WebUI | `/opt/hermes-webui/server.py` — port **9610** |
 | Webhook | port **13989** |
-| State dir | `/home/ppuhgmkjff/.hermes` (config.yaml, `.env` 0600, skills/, plugins/, webui/, cron/, memories/) |
-| WebUI state | `/home/ppuhgmkjff/.hermes/webui` (sessions, settings.json, workspace, `env.snapshot.json` **0600**) |
-| Plugins | `/home/ppuhgmkjff/.hermes/plugins` — `ops-dashboard`, `test-page` |
+| State dir | `<hermes-home>/.hermes` (config.yaml, `.env` 0600, skills/, plugins/, webui/, cron/, memories/) |
+| WebUI state | `<hermes-home>/.hermes/webui` (sessions, settings.json, workspace, `env.snapshot.json` **0600**) |
+| Plugins | `<hermes-home>/.hermes/plugins` — `ops-dashboard`, `test-page` |
 | Extensions | `~/.hermes/webui/extensions/` — `backup-download`, `custom-branding`, `external-app-tab`, `mcp-tool-shortcuts`, `nv-oos-webui-ops` |
 | Ops scripts | `~/hermes-ops/rotate-logs.sh`, `~/hermes-ops/versions.lock` |
 | Logs | `~/logs/webui.log` (bounded to ~2 MB tail 2026-12-21), `~/logs/gateway.log` (6.3 MB) |
-| Public WebUI | `https://hermes-1659557-533.cloudwaysagents.com:9610` — HTTPS via Cloudways Caddy (**no Cloudflare Access**), WebUI password gate |
+| Public WebUI | `https://<hermes-host>:9610` — HTTPS via Cloudways Caddy (**no Cloudflare Access**), WebUI password gate |
 
 Ports (decode from `/proc/net/tcp` if `ss`/`netstat` missing — both are):
-`2972`=10610 · `258A`=9610 · `36A5`=13989 · `581C`=22556.
+`2972`=10610 · `258A`=9610 · `36A5`=13989 · `581C`=<ssh-port>.
 
 ### Connecting
 
-**SSH key auth is installed (2026-12-21)** — the app user `ppuhgmkjff` now has a
+**SSH key auth is installed (2026-12-21)** — the app user `<ssh-user>` now has a
 key in `~/.ssh/authorized_keys` (0600). Use the private key (`.ppk` in the
 operator's key store, never in the repo):
 
 ```bash
 PLINK="/c/Program Files/PuTTY/plink.exe"
-"$PLINK" -ssh -P 22556 -batch \
+"$PLINK" -ssh -P <ssh-port> -batch \
   -i "/path/to/hermes_private_key.ppk" \
-  ppuhgmkjff@143.198.220.232 "whoami; hostname"
+  <ssh-user>@<host-ip> "whoami; hostname"
 ```
 
 Password auth still works as a fallback (the app-user password in the password
@@ -56,7 +56,7 @@ manager); **rotate it** — it is no longer needed for the day-to-day path.
 - First connect: drop `-batch` and accept the host key (or pipe `y`).
 - For non-trivial commands use `-m scriptfile` (strip CR with
   `sed -i 's/\r$//'`), not a long inline string.
-- `$HOME` is `/home/ppuhgmkjff`.
+- `$HOME` is `<hermes-home>`.
 
 ---
 
@@ -65,9 +65,9 @@ manager); **rotate it** — it is no longer needed for the day-to-day path.
 > **Corrected 2026-12-21.** There is **no Cloudflare Access** in front of `:9610`.
 > Earlier docs inferred it from the CSP `connect-src https://*.cloudflareaccess.com`
 > entry — that is the WebUI's built-in default CSP, not an Access gate.
-> Verified: `hermes-…cloudwaysagents.com` resolves to **143.198.220.232** (origin)
+> Verified: the hostname resolves to **<host-ip>** (origin)
 > and the response is `Server: HermesWebUI Python/3.13.5`, `Via: 1.1 Caddy`
-> (no `cf-*` headers); `https://143.198.220.232:9610/login` (direct IP) also 200;
+> (no `cf-*` headers); `https://<host-ip>:9610/login` (direct IP) also 200;
 > `http://…:9610` → 308 to https.
 
 - **HTTPS** (Cloudways Caddy terminates TLS; HTTP is 308-redirected to HTTPS).
@@ -121,7 +121,7 @@ fault; monitor it.
 
 ## 4. Start / stop / restart / health
 
-All as `ppuhgmkjff`, no root:
+All as `<ssh-user>`, no root:
 
 ```bash
 # WebUI
@@ -140,7 +140,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:9610/health   # 200
 
 # From outside (direct / hostname; HTTPS via Caddy)
 curl -sk -o /dev/null -w '%{http_code}\n' \
-  https://hermes-1659557-533.cloudwaysagents.com:9610/login              # 200 / Access challenge
+  https://<hermes-host>:9610/login              # 200 / Access challenge
 ```
 
 The Cloudways loopback probe hits `9610 /` (HEAD) every ~4 s → `501` in
@@ -335,7 +335,7 @@ Source: `extensions/nv-oos-webui-ops/` (repo). Installed at
 Deploy (no WebUI restart needed for a manifest bundle — just reload):
 ```bash
 tar czf /tmp/nv-oos-webui-ops.tgz -C extensions nv-oos-webui-ops
-"$PLINK" -ssh -P 22556 -batch -i "$KEY" "$HOST" \
+"$PLINK" -ssh -P <ssh-port> -batch -i "$KEY" "$HOST" \
   'tar xzf - -C ~/.hermes/webui/extensions' < /tmp/nv-oos-webui-ops.tgz
 ```
 

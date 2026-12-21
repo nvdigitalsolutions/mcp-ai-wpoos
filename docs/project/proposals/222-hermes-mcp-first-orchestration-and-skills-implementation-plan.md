@@ -11,20 +11,20 @@
 
 ```bash
 PLINK="/c/Program Files/PuTTY/plink.exe"
-KEY="/c/Users/rasta/Documents/ssh keys/hermes_private_key.ppk"
-HOST="ppuhgmkjff@143.198.220.232"
+KEY="/path/to/hermes_private_key.ppk"
+HOST="<ssh-user>@<host-ip>"
 
 # 0.a backup ~/.hermes (rollback point)
-"$PLINK" -ssh -P 22556 -batch -i "$KEY" "$HOST" \
+"$PLINK" -ssh -P <ssh-port> -batch -i "$KEY" "$HOST" \
   'cd ~ && tar czf ~/hermes-backup-$(date +%Y%m%d-%H%M%S).tar.gz .hermes && ls -lh ~/hermes-backup-*.tar.gz | tail -1'
 
 # 0.b inventory of composio refs (must be removed)
-"$PLINK" -ssh -P 22556 -batch -i "$KEY" "$HOST" \
+"$PLINK" -ssh -P <ssh-port> -batch -i "$KEY" "$HOST" \
   'grep -rn "composio" ~/.hermes/config.yaml ~/.hermes/skills --include="*.md" --include="*.yaml" 2>/dev/null | grep -v ".archive" | head'
 
 # 0.c MCP servers currently enabled
-"$PLINK" -ssh -P 22556 -batch -i "$KEY" "$HOST" \
-  '/opt/hermes/.venv/bin/python3 -c "import yaml;d=yaml.safe_load(open(\"/home/ppuhgmkjff/.hermes/config.yaml\"));[print(k,v.get(\"enabled\")) for k,v in (d.get(\"mcp_servers\") or {}).items()]"'
+"$PLINK" -ssh -P <ssh-port> -batch -i "$KEY" "$HOST" \
+  '/opt/hermes/.venv/bin/python3 -c "import yaml;d=yaml.safe_load(open(\"<hermes-home>/.hermes/config.yaml\"));[print(k,v.get(\"enabled\")) for k,v in (d.get(\"mcp_servers\") or {}).items()]"'
 ```
 
 **Exit gate:** backup exists; composio refs enumerated; enabled MCP servers recorded.
