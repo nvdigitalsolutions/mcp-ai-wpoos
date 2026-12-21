@@ -24,6 +24,14 @@ export type AppCategory =
   | 'Docs'
   | 'Browser';
 
+/** One slot in the Stage-2 failover chain (Proposal 215). */
+export interface ProviderChainEntry {
+  /** Provider id: disabled | openai_compat | nvoos | lm_studio | ollama | unsloth. */
+  id: string;
+  /** Per-slot model override; null/blank keeps the provider's configured model. */
+  model?: string | null;
+}
+
 export interface Settings {
   hotkey: {
     ptt_key: string; // RAlt | RCtrl
@@ -40,6 +48,13 @@ export interface Settings {
   };
   cleanup: {
     provider: string; // disabled | openai_compat | lm_studio | ollama | unsloth | nvoos
+    /**
+     * Ordered failover chain (Proposal 215). When non-empty the single
+     * `provider` above is ignored and each entry is tried in order within
+     * `wait_for_llm_ms`. `model` optionally overrides the provider's model
+     * for that slot only (null/blank = the provider's configured model).
+     */
+    provider_chain?: ProviderChainEntry[];
     polish_enabled: boolean;
     wait_for_llm_ms: number;
     replace_on_completion: boolean;

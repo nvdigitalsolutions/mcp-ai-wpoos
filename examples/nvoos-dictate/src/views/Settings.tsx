@@ -11,6 +11,7 @@ import {
   type ModelSpec,
   type OllamaConnectionTest,
   type PermissionInfo,
+  type ProviderChainEntry,
   type Settings,
   type StatusInfo,
   type UnslothConnectionTest,
@@ -182,6 +183,13 @@ export default function SettingsView({ onChanged, status }: Props) {
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => void flush(), 400);
     return Promise.resolve();
+  };
+
+  // Failover chain editor (Proposal 215). Writes through the same debounced
+  // patch so the chain is saved with the rest of the cleanup config.
+  const patchChain = (chain: ProviderChainEntry[]): Promise<void> => {
+    const current = latestRef.current ?? settings;
+    return patch({ cleanup: { ...current.cleanup, provider_chain: chain } });
   };
 
   const downloadModel = async (model: string) => {
@@ -928,6 +936,10 @@ export default function SettingsView({ onChanged, status }: Props) {
               }
             />
           </label>
+          <ProviderChainEditor
+            chain={settings.cleanup.provider_chain ?? []}
+            onChange={patchChain}
+          />
         </section>
       )}
 
@@ -2550,5 +2562,104 @@ function ApiKeyPanel({
       onClear={onClear}
       label={label}
     />
+  );
+}
+
+/** Stage-2 polish providers that can appear in the failover chain. */
+const POLISH_PROVIDER_OPTIONS: { value: string; label: string }[] = [
+  { value: 'nvoos', label: 'NV oOS assistant (your WordPress site)' },
+  { value: 'openai_compat', label: 'OpenAI-compatible API' },
+  { value: 'lm_studio', label: 'LM Studio (local model)' },
+  { value: 'ollama', label: 'Ollama (local model)' },
+  { value: 'unsloth', label: 'Unsloth (local model)' },
+];
+
+/**
+ * Ordered failover-chain editor (Proposal 215).
+ *
+ * Empty = the single "Stage-2 AI polish" provider above is used. Non-empty =
+ * each slot is tried in order within the `Wait for polish` budget until one
+ * succeeds; the single provider is ignored while a chain is set.
+ */
+function ProviderChainEditor({
+  chain,
+  onChange,
+}: {
+  chain: ProviderChainEntry[];
+  onChange: (next: ProviderChainEntry[]) => Promise<void>;
+}) {
+  const setSlot = (index: number, partial: Partial<ProviderChainEntry>) => {
+    const next = chain.map((slot, i) => (i === index ? { ...slot, ...partial } : slot));
+    void onChange(next);
+  };
+
+  const addSlot = () => void onChange([...chain, { id: 'lm_studio', model: null }]);
+
+  const removeSlot = (index: number) => {
+    void onChange(chain.filter((_, i) => i !== index));
+  };
+
+  const moveSlot = (index: number, delta: -1 | 1) => {
+    const target = index + delta;
+    if (target < 0 || target >= chain.length) return;
+    const next = [...chain];
+    [next[index], next[target]] = [next[target], next[index]];
+    void onChange(next);
+  };
+
+  return (
+    <div className="stack">
+      <h3>Failover chain (advanced)</h3>
+      <p className="muted">
+        Optional. When a chain is set, the single Stage-2 provider above is ignored: slots are
+        tried in order until one succeeds, all within the <em>Wait for polish</em> budget
+        (shared, not per-slot). Leave empty to use the single provider.
+      </p>
+      {chain.length === 0 && (
+        <p className="muted">No chain set — using the Stage-2 AI polish provider above.</p>
+      )}
+      {chain.map((slot, index) => (
+        <div className="row" key={index}>
+          <select
+            value={slot.id}
+            onChange={(e) => setSlot(index, { id: e.target.value })}
+          >
+            {POLISH_PROVIDER_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+          <input
+            type="text"
+            placeholder="model override (empty = provider default)"
+            value={slot.model ?? ''}
+            onChange={(e) => setSlot(index, { model: e.target.value || null })}
+          />
+          <button
+            type="button"
+            onClick={() => moveSlot(index, -1)}
+            disabled={index === 0}
+            title="Move up"
+          >
+            ↑
+          </button>
+          <button
+            type="button"
+            onClick={() => moveSlot(index, 1)}
+            disabled={index === chain.length - 1}
+            title="Move down"
+          >
+            ↓
+          </button>
+          <button type="button" onClick={() => removeSlot(index)} title="Remove slot">
+            Remove
+          </button>
+        </div>
+      ))}
+      <button type="button" onClick={addSlot}>
+        Add chain slot
+      </button>
+    </div>
   );
 }
