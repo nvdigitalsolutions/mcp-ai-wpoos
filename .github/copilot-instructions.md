@@ -145,6 +145,7 @@ bin/codex-startup.sh
   - Validate file uploads and MIME types
 - **Documentation**: All classes, methods, and functions must have PHPDoc blocks
 - **Tool authoring rules (Unix Theory P0–P6)**: Tool `execute()` returns the canonical envelope (success array or `WP_Error`, **never** `array( 'success' => false, ... )`) and obeys the two-gate sanitisation rule (sanitize `$arguments[...]` at entry, escape every value at exit). Two custom PHPCS sniffs (`WPMCPAI.Tools.CanonicalReturnEnvelope`, `WPMCPAI.Tools.SanitizeAtEntry`) enforce this at severity 5. See [`CLAUDE.md`](../CLAUDE.md) → "Tool Return Format — Canonical Envelope" and "Tool Sanitisation — Two-Gate Rule" for full rationale and examples.
+- **WooCommerce product attributes — call `set_id()`**: A `WC_Product_Attribute` built with only `set_name( 'pa_brand' )` + term-ID options (no `set_id()`, so `is_taxonomy()` is false) is stored as a *custom* attribute and the Additional information table prints the **term IDs** (`1859`, `201`) instead of the labels. Taxonomy attributes need `set_id( wc_attribute_taxonomy_id_by_name( 'brand' ) )` + term IDs; custom attributes take option names as strings. See [`.context/conventions.md`](../.context/conventions.md) → "WooCommerce Product Attributes".
 
 ### JavaScript Standards
 
