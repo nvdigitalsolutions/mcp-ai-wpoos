@@ -1,5 +1,46 @@
 # oOS – Changelog
 
+## [1.2.40] - 2026-12-22
+
+### Added — Robotics Mathematics Pro Toolkit (Proposal 220, #9090)
+
+- **18 deterministic `robo_math_*` Pro tools** (`addons/pro/includes/tools/robotics-math/`, gated by `enable_robotics_math_toolkit`): `robo_math_rotation`, `robo_math_transform`, `robo_math_forward_kinematics`, `robo_math_inverse_kinematics`, `robo_math_jacobian`, `robo_math_workspace`, `robo_math_triangulate`, `robo_math_lidar_to_points`, `robo_math_sensor_fusion`, `robo_math_kalman_filter`, `robo_math_plan_path`, `robo_math_avoid_obstacles`, `robo_math_trajectory`, `robo_math_pid_step`, `robo_math_simulate_step_response`, `robo_math_evaluate_policy`, `robo_math_reward_aggregate`, `robo_math_plot`. Pure-PHP computation across five service families (geometry/rotations, kinematics, sensing, planning/control, RL evaluation) plus a deterministic SVG plot — advisory and off-robot, REP 103 conventions, per-result diagnostics and a 20-fixture oracle catalog.
+- Wired into the Pro module registry, tool registration, Tools section toggle, Pro settings, schedule/workflow presets, coverage manifest and PHPUnit config; admin settings page, service/toolkit-toggle tests, base+pro init test, standalone smoke harness, tool index, feature guide and proposal docs.
+- #9091 adds four more `robo_math` schedule presets (meeting the five-preset rule) and bumps the tools-section memory-requirement count to 41; the 18 slugs are added to the capability-flag catalogue (local-only, pro, read-only).
+
+### Added — Python media-worker sidecar (Proposal 221, #9092)
+
+- **New `addons/media-worker-py/` sidecar** (`nvoos-media-worker-py` 0.1.0, `LicenseRef-Proprietary`, Python 3.13, uv-locked): the heavy-lifting capability set with no Node equivalent — 2D geometry, CRS, barcode decode, audio analysis and audio metadata — served over `routes/{audio,barcode,crs,geometry,health,transcribe}.py` with token auth (`src/auth.py`) and version single-source (`src/version.py`).
+- The Node `addons/media-worker` gains `src/routes/python.js` (proxy to the sidecar) plus a `python.test.js`; CI (`media-worker-py-tests.yml`) runs the 35 pytest cases; deployment doc + `.context/media-worker-py.md` added.
+
+### Added — Hermes / fleet-operator orchestration (Proposals 219 & 222, #9087–#9089)
+
+- **Fleet Operator unblocked + Hermes on Cloudways (#9087):** the operator MCP loop is unblocked (`wp_mcp_ai_default_assistant_for_request` filter, `wp_mcp_ai_tool_call_full_registry_when_unscoped` opt-in, operator allowlist authority, operator authenticator + CLI) and Hermes is documented on Cloudways.
+- **NV oOS WebUI bundle (Proposal 219, #9088):** `extensions/nv-oos-webui-ops/` ships the WebUI enhancement (CSS/JS/extension.json/manifest.json) with the phases 3–5 outcome notes (#9089); **Proposal 222** (#9095) adds the MCP-first Hermes orchestration proposal + implementation plan.
+
+### Changed — Docs Hub 0.17.1 → 0.17.2 (#9080)
+
+- Directory links now resolve to their landing page: links to a directory (e.g. `getting-started/`) resolve in priority order `<dir>/readme` → `<dir>/index` → `<dir>`, across the SPA resolver and the server renderer; six SPA cases, two indexer cases and two renderer cases added. `build/nvoos-docs-hub-v0.17.2.zip` is the current artifact; `v0.17.1` is superseded.
+
+### Added — Dictation app Unsloth Stage-2 provider (#9082–#9084)
+
+- **Unsloth joins the Stage-2 polish provider chain (#9084)** (`unsloth.rs`, `LocalKind { requires_auth, unsloth_safety }`, `KEY_UNSLOTH_TOKEN`, default `http://localhost:8888/v1`); the Tauri build defaults to the full feature union and the app releases **0.6.0** (#9082); the macOS-onnx orth-sys bundle is cached/warmed (#9085); a whisper + ort CRT link trap note (#9081) and SC2034 lint fixes (#9086) land alongside.
+
+### Fixed — docs, CI and tooling
+
+- **Host-identifier scrub (#9096):** new `bin/check-no-host-identifiers.sh` + `security-regression.yml` gate scrubs SSH/host identifiers from repo docs.
+- Pro WPCS warnings budget drift recorded (#9093); PHPUnit runs superseded on the same PR are cancelled (#9079); media-worker-py reachability status recorded after the tailnet join (#9097).
+- Skill learnings recorded: `git-ops` + `polyglot-boundary` + `wpcs-sweep` reference (#9094).
+
+### Versioning
+
+- Plugin 1.2.39 → **1.2.40** (header, `WP_MCP_AI_VERSION`, `WP_MCP_AI_PRO_VERSION`, `package.json`, readme.txt Stable tag).
+- Tool count **+18 Pro**: **~413 base + ~1,471 Pro (~1,884 total)** — Pro gains the 18 `robo_math_*` tools; base registry unchanged.
+- Model catalog **2026.12.20** unchanged (266 models, 18 catalog providers); the 19th chat provider Unsloth is unchanged.
+- Addons **34 → 35** (new `media-worker-py` 0.1.0; Docs Hub **0.17.1 → 0.17.2**); packages **28** unchanged; coding-time skills **100** unchanged; security classes **13**; base REST controllers **37**.
+- One in-window `@since 1.2.37` in `includes/class-wp-mcp-ai-rest.php` (`wp_mcp_ai_default_assistant_for_request` filter — added in #9087) corrected to **1.2.40**.
+- Stale **1.2.38** oOS build set (**30 files** — 9 root incl. 4 `.sha256`, 2 optional-components, 19 toolkit-addons) and the superseded `build/nvoos-docs-hub-v0.17.1.zip` (+ `.sha256`) removed; the 1.2.39 set stays as the fallback and `build/nvoos-docs-hub-v0.17.2.zip` is the current docs-hub artifact.
+
 ## [1.2.39] - 2026-12-21
 
 ### Changed — December 20, 2026 model catalog refresh (`2026.12.20`, #9054)
