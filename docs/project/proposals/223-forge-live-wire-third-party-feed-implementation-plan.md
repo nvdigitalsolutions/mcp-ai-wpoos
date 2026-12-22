@@ -445,18 +445,18 @@ Converting it into the NUGL design build is the Phase-6 NUGL run performed
 > designed NUGL home + `bandParity: false`, the `bands` gate, the corpus
 > decision and the deploy, as ordered Phases 0–5.
 
-- [ ] gate off (or bypass minted) and the real site confirmed visible
-- [ ] `staging.nugl.com` HTML readable (plugin off / gate credential)
+- [x] gate off (or bypass minted) and the real site confirmed visible — deployment run `51183629664`: `x-nvoos-gate` absent, `gate.generated.json` mode `off`
+- [x] `staging.nugl.com` HTML readable (plugin off / gate credential) — the build reads the corpus + media (with the fetch-retry seam)
 - [x] flat post URL shape (`routes.posts: "flat"`) — source `/<slug>/` preserved, zero post redirects (§8b.9)
 - [x] `/section/<topic>` route (the new design's five section landings) — §8b.10
-- [ ] `sites/nugl.json`: posts + pages + `feeds: [ wire ]` + design block
+- [x] `sites/nugl.json`: posts + pages + `feeds: [ wire ]` + design block + `deploy.publicOrigin` (staging app host)
 - [x] design pass from the new `nugl.com` (098), not `home-v2`
-- [ ] corpus decision recorded
+- [ ] corpus decision recorded — open: `content.source` stays the live WordPress source (not materialized) until the nugl.com cutover
 - [x] scaffold + build the converted project (`--render ssr`), `astro check` clean
-- [x] redirect map (legacy slugs) merged
+- [x] redirect map (legacy slugs) merged — 1 row (`/posts/` → `/latest/` 301); flat posts self-map
 - [x] `forge verify --feeds` passes (0 fail, 0 warn)
-- [ ] standard gates all pass (bands gate: design-rebuild `sections` render no bands)
-- [ ] deploy to the same Cloudways app; post-deploy smoke; `x-nvoos-gate` gone
+- [ ] standard gates all pass (bands gate: design-rebuild `sections` render no bands) — 11/15 applicable passed, 4 skipped; `bands`/`band flow` skip by design (`bandParity:false`)
+- [x] deploy to the same Cloudways app; post-deploy smoke; `x-nvoos-gate` gone
 
 ### 8b.7 Phase 6 execution log (2026-12-22)
 
