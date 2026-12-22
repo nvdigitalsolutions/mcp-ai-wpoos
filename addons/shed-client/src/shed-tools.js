@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Shed MCP tool mirror.
+ * @fileoverview Shed MCP tool mirror.
  *
  * Mirrors the tool surface of the Shed MCP server (`npx shedcloud mcp`,
  * source `https://github.com/emergentai/shed/blob/main/src/mcp.js`, read

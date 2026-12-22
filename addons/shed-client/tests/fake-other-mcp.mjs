@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Minimal fake upstream MCP site named "other" (not Shed) for the negative
+ * @fileoverview Minimal fake upstream MCP site named "other" (not Shed) for the negative
  * gateway tests. Records the tool names it is asked to call so the test can
  * prove a key bound to "other" never reaches the Shed site.
  *

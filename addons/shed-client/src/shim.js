@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Shed stdio→streamable-HTTP shim.
+ * @fileoverview Shed stdio→streamable-HTTP shim.
  *
  * The NV oOS gateway binds upstreams over HTTP (`NVOOS_SITE_<SLUG>_URL`,
  * src/utils/upstream.js forwards JSON-RPC with a bearer token). Shed's MCP is

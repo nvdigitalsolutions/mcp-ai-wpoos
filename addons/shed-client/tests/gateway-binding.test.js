@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Gateway binding test: bind the Shed shim as a gateway site "shed".
+ * @fileoverview Gateway binding test: bind the Shed shim as a gateway site "shed".
  *
  * Starts:
  *   - the real shim (createShimServer) over the fake Shed MCP (SHED_CLIENT_BIN)

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Static audit for the ShedCloud pilot app (Proposal 200, Phase 2).
+ * @fileoverview Static audit for the ShedCloud pilot app (Proposal 200, Phase 2).
  *
  * No network, no Shed sign-in. Asserts the data-boundary properties the pilot
  * must hold:

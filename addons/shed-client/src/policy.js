@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Shed write gate.
+ * @fileoverview Shed write gate.
  *
  * Every write tool in `SHED_TOOL_POLICY` requires explicit confirmation before
  * the shim forwards it to Shed. Confirmation is a boolean `confirmed: true`

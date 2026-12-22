@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Shed MCP stdio transport.
+ * @fileoverview Shed MCP stdio transport.
  *
  * Shed's MCP server is stdio-only (`npx shedcloud mcp`, newline-delimited
  * JSON-RPC — see src/mcp.js `runMcp()`). This module owns one long-lived

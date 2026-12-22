@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Fake Shed MCP server for tests.
+ * @fileoverview Fake Shed MCP server for tests.
  *
  * Speaks the same newline-delimited JSON-RPC as Shed's `src/mcp.js`
  * (`runMcp`): initialize, tools/list, tools/call. Used by `SHED_CLIENT_BIN`

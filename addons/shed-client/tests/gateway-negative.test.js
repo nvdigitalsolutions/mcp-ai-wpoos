@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Negative gateway tests for the Shed site binding (Proposal 200).
+ * @fileoverview Negative gateway tests for the Shed site binding (Proposal 200).
  *
  * Proves the gateway's authorization and privacy boundaries for a key bound
  * (or not bound) to the `shed` site, using the real gateway app and the real

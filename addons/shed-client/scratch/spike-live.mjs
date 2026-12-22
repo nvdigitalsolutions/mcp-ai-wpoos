@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Live spike: run the REAL `npx shedcloud@0.10.0 mcp` and exercise
+ * @fileoverview Live spike: run the REAL `npx shedcloud@0.10.0 mcp` and exercise
  * initialize → tools/list → tools/call(shed_whoami) over stdio.
  *
  * This does not sign in and does not deploy anything. `shed_whoami` without a

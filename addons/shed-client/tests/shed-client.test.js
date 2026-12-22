@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Tests for @nvdigitalsolutions/nvoos-shed-client.
+ * @fileoverview Tests for @nvdigitalsolutions/nvoos-shed-client.
  *
  * Uses tests/fake-shed-mcp.mjs (via SHED_CLIENT_BIN) so no real Shed CLI or
  * sign-in is required. Covers the tool policy mirror, the write gate, the
