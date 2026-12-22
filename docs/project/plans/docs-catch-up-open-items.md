@@ -445,3 +445,12 @@ CG copies still await the dedicated reconciliation pass.
 - **Astro Forge Proposal 216 (from #9062/#9073):** site MCP operator controls and the learning-repo patterns ship; any forge-sites deploy-verify follow-up stays with the forge workstream.
 - **`bin/check-content-html.php` (from #9076):** informational detector only — no site repair pass was wired; the repair is a separate anchor-asserted `wp eval-file` runbook step.
 - **First noted in:** v1.2.39 plan.
+
+### OI-25 · Follow-ups the 1.2.40 window PRs explicitly deferred (recorded 2026-12-22 by the v1.2.40 pass)
+
+- **Docs Hub 0.17.2 wp.org (from #9080):** `build/nvoos-docs-hub-v0.17.2.zip` is the current artifact; the wp.org SVN upload + resubmission remains a manual owner step (same as 0.17.1, OI-24).
+- **Python media-worker sidecar (from #9092):** `addons/media-worker-py` 0.1.0 lands with Dockerfile, `ctl.sh`, 35 pytest cases and the Node proxy; the tailnet reachability check after join is recorded (#9097) but fleet deployment/rollout stays an ops step (no build ZIP — a deployable service, not a WP plugin).
+- **Robotics Mathematics toolkit (from #9090):** the 18 `robo_math_*` tools ship; any docs-hub/wporg artifact refresh for the new feature guide stays with the docs workstream.
+- **Dictation app 0.6.0 release (from #9082–#9084):** the Unsloth Stage-2 provider and full-feature-union Tauri default land; cutting the Cognition 0.6.0 installers / mirror release is a separate track (same as OI-24).
+- **Hermes orchestration (from #9087–#9089, #9095):** Fleet Operator operator MCP loop unblocked and the NV oOS WebUI bundle + Proposal 222 plan land; the Hermes Cloudways deployment and WebUI phases 6+ stay with that workstream.
+- **First noted in:** v1.2.40 plan.
