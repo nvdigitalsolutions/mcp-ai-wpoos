@@ -2855,6 +2855,86 @@ class WP_MCP_AI_OpenAI_Client_Test extends WP_UnitTestCase {
 		$this->assertFalse( WP_MCP_AI_OpenAI_Client::is_codex_model( 'claude-sonnet-4-6' ) );
 		$this->assertFalse( WP_MCP_AI_OpenAI_Client::is_codex_model( 'gemini-3-pro-preview' ) );
 	}
+
+	/**
+	 * A 400 "Unsupported parameter: 'max_tokens'" is corrected once by flipping
+	 * the token-limit key to `max_completion_tokens` and re-sending.
+	 */
+	public function test_create_chat_completion_retries_with_max_completion_tokens() {
+		$settings                   = WP_MCP_AI_Admin_Settings::get_default_settings();
+		$settings['openai_api_key'] = 'sk-test';
+		update_option( WP_MCP_AI_Admin_Settings::OPTION_NAME, $settings );
+
+		$client = new WP_MCP_AI_Force_Chat_Client();
+		$bodies = array();
+		$filter = function ( $preempt, $args, $url ) use ( &$bodies ) {
+			$bodies[] = json_decode( $args['body'], true );
+
+			if ( 1 === count( $bodies ) ) {
+				return array(
+					'headers'  => array(),
+					'body'     => wp_json_encode(
+						array(
+							'error' => array(
+								'message' => "Unsupported parameter: 'max_tokens' is not supported with this model. Use 'max_completion_tokens' instead.",
+								'type'    => 'invalid_request_error',
+							),
+						)
+					),
+					'response' => array(
+						'code'    => 400,
+						'message' => 'Bad Request',
+					),
+				);
+			}
+
+			return array(
+				'headers'  => array(),
+				'body'     => wp_json_encode(
+					array(
+						'id'      => 'chatcmpl-corrected',
+						'choices' => array(
+							array(
+								'message' => array(
+									'role'    => 'assistant',
+									'content' => 'ok',
+								),
+							),
+						),
+					)
+				),
+				'response' => array(
+					'code'    => 200,
+					'message' => 'OK',
+				),
+			);
+		};
+
+		add_filter( 'pre_http_request', $filter, 10, 3 );
+
+		$response = $client->create_chat_completion(
+			array(
+				array(
+					'role'    => 'user',
+					'content' => 'Hello',
+				),
+			),
+			array(
+				'model'      => 'gpt-6.2-sol',
+				'max_tokens' => 3000,
+			)
+		);
+
+		remove_filter( 'pre_http_request', $filter, 10 );
+
+		$this->assertIsArray( $response );
+		$this->assertSame( 'chatcmpl-corrected', $response['id'] );
+		$this->assertCount( 2, $bodies, 'A single corrected retry should be issued.' );
+		$this->assertSame( 3000, $bodies[0]['max_tokens'] );
+		$this->assertArrayNotHasKey( 'max_completion_tokens', $bodies[0] );
+		$this->assertSame( 3000, $bodies[1]['max_completion_tokens'] );
+		$this->assertArrayNotHasKey( 'max_tokens', $bodies[1] );
+	}
 }
 
 /**

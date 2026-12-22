@@ -228,6 +228,61 @@ class Test_Research_Completion_Trait extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The gpt-5+ OpenAI family (including the gpt-6 models the Pro tools
+	 * default to) rejects `max_tokens` with a 400, so the trait renames the
+	 * budget key before the first request is sent.
+	 */
+	public function test_gpt6_uses_max_completion_tokens() {
+		$client = $this->fake_client( array( $this->completion( '{"ok":true}' ) ) );
+		$probe  = $this->make_probe();
+
+		$result = $probe->run(
+			$client,
+			array(
+				array(
+					'role'    => 'user',
+					'content' => 'u',
+				),
+			),
+			'openai',
+			'gpt-6.2-sol',
+			array(
+				'temperature' => 0.2,
+				'max_tokens'  => 2000,
+			)
+		);
+
+		$this->assertIsArray( $result );
+		$this->assertSame( 'gpt-6.2-sol', $result['model'] );
+		$this->assertArrayNotHasKey( 'max_tokens', $client->calls[0]['options'] );
+		$this->assertSame( 2000, $client->calls[0]['options']['max_completion_tokens'] );
+	}
+
+	/**
+	 * Legacy GPT models keep the caller's `max_tokens` key.
+	 */
+	public function test_gpt4_keeps_max_tokens() {
+		$client = $this->fake_client( array( $this->completion( 'ok' ) ) );
+		$probe  = $this->make_probe();
+
+		$probe->run(
+			$client,
+			array(
+				array(
+					'role'    => 'user',
+					'content' => 'u',
+				),
+			),
+			'openai',
+			'gpt-4.1',
+			array( 'max_tokens' => 2000 )
+		);
+
+		$this->assertSame( 2000, $client->calls[0]['options']['max_tokens'] );
+		$this->assertArrayNotHasKey( 'max_completion_tokens', $client->calls[0]['options'] );
+	}
+
+	/**
 	 * Reasoning-only output with finish_reason=length retries once with a
 	 * multiplied budget and completes.
 	 */
