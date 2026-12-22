@@ -488,6 +488,26 @@ until the cutover. Open follow-up.
 > coverage → rubric VLM scoring → motion frames), with NUGL as the acceptance
 > fixture.
 
+> **Parity bands (228 follow-up, shipped).** The structural review's named gaps
+> are closed on the designed home (commit `2c17ae36a6`):
+> - `DailyEdit.astro` — the date-stamped daily-edit eyebrow row (band 0).
+> - `CultureBand.astro` — "Beyond the headlines." culture feature + strip stories
+>   (posts from the `culture` section category).
+> - `ShopBand.astro` — "Wear what you're about." store rail (renders a note + link
+>   to `/shop/` until a products collection exists).
+> - `RecipesBand.astro` — "From the infused kitchen." recipe grid (posts from the
+>   `cooking` section category).
+> - `NewsletterBand.astro` — "The week's news, curated." digest island over the
+>   wire feed (`data-digest-feed`).
+>
+> Render order: DailyEdit → CoverStory → WireBand → home-archive → CultureBand →
+> ShopBand → RecipesBand → NewsletterBand. `sites/nugl.json` `review.bands` selects
+> `.cover`, `#wire`, `.home-archive`, `.home-culture`, `.shop-band`, `.home-recipes`,
+> `.newsletter-band`, `.site-footer`. Verified on a temp SSR build (730 pages):
+> `forge review --no-capture` → "every expected band is present"; `verify --feeds
+> --minimal` → language parity 80%, class coverage 80/80, page structure 730/730,
+> feeds ✓; `tsc` clean; 3045 unit tests pass.
+
 ---
 
 ## 5. Risks
