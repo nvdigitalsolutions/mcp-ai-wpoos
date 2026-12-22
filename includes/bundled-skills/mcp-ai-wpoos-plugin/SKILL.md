@@ -5,13 +5,13 @@ description: Operational guide for the NV oOS (Open Operator System) WordPress p
 license: Proprietary. See LICENSE.txt
 metadata:
   plugin: mcp-ai-wpoos
-  plugin-version: "1.2.39"
-  plugin-version-tested: "1.2.39"
-  last-updated: "2026-12-19"
+  plugin-version: "1.2.40"
+  plugin-version-tested: "1.2.40"
+  last-updated: "2026-12-22"
 ---
 # NV oOS Plugin — Docker/WSL2 Setup & Operational Guide
 
-> **Spec current as of v1.2.39** (last verified 2026-12-21). The console
+> **Spec current as of v1.2.40** (last verified 2026-12-22). The console
 > install at console.nvoos.cloud runs v1.2.15 with DeepSeek as the default
 > provider. Version-tagged facts are CI-enforced by
 > `tests/test-knowledge-base-facts-sync.php` for the shipped knowledge base.
@@ -917,7 +917,7 @@ Historical per-version release notes (v1.1.66 through v1.1.96) moved to
 [RELEASE-NOTES.md](RELEASE-NOTES.md) to keep SKILL.md under the Zed 100KB
 skill-size limit. Older quick notes (v1.1.93 through v1.2.34) moved to
 [reference/release-notes-archive.md](reference/release-notes-archive.md);
-the newest entries stay inline under `### v1.2.39` / `### v1.2.38` in
+the newest entries stay inline under `### v1.2.40` / `### v1.2.39` in
 Plugin Internals Reference. Append new version sections to
 [RELEASE-NOTES.md](RELEASE-NOTES.md), not here.
 
@@ -954,6 +954,35 @@ Plugin Internals Reference. Append new version sections to
 - `acp_require_approval` prompts for policy-`ask` tool calls and fails closed on
   timeout (120 s), cancellation or disconnect. See `docs/features/acp-server.md`
   and `docs/developer/acp-bridge-contract.md`.
+
+### v1.2.40 — Robotics Mathematics Toolkit, Python media-worker sidecar, Docs Hub 0.17.2
+
+- **Robotics Mathematics Pro Toolkit (Proposal 220, #9090/#9091)** — 18
+  deterministic `robo_math_*` Pro tools gated by `enable_robotics_math_toolkit`
+  (`robo_math_rotation`, `_transform`, `_forward_kinematics`,
+  `_inverse_kinematics`, `_jacobian`, `_workspace`, `_triangulate`,
+  `_lidar_to_points`, `_sensor_fusion`, `_kalman_filter`, `_plan_path`,
+  `_avoid_obstacles`, `_trajectory`, `_pid_step`, `_simulate_step_response`,
+  `_evaluate_policy`, `_reward_aggregate`, `_plot`). Pure-PHP, advisory and
+  off-robot, REP 103 conventions, per-result diagnostics, 20-fixture oracle
+  catalog; wired into the Pro module registry, settings, schedule/workflow
+  presets (5 presets), coverage manifest and capability-flag catalogue. The
+  tools-section memory-requirement count is 41.
+- **Python media-worker sidecar (Proposal 221, #9092)** — new
+  `addons/media-worker-py` 0.1.0 (`nvoos-media-worker-py`, Python 3.13,
+  uv-locked, `LicenseRef-Proprietary`): `routes/{audio,barcode,crs,geometry,
+  health,transcribe}.py`, token auth, `src/version.py` single-source version;
+  the Node media worker proxies it via `src/routes/python.js`. See
+  `.context/media-worker-py.md`.
+- **Fleet Operator + Hermes (#9087–#9089)** — operator MCP loop unblocked
+  (`wp_mcp_ai_default_assistant_for_request` filter,
+  `wp_mcp_ai_tool_call_full_registry_when_unscoped`), Hermes on Cloudways
+  documented, `extensions/nv-oos-webui-ops/` WebUI bundle; Proposal 222 plan.
+- **Docs Hub 0.17.1 → 0.17.2 (#9080)** — directory links resolve to their
+  landing page (`<dir>/readme` → `<dir>/index` → `<dir>`).
+- **Dictation app (#9082–#9084)** — Unsloth joins the Stage-2 polish provider
+  chain (`unsloth.rs`, `KEY_UNSLOTH_TOKEN`, `http://localhost:8888/v1`); app
+  releases 0.6.0 with a full-feature-union Tauri default.
 
 ### v1.2.39 — Model catalog 2026.12.20, MCP Gateway 0.6.0, Docs Hub 0.17.1
 

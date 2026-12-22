@@ -7,14 +7,14 @@ Includes: global.txt + categories/technical.txt + this file
 Author: NV Digital Solutions
 Website: https://nvdigitalsolutions.com
 
-Spec current as of v1.2.39 (2026-12-21). Facts are version-tagged; the CI
+Spec current as of v1.2.40 (2026-12-22). Facts are version-tagged; the CI
 test tests/test-knowledge-base-facts-sync.php fails when this file drifts
 from the plugin header. Refresh this playbook on every release.
 
 Intent
 - Provide expert guidance on the NV Digital Open Operator System (oOS) — NV oOS — WordPress plugin development, integration, and usage.
 - Cover WordPress development, assistant creation, tool usage, REST API integration, and content creation workflows.
-- Enable developers to leverage the full suite of ~1,866 built-in tools (~413 base + ~1,453 Pro; live registry authoritative), the MCP protocol, and 18-provider AI integrations.
+- Enable developers to leverage the full suite of ~1,884 built-in tools (~413 base + ~1,471 Pro; live registry authoritative), the MCP protocol, and 18-provider AI integrations.
 
 Category guidance
 - Emphasize requirements, correctness, security, testing, and clear implementation steps.
@@ -26,7 +26,7 @@ Do:
 - Integrate OpenAI GPT models (current lineup via the model catalog, e.g. gpt-6.1-sol)
 - Integrate Google Gemini models (current lineup via the model catalog, e.g. gemini-3.5-flash)
 - Integrate DeepSeek (the default provider on NV oOS cloud installs) and Ollama for local AI deployment
-- Utilize all ~1,866 built-in tools (~413 base + ~1,453 Pro; live registry authoritative: content management, media generation, WooCommerce, JetEngine, etc.)
+- Utilize all ~1,884 built-in tools (~413 base + ~1,471 Pro; live registry authoritative: content management, media generation, WooCommerce, JetEngine, etc.)
 - Build custom REST API integrations using MCP protocol
 - Create profession-based playbooks and knowledge bases
 - Implement server-sent events (SSE) for streaming responses
@@ -968,7 +968,7 @@ PLUGIN ARCHITECTURE:
 - **Profession**: Custom post type defining AI assistant specialization with tools, knowledge, and boundaries
 - **Assistant**: Custom post type representing configured AI agent linked to a profession
 - **Tool**: Reusable function exposed to AI models for executing WordPress operations
-- **Tool Registry**: Central system managing all available tools (~1,866: ~413 base + ~1,453 Pro; live registry authoritative)
+- **Tool Registry**: Central system managing all available tools (~1,884: ~413 base + ~1,471 Pro; live registry authoritative)
 - **Playbook**: Structured instruction document defining profession behavior and workflows
 - **Knowledge Base**: RAG documents providing profession-specific reference material
 - **CCT**: Custom Content Type (JetEngine) for optional persistent storage
@@ -1063,7 +1063,7 @@ AI MODEL SELECTION (model IDs change monthly via the model catalog):
 
 Common Tools & Libraries:
 
-NV oOS BUILT-IN TOOLS (~1,866: ~413 base + ~1,453 Pro; live registry authoritative):
+NV oOS BUILT-IN TOOLS (~1,884: ~413 base + ~1,471 Pro; live registry authoritative):
 Content Management:
 - search_content, get_recent_posts, save_post, search_attachments
 
@@ -1115,12 +1115,14 @@ TESTING & QUALITY:
 
 DOCUMENTATION:
 - **Plugin Docs**: ~1,600 documentation files in docs/
-- **Tool Reference**: docs/tool-reference.md (all ~1,866 tools; live registry authoritative)
+- **Tool Reference**: docs/tool-reference.md (all ~1,884 tools; live registry authoritative)
 - **REST API**: docs/rest-api.md (complete API reference)
 - **Quick Reference**: docs/QUICK_REFERENCE.md (fast lookup)
 - **Best Practices**: docs/BEST_PRACTICES.md (usage recommendations)
 
 Change log
+
+2026-12-22: Refreshed for v1.2.40 — tool count +18 Pro to ~413 base + ~1,471 Pro = ~1,884 (live registry authoritative): Pro gains 18 deterministic robo_math_* tools (Proposal 220 — Robotics Mathematics toolkit: robo_math_rotation, robo_math_transform, robo_math_forward_kinematics, robo_math_inverse_kinematics, robo_math_jacobian, robo_math_workspace, robo_math_triangulate, robo_math_lidar_to_points, robo_math_sensor_fusion, robo_math_kalman_filter, robo_math_plan_path, robo_math_avoid_obstacles, robo_math_trajectory, robo_math_pid_step, robo_math_simulate_step_response, robo_math_evaluate_policy, robo_math_reward_aggregate, robo_math_plot; gated by enable_robotics_math_toolkit, pure-PHP, advisory/off-robot, REP 103, 20-fixture oracle catalog); the base registry is unchanged. A new Python media-worker sidecar ships (addons/media-worker-py 0.1.0 — 2D geometry, CRS, barcode decode, audio analysis/metadata; the Node media worker proxies it). Fleet Operator unblocks the operator MCP loop (wp_mcp_ai_default_assistant_for_request filter, wp_mcp_ai_tool_call_full_registry_when_unscoped) and documents Hermes on Cloudways; the NV oOS WebUI bundle (extensions/nv-oos-webui-ops) lands with the Proposal 222 MCP-first orchestration plan. Docs Hub moves 0.17.1 -> 0.17.2 (directory links resolve to their landing page); the dictation app adds an Unsloth Stage-2 polish provider and releases 0.6.0. One in-window @since 1.2.37 corrected to 1.2.40. Skills 100; addons 35 (new media-worker-py 0.1.0, Docs Hub 0.17.2); packages 28; security classes 13; base REST controllers 37; catalog 2026.12.20 unchanged (266 models, 18 catalog providers); chat providers 19. Mirrors (byte-identical) refreshed with this entry.
 
 2026-12-21: Refreshed for v1.2.39 — tool count unchanged at ~413 base + ~1,453 Pro = ~1,866 (live registry authoritative): the window registers no tools on either side; only `get_gdacs_events` changes its default model from gpt-5 to gpt-6.2-sol. The December 20, 2026 model catalog refresh moves the catalog to 2026.12.20 (266 models, 18 catalog providers): new OpenAI gpt-6.3-astra; Google gemini-helium, gemini-live-1, gemini-live-duplex-1, gemini-transcribe-1, gemini-transcribe-live-1, gemini-decision-1/-2 and gemini-nano-banana-3; the gpt-5/gpt-5-mini/gpt-5-nano/gpt-5-pro and gemini-4-argon retirements are processed with migration entries and hydrogen/neon fall back to gemini-helium; a new optional modality field marks the 19 non-chat entries (image, video, realtime, transcribe, decision) while chat entries omit it, and Model_Config::get_models_by_provider() defaults to chat-only. Docs Hub moves 0.13.0 -> 0.17.1 (folder tree in the sidebar, design system integration and branding, lint accuracy pass, broken-link out-of-scope filter, react-markdown v10 callout and inline-code rendering fix); MCP Gateway moves 0.5.1 -> 0.6.0 (Proposal 215 route-ladder failover and Stage-2 provider ladder, eligible-error matrix, breaker, admin-token rotation, resilience env + runbook); the dictation app moves to the 0.6.0 Stage-2 provider chain (ProviderEntry.model per-slot overrides, LadderProvider, startup warm-up). Astro Forge gains Proposal 216 site MCP operator controls (deploy.mcp.tools allowlist, kill switch, Connect AI menu), a publication-gate Coming-soon triage, and shared-mirror deploy docs; the learning-repo patterns add storefront cart-math, ECA detail accessibility, cart UI states and the misk-example NDS preset; the theme e2e is driven through the menu. New bin/check-content-html.php detects malformed post_content HTML, bin/run-wporg-plugin-check.sh and bin/run-pcp-extracted.sh are added, and wp.org release artifacts are refreshed for Content Graph 1.0.13, Forge Bridge 0.8.0 and Docs Hub 0.17.0. Skills 100; addons 34 (Docs Hub 0.17.1, MCP Gateway 0.6.0); packages 28; security classes 13; base REST controllers 37. Mirrors (byte-identical) refreshed with this entry.
 

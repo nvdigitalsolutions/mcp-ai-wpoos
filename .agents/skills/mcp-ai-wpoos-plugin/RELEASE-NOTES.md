@@ -1,4 +1,4 @@
-# NV oOS Plugin Skill - Release Notes (v1.1.66 to v1.2.39)
+# NV oOS Plugin Skill - Release Notes (v1.1.66 to v1.2.40)
 
 Moved out of SKILL.md to stay under the Zed 100KB skill-size limit.
 Operational content stays in SKILL.md; append new per-version sections here.
@@ -9,6 +9,26 @@ Operational content stays in SKILL.md; append new per-version sections here.
 > Substitute the real values from the project settings when running commands.
 
 ---
+
+## Robotics Mathematics Toolkit, Python media-worker sidecar & Docs Hub 0.17.2 (v1.2.40)
+
+- **Robotics Mathematics Pro Toolkit (Proposal 220, #9090/#9091)** — 18
+  deterministic `robo_math_*` Pro tools gated by `enable_robotics_math_toolkit`:
+  `robo_math_rotation`, `robo_math_transform`, `robo_math_forward_kinematics`,
+  `robo_math_inverse_kinematics`, `robo_math_jacobian`, `robo_math_workspace`,
+  `robo_math_triangulate`, `robo_math_lidar_to_points`, `robo_math_sensor_fusion`,
+  `robo_math_kalman_filter`, `robo_math_plan_path`, `robo_math_avoid_obstacles`,
+  `robo_math_trajectory`, `robo_math_pid_step`, `robo_math_simulate_step_response`,
+  `robo_math_evaluate_policy`, `robo_math_reward_aggregate`, `robo_math_plot`.
+  Pure-PHP, advisory/off-robot, REP 103, 20-fixture oracle catalog.
+- **Python media-worker sidecar (Proposal 221, #9092)** — `addons/media-worker-py`
+  0.1.0 (2D geometry, CRS, barcode decode, audio analysis/metadata); the Node
+  media worker proxies it via `src/routes/python.js`.
+- **Fleet Operator + Hermes (#9087–#9089)** — operator MCP loop unblocked,
+  `extensions/nv-oos-webui-ops/` WebUI bundle.
+- **Docs Hub 0.17.1 → 0.17.2 (#9080)** — directory links resolve to their
+  landing page.
+- **Dictation app (#9082–#9084)** — Unsloth Stage-2 polish provider, app 0.6.0.
 
 ## Model Catalog 2026.12.20, MCP Gateway 0.6.0 & Docs Hub 0.17.1 (v1.2.39)
 
