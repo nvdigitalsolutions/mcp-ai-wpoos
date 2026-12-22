@@ -9,7 +9,7 @@
 
 import { defineCollection } from 'astro:content';
 
-import { configureFetchProxy } from './forge/fetch-proxy.ts';
+import { configureFetchProxy, configureFetchRetry } from './forge/fetch-proxy.ts';
 import { createWpLoader } from './forge/wp-loader.ts';
 import type { SiteProfile, WpCollection, WpAuth } from './forge/types.ts';
 
@@ -17,6 +17,10 @@ import type { SiteProfile, WpCollection, WpAuth } from './forge/types.ts';
 // layer + remote image service). No-op when WP_FETCH_PROXY is unset; fails
 // the build loudly when it is misconfigured — never silently bypasses.
 configureFetchProxy();
+// Retry a transient remote-image fetch (Astro's build-time transform has no
+// timeout and no retry; one `fetch failed` in a 2,000-image build aborted the
+// whole build — staging.nugl.com, 2026-12-22). GET/HEAD only, bounded.
+configureFetchRetry();
 
 // FORGE:site
 const siteUrl = (import.meta.env.WP_SITE_URL ?? 'http://127.0.0.1:8473').replace(/\/+$/, '');
