@@ -564,6 +564,18 @@ async function dispatch( ctx, msg ) {
 				slug = parts.slug;
 				toolName = parts.tool;
 			} else if ( 1 === ctx.sites.length ) {
+				// Single-site passthrough is for BARE names only. A name carrying
+				// a configured site's prefix that is not one of this key's
+				// bound sites must be rejected, not forwarded to the bound site
+				// (Proposal 225: name ownership / cross-site routing).
+				const foreign = splitToolName( name, new Set( ctx.cfg.sites.keys() ) );
+				if ( foreign && ! boundSlugs.has( foreign.slug ) ) {
+					return rpcError(
+						id,
+						-32602,
+						`Tool "${ name }" is bound to site "${ foreign.slug }", which this key cannot reach.`
+					);
+				}
 				slug = ctx.sites[ 0 ];
 			} else {
 				return rpcError(

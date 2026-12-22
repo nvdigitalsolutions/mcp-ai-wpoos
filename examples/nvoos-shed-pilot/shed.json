@@ -1,0 +1,6 @@
+{
+	"name": "client-intake",
+	"rules": {
+		"requests": "author"
+	}
+}

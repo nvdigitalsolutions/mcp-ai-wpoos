@@ -539,66 +539,7 @@ atomic JSON data layer is the documented enrichment path. Research:
 
 ## Proposal 117 — classifier fidelity + section theming (2026-11-06)
 
-jayainc's live rebuild taught two gaps: structured single-column widgets
-flattened, and the flat theme ignored the source's band rhythm.
-
-- **Structured icon-text items (semantic.ts):** `extractStructuredItem`
-  detects the aux_text / icon-box family pattern — an `aux-ico-box` header
-  (icon span or image) + an h3-h6 + body paragraphs — and turns each widget
-  into ONE item (title/body/media/icon) instead of flat media + orphans.
-  Product cards become a captioned `feature-grid`; icon features become an
-  `icon-list` (items.every(icon)). Quote widgets carry the author line
-  (`aux-author`/cite/byline → `item.author`). **Gotchas:** the header-box
-  class regex must be `/ico-box|icon-box-icon|icon-box-wrapper/i` — a loose
-  `/icon/` also matches the widget's OWN `elementor-widget-icon-box` class
-  and empties every item body; testimonial in the kinds ladder needs
-  `!items.some(title)` or titled structured items misclassify as quotes.
-- **Section ids (the theming key):** every classified section carries its
-  source `elementor-element-<id>` (`SemanticSection.id`).
-- **`analyzeSections` (design.ts):** walks the RAW homepage for
-  elementor-top-section elements and pulls per-id background facts from the
-  same-origin CSS (gradient/photo/color/overlay/padding). **Gotchas:** a
-  PHOTO beats a gradient for the same id (Elementor layers decoration
-  gradients on child/overlay selectors — jayainc's hero photo was being
-  cleared); an `elementor-background-overlay` rule's color must NEVER feed
-  `bgColor`; `resolveSectionTheme` maps bgImage→hero, dark rgb/hex→dark,
-  near-white→light, gray→alt — normalize rgb() to hex before the luminance
-  math (navy gradients end in `rgb(4,19,43)`).
-- **Baked theming:** scaffold writes `src/lib/sections.generated.ts`
-  (template ships an empty stub); `DesignRenderer` looks sections up by id
-  and wraps each in `.ds-section-wrap--{hero|dark|alt|light}` with the
-  source bg inline (hero = photo + tint, overlay via `--ds-overlay`).
-  global.css adapts foregrounds (dark bands → white headings, white cards).
-  Hero renders ALL media images (`.ds-media-grid`). Regenerate a profile
-  with `forge analyze <url> --design --write <tmp>` and merge the fresh
-  `design` (sections included) + `vocabulary` blocks into the committed
-  profile — `analyze --write` drafts a NEW profile, never merge over the
-  hand-tuned collections/tokens/frontPage.
-
-- **`analyze --write` merges by default (118 §3):** a fresh analysis draft
-  MERGES into an existing profile — hand-tuned collections/tokens/frontPage/
-  forms survive, the analyzed blocks (design/vocabulary/inventory/wireframes)
-  refresh. `--fresh` forces a clean draft.
-- **`forge verify --visual [--serve <port>] [--wait <s>] [--strict-visual
-  [--min-fidelity 70]]` (118 §4):** after the parity gate, compare SOURCE vs
-  BUILT screenshots with a vision model. Images travel as base64 DATA URLs
-  in the request body — NEVER hosted URLs (mShots 403 / gist-binary / the
-  hallucinated-placeholder failure chain, 2026-11-06). Env:
-  `NVOOS_FORGE_VISION_BASE_URL`/`_KEY`/`_MODEL` (any OpenAI-compatible
-  endpoint incl. local Ollama). Screenshots: `NVOOS_FORGE_CAPTURE_URL`
-  (source only — remote endpoints can't reach the local build) or dropped
-  `<target>/verify-artifacts/<label>-{source,built}.{png,jpg,webp}`.
-  Fail-soft everywhere; vision never runs inside the build (determinism).
-  Report: `verify-artifacts/visual-audit.json`.
-- **119 determinations (2026-11-06):** the MCP surface covers the vision
-  layer — `design_verify_visual` (read-only; capture endpoint or dropped
-  artifacts; fail-closed errors unconfigured) and `design_apply` now
-  reports the 117 section pass in its payload. Practicality: headless
-  WP+Astro is the 2026 mainstream; rebuild-not-replicate is the legal
-  line; vision stays ADVISORY (models miss small changes and sound sure —
-  keep the deterministic gates). Base+pro: MESH to the forge MCP instead of
-  porting; the only cheap PHP port is the section-background pass + the
-  WCAG gate. Research: `119-forge-practicality-mcp-and-plugin-assessment.md`.
+Moved to [`reference/proposal-117-classifier-fidelity.md`](reference/proposal-117-classifier-fidelity.md).
 
 ## Proposal 120 — chrome + banded scales (2026-11-06)
 
@@ -606,75 +547,7 @@ Moved to [`reference/proposal-120-chrome-banded-scales.md`](reference/proposal-1
 
 ## Proposal 121 — scroll-behavior pass (2026-11-06)
 
-`docs/project/proposals/121-forge-scroll-behavior-proposal.md`. The rebuild
-was static while the source moves. `analyzeScrollBehavior` (design.ts) walks
-**EVERY element** of the rendered homepage (the per-div loop), classifies
-sticky / reveal / parallax, and the template rebuilds the motion with a
-**CSS-native `@supports` runtime** — no JS, no new dependency:
-
-- **Signals:** `aux-appear-watch-animation` + `aux-{effect}` classes (the
-  Phlox system; effect name-mapped to fade-up/down/left/right, scale-up,
-  blur, unmapped → fade); `aux-parallax-section`; `aux-logo-sticky` /
-  `aux-top-sticky` / header-scoped `elementor-sticky` → the `headerSticky`
-  flag; Elementor Motion Effects via the `data-settings` JSON
-  (`motion_fx_motion_fx_scrolling: yes` + `motion_fx_*_effect: yes` →
-  parallax with `motion_fx_translateY_speed.size`; non-scrolling motion →
-  reveal); `elementor-invisible` → reveal; CSS facts
-  (`position: sticky|fixed`, `background-attachment: fixed`) resolved
-  against the element's own id rule.
-- **Roll-up:** behaviors attach to the containing `elementor-top-section`
-  id (a parallax COLUMN inside the hero makes the rebuilt hero section
-  parallax) — the renderer only wraps top-level sections. A section-stack
-  during the walk tracks the current top-section id.
-- **Emission:** `profile.design.behavior` → `behaviors.generated.ts`;
-  `DesignRenderer` adds `ds-reveal ds-reveal--{effect}` / `ds-parallax`
-  (with `--ds-parallax-range` scaled by speed) / `ds-sticky`;
-  `Base.astro` toggles `.site-header--sticky`. global.css: view() timelines
-  for reveals, scroll(root) for parallax, all gated on `@supports` +
-  `prefers-reduced-motion`, the finished state as the default (the golden
-  rule). Verified live on jayainc: sticky header + 5 parallax bands + 2
-  reveal bands, zero JS.
-- **Gotchas (each cost a fix 2026-11-06):** the motion_fx key regex must be
-  case-insensitive (`motion_fx_translateY_effect` has a capital Y);
-  `renderBehaviorsGenerated` must emit the `entries: [` opener (the first
-  cut emitted `],` with no opener — the e2e's astro check caught it with
-  `ts(2695)`); the `data-settings` JSON is entity-encoded (`&quot;`) —
-  decode before `JSON.parse`.
-- **The 2026-11-12 element pass (do not regress):** `aux-parallax-section` is a
-  CONTAINER, not motion — Phlox's `AvertaParallaxBox` returns when it has no
-  `aux-parallax-piece` targets (jayainc: 24 markers, 2 real pieces → only the
-  About band is parallax). Pieces carry depth/origin/off + Elementor
-  direction/speed/range/devices; the renderer emits per-media
-  `--ds-parallax-from/to` rules with the source's `off`/device gate, and mounts
-  ALL behaviors for a band (the old single `find` dropped one when a band was
-  both reveal and parallax). `.ds-lede` is content-width except in centered/
-  hero bands. Full contract:
-  [`reference/parallax-element-pass.md`](reference/parallax-element-pass.md).
-- **The CSS minifier can silently kill every scroll animation (cost the
-  jayainc parallax 2026-11-06):** Chrome (as of 157) drops the ENTIRE
-  `animation` declaration when a timeline value (`scroll()`/`view()`)
-  appears inside the SHORTHAND — `animation-timeline` must stay a separate
-  longhand. Vite 8 defaults to **lightningcss** when present (astro pulls
-  it transitively) and lightningcss 1.33 merges the longhand back into the
-  the deployed jayainc build lost all 5 parallax bands + both
-  reveal bands to exactly this. The template's `astro.config.mjs` pins
-  `vite.build.cssMinify: 'esbuild'` (esbuild preserves the longhand) —
-  and the template devDeps must carry the `esbuild` package (Vite imports
-  it at build time for that path; missing it fails the build); the
-  e2e gate asserts `animation-timeline:scroll(root)` + `:view()` survive
-  the built bundle and no timeline lands inside a shorthand. Never switch
-  the minifier (or "optimize" those rules into one shorthand) without
-  re-checking that gate.
-- **Gotchas (each cost a fix 2026-11-06):** a bare `theme = themeFor(...)`
-  assignment inside the DesignRenderer map is an implicit-global in strict
-  ESM → `ReferenceError: theme is not defined` at PRERENDER (use `const`);
-  `trimLadder` (bottom/top ends) survives for radii only — fonts/spacing
-  are band-aware now; the vision layer 400s on oversized screenshots
-  (qwen2.5vl rejected a 1440×6383 full-page capture) — resize dropped
-  artifacts to a ≤2048 long edge first (sharp is in the forge devDeps via
-  astro); a detached `astro preview` holds the target dir — re-scaffold
-  `--overwrite` fails EBUSY until the preview PID is killed (`netstat -ano |
-  grep <port>`).
+Moved to [`reference/proposal-121-scroll-behavior.md`](reference/proposal-121-scroll-behavior.md) — the motion-signal walk, emission, and the CSS-minifier gotcha.
 
 ## Proposal 142 — animation inventory (2026-11-12)
 
@@ -713,60 +586,7 @@ Moved to [`reference/chrome-typography.md`](reference/chrome-typography.md) — 
 (split out 2026-11-17 to keep this file under Zed's load limit).
 ## Proposal 125 — split hero, webfonts, catalog (2026-11-06)
 
-The live jayainc rebuild taught four rebuild gaps; all fixed in the
-analyzer + template + profile:
-
-- **Split hero + collage facts (`layout: 'split'`):** the source's
-  two-column hero bands (a copy column beside a media collage column)
-  rebuild as a split hero. `analyzeSections` classifies top-level columns
-  by widget roles (`COPY_WIDGET_RE`/`MEDIA_WIDGET_RE`), skips
-  photo-background heroes (the band IS the media — jayainc's hero carries
-  an EMPTY aux_image shell, so the media column must contain a real
-  img[src] or the shape), and captures `titleDivider`/`titleStyle`
-  (aux-modern-heading rules), `mediaShape` (aux-the-shape
-  width/height/gradient/radius), per-photo `mediaOffsets` (absolute
-  top/right/bottom/left + box-shadow — Elementor scopes these rules to
-  the WIDGET id, never the section id, so the widget ids are collected
-  from the DOM first), and `bodyColumns` (the inner-section column count
-  — the columns nest under the inner CONTAINER, not the inner section).
-  Hero.astro renders the split: title facts ride CSS vars (the clamp
-  floor survives on mobile), offsets ride `--ds-off-*` vars so the
-  mobile reset can return the photos to static flow.
-- **Webfonts (125 §2):** the rebuild never loaded the harvested family —
-  jayainc rendered in Segoe UI instead of Rubik. `renderDesignGenerated`
-  emits `webFonts` (family + weights, system stacks filtered);
-  Base.astro preconnects + links Google Fonts.
-- **Container measure truth (125 §3):** the theme's per-breakpoint
-  `--container-max-width` declaration (jayainc: 1140/1024/767) beats any
-  `.elementor-container` sheet rule — jayainc's sheets carry a 1900px
-  rule the live site never renders.
-- **Flipbook catalog (125 §4):** the dflip shortcode's PDF source lives
-  ONLY in its script; the sanitizer strips scripts, so the band rendered
-  EMPTY. `analyzeSections` captures the `_df_book` node + the
-  `df-shortcode-script` payload (`window.option_df_N = {...}`) as
-  `catalog: { title, source }`; the renderer builds a centered
-  open-catalogue CTA (the slug-ish data-title is backend id, NOT
-  rendered copy; the source's 0px band padding is operator-pinned to the
-  100px rhythm in the profile).
-- **Gotchas (each cost a fix 2026-11-06):** htmlparser2 v12 emits
-  script/style nodes with type 'script'/'style', NOT 'tag' — match on
-  `child.name`; the hero parallax `from { translate: 0 +24px }` opened a
-  24px WHITE GAP under the header at load (the cover range clamps
-  pre-scroll progress to the from state) — the hero keyframes are now
-  neutral-at-load, lag-only (`from 0 → to +2×range`); the band never
-  translates against flush neighbors, the media-carrier keyframes keep
-  the ±range. The theme toggle hardcoded `var(--forge-ink)` —
-  dark-on-dark on themed headers; it now reads
-  `var(--forge-header-ink, var(--forge-ink))`. **Verify against the LIVE
-  deploy, never file://** — root-absolute stylesheet hrefs don't resolve
-  over file:// and every computed style reads as unstyled. **The e2e
-  fixture section ids must be hex** — the classifier's `elementorId`
-  extracts only `^elementor-element-([0-9a-f]{4,})$`; a human-readable id
-  (`elementor-element-hero-split-fixture`) silently loses the whole facts
-  chain (no `data-section-id`, `themeFor` misses, plain-hero fallback with
-  no divider/collage). Real Elementor ids are hex — name fixture sections
-  `elementor-element-<hex>` (e.g. `a1b2c3d`) and key the profile's
-  `design.sections` entries to the same id.
+Moved to [`reference/proposal-125-split-hero-webfonts-catalog.md`](reference/proposal-125-split-hero-webfonts-catalog.md).
 
 ## Proposal 126 — cross-pollination with astro-velocity (2026-11-07)
 
@@ -1213,6 +1033,101 @@ emits it in sitemap/llms. The source needs `show_in_rest`. Notes:
 
 Moved to [`reference/media-localization.md`](reference/media-localization.md) — content unchanged
 (split out 2026-11-17 to keep this file under Zed's load limit).
+
+## Gated uploads — a remote image that answers text/html (2026-12-22)
+
+A source behind a holding page / login wall answers `200 text/html` for
+`/wp-content/uploads/…` (staging.nugl.com's Under Construction plugin gates
+every non-`/wp-json` path, uploads included). Astro's `inferSize` then throws
+`NoImageMetadata` and aborts the WHOLE build at the first gated image. The
+fix is a build-time content-type probe: `templates/blog/src/lib/image-host-probe.ts`
+(`probeRemoteImage`, memoized once per URL per process) is awaited by
+`SmartImage.astro` before `<Image>`; a definitive non-image content-type
+renders the plain `<img>` fallback and warns once, a transient probe failure
+is "unknown" (never strips a real image), and `NVOOS_FORGE_IMAGE_PROBE=off`
+disables it. The probe also reads the image head (ranged GET, bounded by a
+15 s timeout) and returns its dimensions so `<Image width height>` needs no
+`inferSize` — see the Section landings section for the `inferSize` abort.
+The post-build localizer applies the same rule
+(`isImageContentType` in `media-localize-lib.mjs`: a non-image answer in an
+image context is a failed download, not `<hash>.jpg` HTML). The fixture
+reproduces the shape with `WP_FIXTURE_GATE=holding WP_FIXTURE_GATE_UPLOADS=holding`
+(`/wp-content/uploads/*` behind the holding page); the e2e leg
+**`forge e2e — gated uploads build`** asserts the build exits 0, the post
+detail keeps the plain `<img>` URL, and the log names the rejected URL.
+
+## Flat post routes — `routes.posts: "flat"` (2026-12-22)
+
+A source whose permalinks are flat (`/%postname%/`, e.g. NUGL: staging and
+the new nugl.com SPA both serve `/<slug>/`) opts into the source's URL shape:
+
+```json
+"routes": { "posts": "flat" }
+```
+
+Default stays `id-slug` (`/posts/<id>/<slug>/`); the manifest emits `routes`
+only for flat, so existing profiles are unchanged. Pure helpers live in
+`lib/post-routes.ts` and the template copy `templates/blog/src/lib/post-routes.ts`
+(`postPath`, `postRouteParts`, `postMarkdownPath`, `remapPostRedirectTarget`).
+In the template, `[slug].astro` is a dispatcher (`PageDetail.astro` /
+`PostDetail.astro`) and owns the flat post (the dynamic segment out-prioritises
+`posts/[...parts]`, which returns `[]`); `[slug]/index.md.ts` serves the flat
+markdown. Sitemap, feed, llms.txt, redirects, both index pages and the
+post/markdown routes read the shape. A stored/operator redirect whose target
+still carries `/posts/<id>/<slug>/` is remapped to `/<slug>/` (a 301 to a 404
+otherwise). `assertFlatPostRoutes` runs before `forge forge` and on `--check`:
+a flat slug colliding with a page (`<slug>/`), a template route
+(`RESERVED_FLAT_POST_SLUGS`), or a duplicate post slug fails with the full
+list. `verify`'s `route keys` gate reads the shape too. The fixture e2e leg
+**`forge e2e — flat post routes`** pins it. NUGL: `sites/nugl.json` opts in
+(536 post slugs, no collision; `redirects.json` 0 rows — URL preserved).
+
+## Section landings — `/section/<topic>` (2026-12-22)
+
+A design with topic landing pages (NUGL: `business`, `culture`, `wellness`,
+`grow`, `recipes`) declares them on the profile:
+
+```json
+"sections": [
+  { "slug": "recipes", "category": "cooking", "title": "Recipes", "description": "…" }
+]
+```
+
+`slug` is the public `/section/<slug>/` segment, `category` is the **WP
+category slug** the landing filters posts by (NUGL's `recipes` maps to the
+source's `cooking`). `lib/scaffold.ts` normalizes `declaredSections` (throws on
+`RESERVED_SECTION_SLUGS`), emits `sections` in the manifest only when
+non-empty and prunes `src/pages/section` when the profile declares none.
+`templates/blog/src/pages/section/[section].astro` builds every landing from
+`manifest.sections`; it filters posts by `post.data.categories.includes(category)`
+and renders the list with `postPath(post, postShape)` (flat `/<slug>/` on a
+flat profile); `section/[section]/index.md.ts` is the markdown variant;
+sitemap adds `/section/<slug>/` and `llms.txt` a Sections block.
+
+**Category slugs need `_embedded['wp:term']`.** A wp/v2 entry's own
+`categories` field is an array of term **IDs** — the landing needs slugs.
+`extractCategorySlugs(entry)` reads `_embedded['wp:term']` (only
+`taxonomy: 'category'` terms). **Gotcha:** WordPress only attaches `_embedded`
+when `_links` is in `_fields` — with `_fields` pruning + `_embed=1` but no
+`_links` the payload is absent (probed 2026-12-22); `WpClient.fetchAll` now
+appends `_links` and `_embedded` to `_fields` whenever `embed` is on. JSON-LD
+uses the supported `WebPage` kind (`CollectionPage` is not a `jsonLdFor`
+kind).
+
+**Image probing now returns dimensions too (the `inferSize` abort).**
+`astro`'s `inferRemoteSize` streams a remote image with no timeout and no
+retry; one slow image in a 536-post build threw
+`FailedToFetchRemoteImageDimensions` and killed the build (nugl.com,
+2026-12-22). `SmartImage` no longer uses `inferSize`: `probeRemoteImage` reads
+the image head once (ranged GET, 15 s timeout), `parseImageDimensions` parses
+JPEG SOF / PNG IHDR / GIF / WebP, and `<Image width height>` is passed
+instead. No dimensions → plain `<img>` fallback (a transient probe failure
+costs optimization, never the build). `WP_FETCH_TIMEOUT_MS` raises the
+content-layer fetch timeout for a slow source (default stays 15 s).
+
+**`forge e2e — flat post routes`** also declares two sections and asserts the
+section HTML lists the right post at its flat URL and the sitemap carries the
+route. NUGL: five landings built with their post lists (27 / 74 / 79 / 45 / 19).
 
 ## Tiny brochure sites — the raw-band hand layer (2026-11-20)
 

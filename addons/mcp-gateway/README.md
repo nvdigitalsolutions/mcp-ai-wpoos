@@ -173,6 +173,20 @@ AUTH_MODE=strict
 TRUST_PROXY=1
 ```
 
+### Binding the ShedCloud shim as a site (Proposal 200)
+
+`addons/shed-client` is a stdio→HTTP shim for Shed's MCP server. It binds
+like any other site — slug `shed` → `NVOOS_SITE_SHED_*`:
+
+```env
+NVOOS_SITE_SHED_URL=http://127.0.0.1:8473/mcp
+NVOOS_SITE_SHED_TOKEN=<shim shared secret>
+GATEWAY_PUBLIC_KEYS=<key>=shed
+```
+
+Tools surface as `shed_shed_<tool>`. See `addons/shed-client/README.md` and
+`addons/shed-client/env.example` for the shim side and the write gate.
+
 ## Policy & quotas (Proposal 094)
 
 Per-tool quotas and declarative policy ride on top of the group budgets.

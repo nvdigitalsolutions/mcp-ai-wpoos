@@ -1,7 +1,7 @@
 ---
 type: Skill
 name: mcp-ai-wpoos-updates
-description: "Operational guide for the three recurring NV oOS maintenance tracks: (1) Docs & Release Catch-Up — plan-first per-version docs, changelog, and version-bump passes; (2) Model Catalog & Config Updates — the monthly model-config refresh across the catalog and its derived files; (3) PR Deferred-Item Sweep — review merged/closed PRs for deferred work and file GitHub issues for what is still incomplete. Use when asked to 'catch up docs', 'update the model configs', or 'review the week's PRs for deferred work'."
+description: "Operational guide for NV oOS maintenance tracks: (1) Docs & Release Catch-Up — plan-first per-version docs, changelog, version bumps; (2) Model Catalog & Config Updates — the monthly model-config refresh (catalog + derived files); (3) PR Deferred-Item Sweep — review merged/closed PRs for deferred work and file GitHub issues. Use for 'catch up docs', 'update the model configs', 'review the week's PRs'."
 license: Proprietary. See LICENSE.txt
 metadata:
   plugin: mcp-ai-wpoos
