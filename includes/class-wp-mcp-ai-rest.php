@@ -8210,7 +8210,7 @@ if ( ! class_exists( 'WP_MCP_AI_REST' ) ) {
 			 * default-assistant fallback so the operator allowlist filter applies
 			 * to the full tool registry instead of the default assistant's toolset.
 			 *
-			 * @since 1.2.37
+			 * @since 1.2.40
 			 *
 			 * @param int $default The default assistant ID (0 = none).
 			 */
