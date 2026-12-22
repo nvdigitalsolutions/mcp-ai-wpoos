@@ -78,11 +78,12 @@ All 13 examples from `examples/agents/` are exposed. Pick the one that matches y
 
 ## MCP (Model Context Protocol) context servers
 
-The `context_servers` block in `settings.json` ships with three commented templates:
+The `context_servers` block in `settings.json` ships with four commented templates:
 
 - **`github`** — official GitHub MCP server (`@modelcontextprotocol/server-github`). Useful for the `release-engineer`, `wp-org-compliance-auditor`, and any reviewer that wants to check CI runs, PRs, or issues from inside the agent.
 - **`filesystem`** — sandbox the agent to this repo only (`@modelcontextprotocol/server-filesystem`). Useful when you want extra-strict path scoping for writer profiles.
 - **`nv-oos-local`** — point Zed at the `mcp-ai/v1` REST endpoint of a local NV oOS site (e.g. `docker compose up -d` per [`MAINTAINER_MAP.md`](../MAINTAINER_MAP.md)). Gives the agent access to all ~1,000+ in-product NV oOS tools while developing.
+- **`stitch`** — Google Stitch (Google Labs) hosted MCP server at `https://stitch.googleapis.com/mcp`. Drives the `design-stitch-design-framework` skill to generate a first-pass design framework. Auth: `X-Goog-Api-Key` header (keep the key in your secret store).
 
 Each is **off by default**. Uncomment the block, supply the matching secret (Zed has a built-in secret store: `cmd-shift-p` → "agent: edit settings" → secrets), then reload the Agent Panel.
 
