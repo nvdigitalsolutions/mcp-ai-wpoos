@@ -478,6 +478,16 @@ until the cutover. Open follow-up.
 - [ ] Corpus decision recorded.
 - [ ] §8b.6 ticked; README + skill updated; e2e `forge e2e — designed home` green.
 
+> **Visual review follow-up (228).** Every deterministic gate above passes on the
+> deployed build, but a Playwright + vision comparison against `nugl.com`
+> (2026-12-23) shows the page still does **not** look like the design: the cover
+> has no image/band (the headline overflows), the wire cards have no media, the
+> design's shop / store / newsletter bands are absent, and motion is unreviewed.
+> [Proposal 228](./228-forge-vision-uxui-motion-pipeline-proposal.md) turns that
+> gap into a repeatable `forge review` (per-band × viewport capture → structural
+> coverage → rubric VLM scoring → motion frames), with NUGL as the acceptance
+> fixture.
+
 ---
 
 ## 5. Risks
