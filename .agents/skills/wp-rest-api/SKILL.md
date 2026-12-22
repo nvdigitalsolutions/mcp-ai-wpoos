@@ -1,7 +1,7 @@
 ---
 type: Skill
 name: wp-rest-api
-description: "Scaffolds and reviews WordPress REST endpoints (register_rest_route): namespace/version, permission_callback authorization (never __return_true on writes), args validate/sanitize schemas, object-level current_user_can checks, WP_REST_Response/WP_Error envelopes, no sensitive columns, X-WP-Nonce cookie auth, and REST vs admin-ajax. Use when adding or reviewing endpoints or migrating from admin-ajax; triggers: register_rest_route, permission_callback, WP_REST_Response, register_rest_field."
+description: "Scaffolds and reviews WordPress REST endpoints (register_rest_route): namespace/version, permission_callback authorization (never __return_true on writes), args validate/sanitize schemas, object-level current_user_can checks, WP_REST_Response/WP_Error envelopes, no sensitive columns, X-WP-Nonce cookie auth, REST vs admin-ajax. Use when adding/reviewing endpoints or migrating from admin-ajax; triggers: register_rest_route, permission_callback, WP_REST_Response, register_rest_field."
 license: MIT
 metadata:
   type: Skill

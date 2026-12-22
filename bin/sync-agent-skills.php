@@ -71,6 +71,7 @@ $project_skills = array(
 	'design-services',
 	'design-social-content',
 	'design-social-publishing',
+	'design-stitch-design-framework',
 	'design-team-management',
 	'design-typography',
 	'design-vault',
