@@ -1338,12 +1338,12 @@ Two domains, not one:
   is native inputs + server-rendered slot radios (no calendar library).
 - Reservation writes stay off the site MCP (Proposal 182).
 
-Full model, allocation algorithm, security and the Ayuwanna phases:
+Full model, allocation algorithm, security and the clinic phases:
 `docs/project/proposals/183-appointments-and-fnb-reservations-proposal.md`.
 
 ### Crocoblock integration (Proposal 184)
 
-Ayuwanna runs JetAppointment. The repo already has the foundation: the
+The reference store runs JetAppointment. The repo already has the foundation: the
 JetAppointment/JetBooking adapters (`addons/pro/includes/adapters/`), the
 calendar-booking tools, the JetEngine compat/CCT layer, the `jfb-*` action
 skills, and the forge bridge's **JetFormBuilder-first** form dispatch.
