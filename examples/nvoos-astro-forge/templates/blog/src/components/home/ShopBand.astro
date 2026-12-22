@@ -1,0 +1,60 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The home's "Wear what you're about." shop band (Proposal 226
+ * parity — the design's `home-shop` band).
+ *
+ * NUGL's staging source has no Woo product collection, so the band renders the
+ * design's heading + a link into `/shop/`. When a product source IS present
+ * (a `products` collection), the caller passes cards, and the band renders a
+ * compact rail of them — never an empty grid.
+ */
+interface Product {
+	title: string;
+	href: string;
+	price?: string;
+	image?: string;
+}
+
+interface Props {
+	products?: Product[];
+	href?: string;
+	title?: string;
+	eyebrow?: string;
+}
+
+const {
+	products = [],
+	href = '/shop/',
+	title = 'Wear what you’re about.',
+	eyebrow = 'The NUGL store',
+} = Astro.props;
+---
+
+<section class="shop-band" aria-label={title}>
+	<header class="section-heading">
+		<div>
+			<span class="eyebrow">{ eyebrow }</span>
+			<h2>{ title }</h2>
+		</div>
+		<a class="text-button" href={ href }>Shop the collection</a>
+	</header>
+	{ products.length > 0 ? (
+		<ul class="shop-rail">
+			{ products.map( ( product ) => (
+				<li class="shop-rail__item">
+					<a class="shop-rail__link" href={ product.href }>
+						{ product.image && <img class="shop-rail__image" src={ product.image } alt="" loading="lazy" decoding="async" width="300" height="300" /> }
+						<span class="shop-rail__title">{ product.title }</span>
+						{ product.price && <span class="shop-rail__price">{ product.price }</span> }
+					</a>
+				</li>
+			) ) }
+		</ul>
+	) : (
+		<p class="shop-band__note">
+			The store carries NUGL merch and curated finds.
+			<a class="text-button" href={ href }>Visit the store</a>
+		</p>
+	) }
+</section>

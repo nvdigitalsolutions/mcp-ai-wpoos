@@ -18,6 +18,11 @@ import CoverStory from '../CoverStory.astro';
 import WireBand from '../WireBand.astro';
 import StoryGrid from '../StoryGrid.astro';
 import PostArchiveHeading from './PostArchiveHeading.astro';
+import CultureBand from './CultureBand.astro';
+import RecipesBand from './RecipesBand.astro';
+import NewsletterBand from './NewsletterBand.astro';
+import ShopBand from './ShopBand.astro';
+import DailyEdit from './DailyEdit.astro';
 import manifest from '../../../nvoos.json';
 
 interface PostLike {
@@ -62,7 +67,21 @@ const wireFeed = home.wire?.name ? feedFor( home.wire.name ) : undefined;
 const archiveLimit = home.archive?.limit ?? 9;
 const archiveTitle = home.archive?.title ?? 'From the NUGL Archive';
 const archivePosts = posts.slice( 0, archiveLimit );
+
+// Section bands read the profile's declared sections by category (the same
+// mapping `/section/<slug>/` uses): culture -> "Beyond the headlines.",
+// recipes -> "From the infused kitchen."
+const sections = ( ( manifest as { sections?: Array<{ slug: string; category: string }> } ).sections ?? [] );
+const byCategory = ( category: string ): PostLike[] =>
+	posts.filter( ( post ) => ( post.data.categories ?? [] ).includes( category ) );
+const categoryOf = ( slug: string, fallback: string ): string =>
+	sections.find( ( section ) => section.slug === slug )?.category ?? fallback;
+const culturePosts = byCategory( categoryOf( 'culture', 'culture' ) );
+const recipePosts = byCategory( categoryOf( 'recipes', 'cooking' ) );
 ---
+
+{/* Band 0 — the design's date-stamped daily-edit eyebrow. */}
+<DailyEdit />
 
 {/* Band 1 — the cover story (the first wire item, filled by the feed seam). */}
 <CoverStory feed={coverFeed ? coverFeed.name : undefined} />
@@ -85,3 +104,15 @@ const archivePosts = posts.slice( 0, archiveLimit );
 		<p class="home-archive__more"><a href="/posts/">All stories</a></p>
 	</section>
 )}
+
+{/* Band 4 — "Beyond the headlines." (culture feature + strip stories). */}
+<CultureBand posts={culturePosts} />
+
+{/* Band 5 — "Wear what you're about." (the NUGL store rail). */}
+<ShopBand />
+
+{/* Band 6 — "From the infused kitchen." (recipe grid). */}
+<RecipesBand posts={recipePosts} />
+
+{/* Band 7 — "The week's news, curated." (newsletter digest over the wire). */}
+<NewsletterBand feed={wireFeed ? wireFeed.name : coverFeed ? coverFeed.name : undefined} />

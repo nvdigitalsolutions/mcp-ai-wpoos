@@ -26,8 +26,9 @@
 			{ "name": "cover", "selector": ".cover", "media": true },
 			{ "name": "wire", "selector": "#wire", "media": true },
 			{ "name": "archive", "selector": ".home-archive", "media": true },
-			{ "name": "shop", "selector": ".shop-band", "media": true },
-			{ "name": "store", "selector": ".store-map", "media": true },
+			{ "name": "culture", "selector": ".home-culture", "media": true },
+			{ "name": "shop", "selector": ".shop-band" },
+			{ "name": "recipes", "selector": ".home-recipes", "media": true },
 			{ "name": "newsletter", "selector": ".newsletter-band" },
 			{ "name": "footer", "selector": ".site-footer" }
 		],

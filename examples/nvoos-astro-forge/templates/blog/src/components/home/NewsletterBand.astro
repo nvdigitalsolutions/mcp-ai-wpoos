@@ -1,0 +1,72 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The home's newsletter band (Proposal 226 parity — the design's
+ * `newsletter` band: "The week's news, curated." + a digest preview).
+ *
+ * The digest preview is an ISLAND over the wire feed seam (`/api/feed/<name>`,
+ * the same route the wire list uses — never a second fetch path). The band
+ * renders its copy server-side; the island fills the ordered digest list from
+ * the live feed. No feed → the band still renders its heading + copy.
+ */
+interface Props {
+	title?: string;
+	eyebrow?: string;
+	description?: string;
+	/** The feed name whose items become the digest preview. */
+	feed?: string;
+	/** How many digest items. */
+	limit?: number;
+}
+
+const {
+	title = 'The week’s news, curated.',
+	eyebrow = 'The NUGL Brief · A curated news digest',
+	description = 'One short read on the headlines that matter across cannabis, markets, digital assets, AI and psychedelics. Hand-picked from the NUGL.ai wire, with links to the original reporting.',
+	feed,
+	limit = 5,
+} = Astro.props;
+---
+
+<section class="newsletter-band" aria-labelledby="newsletter-heading">
+	<div class="newsletter-band__intro">
+		<span class="eyebrow">{ eyebrow }</span>
+		<h2 id="newsletter-heading" class="newsletter-band__title">{ title }</h2>
+		<p class="newsletter-band__lede">{ description }</p>
+	</div>
+	<div class="digest" data-digest-feed={ feed ? feed : undefined } data-digest-limit={ limit }>
+		<div class="digest__head">
+			<strong>Digest preview</strong>
+			<span>Built from this week’s NUGL.ai wire</span>
+		</div>
+		<ol class="digest__list" data-digest-items></ol>
+		{ feed && (
+			<script is:inline define:vars={{ feed, limit }}>
+				(function () {
+					const root = document.querySelector( `.digest[data-digest-feed="${ CSS.escape( feed ) }"]` );
+					if ( ! root ) return;
+					const list = root.querySelector( '[data-digest-items]' );
+					if ( ! list ) return;
+					const esc = ( v ) => String( v == null ? '' : v ).replace( /[&<>"']/g, ( c ) => (
+						{ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ c ]
+					) );
+					fetch( '/api/feed/' + encodeURIComponent( feed ) )
+						.then( ( r ) => ( r.ok ? r.json() : null ) )
+						.then( ( data ) => {
+							const items = ( data && ( data.items || data ) ) || [];
+							const slice = Array.isArray( items ) ? items.slice( 0, Number( limit ) || 5 ) : [];
+							list.innerHTML = slice.map( ( item ) => {
+								const url = item.source_url || item.url || '#';
+								const topic = item.category || item.topic || 'Wire';
+								const pub = item.publisher_name || item.publisher || '';
+								return '<li><span class="digest-topic">' + esc( topic ) + '</span>'
+									+ '<a href="' + esc( url ) + '" target="_blank" rel="noopener noreferrer">' + esc( item.title || '' ) + '</a>'
+									+ '<small>' + esc( pub ) + '</small></li>';
+							} ).join( '' );
+						} )
+						.catch( () => {} );
+				})();
+			</script>
+		) }
+	</div>
+</section>
