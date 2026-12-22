@@ -413,3 +413,38 @@ log `~/logs/tailscaled.log`) and reports `Logged out.` — the actual join is th
 owner's `tailscale up --auth-key=…` (no auth key in env). Local operator
 Tailscale is also unauthenticated (`NoState`). Until then the access plane stays
 HTTPS + WebUI password + Secure cookie (no Cloudflare Access).
+
+## 12. MCP-first orchestration, skills & BMAD/MAD context (Proposal 222, 2026-12-22)
+
+The host is now MCP-first and BMAD-context-aware.
+
+### 12.1 Composio removed (host only)
+
+- `composio:` block deleted from `~/.hermes/config.yaml` (backup `config.yaml.bak-222-*`).
+- `~/.hermes/scripts/composio-bridge/` and `~/.hermes/skills/.archive/composio-cli/` deleted.
+- `~/.hermes/skills/.usage.json` composio entries pruned (valid JSON).
+- `hermes-server-diagnostics` skill's composio example rewritten to generic MCP wording.
+- The repo's WordPress **Composio Connect addon** is untouched.
+- Verify: `grep -rn -i composio ~/.hermes/config.yaml ~/.hermes/skills | grep -v .archive` → empty
+  (the only remaining matches are the synced `.context/tool-registry.md`, which
+  describes the WordPress Pro addon, not the MCP server).
+
+### 12.2 New host skills
+
+| Skill | What it does |
+|---|---|
+| `hermes-mcp-orchestration` | routing table (cloudways / nv-oos-* / wordpress-mcp), tools/list→tools/call, allowlist contract, read-first/confirm-before-write; `reference/servers.md` |
+| `hermes-bmad-context` | run a BMAD role/phase (0–9) using `.bmad/agents/*.yaml` + `.context/*.md`; `reference/bmad-agents.md`, `reference/bmad-teams.md`, `reference/context/` |
+
+Both authored in the repo `.agents/skills/` and synced flat to
+`~/.hermes/skills/<name>/` via `bin/sync-skills-to-hermes.js`.
+The `reference/` files cannot ride the WebUI save API (SKILL.md only) — they are
+copied over SSH:
+- `bin/hermes-222-sync-bmad-context.sh` → `.bmad/` + `.context/` into
+  `~/.hermes/skills/hermes-bmad-context/reference/{bmad,context}/`.
+- `hermes-mcp-orchestration/reference/servers.md` copied with `plink … 'cat > …'`.
+
+### 12.3 MCP servers after
+
+`cloudways` (enabled), `nv-oos-console-nixenv-agent` (enabled), plus three
+`nv-oos-*-agent` (disabled); **composio gone**. See §8 for the operator loop.
