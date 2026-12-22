@@ -21,6 +21,19 @@
 		"wire": { "source": "feed", "name": "wire" },
 		"archive": { "source": "posts", "limit": 9, "title": "From the NUGL Archive" }
 	},
+	"review": {
+		"bands": [
+			{ "name": "cover", "selector": ".cover", "media": true },
+			{ "name": "wire", "selector": "#wire", "media": true },
+			{ "name": "archive", "selector": ".home-archive", "media": true },
+			{ "name": "shop", "selector": ".shop-band", "media": true },
+			{ "name": "store", "selector": ".store-map", "media": true },
+			{ "name": "newsletter", "selector": ".newsletter-band" },
+			{ "name": "footer", "selector": ".site-footer" }
+		],
+		"viewports": [ "desktop", "mobile" ],
+		"motion": true
+	},
 	"sections": [
 		{
 			"slug": "business",

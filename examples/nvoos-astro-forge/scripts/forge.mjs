@@ -99,6 +99,8 @@ import { auditFeeds } from '../lib/feed-audit.ts';
 import { SitesStore } from '../lib/sites.ts';
 import { maskSecret, Vault } from '../lib/vault.ts';
 import { COMPARE_PROMPT, resolveVisionConfig, visionCompare } from '../lib/vision.ts';
+import { runReview } from '../lib/review-run.ts';
+import { namedDefects, regressions } from '../lib/review.ts';
 import { extractWireframes } from '../lib/wireframes.ts';
 import { learnVocabulary } from '../lib/vocabulary.ts';
 import { setupWizard } from '../lib/wizard.ts';
@@ -5123,6 +5125,161 @@ async function runVisualVerify( profile, options ) {
 			process.exitCode = 1;
 		}
 	}
+
+	// Proposal 228 — also produce the per-band review report from the same
+	// core, so `verify --visual` and `forge review` share one workflow. The
+	// vision result above still gates on `--strict-visual`; the review is
+	// written alongside it (advisory).
+	try {
+		const { report } = await runReview( {
+			profile,
+			targetDir: target,
+			sourceUrl: String( profile.url ),
+			noCapture: ! options.serve,
+		} );
+		await writeFile( join( dir, 'review.json' ), `${ JSON.stringify( report, null, '\t' ) }\n`, 'utf8' );
+		console.log( `  review: ${ join( dir, 'review.json' ) }` );
+	} catch {
+		// advisory — the visual comparison above already ran
+	}
+}
+
+/**
+ * `forge review` — the visual review (Proposal 228):
+ * structural band coverage → capture → rubric → motion → report.
+ *
+ * Advisory by default; `--strict --min-score` gates (exit 1). Structural
+ * checks always run (no model, no browser); a missing Playwright/model
+ * degrades the report to structural-only.
+ */
+async function runReviewCommand( profileRef, options ) {
+	const profile = await loadProfile( profileRef );
+	const target = options.target;
+	const minScore = Number( options.minScore ?? profile.review?.minScore ?? 0.7 );
+	const viewports = options.viewports
+		? String( options.viewports )
+			.split( ',' )
+			.map( ( v ) => v.trim() )
+			.filter( Boolean )
+		: undefined;
+
+	console.log( `\u25b6 Review: ${ profile.name ?? profile.url } (${ target })` );
+	const { report } = await runReview( {
+		profile,
+		targetDir: target,
+		sourceUrl: options.source,
+		viewports,
+		motion: Boolean( options.motion ),
+		noCapture: options.capture === false,
+	} );
+
+	// Structural findings (the deterministic half — always present).
+	const structuralFails = report.structural.filter( ( f ) => f.severity === 'fail' );
+	const structuralWarns = report.structural.filter( ( f ) => f.severity === 'warn' );
+	if ( structuralFails.length > 0 || structuralWarns.length > 0 ) {
+		console.log( '\u2717 Structural findings:' );
+		for ( const finding of [ ...structuralFails, ...structuralWarns ] ) {
+			console.log( `  - [${ finding.severity }] ${ finding.kind }: ${ finding.note }` );
+		}
+	} else {
+		console.log( '\u2713 Structural: every expected band is present.' );
+	}
+
+	// Per-band rubric matrix.
+	const scored = report.bands.filter( ( b ) => b.criteria.length > 0 );
+	if ( scored.length > 0 ) {
+		console.log( `\n\u2713 Rubric scores (${ report.visionUsed ? 'vision' : 'structural only' }):` );
+		for ( const band of report.bands ) {
+			const score = band.criteria.length > 0 ? band.score.toFixed( 2 ) : 'n/a';
+			console.log( `  ${ band.name } [${ band.viewport }] — ${ score }${ band.present ? '' : ' (missing)' }` );
+			for ( const defect of namedDefects( band ) ) {
+				console.log( `    \u2022 ${ defect }` );
+			}
+		}
+	}
+
+	// Motion verdicts.
+	if ( report.motion.length > 0 ) {
+		console.log( '\n\u25b6 Motion:' );
+		for ( const verdict of report.motion ) {
+			const line = verdict.note
+				? verdict.note
+				: `band '${ verdict.band }': sourceAnimated=${ verdict.sourceAnimated } present=${ verdict.present }`;
+			console.log( `  ${ line }` );
+		}
+	}
+
+	// Report writers.
+	const outDir = options.out ?? join( target, 'review-artifacts' );
+	await mkdir( outDir, { recursive: true } );
+	await writeFile( join( outDir, 'review.json' ), `${ JSON.stringify( report, null, '\t' ) }\n`, 'utf8' );
+	await writeFile( join( outDir, 'review.md' ), renderReviewMarkdown( report ), 'utf8' );
+	console.log( `\n  report: ${ join( outDir, 'review.json' ) }` );
+	console.log( `  report: ${ join( outDir, 'review.md' ) }` );
+
+	// Baseline regression.
+	if ( options.baseline ) {
+		const previous = JSON.parse( await readFile( options.baseline, 'utf8' ) );
+		const regs = regressions( previous, report.bands, minScore );
+		if ( regs.length > 0 ) {
+			console.warn( `\u26a0 Regressions vs baseline:` );
+			for ( const r of regs ) {
+				console.warn( `  - ${ r }` );
+			}
+		} else {
+			console.log( '\u2713 No regressions vs baseline.' );
+		}
+	}
+
+	// Gate.
+	if ( options.strict ) {
+		const failing = structuralFails.length > 0
+			|| ( report.score !== null && report.score < minScore );
+		if ( failing ) {
+			console.error( `\u26a0 Review below the bar (${ report.score === null ? 'n/a' : report.score.toFixed( 2 ) } < ${ minScore }) — FAIL` );
+			process.exitCode = 1;
+		}
+	}
+}
+
+/** Render the review report as Markdown (per-band matrix + defects). */
+function renderReviewMarkdown( report ) {
+	const lines = [
+		`# Visual review — ${ report.site }`,
+		'',
+		`Generated: ${ report.generatedAt } · viewports: ${ report.viewports.join( ', ' ) } · score: ${ report.score === null ? 'n/a' : report.score.toFixed( 2 ) }`,
+		'',
+	];
+	if ( report.structural.length > 0 ) {
+		lines.push( '## Structural findings', '' );
+		for ( const finding of report.structural ) {
+			lines.push( `- **${ finding.severity }** (${ finding.kind }): ${ finding.note }` );
+		}
+		lines.push( '' );
+	}
+	if ( report.bands.length > 0 ) {
+		lines.push( '## Bands', '', '| Band | Viewport | Score | Present |', '|---|---|---|---|' );
+		for ( const band of report.bands ) {
+			lines.push( `| ${ band.name } | ${ band.viewport } | ${ band.criteria.length > 0 ? band.score.toFixed( 2 ) : 'n/a' } | ${ band.present ? 'yes' : 'NO' } |` );
+		}
+		lines.push( '' );
+		const defects = report.bands.flatMap( ( band ) => namedDefects( band ) );
+		if ( defects.length > 0 ) {
+			lines.push( '## Defects', '' );
+			for ( const defect of defects ) {
+				lines.push( `- ${ defect }` );
+			}
+			lines.push( '' );
+		}
+	}
+	if ( report.motion.length > 0 ) {
+		lines.push( '## Motion', '' );
+		for ( const verdict of report.motion ) {
+			lines.push( `- ${ verdict.note ?? `${ verdict.band }: sourceAnimated=${ verdict.sourceAnimated }, present=${ verdict.present }` }` );
+		}
+		lines.push( '' );
+	}
+	return lines.join( '\n' );
 }
 
 /**
@@ -6511,6 +6668,23 @@ program
 	.option( '--check', 'report drift only; exit 1 when the block does not match the profile' )
 	.action( async ( profileRef, options ) => {
 		await runTokens( profileRef, options );
+	} );
+
+program
+	.command( 'review' )
+	.description( 'visual review: structural band coverage + per-band rubric + motion, into a report (Proposal 228)' )
+	.argument( '<profileRef>', 'site.json path or registered site name' )
+	.requiredOption( '--target <dir>', 'the built forge project directory (dist/ must exist)' )
+	.option( '--source <url>', 'the source URL to compare against (optional; defaults to the profile url)' )
+	.option( '--viewports <list>', 'comma-separated viewport names to capture (desktop,tablet,mobile)' )
+	.option( '--motion', 'capture motion frames and pair them with the animation inventory' )
+	.option( '--out <dir>', 'where to write review.json + review.md (default <target>/review-artifacts)' )
+	.option( '--baseline <file>', 'a previous review.json to diff against (a band that regressed is named)' )
+	.option( '--no-capture', 'skip Playwright capture (structural checks only)' )
+	.option( '--min-score <n>', 'the --strict per-band score threshold (default 0.7)' )
+	.option( '--strict', 'fail (exit 1) when a structural check fails or the score is below --min-score' )
+	.action( async ( profileRef, options ) => {
+		await runReviewCommand( profileRef, options );
 	} );
 
 program

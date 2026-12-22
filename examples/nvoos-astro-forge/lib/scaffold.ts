@@ -6444,6 +6444,9 @@ async function scaffoldProject(
 		// Proposal 226 §1.2 — the designed home, emitted only when declared
 		// (byte-identical otherwise).
 		...( declaredHome ? { home: declaredHome } : {} ),
+		// Proposal 228 — the visual-review block (expected bands / viewports /
+		// motion), emitted only when declared (byte-identical otherwise).
+		...( profile.review ? { review: profile.review } : {} ),
 		surfaces,
 		render,
 		// Always emitted (139): the media pass reads it to choose between

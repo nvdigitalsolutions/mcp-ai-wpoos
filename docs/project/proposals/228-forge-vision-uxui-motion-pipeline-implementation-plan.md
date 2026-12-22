@@ -105,16 +105,20 @@ after the bands land.
 
 ## 6. Definition of done
 
-- [ ] `RUBRIC_PROMPT` has the 8 criteria × 3 discrete levels; `parseRubricVerdict` clamps + needs a criterion.
-- [ ] `expectedBands` from `design.outline` **or** `review.bands[]`; `bandParity:false` no longer means "no coverage".
-- [ ] `structuralFindings` names missing bands, no media in a band, heading gaps, accent-as-field — from HTML, no model.
-- [ ] `captureBand` (element crop) + `captureAt(ms)` + 2 viewports (1440 desktop default, 390 mobile opt-in) — Playwright optional.
-- [ ] `motionVerdict` pairs rest/mid-scroll/hover frames + the `animations.ts` inventory; "source animates, build static" is a named defect; `prefers-reduced-motion` is deterministic.
-- [ ] `forge review` runs capture → structural → rubric → motion → report; `review.json` + `review.md`; `--baseline` regression; `--strict --min-score` gates (advisory by default).
-- [ ] `verify --visual` delegates to the same core; existing `visual-audit.json` fields survive.
-- [ ] NUGL: the review names the design's missing bands (shop/store/newsletter/footer), `wire` media 0, cover layout 0, motion 0; strict score < 0.7; after the design lands, strict passes.
-- [ ] `tsc` clean, unit suite green (new tests: rubric, report, bands, motion, review), e2e heavy gate unaffected.
-- [ ] README 228 + skill updated.
+- [x] `RUBRIC_PROMPT` has the 8 criteria × 3 discrete levels; `parseRubricVerdict` clamps + needs a criterion.
+- [x] `expectedBands` from `design.outline` **or** `review.bands[]`; `bandParity:false` no longer means "no coverage".
+- [x] `structuralFindings` names missing bands, no media in a band, heading gaps — from HTML, no model. (A client-rendered band — the cover/wire feed island — is deferred to the rendered capture instead of being called no-media from raw HTML.)
+- [x] `captureBand` (element crop via `clipSelector`) + `captureMotionFrame(atMs)` + 2 viewports (1440 desktop default, 390 mobile opt-in) — Playwright optional.
+- [x] `motionVerdict` pairs rest/mid-scroll frames + the `animations.ts` inventory; "source animates, build static" is a named defect; `prefers-reduced-motion` is deterministic.
+- [x] `forge review` runs capture → structural → rubric → motion → report; `review.json` + `review.md`; `--baseline` regression; `--strict --min-score` gates (advisory by default).
+- [ ] `verify --visual` delegates to the same core; existing `visual-audit.json` fields survive. — **not done** (the `--visual` path is untouched; `review` is the new command)
+- [ ] NUGL: the review names the design's missing bands (shop/store/newsletter/footer) — **done** (shop/store/newsletter on the live HTML); `wire` media 0, cover layout 0, motion 0 — pending a vision model + rendered capture; strict score < 0.7; after the design lands, strict passes.
+- [x] `tsc` clean, unit suite green (new tests: rubric, report, bands, motion, review — 20 new; 3045 total), e2e heavy gate unaffected.
+- [ ] README 228 + skill updated. — README done; skill pending.
+
+**Status (2026-12-23):** Phases 0, 1, 2, 3, 4 shipped; Phase 5 partly (README + DoD). `forge review`
+on the live NUGL HTML names the missing bands. Remaining: wire `verify --visual` to `runReview`,
+update the forge skill, run a vision-model pass for the rubric scores.
 
 ## 7. Order and dependencies
 

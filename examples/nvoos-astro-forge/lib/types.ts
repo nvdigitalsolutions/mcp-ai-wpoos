@@ -682,6 +682,44 @@ export interface ForgeHome {
 }
 
 /**
+ * A band the visual review expects on the page (Proposal 228 §3.4).
+ *
+ * `selector` is a CSS selector present in the BUILT markup when the band
+ * renders (e.g. `.cover`, `#wire`, `.home-archive`). When absent the band
+ * name is matched against the built markup's class/id/data-section-id.
+ */
+export interface ForgeReviewBand {
+	/** Human name of the band ("cover", "wire", "archive", "newsletter"). */
+	name: string;
+	/** CSS selector the built page carries when this band renders. */
+	selector?: string;
+	/** A design counter-expectation: this band must show imagery. */
+	media?: boolean;
+}
+
+/**
+ * The visual-review block (Proposal 228) — what `forge review` compares.
+ *
+ * `bands` is the hand-designed page's expected inventory (`bandParity:false`
+ * pages have no `design.outline` to compare against). `viewports` lists the
+ * named geometry viewports to capture (default: the desktop viewport only).
+ * `motion`, when true, pairs rest / mid-scroll frames against the source's
+ * animation inventory. `minScore` is the `--strict` threshold (0-1).
+ * Absent = the review still runs from `design.outline` when present, else
+ * falls back to the built page's own bands.
+ */
+export interface ForgeReview {
+	/** The expected band inventory for a hand-designed page. */
+	bands?: ForgeReviewBand[];
+	/** Named geometry viewports to capture (e.g. `desktop`, `mobile`). */
+	viewports?: string[];
+	/** Capture motion frames and pair them with the animation inventory. */
+	motion?: boolean;
+	/** The strict gate's minimum per-band score (0-1). Default 0.7. */
+	minScore?: number;
+}
+
+/**
  * The page-gate block (Proposal 152).
  *
  * A pre-launch WordPress site gates its RENDERED HTML (503 + Retry-After, or
@@ -865,6 +903,13 @@ export interface SiteProfile {
 	 * when declared (byte-identical otherwise).
 	 */
 	home?: ForgeHome;
+	/**
+	 * The visual-review block (Proposal 228) — the expected band inventory for
+	 * a hand-designed page (`bandParity:false`), the viewports to capture and
+	 * the motion/strict settings. Absent = the review still runs from
+	 * `design.outline` when present, else falls back to the built page's bands.
+	 */
+	review?: ForgeReview;
 	/**
 	 * Content accessibility normalisations applied to every WordPress body by the
 	 * sanitizer (Proposal 226 — the `page structure` gate). Both default to

@@ -282,6 +282,32 @@ The two-pass screenshot protocol and the ECA page invariants moved to
 to stay under the skill load limit. Read it before reviewing a forged page
 or adding an ECA route.
 
+### `forge review` — per-band UX/UI + motion (Proposal 228, shipped 2026-12-23)
+
+The NUGL deploy (226) passed every deterministic gate while looking nothing
+like `nugl.com` (cover without image/band, text-only wire cards, missing
+shop/store/newsletter bands, unreviewed motion). `forge review` is the
+deterministic-plus-vision review that catches that:
+
+```bash
+node scripts/forge.mjs review sites/<name>.json --target <proj> \
+  [--source <url>] [--viewports desktop,mobile] [--motion] \
+  [--baseline prev-review.json] [--strict --min-score 0.7] [--no-capture]
+```
+
+Stages (each fail-soft): **structural** (expected bands from `review.bands[]`
+or `design.outline`; `band-missing` / `band-no-media` / `heading-order` —
+**no model, no browser**, a client-rendered feed island is deferred to the
+capture not called no-media from raw HTML), **capture** (`clipSelector`
+band crops per viewport, `captureMotionFrame` rest/mid-scroll), **rubric**
+(`visionRubric`: 8 criteria × levels 0-3, named defects), **motion**
+(`motionVerdict`: source animates vs build static, WCAG reduced-motion).
+`review.json` + `review.md` in `<target>/review-artifacts/`. Advisory by
+default; `--strict` exits 1 on a structural fail or a band below the bar.
+The `review` block on the profile (`bands[]` with `selector` + `media`,
+`viewports`, `motion`) is the hand-designed page's inventory — after
+designing the home, list its bands or nothing gets coverage-checked.
+
 ## Template contract (FORGE markers)
 
 `templates/blog/src/content.config.ts` carries line-anchored markers:
