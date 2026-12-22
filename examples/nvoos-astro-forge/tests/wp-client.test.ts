@@ -96,7 +96,7 @@ describe('WpClient pagination', () => {
 	});
 });
 
-describe('WpClient anti-N+1 discipline', () => {
+	describe('WpClient anti-N+1 discipline', () => {
 	it('sends `_fields` pruning and `_embed` when configured', async () => {
 		const { fetchImpl, requests } = cannedWp([{ id: 1 }], 1);
 		const client = new WpClient({ baseUrl: 'https://fixture.test', fetchImpl });
@@ -107,9 +107,24 @@ describe('WpClient anti-N+1 discipline', () => {
 		});
 
 		const url = new URL(requests[0].url);
-		expect(url.searchParams.get('_fields')).toBe('id,title,content');
+		// `_links` + `_embedded` are appended when `embed` is on: WordPress only
+		// attaches `_embedded` when `_links` is in `_fields` (2026-12-22 probe —
+		// `_fields=id,slug&_embed=1` returns no `_embedded`).
+		const fields = (url.searchParams.get('_fields') ?? '').split(',');
+		expect(fields).toEqual(expect.arrayContaining(['id', 'title', 'content', '_links', '_embedded']));
 		expect(url.searchParams.get('_embed')).toBe('1');
 		expect(url.searchParams.get('per_page')).toBe('100');
+	});
+
+	it('does not request `_links`/`_embedded` when `embed` is off', async () => {
+		const { fetchImpl, requests } = cannedWp([{ id: 1 }], 1);
+		const client = new WpClient({ baseUrl: 'https://fixture.test', fetchImpl });
+
+		await client.fetchAll('wp/v2/posts', { fields: ['id', 'slug'] });
+
+		const url = new URL(requests[0].url);
+		expect(url.searchParams.get('_fields')).toBe('id,slug');
+		expect(url.searchParams.get('_embed')).toBeNull();
 	});
 });
 

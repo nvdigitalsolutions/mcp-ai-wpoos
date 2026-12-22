@@ -1,0 +1,48 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The legal page layout — `legal-page`, `legal-updated`,
+ * `legal-body`, `legal-addresses`, `legal-emails`. Used by `/terms`,
+ * `/privacy-policy` and `/cookie-policy`.
+ *
+ * The body is sanitized WordPress HTML rendered through the page body path; the
+ * layout only supplies the legal typography + the "last updated" line.
+ */
+interface Props {
+	/** The page title ("Terms of Service"). */
+	title: string;
+	/** ISO date the document was last updated. */
+	updatedAt?: string;
+	/** Optional address / email blocks (plain text lines). */
+	addresses?: string[];
+	emails?: string[];
+}
+
+const { title, updatedAt, addresses = [], emails = [] } = Astro.props;
+const updatedLabel = updatedAt
+	? new Date(updatedAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+	: '';
+---
+
+<article class="legal-page">
+	<header class="page-header">
+		<span class="eyebrow">Legal</span>
+		<h1 class="page-head-title">{title}</h1>
+		{ updatedLabel && (
+			<p class="legal-updated">
+				Last updated: <time datetime={updatedAt}>{updatedLabel}</time>
+			</p>
+		) }
+	</header>
+	<div class="legal-body">
+		<slot />
+	</div>
+	{ ( addresses.length > 0 || emails.length > 0 ) && (
+		<footer class="legal-addresses">
+			{ addresses.map( ( line ) => <p>{line}</p> ) }
+			{ emails.map( ( email ) => (
+				<p class="legal-emails"><a href={`mailto:${email}`}>{email}</a></p>
+			) ) }
+		</footer>
+	) }
+</article>

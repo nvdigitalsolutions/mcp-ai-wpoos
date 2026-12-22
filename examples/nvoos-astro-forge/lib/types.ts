@@ -455,6 +455,60 @@ export interface ForgeClaims {
 	sessionCookie?: string;
 }
 
+/**
+ * Proposal 223 — one live third-party JSON feed read at request time.
+ *
+ * The forge's content layer is build-time (posts, pages, products). A feed is
+ * the opposite: a third-party URL whose content changes faster than a build,
+ * so it is read through a generated runtime route (`/api/feed/<name>`) on the
+ * managed tier and never enters a content collection. Every field but `name`
+ * and `url` is optional; an absent block writes nothing.
+ */
+export interface ForgeFeed {
+	/** Route slug: the generated route is `/api/feed/<name>`; the island's id. */
+	name: string;
+	/** Absolute HTTPS URL — the runtime's ONLY fetch target for this feed. */
+	url: string;
+	/** Cache lifetime, seconds (default 300). */
+	ttl?: number;
+	/**
+	 * Allowlisted item keys copied into the response. Absent = all (still
+	 * capped by `maxItems`). This is a projection, never the raw upstream body.
+	 */
+	fields?: string[];
+	/**
+	 * Response shape. `envelope` (default) emits a normalised
+	 * `{ items, total, retrieved_at, stale }`; `opaque` passes the upstream
+	 * body through under `items`. The route always presents a stable shape.
+	 */
+	shape?: 'envelope' | 'opaque';
+	/** Hard cap on emitted items (default 120). */
+	maxItems?: number;
+	/** Extra image hosts (a publisher CDN) for the CSP `img-src` + SmartImage. */
+	imageHosts?: string[];
+	/** Keep only these upstream `category` values. Absent = all. */
+	topics?: string[];
+	/** Display title for the rendered list. Optional. */
+	title?: string;
+	/**
+	 * Render seam (Proposal 223).
+	 *
+	 *  - `island` (default) — the feed is fetched client-side and hydrated into
+	 *    a page (progressive enhancement; the page works with the feed off).
+	 *  - `ssr` — a generated page at `/feeds/<name>/` server-fetches the route
+	 *    at request time, so the feed is in the HTML for crawlers and JS-off
+	 *    visitors (a public index surface).
+	 *
+	 * Only meaningful on the managed tier; a static build has no runtime.
+	 */
+	render?: 'island' | 'ssr';
+	/**
+	 * Opt-in: commit the last known copy to `src/content/<name>.snapshot.json`
+	 * as the runtime's zero-state. Never a collection, never a route.
+	 */
+	snapshot?: boolean;
+}
+
 export interface ForgeDeploy {
 	/** Runtime shape (default `static`). */
 	runtime?: ForgeRuntime;
@@ -565,6 +619,66 @@ export interface ForgeRedirect {
 	to: string;
 	/** Default 301 — a permanent move. */
 	status?: 301 | 302 | 303 | 307 | 308 | 404 | 410;
+}
+
+/**
+ * One editorial section landing (Proposal 223 §8b.10) — `/section/<slug>/`.
+ *
+ * The landing lists the posts in one WordPress category. `category` is the
+ * category SLUG the rebuilt posts carry (`categories` on the post entry, from
+ * `_embedded['wp:term']`); `slug` is the public URL segment.
+ */
+export interface ForgeSectionLanding {
+	/** Public URL segment: `/section/<slug>/`. */
+	slug: string;
+	/** The WordPress category slug whose posts the landing lists. */
+	category: string;
+	/** Landing title (defaults to the category's own name / the slug). */
+	title?: string;
+	/** Landing intro copy (the source's section subtitle). */
+	description?: string;
+}
+
+/**
+ * One band of a designed home (Proposal 226 §1.2).
+ *
+ * A designed home composes its bands from live data rather than a WordPress
+ * page body: the cover and the wire read the feed seam (one wire item and the
+ * list), the archive reads the post collection. `source` names the seam; the
+ * scaffold refuses a feed reference that is not a declared feed.
+ */
+export interface ForgeHomeFeedBand {
+	/** `feed` — the band reads the live feed seam (`/api/feed/<name>`). */
+	source: 'feed';
+	/** The declared feed name (must match a `feeds[].name` in the profile). */
+	name: string;
+}
+
+/**
+ * The designed home (Proposal 226 §1.2) — an optional `home` block on the
+ * site profile.
+ *
+ * Present -> `index.astro` renders this composition instead of the blog-style
+ * home; absent -> the template keeps its existing behaviour (no change for
+ * any profile that does not declare it). `layout` picks the composition by
+ * name so a profile can opt into one without the template guessing.
+ */
+export interface ForgeHome {
+	/** The named composition (`nugl-wire` is the NUGL editorial home). */
+	layout: string;
+	/** Band 1 — the cover story (the first wire item). */
+	cover?: ForgeHomeFeedBand;
+	/** Band 2 — the live-wire list (`#wire`). */
+	wire?: ForgeHomeFeedBand;
+	/** Band 3 — the archive grid (the latest posts). */
+	archive?: {
+		/** `posts` — the band reads the post collection. */
+		source: 'posts';
+		/** Max stories in the grid (the design's archive band shows 9). */
+		limit?: number;
+		/** Band heading ("From the NUGL Archive"). */
+		title?: string;
+	};
 }
 
 /**
@@ -713,6 +827,56 @@ export interface SiteProfile {
 	 */
 	redirects?: ForgeRedirect[];
 	/**
+	 * URL-shape options (Proposal 223 §8b.8).
+	 *
+	 * `posts` — the post detail URL shape. Default `id-slug`
+	 * (`/posts/<id>/<slug>/`). `flat` serves `/<slug>/`, which is what a
+	 * WordPress source with `/%postname%/` permalinks already ranks on (the
+	 * 096 §0 SEO rule: preserve the URL at the URL level instead of 301-ing
+	 * every post). A flat slug must not collide with a page slug or a template
+	 * route — `flatPostCollisions()` refuses the profile with the full list.
+	 */
+	routes?: {
+		posts?: 'id-slug' | 'flat';
+		/**
+		 * The archive index route (Proposal 227 §A). `true` serves the paginated
+		 * index at `/latest/` (+ `/latest/page/N/`) and 301s the old `/posts/`
+		 * there in one hop (the design's own URL). Absent -> the existing
+		 * `/posts/` index behaviour (byte-identical).
+		 */
+		latest?: boolean;
+	};
+	/**
+	 * Editorial section landings (Proposal 223 §8b.10) — `/section/<slug>/`.
+	 *
+	 * A magazine-style source exposes its channels as category archives. The
+	 * new design serves them at `/section/<slug>/` keyed on a WordPress category
+	 * SLUG (e.g. `recipes` -> the `cooking` category). Each entry declares the
+	 * landing's public slug, the category it lists, and optional copy; the
+	 * template emits one static page per entry listing the category's posts.
+	 * Empty/absent -> no section routes (the template route is pruned).
+	 */
+	sections?: ForgeSectionLanding[];
+	/**
+	 * The designed home (Proposal 226 §1.2) — an optional composition of the
+	 * home's bands from live data (cover/wire from the feed seam, archive from
+	 * the post collection). Absent -> the template's blog-style home (no
+	 * behaviour change for any existing profile). Emitted to the manifest only
+	 * when declared (byte-identical otherwise).
+	 */
+	home?: ForgeHome;
+	/**
+	 * Content accessibility normalisations applied to every WordPress body by the
+	 * sanitizer (Proposal 226 — the `page structure` gate). Both default to
+	 * `imgAlt: true` (an image with no `alt` gets `alt=""`) and
+	 * `headingLevels: false` (uniform h2-base renumber; opt in only when the
+	 * body is prose the template renders, not a measured design-rebuild band).
+	 */
+	a11y?: {
+		imgAlt?: boolean;
+		headingLevels?: boolean;
+	};
+	/**
 	 * Where the content comes from. `materialized` means the CMS is gone and
 	 * `<profile>.content/` — the output of `forge materialize` — is the source;
 	 * the scaffold copies it into `src/content/` automatically.
@@ -799,6 +963,14 @@ export interface SiteProfile {
 	deploy?: ForgeDeploy;
 	/** The owner-account surface (proposal 197 Phase 3). */
 	claims?: ForgeClaims;
+	/**
+	 * Proposal 223 — live third-party feeds (managed tier only).
+	 *
+	 * Each feed gets a generated `/api/feed/<name>` runtime route. A static
+	 * profile with `feeds` fails closed at scaffold: there is no Node process
+	 * to read a live feed. Absent = no feed surface (the default).
+	 */
+	feeds?: ForgeFeed[];
 	/**
 	 * The commerce block (on-site checkout).
 	 *

@@ -1,0 +1,87 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The designed NUGL home (Proposal 226 §1.2) — the `nugl-wire`
+ * layout. Three bands, all composed from the site's existing seams:
+ *
+ *   1. `section.cover.cover-wire`   — `CoverStory` (the first wire item)
+ *   2. `section.live-section#wire`  — `WireBand` ("The world, in motion.")
+ *   3. `section.section` (archive)  — heading + `StoryGrid` of latest posts
+ *
+ * The cover/wire read the feed seam (`/api/feed/<name>`, the same route the
+ * wire list and `/news` use), never a second fetch path. The archive reads the
+ * post collection at the profile's post URL shape (flat `/<slug>/` for NUGL).
+ * A feed outage leaves the archive band intact and degrades the two wire bands
+ * to their empty state — the build never depends on a feed.
+ */
+import CoverStory from '../CoverStory.astro';
+import WireBand from '../WireBand.astro';
+import StoryGrid from '../StoryGrid.astro';
+import PostArchiveHeading from './PostArchiveHeading.astro';
+import manifest from '../../../nvoos.json';
+
+interface PostLike {
+	id: string | number;
+	data: {
+		slug?: string;
+		title?: string;
+		excerpt?: string;
+		featuredImage?: string;
+		date?: string;
+		readingMinutes?: number;
+		author?: string;
+		seoDescription?: string;
+		categories?: string[];
+	};
+}
+
+interface HomeBlock {
+	layout: string;
+	cover?: { source: 'feed'; name: string };
+	wire?: { source: 'feed'; name: string };
+	archive?: { source: 'posts'; limit?: number; title?: string };
+}
+
+interface FeedLike {
+	name: string;
+	imageHosts?: string[];
+	maxItems?: number;
+}
+
+interface Props {
+	posts: PostLike[];
+}
+
+const { posts } = Astro.props;
+const home = ( manifest as { home?: HomeBlock } ).home ?? { layout: '' };
+const feeds = ( ( manifest as { feeds?: FeedLike[] } ).feeds ?? [] ) as FeedLike[];
+const feedFor = ( name: string ): FeedLike | undefined => feeds.find( ( feed ) => feed.name === name );
+
+const coverFeed = home.cover?.name ? feedFor( home.cover.name ) : undefined;
+const wireFeed = home.wire?.name ? feedFor( home.wire.name ) : undefined;
+const archiveLimit = home.archive?.limit ?? 9;
+const archiveTitle = home.archive?.title ?? 'From the NUGL Archive';
+const archivePosts = posts.slice( 0, archiveLimit );
+---
+
+{/* Band 1 — the cover story (the first wire item, filled by the feed seam). */}
+<CoverStory feed={coverFeed ? coverFeed.name : undefined} />
+
+{/* Band 2 — the live wire ("The world, in motion."). */}
+{wireFeed && (
+	<WireBand
+		name={wireFeed.name}
+		imageHosts={wireFeed.imageHosts ?? []}
+		title="The world, in motion."
+		maxItems={12}
+	/>
+)}
+
+{/* Band 3 — the archive grid. */}
+{archivePosts.length > 0 && (
+	<section class="home-archive" aria-label={archiveTitle}>
+		<PostArchiveHeading title={archiveTitle} />
+		<StoryGrid posts={archivePosts} heading={true} />
+		<p class="home-archive__more"><a href="/posts/">All stories</a></p>
+	</section>
+)}

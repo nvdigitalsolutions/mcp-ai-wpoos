@@ -1,0 +1,32 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The home's live-wire band — the `live-section#wire` band of the
+ * new design: a heading plus the feed list.
+ *
+ * The feed is a runtime seam: the SSR shell renders the heading + empty state,
+ * and the `FeedIsland` (the same island `/news` uses) fetches `/api/feed/<name>`
+ * after load. A feed outage degrades to the empty state, never a failed build.
+ */
+import FeedIsland from './FeedIsland.astro';
+
+interface Props {
+	/** The feed name — its route is `/api/feed/<name>`. */
+	name: string;
+	/** The feed's allowlisted image hosts. */
+	imageHosts?: string[];
+	/** The band heading ("The world, in motion."). */
+	title?: string;
+	/** Max items to render. */
+	maxItems?: number;
+}
+
+const { name, imageHosts = [], title = 'The world, in motion.', maxItems = 12 } = Astro.props;
+---
+
+<section class="live-section" id="wire" aria-label={title}>
+	<header class="live-section__header">
+		<h2 class="live-section__title">{ title }</h2>
+	</header>
+	<FeedIsland name={name} imageHosts={imageHosts} maxItems={maxItems} />
+</section>

@@ -1,0 +1,38 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview `/shop/` (Proposal 226 §1.3) — the design's shop landing.
+ *
+ * When the profile declares a products collection the storefront index owns
+ * `/products/`; this page is the design landing that links to it (or shows the
+ * "opening soon" note on a site with no product source, like the NUGL source).
+ */
+import Base from '../layouts/Base.astro';
+import ShopLanding from '../components/ShopLanding.astro';
+import { getCollection } from 'astro:content';
+import manifest from '../../nvoos.json';
+
+const hasProducts = manifest.collections.some(
+	(collection) => (collection as { slug?: string }).slug === 'products'
+);
+const products = hasProducts
+	? (await getCollection('products' as never))
+			.filter((product) => (product as { data?: { title?: string } }).data?.title)
+			.slice(0, 12)
+			.map((product) => {
+				const data = (product as { data?: { slug?: string; title?: string; price?: string } }).data ?? {};
+				return {
+					title: data.title ?? '',
+					href: `/products/${(product as { id?: string }).id}/${data.slug ?? ''}/`,
+					price: data.price,
+				};
+			})
+	: [];
+const title = 'The Shop';
+const description = 'NUGL merch and curated finds.';
+const pageUrl = Astro.site ? new URL('/shop/', Astro.site).href : undefined;
+---
+
+<Base title={title} description={description} canonical={pageUrl}>
+	<ShopLanding title={title} intro={description} products={products} />
+</Base>

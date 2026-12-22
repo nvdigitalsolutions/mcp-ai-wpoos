@@ -205,7 +205,7 @@ describe('sanitizeHtml — forms survive, attack surface stays closed (114 §3.9
 
 describe('sanitize contract', () => {
 	it('exposes a versioned allowlist for stale-copy detection', () => {
-		expect(SANITIZE_VERSION).toBe(7); // v7 adds privacy-enhanced embeds; v6 added lazy/referrer-safe iframes.
+		expect(SANITIZE_VERSION).toBe(8); // v8 defaults a missing img alt to ""; v7 adds privacy-enhanced embeds; v6 added lazy/referrer-safe iframes.
 		expect(SANITIZE_OPTIONS.allowedTags).toContain('figure');
 		expect(SANITIZE_OPTIONS.allowedTags).toContain('form');
 		expect(SANITIZE_OPTIONS.allowedTags).toContain('model-viewer');
@@ -407,5 +407,57 @@ describe( 'relativizeInternalUrl', () => {
 
 	it( 'handles a protocol-relative URL, which the sanitiser itself drops', () => {
 		expect(relativizeInternalUrl('//client.com/a', ['https://client.com'])).toBe('/a');
+	} );
+} );
+
+describe( 'sanitizeHtml — content accessibility (v8)', () => {
+	it( 'gives an undescribed image an explicit empty alt (default on)', () => {
+		// WCAG 1.1.1 / HTML-validate H37: never omit `alt`; `alt=""` is the
+		// correct marking for an image with no description.
+		const out = sanitizeHtml( '<p><img src="/a.jpg"></p>' );
+		expect( out ).toContain( 'alt=""' );
+	} );
+
+	it( 'keeps an existing alt — a description or an explicit empty one', () => {
+		expect( sanitizeHtml( '<img src="/a.jpg" alt="A cat">' ) ).toContain( 'alt="A cat"' );
+		expect( sanitizeHtml( '<img src="/a.jpg" alt="">' ) ).toContain( 'alt=""' );
+	} );
+
+	it( 'can be switched off (imgAlt: false) — the attribute is additive, not forced', () => {
+		const out = sanitizeHtml( '<img src="/a.jpg">', { a11y: { imgAlt: false } } );
+		expect( out ).not.toContain( 'alt=' );
+	} );
+
+	it( 'normalises heading levels so the outline descends one level at a time (opt-in)', () => {
+		// A WordPress body that starts at h3 under the page's h1 title is a
+		// heading-order skip (WCAG 1.3.1). Uniform shift: shallowest -> h2.
+		const out = sanitizeHtml(
+			'<h3>One</h3><p>a</p><h3>Two</h3><p>b</p><h4>Sub</h4>',
+			{ a11y: { headingLevels: true } }
+		);
+		expect( out ).toContain( '<h2>One</h2>' );
+		expect( out ).toContain( '<h2>Two</h2>' );
+		expect( out ).toContain( '<h3>Sub</h3>' );
+		expect( out ).not.toContain( '<h3>One</h3>' );
+	} );
+
+	it( 'leaves an already-valid outline alone', () => {
+		const html = '<h2>Section</h2><h3>Sub</h3>';
+		expect( sanitizeHtml( html, { a11y: { headingLevels: true } } ) ).toContain( '<h2>Section</h2>' );
+		expect( sanitizeHtml( html, { a11y: { headingLevels: true } } ) ).toContain( '<h3>Sub</h3>' );
+	} );
+
+	it( 'clamps a residual internal skip down one level', () => {
+		// Body that itself jumps h3 -> h5: after the uniform shift (h3->h2,
+		// h5->h4) the h5 would still skip; it clamps to the level below h2.
+		const out = sanitizeHtml( '<h3>Top</h3><h5>Deep</h5>', { a11y: { headingLevels: true } } );
+		expect( out ).toContain( '<h2>Top</h2>' );
+		expect( out ).toContain( '<h3>Deep</h3>' );
+	} );
+
+	it( 'is opt-in — without the flag the heading level is untouched', () => {
+		const out = sanitizeHtml( '<h3>One</h3><h4>Two</h4>' );
+		expect( out ).toContain( '<h3>One</h3>' );
+		expect( out ).toContain( '<h4>Two</h4>' );
 	} );
 } );

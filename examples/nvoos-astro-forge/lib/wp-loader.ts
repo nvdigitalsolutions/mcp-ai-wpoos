@@ -28,6 +28,7 @@ import limax from 'limax';
 import { WpClient, WpClientError } from './wp-client.ts';
 import type { SiteProfile, WpAuth, WpCollection } from './types.ts';
 import { sanitizeHtml } from './sanitize.ts';
+import type { SanitizeA11yOptions } from './sanitize.ts';
 import {
 	collectLegacyMediaIds,
 	normalizeLegacyShortcodes,
@@ -43,10 +44,10 @@ import {
 function normalizeAndSanitize(
 	html: string,
 	internalOrigins: string[],
-	options: { title?: string; media?: ReadonlyMap<number, LegacyMediaInfo> }
+	options: { title?: string; media?: ReadonlyMap<number, LegacyMediaInfo>; a11y?: SanitizeA11yOptions }
 ): LegacyShortcodeResult {
 	const normalized = normalizeLegacyShortcodes(html, options);
-	return { ...normalized, html: sanitizeHtml(normalized.html, { internalOrigins }) };
+	return { ...normalized, html: sanitizeHtml(normalized.html, { internalOrigins, ...(options.a11y ? { a11y: options.a11y } : {}) }) };
 }
 
 /** Plain text for meta descriptions: decode builder copy first, then strip tags. */
@@ -352,11 +353,22 @@ function internalOriginsOf(site: SiteProfile): string[] {
 }
 
 /**
+ * The profile's content-a11y normalisations (SanitizeOptions.a11y). Derived
+ * from the profile because the loader already receives it — no extra
+ * generated-config plumbing. Absent -> `imgAlt` defaults on, `headingLevels`
+ * off (see lib/sanitize.ts).
+ */
+function a11yOf(site: SiteProfile): SanitizeA11yOptions {
+	return { ...(site.a11y ?? {}) };
+}
+
+/**
  * Astro content-layer loader over one WordPress/WooCommerce REST collection.
  */
 export function createWpLoader(options: WpLoaderOptions): Loader {
 	const { site, collection, auth, local, localOnly } = options;
 	const internalOrigins = internalOriginsOf(site);
+	const a11y = a11yOf(site);
 
 	const wpLoader: Loader = {
 		name: 'nvoos-wp',
@@ -365,7 +377,7 @@ export function createWpLoader(options: WpLoaderOptions): Loader {
 			const client = WpClient.fromProfile(site, { auth, userAgent: options.userAgent, timeoutMs: options.timeoutMs });
 
 			if (collection.source === 'payload' || collection.source === 'local') {
-				await loadPayloadEntries(context, client, collection, internalOrigins);
+				await loadPayloadEntries(context, client, collection, internalOrigins, a11y);
 				return;
 			}
 
@@ -479,6 +491,7 @@ export function createWpLoader(options: WpLoaderOptions): Loader {
 				const restored = normalizeAndSanitize(raw.html, internalOrigins, {
 					title: raw.title,
 					media: legacyMedia,
+					a11y,
 				});
 				logLegacyShortcodes(context, collection.slug, id, restored);
 
@@ -699,7 +712,7 @@ export function createWpLoader(options: WpLoaderOptions): Loader {
 						continue;
 					}
 					context.store.set(
-						localStoreEntry( entry, data, { storeId, slug, baseDir, rootDir, internalOrigins } )
+						localStoreEntry( entry, data, { storeId, slug, baseDir, rootDir, internalOrigins, a11y } )
 					);
 				}
 			};
@@ -865,6 +878,7 @@ function localStoreEntry< T extends { id?: unknown; digest?: unknown; rendered?:
 		baseDir: string;
 		rootDir: string;
 		internalOrigins: string[];
+		a11y?: SanitizeA11yOptions;
 	}
 ): T {
 	const id = String(entry.id ?? options.storeId);
@@ -892,6 +906,7 @@ function localStoreEntry< T extends { id?: unknown; digest?: unknown; rendered?:
 			? undefined
 			: normalizeAndSanitize(localBody, options.internalOrigins, {
 					title: typeof data.title === 'string' ? data.title : undefined,
+					a11y: options.a11y,
 			  });
 	const rendered: { html: string } | undefined =
 		typeof existingRendered?.html === 'string'
@@ -1009,7 +1024,7 @@ export function extractRaw(entry: Record<string, unknown>): RawEntry {
 		stockStatus: extractCommerce(entry, ['stock_status']),
 		productType: extractCommerce(entry, ['type']),
 		sku: extractCommerce(entry, ['sku']),
-		categories: wcCategories.length > 0 ? wcCategories : undefined,
+		categories: wcCategories.length > 0 ? wcCategories : extractCategorySlugs(entry),
 		images: wcImages.length > 0 ? wcImages : undefined,
 	};
 }
@@ -1268,7 +1283,8 @@ async function loadPayloadEntries(
 	context: LoaderContext,
 	client: WpClient,
 	collection: WpCollection,
-	internalOrigins: string[]
+	internalOrigins: string[],
+	a11y?: SanitizeA11yOptions
 ): Promise<void> {
 	const restBase = payloadRestBase(collection);
 	const perPage = collection.perPage ?? 100;
@@ -1342,7 +1358,7 @@ async function loadPayloadEntries(
 			},
 			digest: context.generateDigest(modified),
 			rendered: {
-				html: normalizeAndSanitize(raw.html, internalOrigins, { title: raw.title }).html,
+				html: normalizeAndSanitize(raw.html, internalOrigins, { title: raw.title, a11y }).html,
 			},
 		});
 	}
@@ -1478,4 +1494,34 @@ function extractFeaturedImage(entry: Record<string, unknown>): string | undefine
 	}
 	const plain = entry.featured_media_url ?? entry.featured_image;
 	return typeof plain === 'string' && plain.length > 0 ? plain : undefined;
+}
+
+/**
+ * Category term SLUGS from `_embedded['wp:term']`.
+ *
+ * A wp/v2 entry's own `categories` field is an array of term IDS, not slugs —
+ * a section landing (`/section/<topic>`) needs the slug to filter posts. The
+ * `_embed` payload carries the term objects; only `taxonomy: 'category'` terms
+ * are taken (tags are a different taxonomy). Absent `_embed` → undefined.
+ */
+function extractCategorySlugs(entry: Record<string, unknown>): string[] | undefined {
+	const termGroups = (entry._embedded as Record<string, unknown> | undefined)?.['wp:term'];
+	if (!Array.isArray(termGroups)) {
+		return undefined;
+	}
+	const slugs: string[] = [];
+	for (const group of termGroups) {
+		if (!Array.isArray(group)) {
+			continue;
+		}
+		for (const term of group) {
+			if (term && typeof term === 'object' && (term as { taxonomy?: unknown }).taxonomy === 'category') {
+				const slug = (term as { slug?: unknown }).slug;
+				if (typeof slug === 'string' && slug.length > 0) {
+					slugs.push(slug);
+				}
+			}
+		}
+	}
+	return slugs.length > 0 ? slugs : undefined;
 }

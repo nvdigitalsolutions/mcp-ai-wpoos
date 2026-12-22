@@ -14,6 +14,7 @@ import {
 	type RedirectRow,
 	type RedirectStatus,
 } from '../lib/bridge-redirects.ts';
+import { postPath, remapPostRedirectTarget, resolvePostRouteShape } from '../lib/post-routes.ts';
 
 /**
  * /redirects.json — the structured redirect map for the generated site.
@@ -63,8 +64,11 @@ export const GET: APIRoute = async () => {
 	if ( stored.warning ) {
 		console.warn( `[forge] ${ stored.warning }` );
 	}
+	// The rebuild's post URL shape — also used to remap a stored/operator rule
+	// whose target still carries the default `/posts/<id>/<slug>/` shape.
+	const postShape = resolvePostRouteShape((manifest as { routes?: { posts?: string } }).routes?.posts);
 	for ( const entry of stored.rows ) {
-		push( entry.from, entry.to, entry.status );
+		push( entry.from, remapPostRedirectTarget( entry.to, postShape ), entry.status );
 	}
 
 	// 2. The rebuild's own URL structure.
@@ -72,7 +76,9 @@ export const GET: APIRoute = async () => {
 	for (const post of posts) {
 		const source = pathnameOf(post.data.link);
 		if (!source) continue;
-		push(source, `/posts/${post.id}/${post.data.slug}/`);
+		// A FLAT post whose source link is already `/slug/` maps to itself, so
+		// `push` skips it — the URL is preserved, not redirected (096 §0).
+		push(source, postPath(post, postShape));
 	}
 
 	const pages = await getCollection('pages');
@@ -96,6 +102,13 @@ export const GET: APIRoute = async () => {
 			if (!source) continue;
 			push(source, `/products/${product.id}/${product.data.slug}/`);
 		}
+	}
+
+	// 2a-0. Proposal 227 §A — with `routes.latest`, the archive index is served at
+	// `/latest/` and the old `/posts/` index is a one-hop 301 to it (the design's
+	// own URL; never two indexes, never a chain).
+	if ( ( manifest as { routes?: { latest?: boolean } } ).routes?.latest === true ) {
+		push( '/posts/', '/latest/' );
 	}
 
 	// 2b. Extra (CPT) collections move as well. The route shape follows the
@@ -127,12 +140,12 @@ export const GET: APIRoute = async () => {
 			const entry = raw as { from?: unknown; to?: unknown; status?: unknown };
 			if (typeof entry.from !== 'string' || !entry.from.startsWith('/')) continue;
 			const status =
-				typeof entry.status === 'number' && PORTABLE_STATUSES.has(entry.status)
-					? (entry.status as RedirectStatus)
+				typeof entry.status === 'number' && PORTABLE_STATUSES.has( entry.status )
+					? ( entry.status as RedirectStatus )
 					: 301;
 			// A 4xx rule carries no target; anything else needs one.
-			if (status < 400 && typeof entry.to !== 'string') continue;
-			push(entry.from, typeof entry.to === 'string' ? entry.to : '', status);
+			if ( status < 400 && typeof entry.to !== 'string' ) continue;
+			push( entry.from, typeof entry.to === 'string' ? remapPostRedirectTarget( entry.to, postShape ) : '', status );
 		}
 	}
 

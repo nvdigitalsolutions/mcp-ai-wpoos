@@ -1,0 +1,107 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The home's cover-story band — the `cover cover-wire` band of
+ * the new design: an eyebrow, the lead headline, the publisher and a "Read at"
+ * link.
+ *
+ * Two data paths, one seam:
+ * - SSR: an `item` prop renders it immediately (the `/feeds/<name>/` page).
+ * - Static home: no `item` — the band renders its lede and, when `feed` is
+ *   given, an inline script fills it from the same `/api/feed/<name>` route the
+ *   wire list reads (the first item). The feed is a progressive enhancement:
+ *   the feed-down build renders the lede, never a failed build.
+ */
+interface Props {
+	/** A wire item (the feed projection's shape) — the SSR path. */
+	item?: {
+		title?: string;
+		url?: string;
+		/** Some upstreams (nugl.ai) carry the article link as `source_url`. */
+		source_url?: string;
+		category?: string;
+		publisher_name?: string;
+		publisher_url?: string;
+		published_at?: string;
+	};
+	/** The static lede copy shown with no item ("The world, in motion."). */
+	lede?: string;
+	/** The eyebrow fallback ("On the wire"). */
+	eyebrow?: string;
+	/**
+	 * The declared feed name. When set (and no `item` is given), the band fills
+	 * itself from `/api/feed/<name>` after load — the same route the wire list
+	 * reads. Omitted -> the band is the static lede only.
+	 */
+	feed?: string;
+}
+
+const { item, lede = 'The world, in motion.', eyebrow = 'On the wire', feed } = Astro.props;
+const title = ( item?.title ?? '' ).trim();
+const url = ( item?.url || item?.source_url || '' ).trim();
+const publisher = ( item?.publisher_name ?? '' ).trim();
+const publisherUrl = ( item?.publisher_url ?? '' ).trim();
+const category = ( item?.category ?? '' ).trim();
+const eyebrowText = category ? `${ eyebrow } · ${ category }` : eyebrow;
+const hydrated = ! title && typeof feed === 'string' && feed !== '';
+const route = hydrated ? `/api/feed/${ encodeURIComponent( feed ) }` : '';
+---
+
+<section class="cover cover-wire" aria-label="Cover story" data-cover-feed={ hydrated ? feed : undefined }>
+	<div class="cover__content">
+		<span class="cover__eyebrow" data-cover-eyebrow>{ eyebrowText }</span>
+		{ title ? (
+			<h2 class="cover__title">
+				{ url ? <a href={url} rel="noopener">{ title }</a> : title }
+			</h2>
+		) : (
+			<p class="cover__lede" data-cover-lede>{ lede }</p>
+		) }
+		{ publisher && (
+			<p class="cover__meta" data-cover-meta>
+				{ publisherUrl ? <a href={publisherUrl} rel="noopener">{ publisher }</a> : publisher }
+			</p>
+		) }
+		{ url && (
+			<a class="lime-button cover__read" href={url} rel="noopener" data-cover-read>Read at { publisher || 'the source' }</a>
+		) }
+	</div>
+</section>
+{ hydrated && (
+	<script is:inline define:vars={{ route, eyebrow, feedName: feed }}>
+		(() => {
+			const root = document.querySelector(`.cover-wire[data-cover-feed="${CSS.escape(feedName)}"]`);
+			if (!root) return;
+			const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+			const content = root.querySelector('.cover__content');
+			fetch(route, { credentials: 'same-origin' })
+				.then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
+				.then((data) => {
+					const item = Array.isArray(data && data.items) ? data.items[0] : null;
+					if (!item || !item.title || !content) return;
+					const category = (item.category || '').trim();
+					const eyebrowEl = content.querySelector('[data-cover-eyebrow]');
+					if (eyebrowEl && category) eyebrowEl.textContent = `${eyebrow} · ${category}`;
+					const publisher = (item.publisher_name || '').trim();
+					const publisherUrl = (item.publisher_url || '').trim();
+					const itemUrl = (item.url || item.source_url || '').trim();
+					const meta = publisher
+						? `<p class="cover__meta" data-cover-meta>${publisherUrl ? `<a href="${esc(publisherUrl)}" rel="noopener">${esc(publisher)}</a>` : esc(publisher)}</p>`
+						: '';
+					const read = itemUrl
+						? `<a class="lime-button cover__read" href="${esc(itemUrl)}" rel="noopener" data-cover-read>Read at ${esc(publisher || 'the source')}</a>`
+						: '';
+					const old = content.querySelector('[data-cover-lede]');
+					const title = itemUrl
+						? `<h2 class="cover__title"><a href="${esc(itemUrl)}" rel="noopener">${esc(item.title)}</a></h2>`
+						: `<h2 class="cover__title">${esc(item.title)}</h2>`;
+					if (old) old.outerHTML = title + meta + read;
+					else {
+						const existingMeta = content.querySelector('[data-cover-meta]');
+						if (existingMeta) existingMeta.outerHTML = meta;
+					}
+				})
+				.catch(() => { /* progressive enhancement: the lede stays */ });
+		})();
+	</script>
+) }

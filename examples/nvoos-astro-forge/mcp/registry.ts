@@ -15,6 +15,7 @@ import { z } from 'zod/v4';
 import { forgeHome } from '../lib/vault.ts';
 import type { ToolDef, ToolEnv, ToolResult } from './tool-def.ts';
 import { CONTENT_TOOLS } from './tools/content.ts';
+import { FEED_TOOLS } from './tools/feeds.ts';
 import { DEPLOY_TOOLS } from './tools/deploy.ts';
 import { DESIGN_TOOLS } from './tools/design.ts';
 import { DISCOVERY_TOOLS } from './tools/discovery.ts';
@@ -71,6 +72,7 @@ export const ALL_TOOLS: ToolDef[] = [
 	...SCAFFOLD_TOOLS,
 	...DESIGN_TOOLS,
 	...CONTENT_TOOLS,
+	...FEED_TOOLS,
 	...TRACKING_TOOLS,
 	...REBUILD_TOOLS,
 	...GITHUB_TOOLS,

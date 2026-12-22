@@ -1,0 +1,48 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The `/news` live-wire page (Proposal 226 §1.3) — the design's
+ * wire route.
+ *
+ * Reads the first declared feed from the manifest (the same seam the home wire
+ * band uses) and renders `NewsPage` with the `FeedIsland`. When the profile
+ * declares no feed the page renders the page header only (never a broken
+ * island).
+ */
+import Base from '../layouts/Base.astro';
+import NewsPage from '../components/NewsPage.astro';
+import manifest from '../../nvoos.json';
+
+interface FeedLike {
+	name: string;
+	title?: string;
+	imageHosts?: string[];
+	maxItems?: number;
+}
+const feeds = ((manifest as { feeds?: FeedLike[] }).feeds ?? []) as FeedLike[];
+const feed = feeds[0];
+const title = 'The NUGL news wire';
+const description = 'The latest from around the world, updated live.';
+const pageUrl = Astro.site ? new URL('/news/', Astro.site).href : undefined;
+---
+
+<Base title={title} description={description} canonical={pageUrl}>
+	{feed ? (
+		<NewsPage
+			name={feed.name}
+			title={title}
+			lede={description}
+			imageHosts={feed.imageHosts ?? []}
+			maxItems={feed.maxItems ?? 60}
+		/>
+	) : (
+		<article class="news-page">
+			<header class="page-header">
+				<span class="eyebrow">Wire</span>
+				<h1 class="page-head-title">{title}</h1>
+				<p class="page-header__lede">{description}</p>
+			</header>
+			<p class="notice">No live feed is configured for this site.</p>
+		</article>
+	)}
+</Base>

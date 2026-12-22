@@ -51,7 +51,7 @@ import { composeReport } from '../lib/composition.ts';
 import { auditRendered } from '../lib/rendered-audit.ts';
 import { applyInkRepairs, planInkRepairs } from '../lib/ink-fix.ts';
 import { detectLocalModel, extractFromHtml, llmFindings, reviewContent, reviewWithLocalModel } from '../lib/content-review.ts';
-import { isMaterializedContent, resolveContentDir, resolveMediaDir } from '../lib/content-source.ts';
+import { isMaterializedContent, resolveContentDir, resolveMediaDir, resolveFeedSnapshotDir } from '../lib/content-source.ts';
 import { computeLock, describeLock, isLocked, lockDrift, readLock, removeLock, writeLock } from '../lib/lock.ts';
 import { DEPLOY_RUNTIMES, emitDeployConfig, resolveBuildEnv, resolveRuntime, resolveSiteUrl } from '../lib/deploy-config.ts';
 import { analyzeSite, mergeProfileDraft, profileFromDiscovery, renderReport } from '../lib/discovery.ts';
@@ -95,6 +95,7 @@ import { accentFamilyOf, auditTokenBlock, mergeTokens, REGEN_MODULES, regenGener
 import { auditSeo, scanSeoHtml } from '../lib/seo-audit.ts';
 import { analyzeTracking, mergeTrackingDraft, renderTrackingReport, trackingFromReport } from '../lib/tracking.ts';
 import { auditTracking } from '../lib/tracking-audit.ts';
+import { auditFeeds } from '../lib/feed-audit.ts';
 import { SitesStore } from '../lib/sites.ts';
 import { maskSecret, Vault } from '../lib/vault.ts';
 import { COMPARE_PROMPT, resolveVisionConfig, visionCompare } from '../lib/vision.ts';
@@ -1726,12 +1727,18 @@ async function runScaffold( profileRef, options ) {
 	applyMeasuredChromeSize( profile.design?.chrome, profile.design?.chrome?.geometry );
 
 	if ( options.check ) {
+		await assertFlatPostRoutes( profile );
 		const clean = await checkProfile( profile );
 		console.log( clean ? 'All collections fit within their page caps.' : 'Some collections exceed their caps — raise maxPages in the profile.' );
 		// Graceful exit — see the analyze branch (Windows libuv teardown).
 		process.exitCode = clean ? 0 : 1;
 		return;
 	}
+
+	// The flat-post namespace guard (Proposal 223 §8b.8) runs BEFORE the
+	// scaffold: a flat slug that collides with a page or a template route would
+	// otherwise publish one document and drop the other.
+	await assertFlatPostRoutes( profile );
 
 	// scaffold() applies the preset's collection profile + surface toggles.
 	// The profile reference doubles as the report's site slug
@@ -1760,6 +1767,15 @@ async function runScaffold( profileRef, options ) {
 			media: profile.media,
 			profilePath: profilePathOf( profileRef ),
 			explicit: options.mediaSnapshot,
+		} );
+	// Proposal 223 — a committed feed snapshot (`sites/<name>.feeds/`) resolves
+	// the same way: any feed with `snapshot: true` derives it from the profile
+	// path unless `--feed-snapshot` overrides.
+	const feedSnapshotDirFor = () =>
+		resolveFeedSnapshotDir( {
+			feeds: profile.feeds,
+			profilePath: profilePathOf( profileRef ),
+			explicit: options.feedSnapshot,
 		} );
 	// Proposal 165 — resolve the CMS's publication state into the artifact.
 	// Offline unless the profile opted in (`gatePublish`) or `--gate` was given;
@@ -1794,6 +1810,7 @@ async function runScaffold( profileRef, options ) {
 		unlock: options.unlock === true,
 		contentDir: contentDirFor(),
 		mediaDir: mediaDirFor(),
+		feedSnapshotDir: feedSnapshotDirFor(),
 		siteSlug,
 		gate,
 	} );
@@ -1870,6 +1887,76 @@ async function checkProfile( profile ) {
 		}
 	}
 	return clean;
+}
+
+/**
+ * Fetch one collection's slugs (the flat-post collision guard only needs the
+ * slug list, not the documents).
+ *
+ * @param {object} client  The WpClient.
+ * @param {object} collection The profile collection (restBase + exclude).
+ * @returns {Promise<string[]>} Slugs.
+ */
+async function fetchCollectionSlugs( client, collection ) {
+	const perPage = collection.perPage ?? 100;
+	const maxPages = collection.maxPages ?? 50;
+	const excluded = new Set( collection.exclude ?? [] );
+	const slugs = [];
+	for ( let page = 1; page <= maxPages; page++ ) {
+		const { body } = await client.get( collection.restBase, {
+			page: String( page ),
+			per_page: String( perPage ),
+			_fields: 'slug',
+		} );
+		if ( ! Array.isArray( body ) || body.length === 0 ) {
+			break;
+		}
+		for ( const entry of body ) {
+			if ( entry && entry.slug && ! excluded.has( String( entry.slug ) ) ) {
+				slugs.push( String( entry.slug ) );
+			}
+		}
+		if ( body.length < perPage ) {
+			break;
+		}
+	}
+	return slugs;
+}
+
+/**
+ * The flat-post namespace guard (Proposal 223 §8b.8).
+ *
+ * `routes.posts: "flat"` puts every post at `/<slug>/`, sharing the root
+ * namespace with pages and the template's own routes. Astro's default
+ * conflict behaviour silently drops one document, so refuse the profile up
+ * front with the FULL collision list (the directory precedent). No-op for the
+ * default `id-slug` shape.
+ */
+async function assertFlatPostRoutes( profile ) {
+	if ( profile.routes?.posts !== 'flat' ) {
+		const problems = profile.routes && profile.routes.posts !== undefined && profile.routes.posts !== 'id-slug' ? [ 'routes.posts must be "id-slug" or "flat"' ] : [];
+		if ( problems.length > 0 ) {
+			console.error( `site.json routes block: ${ problems.join( '; ' ) }` );
+			process.exit( 1 );
+		}
+		return;
+	}
+	const { flatPostCollisions } = await import( '../lib/post-routes.ts' );
+	const client = WpClient.fromProfile( profile );
+	const posts = profile.collections.find( ( c ) => c.slug === 'posts' );
+	const pages = profile.collections.find( ( c ) => c.slug === 'pages' );
+	const postSlugs = posts ? await fetchCollectionSlugs( client, posts ) : [];
+	const pageSlugs = pages ? await fetchCollectionSlugs( client, pages ) : [];
+	const collisions = flatPostCollisions( postSlugs, pageSlugs, 'flat' );
+	if ( collisions.length > 0 ) {
+		console.error(
+			`\u2717 routes.posts: "flat" puts post URLs in the root namespace and ${ collisions.length } slug(s) collide:\n  ` +
+				collisions.map( ( c ) => `/${ c.slug }/ (${ c.kind })` ).join( '\n  ' ) +
+				'\nRename the page/route, or exclude the post from the flat set.'
+		);
+		process.exit( 1 );
+	}
+	console.log( `\u2713 routes.posts: "flat" — ${ postSlugs.length } post slug(s), no page/route collision.` );
 }
 
 /** Emit the deploy pipeline into a scaffolded target (no network, no token). */
@@ -2344,6 +2431,59 @@ async function readBuiltHeaders( target ) {
 		}
 	}
 	return undefined;
+}
+
+/** The Proposal 223 gate — the feed route answers, the origin never leaks, image hosts. */
+async function runFeedsVerify( profile, options ) {
+	const builtHtml = await readBuiltHtml( options.target );
+	const pages = builtHtml ? [ builtHtml ] : [];
+	const sitemap = await readFile( join( options.target, 'dist', 'sitemap.xml' ), 'utf8' ).catch( () => undefined );
+	const llms = await readFile( join( options.target, 'dist', 'llms.txt' ), 'utf8' ).catch( () => undefined );
+	// The route-answers + cache-header probes need a served build; with no
+	// --serve URL those checks are SKIPPED (never passed).
+	const serveBase = options.serve ? String( options.serve ).replace( /\/+$/, '' ) : '';
+	const findings = await auditFeeds( profile.feeds, pages, {
+		sitemap,
+		llms,
+		...( serveBase
+			? {
+					routeStatus: async ( name ) => {
+						try {
+							const response = await fetch( `${ serveBase }/api/feed/${ name }` );
+							return response.status;
+						} catch {
+							return 0;
+						}
+					},
+					cacheControl: async ( name ) => {
+						try {
+							const response = await fetch( `${ serveBase }/api/feed/${ name }` );
+							return response.headers.get( 'cache-control' );
+						} catch {
+							return null;
+						}
+					},
+			  }
+			: {} ),
+	} );
+	const failures = findings.filter( ( finding ) => finding.severity === 'fail' );
+	const warnings = findings.filter( ( finding ) => finding.severity === 'warn' );
+	if ( findings.length === 0 ) {
+		console.log( '\u2713 Feeds: declared, non-leaking, allowlisted.' );
+	}
+	for ( const finding of failures ) {
+		console.warn( `\u2717 Feeds [${ finding.code }]: ${ finding.message }` );
+	}
+	for ( const finding of warnings ) {
+		console.log( `\u26a0 Feeds [${ finding.code }]: ${ finding.message }` );
+	}
+	if ( failures.length > 0 ) {
+		process.exitCode = 1;
+	}
+	return {
+		status: failures.length > 0 ? 'fail' : warnings.length > 0 ? 'warn' : 'pass',
+		note: `${ failures.length } fail, ${ warnings.length } warn`,
+	};
 }
 
 /** The Proposal 130 gate — consent ordering, verification, ownership, CSP. */
@@ -2966,6 +3106,7 @@ async function runVerify( profileRef, options ) {
 	if ( options.all || ! options.minimal ) {
 		options.tracking = true;
 		options.seo = true;
+		options.feeds = true;
 		options.text = true;
 		options.colors = true;
 		options.geometry = true;
@@ -3392,7 +3533,7 @@ async function runVerify( profileRef, options ) {
 		if ( 'error' in store ) {
 			record( 'route keys', 'skip', store.error );
 		} else {
-			const report = findRouteKeyConflicts( store.root, profile.collections ?? [] );
+			const report = findRouteKeyConflicts( store.root, profile.collections ?? [], profile.routes );
 			if ( report.conflicts.length === 0 ) {
 				console.log(
 					`\u2713 Route keys: ${ report.entries } entr(ies) across ${ report.collections.length } collection(s) \u2014 every URL is claimed once.`
@@ -3812,6 +3953,13 @@ function readBuiltStyles( target ) {
 	if ( options.tracking && indexHtml ) {
 		const tracking = runTrackingVerify( profile, indexHtml, options, await readBuiltHeaders( options.target ) );
 		record( 'tracking', tracking.status, tracking.note );
+	}
+
+	// Feeds (223): no upstream origin in HTML, allowlisted image hosts, the
+	// route answers with RFC 5861 cache headers, the feed is not a collection.
+	if ( profile.feeds && profile.feeds.length > 0 && indexHtml ) {
+		const feeds = await runFeedsVerify( profile, options );
+		record( 'feeds', feeds.status, feeds.note );
 	}
 
 	// SEO head (131 §2.6): title/branding, robots, social head, JSON-LD graph.
@@ -5969,7 +6117,7 @@ program
 	.argument( '<profileRef>', 'site.json path or registered site name (must carry a design block)' )
 	.requiredOption( '--target <dir>', 'the built forge project directory (dist/ must exist)' )
 	.option( '--all', 'enable every gate (default \u2014 kept as an explicit alias)' )
-	.option( '--minimal', 'run only the deterministic, browser-free gates (language, tokens, band flow, nav anchors, facts, page structure, route keys, forms, font coverage, text, SEO, tracking)' )
+	.option( '--minimal', 'run only the deterministic, browser-free gates (language, tokens, band flow, nav anchors, facts, page structure, route keys, forms, font coverage, text, SEO, tracking, feeds)' )
 	.option( '--no-bands', 'skip the per-band audit (presence · surface · content · facts · text · geometry per band)' )
 	.option( '--bands-warn', 'report per-band failures as warnings instead of failing the run' )
 	.option( '--bands-json <path>', 'where to write the per-band report (default <target>/verify-artifacts/bands.json)' )
@@ -6032,6 +6180,7 @@ program
 	.option( '--tracking', 'gate the tracking block: consent ordering, verification tokens/files, event ownership, CSP allowlist (Proposal 130)' )
 	.option( '--strict-tracking', 'with --tracking: treat warnings as failures (a stale CSP host, a double-count risk)' )
 	.option( '--seo', 'gate the SEO head: double-branded titles, robots directives, Open Graph/Twitter tags, JSON-LD graph (Proposal 131)' )
+	.option( '--feeds', 'gate the live feeds: no upstream origin in HTML, allowlisted image hosts, route + RFC 5861 cache headers, not a collection (Proposal 223)' )
 	.option( '--strict-seo', 'with --seo: treat warnings as failures (a missing canonical, an incomplete social head)' )
 	.option( '--structured', 'with --seo: require every JSON-LD price/number/date to appear in the visible page text (Proposal 136)' )
 	.option( '--seo-pages <n>', 'with --seo: how many built pages to audit (default 8)', '8' )
@@ -6330,6 +6479,7 @@ function scaffoldOptions( cmd ) {
 		.option( '--overwrite', 'replace a non-forge target directory' )
 		.option( '--content <dir>', 'materialized content directory copied into src/content (a site with no CMS)' )
 		.option( '--media-snapshot <dir>', 'committed media snapshot copied into media-snapshot/ (default: sites/<name>.media when media.snapshot is true)' )
+		.option( '--feed-snapshot <dir>', 'committed feed snapshot copied into src/content/<feed>.snapshot.json as the route zero-state (default: sites/<name>.feeds when a feed has snapshot: true)' )
 		.option( '--unlock', 're-forge a target that is LOCKED for hand-editing (destroys custom work)' )
 		.option( '--check', 'verify collection sizes against the page caps (no scaffold)' )
 		.option( '--gate <mode>', 'publication gate: auto | off | maintenance | coming_soon (default: auto when the profile has gatePublish)' )

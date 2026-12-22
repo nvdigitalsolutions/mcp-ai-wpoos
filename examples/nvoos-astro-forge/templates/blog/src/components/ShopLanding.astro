@@ -1,0 +1,37 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The `/shop` design landing — used when the profile has no Woo
+ * product source (the NUGL staging source has none). It renders a compact
+ * landing with the design chrome and a clear link into the storefront / a
+ * "coming soon" note, never an empty product grid.
+ */
+interface Props {
+	title?: string;
+	intro?: string;
+	/** A featured product card, when the profile does carry products. */
+	products?: Array<{ title: string; href: string; price?: string; image?: string }>;
+}
+
+const { title = 'The Shop', intro = 'NUGL merch and curated finds.', products = [] } = Astro.props;
+---
+
+<article class="shop-landing">
+	<header class="page-header">
+		<span class="eyebrow">Shop</span>
+		<h1 class="page-head-title">{title}</h1>
+		<p class="page-header__lede">{intro}</p>
+	</header>
+	{ products.length > 0 ? (
+		<ul class="post-list">
+			{ products.map( ( product ) => (
+				<li>
+					<a href={product.href}>{product.title}</a>
+					{ product.price && <span class="shop-landing__price">{product.price}</span> }
+				</li>
+			) ) }
+		</ul>
+	) : (
+		<p class="notice">The shop is opening soon.</p>
+	) }
+</article>

@@ -34,6 +34,14 @@ Environment (see `.env.example`):
 - `/posts/` — all posts (sorted by date, descending)
 - `/posts/{id}/{slug}/` — post detail with sanitized WordPress HTML, canonical
   link, and `BlogPosting` JSON-LD
+- `/{slug}/` — post detail instead, when the site profile sets
+  `routes: { posts: "flat" }` (a source whose permalinks are flat — the URL is
+  preserved instead of 301'd; the scaffold refuses a slug that collides with a
+  page or a template route)
+- `/section/{topic}/` — topic landings, when the site profile declares
+  `sections: [{ slug, category, title?, description? }]` (each lists the posts
+  in that WordPress category slug, at their normal post URL; the scaffold
+  prunes the route when no sections are declared)
 - `/products/` + `/products/{id}/{slug}/` — the storefront catalog: prices
   (sale = strike-through regular), stock, SKU, categories, `Product` JSON-LD
   (the pages are pruned by the scaffold when the profile has no products)

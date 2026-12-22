@@ -1,0 +1,33 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The `/news` live-wire page — the design's `news` route.
+ *
+ * Renders the page header and the feed list (the SSR shell + the same
+ * `FeedIsland` the home wire band uses). The feed is a runtime seam: a feed
+ * outage renders the empty state, never a failed build.
+ */
+import PageHeader from './PageHeader.astro';
+import FeedIsland from './FeedIsland.astro';
+
+interface Props {
+	name: string;
+	title?: string;
+	lede?: string;
+	imageHosts?: string[];
+	maxItems?: number;
+}
+
+const {
+	name,
+	title = 'The NUGL news wire',
+	lede = 'The latest from around the world, updated live.',
+	imageHosts = [],
+	maxItems = 60,
+} = Astro.props;
+---
+
+<article class="news-page">
+	<PageHeader eyebrow="Wire" title={title} lede={lede} />
+	<FeedIsland name={name} imageHosts={imageHosts} maxItems={maxItems} />
+</article>

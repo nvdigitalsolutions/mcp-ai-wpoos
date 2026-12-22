@@ -1,0 +1,70 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The feed island (Proposal 223) — a client-side refresh.
+ *
+ * The template ships no `client:*` islands (CSP + the ClientRouter-free rule),
+ * so the island is an inline script that fetches `/api/feed/<name>` after load
+ * and renders the list into this container. The server render is the empty
+ * state: the page works with the feed switched off, and the island is a
+ * progressive enhancement, not a dependency.
+ *
+ * One read path: the island reads the same `/api/feed/<name>` route the SSR
+ * page reads server-side. It never fetches the upstream.
+ */
+interface Props {
+	/** The feed name — the route is `/api/feed/<name>`. */
+	name: string;
+	/** The feed's allowlisted image hosts (same rule as the server render). */
+	imageHosts?: string[];
+	title?: string;
+	/** Max items to render (mirrors the route cap). */
+	maxItems?: number;
+}
+
+const { name, imageHosts = [], title, maxItems = 120 } = Astro.props;
+const route = `/api/feed/${ encodeURIComponent( name ) }`;
+const hostsJson = JSON.stringify( imageHosts.map( ( host ) => host.toLowerCase() ) );
+---
+
+<section class="feed-list feed-island" data-feed={ name } data-feed-route={ route } aria-label={ title ?? 'Latest headlines' }>
+	{ title ? <h2 class="feed-list__title">{ title }</h2> : null }
+	<div class="feed-list__items" data-feed-items></div>
+	<p class="feed-list__empty" data-feed-empty>No headlines right now.</p>
+</section>
+<script is:inline define:vars={{ route, hostsJson, maxItems, feedName: name }}>
+	(() => {
+		const root = document.querySelector(`.feed-island[data-feed="${CSS.escape(feedName)}"]`);
+		if (!root) return;
+		const itemsEl = root.querySelector('[data-feed-items]');
+		const emptyEl = root.querySelector('[data-feed-empty]');
+		const allowedHosts = (() => {
+			try { return JSON.parse(hostsJson); } catch { return []; }
+		})();
+		const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+		const imageAllowed = (url) => {
+			try { return allowedHosts.includes(new URL(url).hostname.toLowerCase()); } catch { return false; }
+		};
+		fetch(route, { credentials: 'same-origin' })
+			.then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
+			.then((data) => {
+				const items = Array.isArray(data && data.items) ? data.items.slice(0, maxItems) : [];
+				if (!items.length) return;
+				itemsEl.innerHTML = items.map((item) => {
+					const img = item.image_url && imageAllowed(item.image_url)
+						? `<figure class="feed-card__media"><img class="feed-card__image" src="${esc(item.image_url)}" alt="" loading="lazy" decoding="async"></figure>`
+						: '';
+					const category = item.category ? `<span class="feed-card__category">${esc(item.category)}</span>` : '';
+					const titleText = item.title ? `<h3 class="feed-card__title"><a class="feed-card__link" href="${esc(item.url || item.source_url || '#')}" rel="noopener">${esc(item.title)}</a></h3>` : '';
+					const publisher = item.publisher_name
+						? (item.publisher_url
+							? `<a class="feed-card__publisher" href="${esc(item.publisher_url)}" rel="noopener">${esc(item.publisher_name)}</a>`
+							: `<span class="feed-card__publisher">${esc(item.publisher_name)}</span>`)
+						: '';
+					return `<article class="feed-card">${img}<div class="feed-card__body">${category}${titleText}<p class="feed-card__meta">${publisher}</p></div></article>`;
+				}).join('');
+				emptyEl.hidden = true;
+			})
+			.catch(() => { /* progressive enhancement: the empty state stays */ });
+	})();
+</script>

@@ -1129,6 +1129,90 @@ content-layer fetch timeout for a slow source (default stays 15 s).
 section HTML lists the right post at its flat URL and the sitemap carries the
 route. NUGL: five landings built with their post lists (27 / 74 / 79 / 45 / 19).
 
+### Story vocabulary + page types (Proposal 226 §1.3/§1.4)
+
+A design's page types share ONE presentational vocabulary (never per-page
+markup). The template ships the components (`templates/blog/src/components/`):
+`StoryMeta`, `StoryCard`, `StoryGrid`, `PageHeader`, `PageToolbar`,
+`Pagination`, `CoverStory`, `WireBand`, `SectionFeed`, `LegalPage`,
+`EdibleDosageCalculator`, `Contributors`, `ShopLanding`, `NewsPage` — their
+classes live in `global.css` (tokens only; the class-coverage gate would
+otherwise report them inert), pinned by `tests/story-components.test.ts`.
+`StoryGrid` is wired into `/posts/` and `/section/*`; `StoryCard` links through
+`postPath` so the flat shape is honored. New routes: `/news`, `/shop`,
+`/tools/edible-dosage-calculator`, `/contributors` (degrade gracefully when the
+source has no feed / products / author names — staging blocks
+`_embedded.author` with `rest_user_enum_blocked`). The design nav is data:
+the full link list goes on the profile's `design.chrome.nav` (`Base.astro`
+renders it; no separate Masthead). `WP_FETCH_TIMEOUT_MS` also exists as env.
+
+**Category archive (built 2026-12-22):** a `categories` collection
+(`wp/v2/categories`, `passthrough: ['parent','count']`) is CORE (the scaffold
+owns the route and prunes `src/pages/category` when absent);
+`src/pages/category/[...slug].astro` builds `/category/<parent-chain>/` and
+filters the whole subtree (a parent lists its children; `business` = 10 pages),
+paginates `/category/<path>/page/N/` (12/page). Pure helpers in
+`templates/blog/src/lib/category-paths.ts`. Gotcha: Astro hoists
+`getStaticPaths` out of the component — it may only call module-level imports
+(no component-scope helper/const: `loadContext is not defined`).
+
+**Designed home (built 2026-12-22):** a profile may declare a `home` block
+(`SiteProfile.home` / `ForgeHome`: `{ layout, cover?, wire?, archive? }`) to
+replace the blog-style front page with a composed one. `home` is emitted to
+the manifest **only when declared** (byte-identical otherwise).
+`layout: "nugl-wire"` renders `components/home/NuglWireHome.astro`: `CoverStory`
+(band 1, the first wire item) + `WireBand` (band 2, `#wire`) + an
+`home-archive` heading + `StoryGrid` (band 3, the latest `archive.limit` posts,
+title from `archive.title`). `index.astro` switches on
+`manifest.home?.layout === 'nugl-wire'`; the blog-style home stays the
+fallback, and a `frontPage` still wins. The cover/wire bands read the SAME
+feed seam as `/news` — `CoverStory` takes an optional `feed` prop and fills
+itself (first item) with an inline script from `/api/feed/<name>`, `WireBand`
+reuses `FeedIsland`; one read path, the build never depends on a feed (the
+archive band renders with the feed down). A feed band referencing an
+undeclared feed fails the scaffold. Set `design.bandParity: false` on the
+profile (the eca precedent) so the `bands`/`band flow` gates record `skip`,
+not a 3/3 fail (the outline ids describe the page the design *replaced*).
+Pinned by `tests/scaffold.test.ts` (designed home) + `tests/story-components.test.ts`
++ the e2e leg `forge e2e — designed home`.
+
+**Content a11y (`page structure` gate, sanitizer v8):** two WordPress-body
+defects fixed at the root in `lib/sanitize.ts`: an `<img>` with NO `alt`
+attribute gets `alt=""` (decorative; WCAG 1.1.1 / HTML-validate H37 — default
+on, `a11y.imgAlt: false` opts out), and `a11y.headingLevels: true` (opt-in on
+the profile) uniformly shifts the body's headings so its shallowest becomes
+`h2` (siblings preserved; a residual internal skip is clamped down one level)
+— opt-in because renumbering can unseat a rebuild site's measured
+`[data-section-id] h3` facts. The profile `a11y` block is serialized into the
+generated `content.config.ts` `site` object and `wp-loader.ts` derives
+`SanitizeOptions.a11y` from `site`. In OUR markup, `StoryGrid` now emits its own
+`<h2>` (visible when a `heading` string is passed, `visually-hidden` otherwise)
+so the card `<h3>`s never skip under a `PageHeader` `h1`; callers that already
+render an `h2` (home archive band, `/section/*`) pass `heading={true}`.
+`SANITIZE_VERSION` is 8.
+
+**Archive index + count line + paging (Proposal 227 §A/B):** a profile opts
+into the design's archive index with `routes.latest: true` — the template's
+`pages/latest/[...parts].astro` serves `/latest/` (h1 `All original stories.`)
+and `/latest/page/N/` (12/page, self-canonical), the scaffold prunes
+`src/pages/latest` + `posts/index.astro` and `redirects.json.ts` adds the
+one-hop `/posts/` → `/latest/` 301, the sitemap lists `/latest/` + its paged
+URLs. `PageToolbar` is the design's **count line** (a `<p>`, not a chip
+`<nav>`): `<count> stories · page X of Y` via `lib/pagination.ts`
+(`paginate`, `pageCount`, `pagedPath`, `countLine`) — wired in the
+`PageHeader` toolbar slot on `/latest`, `/section/*`, `/category/*`. Section
+landings paginate too (`/section/<slug>/page/N/`, `lib/section-paths.ts`).
+Astro gotcha: `getStaticPaths` is hoisted — `LATEST_PAGE_SIZE` /
+`SECTION_PAGE_SIZE` must be imported from a module, never a component-scope
+const (`LATEST_PAGE_SIZE is not defined`).
+
+**Legal + search (Proposal 227 §C):** `PageDetail` renders legal docs
+(`terms`, `terms-of-use`, `terms-of-service`, `privacy-policy`, `cookie-policy`,
+`cookies`) through `LegalPage` (eyebrow, updated date, legal body); the search
+page now uses `PageHeader`. Known source limits: the design's section counts
+exceed our category-mapped counts (content-model difference), and staging's
+`terms-of-use` body is empty (`<p></p>`).
+
 ## Tiny brochure sites — the raw-band hand layer (2026-11-20)
 
 A four-page film-production site (one 350px wordmark stage, one 650px stage, a

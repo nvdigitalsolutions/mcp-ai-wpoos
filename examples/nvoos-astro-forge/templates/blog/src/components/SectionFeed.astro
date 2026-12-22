@@ -1,0 +1,21 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The section-landing feed shell — the `section-feed` /
+ * `ssr-feed` wrapper used by `/section/<topic>/`.
+ *
+ * Server-rendered: the list of posts is passed in (already filtered by the
+ * section's category). The shell only owns the markup + spacing.
+ */
+interface Props {
+	/** Optional heading above the feed. */
+	title?: string;
+}
+
+const { title } = Astro.props;
+---
+
+<section class="section-feed" aria-label={title ?? 'Section stories'}>
+	{ title && <h2 class="section-feed__title">{title}</h2> }
+	<slot />
+</section>

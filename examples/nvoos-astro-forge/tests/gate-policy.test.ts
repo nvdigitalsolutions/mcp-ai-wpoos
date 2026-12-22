@@ -31,6 +31,7 @@ describe( 'FORGE_ADDRESSABLE_GATES', () => {
 			'interaction states',
 			'animated effects',
 			'page structure',
+			'feeds',
 		] );
 	} );
 

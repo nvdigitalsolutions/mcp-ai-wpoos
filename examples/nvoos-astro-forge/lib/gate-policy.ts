@@ -67,6 +67,7 @@ export const FORGE_ADDRESSABLE_GATES = [
 	'interaction states',
 	'animated effects',
 	'page structure',
+	'feeds',
 ] as const;
 
 /** One addressable gate name. */

@@ -140,7 +140,16 @@ export class WpClient {
 		for (let page = 1; page <= maxPages; page++) {
 			const params: Record<string, string> = { page: String(page), per_page: String(perPage) };
 			if (options.fields && options.fields.length > 0) {
-				params._fields = options.fields.join(',');
+				// WordPress only attaches `_embedded` when `_links` is in `_fields`
+				// (verified 2026-12-22: `_fields=id,slug&_embed=1` returns no
+				// `_embedded`). With `embed` on, request `_links` (and `_embedded`)
+				// so the term/featured-media embeds actually arrive.
+				const fields = new Set(options.fields);
+				if (options.embed) {
+					fields.add('_links');
+					fields.add('_embedded');
+				}
+				params._fields = [...fields].join(',');
 			}
 			if (options.embed) {
 				params._embed = '1';
