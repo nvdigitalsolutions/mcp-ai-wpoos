@@ -1,5 +1,5 @@
 {
-    "catalogue_version": "sha256:e466c6de10ac4ca0",
+    "catalogue_version": "sha256:05f881d533438c1d",
     "catalogue_licence": "LicenseRef-Proprietary",
     "licence_file": "LICENCE.md",
     "generated_by": "bin/sync-professions.php",
