@@ -1,0 +1,16 @@
+{
+	"name": "@nvdigitalsolutions/nvoos-shed-pilot",
+	"version": "0.1.0",
+	"private": true,
+	"description": "ShedCloud pilot client app (Proposal 200, Phase 2) + one-command deploy-and-verify loop.",
+	"license": "MIT",
+	"type": "module",
+	"engines": {
+		"node": ">=22.13"
+	},
+	"scripts": {
+		"test": "node --test tests/static-audit.test.js",
+		"deploy": "node scripts/deploy-verify.mjs",
+		"verify": "node scripts/deploy-verify.mjs"
+	}
+}

@@ -1,0 +1,41 @@
+{
+	"name": "@nvdigitalsolutions/nvoos-shed-client",
+	"version": "0.1.0-alpha.1",
+	"description": "ShedCloud MCP client for NV oOS — a stdio→streamable-HTTP bridge that lets an NV oOS assistant deploy, share and query client apps hosted on Shed (shedcloud.dev or self-hosted).",
+	"keywords": [
+		"mcp",
+		"model-context-protocol",
+		"shed",
+		"shedcloud",
+		"nvoos",
+		"client"
+	],
+	"license": "MIT",
+	"author": "NV Digital Solutions",
+	"homepage": "https://nvdigitalsolutions.com/wpoos",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/nvdigitalsolutions/mcp-ai-wpoos.git",
+		"directory": "addons/shed-client"
+	},
+	"type": "module",
+	"engines": {
+		"node": ">=22.13"
+	},
+	"main": "src/index.js",
+	"exports": {
+		".": "./src/index.js"
+	},
+	"scripts": {
+		"start": "node src/shim.js",
+		"test": "node --test tests/*.test.js"
+	},
+	"files": [
+		"src",
+		"README.md",
+		"LICENSE"
+	],
+	"publishConfig": {
+		"access": "public"
+	}
+}

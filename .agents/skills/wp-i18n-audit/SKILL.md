@@ -1,7 +1,7 @@
 ---
 type: Skill
 name: wp-i18n-audit
-description: "Audits WordPress plugin or theme PHP for i18n correctness: text-domain consistency, escaped translation helpers (esc_html__, esc_attr__, esc_html_e), correct placeholder helpers (sprintf with translator comments, _n plurals, _x context), no variable text domains, no concatenation inside __(), load_plugin_textdomain presence, and a matching Text Domain header. Use before release, when reviewing contributor PRs, when adding strings, or when migrating text domains and translators report .pot issues."
+description: "Audits WordPress plugin/theme PHP for i18n correctness: text-domain consistency, escaped translation helpers (esc_html__, esc_attr__, esc_html_e), placeholder helpers (sprintf with translator comments, _n plurals, _x context), no variable text domains, no concatenation inside __(), load_plugin_textdomain presence, and a matching Text Domain header. Use before release, when reviewing contributor PRs, when adding strings, or when migrating text domains and translators report .pot issues."
 license: MIT
 metadata:
   type: Skill

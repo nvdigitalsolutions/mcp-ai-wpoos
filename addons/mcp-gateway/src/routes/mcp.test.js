@@ -327,6 +327,69 @@ test( 'single-site key allows bare tool names (passthrough mode)', async () => {
 	await siteA.close();
 } );
 
+test( 'single-site key rejects a foreign site prefix (Proposal 225)', async () => {
+	const siteA = await startFakeSite( 'site-a' );
+	const siteB = await startFakeSite( 'site-b' );
+	const { baseUrl, close } = await startTestServer(
+		createApp( { config: gatewayConfig( { 'site-a': siteA, 'site-b': siteB } ) } )
+	);
+
+	// Key bound only to site-a calls a site-b-prefixed name: rejected, and the
+	// site-b upstream must never be contacted.
+	const before = siteB.requests.length;
+	const res = await post(
+		baseUrl,
+		{ jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: 'site-b_create_post', arguments: {} } },
+		KEY_SINGLE
+	);
+	const body = await res.json();
+	assert.strictEqual( body.error.code, -32602 );
+	assert.match( body.error.message, /bound to site "site-b"/ );
+	assert.strictEqual( siteB.requests.length, before, 'foreign site must not be contacted' );
+	assert.strictEqual( siteA.requests.length, 0, 'bound site must not receive the foreign name' );
+
+	await close();
+	await siteA.close();
+	await siteB.close();
+} );
+
+test( 'single-site key still allows its own site prefix', async () => {
+	const siteA = await startFakeSite( 'site-a' );
+	const { baseUrl, close } = await startTestServer( createApp( { config: gatewayConfig( { 'site-a': siteA } ) } ) );
+
+	const res = await post(
+		baseUrl,
+		{ jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'site-a_create_post', arguments: {} } },
+		KEY_SINGLE
+	);
+	const body = await res.json();
+	assert.strictEqual( body.result.content[ 0 ].text, 'site-a ran create_post' );
+
+	await close();
+	await siteA.close();
+} );
+
+test( 'multi-site key still rejects unprefixed names after the prefix check', async () => {
+	const siteA = await startFakeSite( 'site-a' );
+	const siteB = await startFakeSite( 'site-b' );
+	const { baseUrl, close } = await startTestServer(
+		createApp( { config: gatewayConfig( { 'site-a': siteA, 'site-b': siteB } ) } )
+	);
+
+	const res = await post(
+		baseUrl,
+		{ jsonrpc: '2.0', id: 8, method: 'tools/call', params: { name: 'make_site_a', arguments: {} } },
+		KEY_MULTI
+	);
+	const body = await res.json();
+	assert.strictEqual( body.error.code, -32602 );
+	assert.match( body.error.message, /site-slug/ );
+
+	await close();
+	await siteA.close();
+	await siteB.close();
+} );
+
 test( 'a failing upstream degrades tools/list instead of failing it', async () => {
 	const siteA = await startFakeSite( 'site-a' );
 	const siteB = await startFakeSite( 'site-b', { fail: true } );
