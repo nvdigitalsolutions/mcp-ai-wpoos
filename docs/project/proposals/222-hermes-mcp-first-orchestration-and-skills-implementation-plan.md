@@ -1,7 +1,7 @@
 # Hermes Host — MCP-First Orchestration, Skills & BMAD/MAD Context — Implementation Plan
 
 **Date:** 2026-12-21
-**Status:** 📋 Proposed
+**Status:** ✅ Implemented (2026-12-22) — Composio removed from the host, `hermes-mcp-orchestration` + `hermes-bmad-context` skills authored and synced, `.bmad/`+`.context/` synced. See §Results.
 **Companion:** [222-hermes-mcp-first-orchestration-and-skills-proposal.md](./222-hermes-mcp-first-orchestration-and-skills-proposal.md)
 **Runbook:** [docs/operations/fleet/hermes-cloudways-deployment.md](../../operations/fleet/hermes-cloudways-deployment.md)
 
@@ -117,17 +117,17 @@ reference (`nv-digital-cloudways-wpcli/reference/hermes-cloudways-host.md`).
 
 ## Task checklist
 
-- [ ] T0-01 backup `~/.hermes` + enumerate composio refs + enabled MCP servers
-- [ ] T1-01 remove composio block from config.yaml
-- [ ] T1-02 remove composio-bridge + archived skill + .usage.json refs
-- [ ] T1-03 rewrite hermes-server-diagnostics composio example
-- [ ] T2-01 author `.agents/skills/hermes-mcp-orchestration/`
-- [ ] T2-02 sync + verify on host
-- [ ] T3-01 author `.agents/skills/hermes-bmad-context/`
-- [ ] T3-02 extend skill sync for `.bmad/` + `.context/`
-- [ ] T3-03 sync + verify
-- [ ] T4-01 run the verification matrix
-- [ ] T4-02 record in plan + runbook + host skill reference
+- [x] T0-01 backup `~/.hermes` + enumerate composio refs + enabled MCP servers
+- [x] T1-01 remove composio block from config.yaml
+- [x] T1-02 remove composio-bridge + archived skill + .usage.json refs
+- [x] T1-03 rewrite hermes-server-diagnostics composio example
+- [x] T2-01 author `.agents/skills/hermes-mcp-orchestration/`
+- [x] T2-02 sync + verify on host
+- [x] T3-01 author `.agents/skills/hermes-bmad-context/`
+- [x] T3-02 extend skill sync for `.bmad/` + `.context/`
+- [x] T3-03 sync + verify
+- [x] T4-01 run the verification matrix
+- [x] T4-02 record in plan + runbook + host skill reference
 
 ---
 
@@ -139,3 +139,30 @@ reference (`nv-digital-cloudways-wpcli/reference/hermes-cloudways-host.md`).
 | D-2 | `hermes-mcp-orchestration` + `hermes-bmad-context` skills in `.agents/skills/`? | **Yes** |
 | D-3 | Sync `.bmad/` + `.context/` via the existing sync path? | **Yes** |
 | D-4 | Repo = source of truth for context; host = synced view? | **Yes** |
+
+---
+
+## Results (2026-12-22)
+
+Executed on the live host (`<hermes-host>`). Backup: `~/hermes-backup-20261222-015326.tar.gz` (110 MB, verified).
+
+| Task | Outcome |
+|---|---|
+| T0-01 | ✅ backup verified; composio refs enumerated; MCP servers: `cloudways` + `nv-oos-console-nixenv-agent` enabled |
+| T1-01 | ✅ `composio:` block removed from `config.yaml` (backup `config.yaml.bak-222-*`); config parses |
+| T1-02 | ✅ `scripts/composio-bridge/` + `.archive/composio-cli/` removed; `.usage.json` cleaned (86→84 keys) |
+| T1-03 | ✅ `hermes-server-diagnostics` composio example rewritten to generic MCP-disabled wording |
+| T2-01 | ✅ `.agents/skills/hermes-mcp-orchestration/` — SKILL.md + `reference/servers.md` |
+| T2-02 | ✅ synced to host `~/.hermes/skills/hermes-mcp-orchestration/` (SKILL.md via WebUI API; `reference/servers.md` via SSH) |
+| T3-01 | ✅ `.agents/skills/hermes-bmad-context/` — SKILL.md + `reference/bmad-agents.md` + `reference/bmad-teams.md` + `reference/context/` |
+| T3-02 | ✅ `bin/hermes-222-sync-bmad-context.sh` (SSH copy of `.bmad/` + `.context/`; WebUI save API can't upload reference files) |
+| T3-03 | ✅ host `~/.hermes/skills/hermes-bmad-context/reference/` — 6 agent YAMLs, 1 team, 15 context files |
+| T4-01 | ✅ verification matrix: no composio in config/skills (excl. `.archive`); config parses; 6 MCP servers intact; both skills present |
+| T4-02 | ✅ recorded here + host reference |
+
+**Verification evidence:**
+- `grep -rn -i composio ~/.hermes/config.yaml ~/.hermes/skills` (excl. `.archive`) → empty; the only remaining matches are in the synced `.context/tool-registry.md` (the untouched WordPress Pro Composio *addon*).
+- `mcp_servers` keys after: `nv-oos-sophie-agent`, `nv-oos-console-taskmaster-agent`, `nv-oos-console-nixenv-agent`, `nv-oos-nugl-garden-agent`, `nv-oos-eca-coordinator-agent`, `cloudways` (composio gone).
+- Host skill dirs: `hermes-mcp-orchestration/` (SKILL.md + reference/servers.md), `hermes-bmad-context/` (SKILL.md + reference/).
+
+**Helpers added** (repo `bin/`): `hermes-222-remove-composio.py`, `hermes-222-rewrite-diagnostics-skill.py`, `hermes-222-sync-bmad-context.sh`.
