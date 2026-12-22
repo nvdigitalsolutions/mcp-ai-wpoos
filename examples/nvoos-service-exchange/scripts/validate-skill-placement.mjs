@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * Skill placement guard — fail when project/client identifiers leak into the
- * SHARED (repo) skill root.
+ * @fileoverview Skill placement guard — fail when project/client identifiers
+ * leak into the SHARED (repo) skill root.
  *
  * Why this exists
  * ---------------
