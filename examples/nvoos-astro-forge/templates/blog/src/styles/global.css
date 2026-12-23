@@ -5292,10 +5292,13 @@ h3.legacy-heading {
  * The image fills the band; a dark gradient scrim keeps the white copy legible;
  * the content sits on top (z-index) at the bottom-left. */
 .cover--has-image {
-	/* The design's cover is 990×720 — the 1400/1000 source aspect. */
+	/* The design's cover is 990×720 — the 1400/1000 source aspect. The copy
+	 * overlays the photo (absolutely positioned, bottom-left) so it never
+	 * stretches the band: the image sets the height. */
 	aspect-ratio: 1400 / 1000;
 	min-height: 0;
 	align-items: flex-end;
+	overflow: hidden;
 }
 
 .cover__image {
@@ -5316,14 +5319,20 @@ h3.legacy-heading {
 }
 
 .cover--has-image .cover__content {
-	position: relative;
-	padding: clamp(1.5rem, 4vw, 3rem);
+	position: absolute;
+	left: 32px;
+	bottom: 30px;
+	right: 32px;
+	padding: 0;
 	max-width: 60ch;
 }
 
 .cover--has-image .cover__title {
 	color: #ffffff;
-	font-size: clamp(1.75rem, 3.2vw, 2.4rem);
+	font-size: clamp(2.25rem, 3.3vw, 2.97rem);
+	line-height: 1.06;
+	letter-spacing: -0.05em;
+	font-weight: 800;
 }
 
 .cover--has-image .cover__title a {

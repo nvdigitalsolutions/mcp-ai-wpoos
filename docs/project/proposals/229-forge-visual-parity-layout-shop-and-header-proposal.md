@@ -291,3 +291,23 @@ the Shopify product page (checkout stays on Shopify).
 Verified: `forge verify --minimal` → **13/16**, class coverage 171/171, chrome
 facts ✓; dialogs open (Playwright), bookmark toggles `aria-pressed`, search
 returns Pagefind results; vitest 54 + 12 (chrome-fact-audit) pass.
+
+### 8.6 Third increment — band rhythm, type scale, hero grid, rail focus (2026-12-23)
+
+| Area | What changed |
+|---|---|
+| **Hero grid fix** | `.hero-layout` had the cover's inline hydration `<script>` as a grid child (a `<script>` with no computed `display:none` consumes a grid cell), so the cover stretched to 1125px and `.wire-panel` dropped to a second row at 0px width. The cover is now wrapped in `.hero-layout__cover` (script is out of the grid's flow) and the single-column base grid is explicit. Verified 990px cover + 302px panel, 28px gap — exactly the design. |
+| **Type scale** | `sites/nugl.json` `tokens` pins the measured reading scale (`scale-body: 1rem`, `scale-h3: 1.25rem`, `scale-h2: 2.5rem`, `scale-h1: 3.25rem`, `scale-small: 0.75rem`) — the generated ladder was derived from px declarations only (`[6.5,7,7.5,13,28,49,83,125]`, so body read 13px against a real 16px and h2 49px against 38–42px). Explicit `profile.tokens` overrides always win (`mergeTokens`). |
+| **Band rhythm** | The design's boxed bands use an asymmetric rhythm: `padding-top: 58px; padding-bottom: 7px`, a `26px` heading bottom margin, eyebrow `12px/800` `letter-spacing: .1em` with `12px` bottom margin, h2 `38px` at `line-height: 1` with `-0.065em` tracking. `.home-archive`, `.home-culture`, `.home-recipes` + `.section-heading` now match. |
+| **Shop rail** | The band is now full-bleed: heading, filters and foot re-constrain with `.wrap`, the stage spans the viewport (`.rail-track` padded `calc(50% - 89px)` so the first/last piece can centre — the design's 600/600 at 1440). `<section>` padding `46/38`. Added the design's **coverflow focus** (`is-focus` scale 1.32, `is-near` 1.1; nearest item to the track centre, transform-only so snap geometry never reflows), and the **rail foot** — focused title + price, a progress bar (index/total), the type copy and `Shop the Collection`. The rail heading's h2 is the design's 11px uppercase caption. |
+
+**Measured bands after this increment (1440, local build; feed bands need the
+live runtime):** archive 1055 (design 1063), culture 643 (632), recipes 447
+(463), shop **580 (= 580)**, cover 990×720 after the hero fix.
+
+`forge verify --minimal` → **13/16** (3 skipped = hand-designed front page),
+class coverage **187/187**, token block ✓, feeds ✓; design-language 76%
+(threshold 0.6). Remaining §4 items: the rail's rail-progress bar is present
+but non-interactive (drag/scrub) and the coverflow is discrete (focus/near)
+not continuous; newsletter + wire heights are verified against the live
+deployment since the static build has no feed.
