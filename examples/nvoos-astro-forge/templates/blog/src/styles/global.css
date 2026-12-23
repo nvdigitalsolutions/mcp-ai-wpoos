@@ -780,6 +780,11 @@ body :is(a[href], button, [role='button'], summary, label[for]) {
 	margin-inline: auto;
 	padding-inline: clamp(1rem, 4vw, 2rem);
 }
+@media ( min-width: 84rem ) {
+	.wrap {
+		padding-inline: 0;
+	}
+}
 .header-action--icon svg,
 .header-action svg {
 	display: block;
@@ -5047,6 +5052,7 @@ h3.legacy-heading {
 	border-radius: 0;
 	background: transparent;
 	color: inherit;
+	padding: 22px 0 18px;
 }
 .live-section .feed-card__body {
 	padding: 1rem 0;
@@ -5506,6 +5512,13 @@ h3.legacy-heading {
 	max-width: var( --forge-measure, 75rem );
 	margin-inline: auto;
 	padding-inline: clamp( 1rem, 4vw, 2rem );
+}
+/* At the measure width the design's `.wrap` drops its gutter (1440: width
+ * 1320, padding 0) — the filter pills and 420px wire columns depend on it. */
+@media ( min-width: 84rem ) {
+	.band--full > .band__inner {
+		padding-inline: 0;
+	}
 }
 
 /* Release the page measure when a band opts out of it — the `:has()` selector
