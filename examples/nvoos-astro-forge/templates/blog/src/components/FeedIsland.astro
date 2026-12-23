@@ -133,22 +133,34 @@ const Wrapper = tag;
 						rows.forEach((c) => d.appendChild(c));
 						return d;
 					};
-					if (features.length >= 2 && texts.length >= 4) {
-						const rows = [
-							row([
-								col('wire-col', features.slice(0, 1)),
-								col('wire-col is-stack', texts.slice(0, 2)),
-								col('wire-col is-stack', texts.slice(2, 4)),
-							]),
-						];
-						const restFeatures = features.slice(1);
-						const restTexts = texts.slice(4);
-						const row2 = [
-							...(restFeatures.length ? [col('wire-col', restFeatures.slice(0, 1))] : []),
-							...(restTexts.length ? [col('wire-col is-stack', restTexts.slice(0, 2))] : []),
-							...(restFeatures.length > 1 ? [col('wire-col', restFeatures.slice(1, 2))] : []),
-						];
-						if (row2.length) rows.push(row(row2));
+					if (features.length >= 1 && texts.length >= 4) {
+						// Fill rows of three columns: a feature card owns a column alone,
+						// two text-only cards share a stacked column. Features lead their
+						// row (the design opens each band with the photo).
+						const cols = [];
+						for (const f of features) cols.push({ kind: 'feature', card: f });
+						for (let i = 0; i < texts.length; i += 2) cols.push({ kind: 'stack', cards: texts.slice(i, i + 2) });
+						// Re-order so each row starts with a feature when one remains.
+						const ordered = [];
+						let fi = 0;
+						const featureCols = cols.filter((c) => c.kind === 'feature');
+						const stackCols = cols.filter((c) => c.kind === 'stack');
+						const total = featureCols.length + stackCols.length;
+						for (let i = 0; i < total; i++) {
+							if (i % 3 === 0 && fi < featureCols.length) ordered.push(featureCols[fi++]);
+							else if (stackCols.length) ordered.push(stackCols.shift());
+							else if (fi < featureCols.length) ordered.push(featureCols[fi++]);
+						}
+						const rows = [];
+						for (let i = 0; i < ordered.length; i += 3) {
+							rows.push(
+								row(
+									ordered.slice(i, i + 3).map((c) =>
+										c.kind === 'feature' ? col('wire-col', [c.card]) : col('wire-col is-stack', c.cards)
+									)
+								)
+							);
+						}
 						itemsEl.replaceChildren(...rows);
 					}
 				}
