@@ -183,7 +183,12 @@ export class WpClient {
 
 	/** Convenience — build a client from a site profile. */
 	static fromProfile(profile: SiteProfile, options: Omit<WpClientOptions, 'baseUrl'> = {}): WpClient {
-		return new WpClient({ ...options, baseUrl: profile.url });
+		// The profile's `fetch.timeoutMs` is the declared transport cap (staging.-
+		// nugl.com answers slowly). Without it the client falls back to the 15s
+		// default, which a preflight slug walk (the flat-post guard) — or a slow
+		// response — hits while the build itself runs with the long cap.
+		const timeoutMs = options.timeoutMs ?? profile.fetch?.timeoutMs;
+		return new WpClient({ ...options, timeoutMs, baseUrl: profile.url });
 	}
 
 	/**

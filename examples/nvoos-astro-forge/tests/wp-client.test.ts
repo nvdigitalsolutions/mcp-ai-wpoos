@@ -256,6 +256,24 @@ describe('WpClient discovery', () => {
 		const client = WpClient.fromProfile(PROFILE);
 		expect(client).toBeInstanceOf(WpClient);
 	});
+
+	it('honours the profile fetch.timeoutMs on a profile-built client', async () => {
+		// A profile declares its transport cap (a slow CMS — staging.nugl.com —
+		// needs 45s). A profile-built client must use it rather than the 15s
+		// default, or a preflight slug walk times out while the build does not.
+		const slowProfile: SiteProfile = { ...PROFILE, fetch: { timeoutMs: 25 } };
+		// A `fetch` that never answers, but honours the abort signal (as real
+		// fetch does): the client's `AbortSignal.timeout` must reject it at the
+		// profile's 25ms cap, not the 15s default.
+		const hanging = ( _input: string | URL | Request, init?: RequestInit ): Promise<Response> =>
+			new Promise<Response>( ( _resolve, reject ) => {
+				init?.signal?.addEventListener( 'abort', () => reject( init.signal?.reason ?? new Error( 'aborted' ) ) );
+			} );
+		const client = WpClient.fromProfile(slowProfile, { fetchImpl: hanging as unknown as typeof fetch });
+		const started = Date.now();
+		await expect(client.root()).rejects.toThrow();
+		expect(Date.now() - started).toBeLessThan(2000);
+	});
 });
 
 describe('WpClient edge cases', () => {
