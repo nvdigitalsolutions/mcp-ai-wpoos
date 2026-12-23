@@ -26,11 +26,14 @@
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
     "diff": "^9.0.0",
-    "hono": "^4.13.16",
+    "hono": "^4.13.26",
     "stripe": "^17.4.0",
     "zod": "^3.24.1"
   },
   "overrides": {
+    "parse5": "8.1.1",
+    "parse5-parser-stream": "8.1.1",
+    "parse5-htmlparser2-tree-adapter": "8.0.2",
     "semver@^7": ">=7.8.6 <8",
     "semver@^6": ">=6.3.2 <7",
     "semver@^5": ">=5.7.3 <6",
