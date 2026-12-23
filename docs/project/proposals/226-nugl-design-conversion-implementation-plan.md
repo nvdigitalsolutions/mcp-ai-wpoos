@@ -508,6 +508,24 @@ until the cutover. Open follow-up.
 > --minimal` → language parity 80%, class coverage 80/80, page structure 730/730,
 > feeds ✓; `tsc` clean; 3045 unit tests pass.
 
+> **Managed redirect + masthead (shipped, commits `3d6426c6a5`, `d2fd7dbfea`).**
+> - **`/posts/ → /latest/` on the managed tier.** The deployed app 404'd `/posts/`
+>   even though `redirects.json` carried the row: a managed profile with no
+>   `gatePublish`/`siteMcp` built the one-line server shim, which has **no redirect
+>   stage**. Fixed at the root: every managed site now composes the front
+>   controller (`gate → redirects → MCP → statics → Astro`); the gate no-ops when
+>   its mode is `off` and the MCP stage skips when `deploy.mcp` is off. Verified by
+>   booting a built NUGL target: `/` 200, `/posts/` → **301 `/latest/`**, `/latest/`
+>   200. `verify-deploy-tree` now also requires `forge-gate/redirects.mjs`.
+> - **Masthead tagline.** `chrome.tagline` = "Cannabis. Culture. What's next." in
+>   `sites/nugl.json` (renders `.brand-tagline`, audited by `chrome-fact-audit`).
+> - **Archive index link.** NuglWireHome's "All stories" links `/latest/` directly
+>   when `routes.latest` is on (no 301 hop); "Explore culture" already targets
+>   `/section/culture/`.
+> Remaining: real product chips for the shop rail (needs a products collection on
+> NUGL; staging has none), the vision-model rubric pass (needs a vision provider),
+> and a redeploy of the parity build to the managed app.
+
 ---
 
 ## 5. Risks
