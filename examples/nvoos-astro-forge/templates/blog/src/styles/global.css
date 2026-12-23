@@ -6732,8 +6732,8 @@ h3.legacy-heading {
 /* "The week's news, curated." — the newsletter band (digest preview). */
 .newsletter-band {
 	display: grid;
-	gap: 2rem 2.5rem;
-	padding-block: 2.5rem 2.75rem;
+	gap: 2rem 3.125rem;
+	padding-block: 2.75rem;
 	padding-inline: 1.5rem;
 	background: var( --forge-accent, #c2ff36 );
 	color: var( --forge-cta-ink, #101010 );
@@ -6794,8 +6794,36 @@ h3.legacy-heading {
 }
 .newsletter-band__note {
 	margin: 0;
-	font-size: 0.75rem;
+	font-size: 0.8125rem;
+	line-height: 1.5;
 	opacity: 0.8;
+}
+/* The design's "What's inside the digest" sample button (full-width, 56px). */
+.newsletter-sample {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	width: 100%;
+	min-height: 56px;
+	padding: 0 1rem;
+	border: 1px solid color-mix( in srgb, currentColor 24%, transparent );
+	border-radius: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	font-size: 0.875rem;
+	font-weight: 700;
+	text-align: left;
+	cursor: pointer;
+}
+.newsletter-sample svg {
+	flex: 0 0 20px;
+	width: 20px;
+	height: 20px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.6;
+	stroke-linecap: round;
 }
 .newsletter-band__intro {
 	display: flex;
@@ -6805,8 +6833,10 @@ h3.legacy-heading {
 .newsletter-band__title {
 	margin: 0.25rem 0 0.5rem;
 	font-family: var( --forge-font-display );
-	font-size: var( --forge-scale-h2, 1.75rem );
-	line-height: 1.1;
+	font-size: clamp( 2rem, 3.2vw, 2.875rem );
+	font-weight: 800;
+	line-height: 1.02;
+	letter-spacing: -0.04em;
 }
 .newsletter-band__lede {
 	margin: 0;
