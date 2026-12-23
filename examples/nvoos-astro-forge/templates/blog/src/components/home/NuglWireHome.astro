@@ -78,6 +78,11 @@ const categoryOf = ( slug: string, fallback: string ): string =>
 	sections.find( ( section ) => section.slug === slug )?.category ?? fallback;
 const culturePosts = byCategory( categoryOf( 'culture', 'culture' ) );
 const recipePosts = byCategory( categoryOf( 'recipes', 'cooking' ) );
+
+// The archive index URL: `/latest/` when the profile opted into the design's
+// archive route (Proposal 227 §A), else the legacy `/posts/` index. Link the
+// canonical URL directly — never route the reader through a 301.
+const allStoriesHref = ( manifest as { routes?: { latest?: boolean } } ).routes?.latest === true ? '/latest/' : '/posts/';
 ---
 
 {/* Band 0 — the design's date-stamped daily-edit eyebrow. */}
@@ -101,7 +106,7 @@ const recipePosts = byCategory( categoryOf( 'recipes', 'cooking' ) );
 	<section class="home-archive" aria-label={archiveTitle}>
 		<PostArchiveHeading title={archiveTitle} />
 		<StoryGrid posts={archivePosts} heading={true} />
-		<p class="home-archive__more"><a href="/posts/">All stories</a></p>
+		<p class="home-archive__more"><a href={allStoriesHref}>All stories</a></p>
 	</section>
 )}
 
