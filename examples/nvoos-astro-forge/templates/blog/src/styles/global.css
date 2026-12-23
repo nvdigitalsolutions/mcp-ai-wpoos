@@ -5822,14 +5822,15 @@ h3.legacy-heading {
 .home-archive {
 	display: flex;
 	flex-direction: column;
-	gap: var( --forge-space, 1rem );
-	padding-block: var( --forge-space-lg, 2rem );
+	gap: 0;
+	padding-block: 3.625rem 0.4375rem;
 }
 
 .home-archive__header {
 	display: flex;
 	flex-direction: column;
 	gap: 0.25rem;
+	margin-block-end: 1.625rem;
 }
 
 .home-archive__eyebrow {
@@ -5882,20 +5883,23 @@ h3.legacy-heading {
 }
 
 /* Proposal 226 parity — the shared section-heading band pattern (eyebrow +
-   h2 on the left, a text-button on the right). */
+   h2 on the left, a text-button on the right). The design's band rhythm is
+   asymmetric: 58px top / 7px bottom, the heading block carries its own 26px
+   bottom margin, and the h2 is 38px at line-height 1 (tracking −2.47px). */
 .home-culture,
 .home-recipes,
 .shop-band {
 	display: flex;
 	flex-direction: column;
-	gap: var( --forge-space, 1rem );
-	padding-block: var( --forge-space-lg, 2rem );
+	gap: 0;
+	padding-block: 3.625rem 0.4375rem;
 }
 .section-heading {
 	display: flex;
 	align-items: flex-end;
 	justify-content: space-between;
 	gap: var( --forge-space, 1rem );
+	margin-block-end: 1.625rem;
 }
 .section-heading .eyebrow,
 .home-culture .eyebrow,
@@ -5903,16 +5907,20 @@ h3.legacy-heading {
 .shop-band .eyebrow,
 .newsletter-band .eyebrow {
 	display: block;
-	font-size: 0.8125rem;
-	font-weight: 700;
-	letter-spacing: 0.06em;
+	font-size: 0.75rem;
+	font-weight: 800;
+	letter-spacing: 0.1em;
 	text-transform: uppercase;
 	color: var( --forge-accent, currentColor );
+	margin-block-end: 0.75rem;
 }
 .section-heading h2 {
-	margin: 0.25rem 0 0;
+	margin: 0;
 	font-family: var( --forge-font-display );
 	font-size: var( --forge-scale-h2, 1.75rem );
+	font-weight: 800;
+	line-height: 1;
+	letter-spacing: -0.065em;
 }
 .text-button {
 	color: var( --forge-accent, currentColor );
@@ -6051,21 +6059,33 @@ h3.legacy-heading {
    The rail track is a horizontal scroll-snap strip (CSS scroll-snap, not JS
    animation); the chips filter by collection/type; the stage carries the bar
    and prev/next arrows. */
+.shop-section.band--full {
+	padding-block: 46px 38px;
+}
 .shop-section .rail-heading {
 	display: flex;
 	align-items: center;
 	gap: 1rem;
-	margin-bottom: 1rem;
+	margin-bottom: 28px;
 }
 .shop-section .rail-divider {
 	width: 1px;
-	height: 0.875rem;
+	height: 14px;
 	background: var( --forge-line-strong, #b9beb2 );
+}
+.shop-section .rail-heading .eyebrow {
+	font-size: 0.75rem;
+	font-weight: 800;
+	letter-spacing: 0.1em;
 }
 .shop-section .rail-heading h2 {
 	margin: 0;
 	font-family: var( --forge-font-display );
-	font-size: var( --forge-scale-h3, 1.25rem );
+	font-size: 0.6875rem;
+	font-weight: 800;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var( --forge-muted, #6c7168 );
 }
 .shop-rail {
 	display: flex;
@@ -6128,6 +6148,67 @@ h3.legacy-heading {
 .rail-stage {
 	position: relative;
 }
+/* The design's rail foot (focused title + price, a progress bar and the
+   store CTA). The copy rides on the focused item's data attrs. */
+.rail-foot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1.5rem;
+	padding-block: 0.5rem 1rem;
+}
+.rail-foot__focus {
+	display: flex;
+	align-items: baseline;
+	gap: 0.5rem;
+	min-width: 0;
+}
+.rail-focus__title {
+	font-size: 1.0625rem;
+	font-weight: 700;
+}
+.rail-focus__price {
+	font-size: 0.875rem;
+	color: var( --forge-muted, #6c7168 );
+}
+.rail-progress {
+	flex: 1 1 auto;
+	max-width: 140px;
+	height: 2px;
+	border-radius: 1px;
+	background: var( --forge-line, #e4e4e2 );
+	overflow: hidden;
+}
+.rail-progress__fill {
+	display: block;
+	height: 100%;
+	width: 20%;
+	background: var( --forge-ink, #171916 );
+	transition: width 0.2s ease;
+}
+.rail-foot__cta {
+	display: flex;
+	align-items: center;
+	gap: 1.25rem;
+}
+.rail-foot__copy {
+	margin: 0;
+	font-size: 0.8125rem;
+	color: var( --forge-muted, #6c7168 );
+}
+.rail-shop-link {
+	font-size: 0.875rem;
+	font-weight: 800;
+	color: var( --forge-ink, #171916 );
+	text-decoration: none;
+	white-space: nowrap;
+}
+@media ( max-width: 47.99rem ) {
+	.rail-foot {
+		flex-direction: column;
+		align-items: flex-start;
+	}
+}
 .rail-bar {
 	position: absolute;
 	left: 0;
@@ -6163,6 +6244,10 @@ h3.legacy-heading {
 	scroll-snap-type: x mandatory;
 	scroll-snap-stop: always;
 	padding: 1.25rem 0 5.625rem;
+	/* The design centres the focused piece: the track is padded half a
+	 * viewport so the first and last pieces can reach the middle. */
+	padding-inline: calc( 50% - 89px );
+	scroll-padding-inline: calc( 50% - 89px );
 	scrollbar-width: none;
 }
 .rail-track::-webkit-scrollbar {
@@ -6177,6 +6262,19 @@ h3.legacy-heading {
 	color: inherit;
 	cursor: pointer;
 	position: relative;
+	transform-origin: center bottom;
+	transition: transform 0.28s ease, width 0.28s ease;
+}
+/* The design's coverflow focus: the piece nearest the track centre grows
+   (is-near mid-step, is-focus at rest) and the rest settle at the base
+   178px. Scaling is transform-only so the scroll-snap geometry never
+   reflows mid-drag. */
+.rail-item.is-near {
+	transform: scale( 1.1 );
+}
+.rail-item.is-focus {
+	transform: scale( 1.32 );
+	z-index: 1;
 }
 .rail-item[hidden] {
 	display: none;

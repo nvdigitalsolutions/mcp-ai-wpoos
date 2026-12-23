@@ -348,7 +348,12 @@
 	"tokens": {
 		"muted": "#4b5146",
 		"line-strong": "#6c7168",
-		"measure": "82.5rem"
+		"measure": "82.5rem",
+		"scale-h1": "3.25rem",
+		"scale-h2": "2.5rem",
+		"scale-h3": "1.25rem",
+		"scale-body": "1rem",
+		"scale-small": "0.75rem"
 	},
 	"media": {
 		"hosts": ["cdn.shopify.com"]
