@@ -63,13 +63,25 @@ const Wrapper = tag;
 						? `<figure class="feed-card__media"><img class="feed-card__image" src="${esc(item.image_url)}" alt="" loading="lazy" decoding="async"></figure>`
 						: '';
 					const category = item.category ? `<span class="feed-card__category">${esc(item.category)}</span>` : '';
+					const when = item.published_at ? (() => {
+						const t = Date.parse(item.published_at);
+						if (!t) return '';
+						const mins = Math.round((Date.now() - t) / 60000);
+						if (mins < 60) return `${Math.max(1, mins)}m ago`;
+						if (mins < 1440) return `${Math.round(mins / 60)}h ago`;
+						return `${Math.round(mins / 1440)}d ago`;
+					})() : '';
+					const metaRow = `<div class="tiny-meta">${category}${category && when ? '<span>·</span>' : ''}${when ? `<time>${esc(when)}</time>` : ''}</div>`;
 					const titleText = item.title ? `<h3 class="feed-card__title"><a class="feed-card__link" href="${esc(item.url || item.source_url || '#')}" rel="noopener">${esc(item.title)}</a></h3>` : '';
 					const publisher = item.publisher_name
 						? (item.publisher_url
 							? `<a class="feed-card__publisher" href="${esc(item.publisher_url)}" rel="noopener">${esc(item.publisher_name)}</a>`
 							: `<span class="feed-card__publisher">${esc(item.publisher_name)}</span>`)
 						: '';
-					return `<article class="feed-card" data-category="${esc((item.category || '').toLowerCase())}">${img}<div class="feed-card__body">${category}${titleText}<p class="feed-card__meta">${publisher}</p></div></article>`;
+					const sourceLink = publisher
+						? `<span class="source-link">${publisher}</span>`
+						: '';
+					return `<article class="feed-card" data-category="${esc((item.category || '').toLowerCase())}">${img}<div class="feed-card__body">${metaRow}${titleText}${sourceLink}</div></article>`;
 				}).join('');
 				emptyEl.hidden = true;
 			})
