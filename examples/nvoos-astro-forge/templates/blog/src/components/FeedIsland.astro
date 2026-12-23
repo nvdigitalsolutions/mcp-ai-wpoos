@@ -90,6 +90,12 @@ const Wrapper = tag;
 				// design's 830). Regroup only inside the wire band.
 				if (root.closest('#wire')) {
 					const cards = [...itemsEl.children];
+					// The design's composition is image-led: a feature (the card with a
+					// thumbnail) beside text columns. Pick features first, then fill the
+					// stacks with the text-only cards in feed order.
+					const isFeature = (c) => !!c.querySelector('.feed-card__media');
+					const features = cards.filter(isFeature);
+					const texts = cards.filter((c) => !isFeature(c));
 					const col = (cls, cardsIn) => {
 						const d = document.createElement('div');
 						d.className = cls;
@@ -102,21 +108,23 @@ const Wrapper = tag;
 						rows.forEach((c) => d.appendChild(c));
 						return d;
 					};
-					if (cards.length >= 5) {
-						const row1 = row([
-							col('wire-col', cards.slice(0, 1)),
-							col('wire-col is-stack', cards.slice(1, 3)),
-							col('wire-col is-stack', cards.slice(3, 5)),
-						]);
-						const rest = cards.slice(5);
-						const row2 = rest.length >= 2
-							? row([
-								col('wire-col', rest.slice(0, 1)),
-								col('wire-col is-stack', rest.slice(1, 3)),
-								...(rest.length >= 4 ? [col('wire-col', rest.slice(3, 4))] : []),
-							])
-							: null;
-						itemsEl.replaceChildren(row1, ...(row2 ? [row2] : []));
+					if (features.length >= 2 && texts.length >= 4) {
+						const rows = [
+							row([
+								col('wire-col', features.slice(0, 1)),
+								col('wire-col is-stack', texts.slice(0, 2)),
+								col('wire-col is-stack', texts.slice(2, 4)),
+							]),
+						];
+						const restFeatures = features.slice(1);
+						const restTexts = texts.slice(4);
+						const row2 = [
+							...(restFeatures.length ? [col('wire-col', restFeatures.slice(0, 1))] : []),
+							...(restTexts.length ? [col('wire-col is-stack', restTexts.slice(0, 2))] : []),
+							...(restFeatures.length > 1 ? [col('wire-col', restFeatures.slice(1, 2))] : []),
+						];
+						if (row2.length) rows.push(row(row2));
+						itemsEl.replaceChildren(...rows);
 					}
 				}
 				emptyEl.hidden = true;
