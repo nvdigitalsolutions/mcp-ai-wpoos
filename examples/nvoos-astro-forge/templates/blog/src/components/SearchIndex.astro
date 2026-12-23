@@ -1,0 +1,133 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview Client logic for the masthead dialogs (Proposal 229 §4.4).
+ *
+ * Search: lazy-loads the post-build Pagefind runtime (`/pagefind/pagefind.js`)
+ * and renders results into the search dialog. Saved: reads/writes a
+ * `localStorage` bookmark list (`forge:saved`) — the story cards' bookmark
+ * buttons toggle it, the Saved dialog lists it. Brief: a no-op confirmation
+ * (the newsletter has not launched). A `data-dialog-search-*` hook is used so
+ * the markup lives in HeaderDialogs.astro.
+ */
+---
+
+<script is:inline>
+	(() => {
+		const SAVED_KEY = 'forge:saved';
+
+		/* ---- Saved bookmarks (localStorage: { url, title }[]) ---- */
+		const readSaved = () => {
+			try {
+				const raw = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
+				return Array.isArray(raw) ? raw.filter((item) => item && item.url) : [];
+			} catch {
+				return [];
+			}
+		};
+		const writeSaved = (items) => {
+			try {
+				localStorage.setItem(SAVED_KEY, JSON.stringify(items));
+			} catch {
+				/* storage blocked (private mode) — saving degrades silently */
+			}
+		};
+		const isSaved = (url) => readSaved().some((item) => item.url === url);
+
+		// Reflect the bookmark state on every `[data-bookmark]` button.
+		const syncButtons = () => {
+			for (const button of document.querySelectorAll('[data-bookmark]')) {
+				const url = button.getAttribute('data-bookmark');
+				const pressed = isSaved(url);
+				button.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+				button.classList.toggle('bookmark-button--on', pressed);
+			}
+		};
+
+		const renderSaved = () => {
+			const list = document.querySelector('[data-dialog-saved-list]');
+			const empty = document.querySelector('[data-dialog-saved-empty]');
+			if (!list || !empty) return;
+			const items = readSaved();
+			empty.hidden = items.length > 0;
+			list.hidden = items.length === 0;
+			list.innerHTML = items
+				.map(
+					(item) =>
+						`<a class="dialog-list-item" href="${item.url}"><span>${item.title || item.url}</span></a>`
+				)
+				.join('');
+		};
+
+		document.addEventListener('click', (event) => {
+			const bookmark = event.target.closest('[data-bookmark]');
+			if (!bookmark) return;
+			event.preventDefault();
+			const url = bookmark.getAttribute('data-bookmark');
+			const title = bookmark.getAttribute('data-bookmark-title') || '';
+			let items = readSaved();
+			if (items.some((item) => item.url === url)) {
+				items = items.filter((item) => item.url !== url);
+			} else {
+				items.unshift({ url, title });
+			}
+			writeSaved(items);
+			syncButtons();
+			renderSaved();
+		});
+
+		// Sync once on load (and after the dialog opens).
+		syncButtons();
+		renderSaved();
+		document.addEventListener('click', (event) => {
+			const action = event.target.closest('[data-action="saved"]');
+			if (action) renderSaved();
+		});
+
+		/* ---- Search overlay (Pagefind, lazy) ---- */
+		let pagefind;
+		let timer;
+		const ensurePagefind = async () => {
+			if (!pagefind) pagefind = await import('/pagefind/pagefind.js');
+			return pagefind;
+		};
+		const renderResults = async (query) => {
+			const resultsEl = document.querySelector('[data-dialog-search-results]');
+			if (!resultsEl) return;
+			const value = query.trim();
+			if (value.length < 2) {
+				resultsEl.innerHTML = '';
+				return;
+			}
+			try {
+				const mod = await ensurePagefind();
+				const search = await mod.search(value);
+				if (!search.results.length) {
+					resultsEl.innerHTML = '<p class="search-note">No results.</p>';
+					return;
+				}
+				let html = '';
+				for (const result of search.results.slice(0, 10)) {
+					const data = await result.data();
+					html += `<a class="search-result" href="${data.url}"><div><h3>${data.meta?.title || data.url}</h3></div></a>`;
+				}
+				resultsEl.innerHTML = html;
+			} catch {
+				resultsEl.innerHTML = '<p class="search-note">Search is unavailable.</p>';
+			}
+		};
+		const input = document.querySelector('[data-dialog-search-input]');
+		input?.addEventListener('input', () => {
+			clearTimeout(timer);
+			timer = setTimeout(() => renderResults(input.value), 200);
+		});
+
+		/* ---- Brief (no-op confirmation) ---- */
+		const newsletter = document.querySelector('[data-dialog-newsletter]');
+		newsletter?.addEventListener('submit', (event) => {
+			event.preventDefault();
+			const note = document.querySelector('.dialog-preview-note');
+			if (note) note.textContent = 'Thanks — the Brief is not sending yet. We’ll be in touch.';
+		});
+	})();
+</script>

@@ -12,6 +12,7 @@
  */
 import Base from '../layouts/Base.astro';
 import SmartImage from './SmartImage.astro';
+import BookmarkButton from './BookmarkButton.astro';
 import DesignRenderer from './design/DesignRenderer.astro';
 import { render } from 'astro:content';
 import { jsonLdFor, renderJsonLd } from '../lib/seo.ts';
@@ -64,6 +65,9 @@ const ogImage =
 			<h1>{post.data.title}</h1>
 			<time datetime={post.data.date}>{post.data.date.slice(0, 10)}</time>
 			{post.data.author && <span> by {post.data.author}</span>}
+			<div class="article-tools">
+				<BookmarkButton href={postPath(post, postShape)} title={post.data.title ?? ''} label="Save" variant="outline" />
+			</div>
 		</header>
 		{post.data.featuredImage && (
 			<SmartImage class="featured" src={post.data.featuredImage} sizes="(min-width: 48rem) 72ch, 100vw" />

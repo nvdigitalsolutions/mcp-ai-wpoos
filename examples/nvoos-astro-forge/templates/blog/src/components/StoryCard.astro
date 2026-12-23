@@ -11,6 +11,7 @@
  */
 import SmartImage from './SmartImage.astro';
 import StoryMeta from './StoryMeta.astro';
+import BookmarkButton from './BookmarkButton.astro';
 import { postPath, resolvePostRouteShape } from '../lib/post-routes.ts';
 import manifest from '../../nvoos.json';
 
@@ -59,7 +60,10 @@ const excerpt = post.data.excerpt ?? post.data.seoDescription ?? '';
 		</a>
 	)}
 	<div class="story-card__body">
-		<StoryMeta eyebrow={eyebrowText} date={post.data.date} author={post.data.author} />
+		<div class="story-card__meta-row">
+			<StoryMeta eyebrow={eyebrowText} date={post.data.date} author={post.data.author} />
+			<BookmarkButton href={href} title={post.data.title ?? ''} />
+		</div>
 		<h3 class="story-card__title">
 			<a href={href}>{post.data.title}</a>
 		</h3>

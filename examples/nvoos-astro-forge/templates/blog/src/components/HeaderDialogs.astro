@@ -1,0 +1,154 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The masthead action dialogs (Proposal 229 §4.4) — the four
+ * overlays the design's header buttons open:
+ *
+ *   • Search  — "Find your next read." + a search box + recent/result links
+ *   • Saved   — "Your reading list." (localStorage bookmarks)
+ *   • Brief   — "Meet the NUGL Brief." (newsletter sign-up + what's inside)
+ *   • Cart    — "Your bag." (empty state — the store lives on Shopify)
+ *
+ * Each is a native `<dialog>` (APG dialog pattern: `showModal()` traps focus
+ * and Escape closes it). Progressive enhancement: with JS off the buttons do
+ * nothing and the summary content still exists in the DOM.
+ *
+ * The masthead search and saved results are a client lookup over a
+ * lightweight index embedded at build time (`data-search-index`), never a
+ * network fetch — the page is static.
+ */
+import SearchIndex from './SearchIndex.astro';
+import manifest from '../../nvoos.json';
+
+const siteName = manifest.name ?? 'Forge Site';
+const siteUrl = manifest.url ?? '';
+---
+
+<dialog class="site-dialog" id="search-dialog" aria-labelledby="search-title" data-dialog="search">
+	<div class="dialog-top">
+		<h2 id="search-title">Find your next read.</h2>
+		<button class="icon-button" type="button" aria-label="Close dialog" data-dialog-close>
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+		</button>
+	</div>
+	<form class="search-input-wrap" role="search" onsubmit="return false">
+		<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.3" /><path d="m16.5 16.5 4.5 4.5" /></svg>
+		<label class="visually-hidden" for="search-overlay-input">{siteName} search</label>
+		<input
+			id="search-overlay-input"
+			placeholder="Search stories, ideas, people…"
+			autocomplete="off"
+			aria-label="Search stories"
+			data-dialog-search-input
+			type="search"
+		/>
+		<kbd>ESC</kbd>
+	</form>
+	<div class="search-results" data-dialog-search-results aria-live="polite"></div>
+</dialog>
+
+<dialog class="site-dialog" id="saved-dialog" aria-labelledby="saved-title" data-dialog="saved">
+	<div class="dialog-top">
+		<h2 id="saved-title">Your reading list.</h2>
+		<button class="icon-button" type="button" aria-label="Close dialog" data-dialog-close>
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+		</button>
+	</div>
+	<div class="dialog-copy" data-dialog-saved-empty>
+		<p>A good story deserves a second look.</p>
+		<p>Use the bookmark on any {siteName} story to save it here. Your list stays in this browser.</p>
+	</div>
+	<div class="dialog-list" data-dialog-saved-list hidden></div>
+</dialog>
+
+<dialog class="site-dialog" id="brief-dialog" aria-labelledby="brief-title" data-dialog="brief">
+	<div class="dialog-top">
+		<h2 id="brief-title">Meet the NUGL Brief.</h2>
+		<button class="icon-button" type="button" aria-label="Close dialog" data-dialog-close>
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+		</button>
+	</div>
+	<div class="dialog-copy">
+		<span class="eyebrow">A curated news digest. Once a week.</span>
+		<p style="margin-top: 18px">
+			The week’s most useful headlines, picked from the NUGL.ai news wire and linked to the
+			original publishers. No new NUGL articles needed to make it worth opening.
+		</p>
+		<div class="dialog-callout">
+			<strong>Inside each digest</strong>
+			<ul>
+				<li>The top headline in cannabis, markets, digital assets, AI and psychedelics.</li>
+				<li>The policy change to understand, in one line.</li>
+				<li>One business and industry move worth watching.</li>
+				<li>One pick from the NUGL Archive.</li>
+			</ul>
+		</div>
+		<form class="dialog-newsletter" novalidate data-dialog-newsletter>
+			<div>
+				<label class="visually-hidden" for="nl-dialog-email">Your email address</label>
+				<input id="nl-dialog-email" placeholder="Your email address" autocomplete="email" type="email" />
+				<button class="black-button" type="submit">Count me in <span class="plus">+</span></button>
+			</div>
+			<label class="consent-row">
+				<input type="checkbox" />
+				<span>
+					I’d like to receive the {siteName} Brief. I can unsubscribe at any time. See our
+					<a href="/privacy-policy/">privacy policy</a>.
+				</span>
+			</label>
+		</form>
+		<p class="dialog-preview-note">
+			The Brief hasn’t launched yet and no emails are being sent. We’ll confirm your address by
+			email when the first digest is ready.
+		</p>
+	</div>
+</dialog>
+
+<dialog class="site-dialog" id="cart-dialog" aria-labelledby="cart-title" data-dialog="cart">
+	<div class="dialog-top">
+		<h2 id="cart-title">Your bag.</h2>
+		<button class="icon-button" type="button" aria-label="Close dialog" data-dialog-close>
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+		</button>
+	</div>
+	<div class="dialog-copy">
+		<p>Your bag is empty.</p>
+		<p>Pick a piece from the rail on the homepage, choose a size and add it here.</p>
+	</div>
+</dialog>
+
+<SearchIndex />
+
+<script is:inline>
+	(() => {
+		// Header action buttons (data-action) open the matching dialog.
+		const open = (name) => {
+			const dialog = document.querySelector(`dialog[data-dialog="${name}"]`);
+			if (dialog && typeof dialog.showModal === 'function') {
+				if (!dialog.open) dialog.showModal();
+				if (name === 'search') {
+					dialog.querySelector('[data-dialog-search-input]')?.focus();
+				}
+			}
+		};
+		document.addEventListener('click', (event) => {
+			const action = event.target.closest('[data-action]');
+			if (action) {
+				event.preventDefault();
+				open(action.getAttribute('data-action'));
+				return;
+			}
+			const close = event.target.closest('[data-dialog-close]');
+			if (close) {
+				close.closest('dialog')?.close();
+			}
+		});
+		// A click on the dialog backdrop closes it (target is the dialog itself).
+		for (const dialog of document.querySelectorAll('dialog[data-dialog]')) {
+			dialog.addEventListener('click', (event) => {
+				if (event.target === dialog) dialog.close();
+			});
+			dialog.addEventListener('cancel', () => dialog.close());
+		}
+	})();
+</script>

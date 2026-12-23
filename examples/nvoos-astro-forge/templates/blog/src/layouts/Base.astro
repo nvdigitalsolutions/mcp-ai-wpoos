@@ -22,6 +22,7 @@ import ConsentBanner from '../components/ConsentBanner.astro';
 import BuilderAccordion from '../components/BuilderAccordion.astro';
 import BuilderCarousel from '../components/BuilderCarousel.astro';
 import BuilderLightbox from '../components/BuilderLightbox.astro';
+import HeaderDialogs from '../components/HeaderDialogs.astro';
 import { generatedPolicy } from '../lib/theme/policy.generated.ts';
 import { chrome } from '../lib/chrome.generated.ts';
 import { footerLineSegments } from '../forge/footer-line.ts';
@@ -942,6 +943,9 @@ const forcedScheme =
 		{/* The source's gallery links opened a vendor lightbox; this restores the
 			viewer on the markup's own terms (a native <dialog>, no dependency). */}
 		<BuilderLightbox />
+		{/* Proposal 229 §4.4 — the masthead action dialogs (search / saved / brief /
+			cart); the header buttons carry data-action to open them. */}
+		<HeaderDialogs />
 		{/* The mobile nav disclosure (APG disclosure pattern). Progressive
 				enhancement: JS-off leaves the nav inline at every width, which is why
 				the stylesheet hides nothing until `data-collapsed` is set here. */}

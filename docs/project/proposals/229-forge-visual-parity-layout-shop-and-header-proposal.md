@@ -277,3 +277,17 @@ the Shopify product page (checkout stays on Shopify).
   masthead actions ship as buttons with `data-action`; their overlay panels are
   the next increment).
 - `/shop` landing keeps its `ShopLanding` list; the rail is the home's band.
+
+### 8.5 Second increment (2026-12-23)
+
+| Area | What changed |
+|---|---|
+| **Masthead dialogs** | `components/HeaderDialogs.astro` — native `<dialog>`s for the four actions: Search ("Find your next read." + input + Pagefind results), Saved ("Your reading list." + localStorage list), Brief ("Meet the NUGL Brief." + newsletter form), Cart ("Your bag." empty state). The `[data-action]` buttons open them with `showModal()`; Escape/backdrop closes. |
+| **Search** | `components/SearchIndex.astro` — lazy-loads the post-build Pagefind runtime (`/pagefind/pagefind.js`), debounced search rendering up to 10 results into the dialog. |
+| **Saved / bookmarks** | `components/BookmarkButton.astro` (`aria-pressed`, localStorage `forge:saved`) on StoryCard (glyph) and the PostDetail header (`Save` outline). The Saved dialog lists the bookmarks; toggling reflects on every button. |
+| **`/shop`** | now renders `ShopRail` (chips, counts, quick view) when products exist, `ShopLanding`'s coming-soon note otherwise. |
+| **Gates** | `chrome-fact-audit` accepts `header-action` as the `headerActions` rendered marker; CSS for `header-action--saved`/`--brief` + bookmark + dialog styles. |
+
+Verified: `forge verify --minimal` → **13/16**, class coverage 171/171, chrome
+facts ✓; dialogs open (Playwright), bookmark toggles `aria-pressed`, search
+returns Pagefind results; vitest 54 + 12 (chrome-fact-audit) pass.
