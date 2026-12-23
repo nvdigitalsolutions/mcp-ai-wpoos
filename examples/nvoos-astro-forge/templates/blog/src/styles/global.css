@@ -5292,7 +5292,9 @@ h3.legacy-heading {
  * The image fills the band; a dark gradient scrim keeps the white copy legible;
  * the content sits on top (z-index) at the bottom-left. */
 .cover--has-image {
-	min-height: 520px;
+	/* The design's cover is 990×720 — the 1400/1000 source aspect. */
+	aspect-ratio: 1400 / 1000;
+	min-height: 0;
 	align-items: flex-end;
 }
 
@@ -5500,7 +5502,7 @@ h3.legacy-heading {
 /* The home hero: the cover story beside the "On our radar." wire panel. */
 .hero-layout {
 	display: grid;
-	gap: var( --forge-space, 1rem );
+	gap: 1.75rem;
 	align-items: stretch;
 }
 
