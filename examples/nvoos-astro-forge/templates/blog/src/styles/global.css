@@ -5499,11 +5499,27 @@ h3.legacy-heading {
 	color: var( --forge-accent-ink, #171916 );
 }
 
-/* The home hero: the cover story beside the "On our radar." wire panel. */
+/* The home hero: the cover story beside the "On our radar." wire panel.
+ * The design's hero is a two-column grid (990px cover + 302px panel, 28px
+ * gap). The cover is wrapped so the band's inline hydration <script> is a
+ * child of the wrapper, not of the grid — a stray flow child (a <script>
+ * with no computed display:none) would otherwise consume a grid cell and
+ * push the wire panel onto a second row. */
 .hero-layout {
 	display: grid;
 	gap: 1.75rem;
 	align-items: stretch;
+	grid-template-columns: minmax( 0, 1fr );
+}
+
+.hero-layout__cover {
+	min-width: 0;
+	display: flex;
+}
+
+.hero-layout__cover > .cover {
+	flex: 1 1 auto;
+	min-width: 0;
 }
 
 @media ( min-width: 64rem ) {

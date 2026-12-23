@@ -142,7 +142,9 @@ const storeOrigin = ( ( manifest as { collections?: Array< { slug?: string; rest
 
 {/* Band 1 — the hero: the cover story + the "On our radar." wire panel. */}
 <div class="hero-layout">
-	<CoverStory feed={coverFeed ? coverFeed.name : undefined} />
+	<div class="hero-layout__cover">
+		<CoverStory feed={coverFeed ? coverFeed.name : undefined} />
+	</div>
 	<WirePanel feed={coverFeed ? coverFeed.name : wireFeed ? wireFeed.name : undefined} />
 </div>
 
