@@ -522,6 +522,14 @@ until the cutover. Open follow-up.
 > - **Archive index link.** NuglWireHome's "All stories" links `/latest/` directly
 >   when `routes.latest` is on (no 301 hop); "Explore culture" already targets
 >   `/section/culture/`.
+> - **Image optimization probe (commit `e7f7bb0377`).** A WordPress upload can
+>   carry tens of KB of EXIF/XMP/IPTC before its JPEG SOF marker (dimensions); the
+>   probe read only the first 64 KiB, parsed no dimensions, and `SmartImage` fell
+>   back to a plain `<img>` (no `srcset`, no width/height). The probe now re-reads
+>   once with a 1 MiB range when the SOF lies past the prefix. (The "broken
+>   archive image" seen in a temp screenshot was a *static* server artifact: a
+>   managed build proxies `/media/*` at runtime — the image returns 200 on the
+>   deployed app.)
 > Remaining: real product chips for the shop rail (needs a products collection on
 > NUGL; staging has none), the vision-model rubric pass (needs a vision provider),
 > and a redeploy of the parity build to the managed app.
