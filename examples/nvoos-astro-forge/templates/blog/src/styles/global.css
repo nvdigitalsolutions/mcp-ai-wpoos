@@ -5290,7 +5290,7 @@ h3.legacy-heading {
  * title, the excerpt, then the 12px tiny-meta (publisher · date · read). */
 .story-card__eyebrow {
 	display: block;
-	margin-bottom: 3px;
+	margin-bottom: 0;
 	font-size: 0.75rem;
 	font-weight: 800;
 	letter-spacing: 0.1em;
@@ -5298,7 +5298,7 @@ h3.legacy-heading {
 	color: var( --forge-accent, currentColor );
 }
 .story-card__body .tiny-meta {
-	margin-top: 0.75rem;
+	margin-top: 0;
 	font-size: 0.75rem;
 }
 
@@ -5320,10 +5320,14 @@ h3.legacy-heading {
 }
 
 .story-card__excerpt {
-	margin: 0;
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	margin: 0 0 0.5rem;
 	color: var( --forge-muted, currentColor );
-	font-size: var( --forge-scale-small, 0.875rem );
-	line-height: 1.5;
+	font-size: var( --forge-scale-body, 1rem );
+	line-height: 1.45;
 }
 
 .tiny-meta {
