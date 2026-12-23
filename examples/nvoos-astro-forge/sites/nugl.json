@@ -19,7 +19,7 @@
 		"layout": "nugl-wire",
 		"cover": { "source": "feed", "name": "wire" },
 		"wire": { "source": "feed", "name": "wire" },
-		"archive": { "source": "posts", "limit": 9, "title": "From the NUGL Archive" }
+		"archive": { "source": "posts", "limit": 6, "title": "From the NUGL Archive" }
 	},
 	"review": {
 		"bands": [

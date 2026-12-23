@@ -20,18 +20,26 @@ interface Props {
 	title?: string;
 	/** Max items to render (mirrors the route cap). */
 	maxItems?: number;
+	/**
+	 * The wrapper element. `section` (default) when the island is the page's
+	 * own band (the /news page, /section landings); `div` when it is nested
+	 * INSIDE a band (the wire band) so it does not add a second band to the
+	 * document outline.
+	 */
+	tag?: 'section' | 'div';
 }
 
-const { name, imageHosts = [], title, maxItems = 120 } = Astro.props;
+const { name, imageHosts = [], title, maxItems = 120, tag = 'section' } = Astro.props;
 const route = `/api/feed/${ encodeURIComponent( name ) }`;
 const hostsJson = JSON.stringify( imageHosts.map( ( host ) => host.toLowerCase() ) );
+const Wrapper = tag;
 ---
 
-<section class="feed-list feed-island" data-feed={ name } data-feed-route={ route } aria-label={ title ?? 'Latest headlines' }>
+<Wrapper class="feed-list feed-island" data-feed={ name } data-feed-route={ route } aria-label={ title ?? 'Latest headlines' }>
 	{ title ? <h2 class="feed-list__title">{ title }</h2> : null }
 	<div class="feed-list__items" data-feed-items></div>
 	<p class="feed-list__empty" data-feed-empty>No headlines right now.</p>
-</section>
+</Wrapper>
 <script is:inline define:vars={{ route, hostsJson, maxItems, feedName: name }}>
 	(() => {
 		const root = document.querySelector(`.feed-island[data-feed="${CSS.escape(feedName)}"]`);
