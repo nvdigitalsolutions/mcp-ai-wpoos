@@ -4984,6 +4984,32 @@ h3.legacy-heading {
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: 1.75rem 1.875rem;
 }
+
+/* The design's wire band rhythm: 43/47 padding, no extra margin around the
+ * grid, and the wire foot (freshness note + "Open the full wire"). */
+.live-section.band--wire {
+	padding-block: 43px 47px;
+}
+.live-section.band--wire .feed-list {
+	margin-block: 0;
+}
+.live-section.band--wire .band__inner {
+	gap: 24px;
+}
+.wire-foot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 15px;
+	font-size: 0.75rem;
+	color: color-mix( in srgb, var( --forge-band-ink-text, #ffffff ) 62%, transparent );
+}
+.wire-foot .text-button {
+	color: var( --forge-band-ink-text, #ffffff );
+	white-space: nowrap;
+	text-decoration: underline;
+	font-weight: 700;
+}
 @media (max-width: 63.99rem) {
 	.live-section .feed-list__items {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
