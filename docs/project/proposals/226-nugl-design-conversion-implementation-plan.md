@@ -532,7 +532,18 @@ until the cutover. Open follow-up.
 >   deployed app.)
 > Remaining: real product chips for the shop rail (needs a products collection on
 > NUGL; staging has none), the vision-model rubric pass (needs a vision provider),
-> and a redeploy of the parity build to the managed app.
+> and the composition `assets.dead-cms-path` errors (content-body images still on
+> `/wp-content/…`, non-blocking).
+>
+> **Deployed (`forge-sites` run `51272915514`, build `0f48546a18`).** The parity
+> build is live on the managed app: `/posts/` → **301 `/latest/`**, the masthead
+> tagline renders, all bands (daily-edit, culture, shop, recipes, newsletter) are
+> present, and the `boys-posing` image is now optimized to `/_astro/…webp`.
+> A first dispatch (`51271370876`) failed at the flat-post preflight with a
+> `TimeoutError`: `WpClient.fromProfile` ignored the profile's `fetch.timeoutMs`
+> (45000) and used the 15s default, so one slow staging slug page aborted the
+> deploy. Fixed in `0f48546a18` (fromProfile passes the timeout through), and the
+> re-dispatch succeeded.
 
 ---
 
