@@ -544,6 +544,29 @@ until the cutover. Open follow-up.
 > (45000) and used the 15s default, so one slow staging slug page aborted the
 > deploy. Fixed in `0f48546a18` (fromProfile passes the timeout through), and the
 > re-dispatch succeeded.
+>
+> **Band-by-band loop (commits `85d6d271f0`, `0d28f70ce4`; run `51281534989`).**
+> nugl.com is a React SPA, so raw HTML shows only the cover/wire/archive shell —
+> the comparison must be hydrated. `scripts/band-compare.mjs` renders both pages
+> and lists every `<section>` (class, heading, eyebrow, height) after hydration.
+> Gaps closed:
+> - **Header ink**: was lime `#c2ff36` on a transparent/light header (unreadable);
+>   set to the design's dark `#171916` (headerInk/navInk), `headerTransparent`,
+>   nav weight 700 / no uppercase / normal tracking.
+> - **Hero**: the cover is an image-backed hero (the first wire item with an
+>   `image_url`, pill eyebrow, description, relative time, `Read at <publisher> ↗`),
+>   beside an **`aside.wire-panel` "On our radar."** sidebar (`WirePanel.astro`:
+>   NUGL.ai status, heading, deck, headline list with thumbnails). Wrapped in a
+>   `hero-layout` grid (1fr + 302px).
+> - **Wire band**: "Powered by NUGL.ai" eyebrow, subtitle, "Explore NUGL.ai"
+>   link, topic filter pills (client filters feed cards by category).
+> - **Archive band**: eyebrow "Original NUGL stories · Dates as first published",
+>   title period, category filter pills, "Explore the NUGL Archive" link.
+> - **Culture**: side strips capped at 3 (the design shows 3).
+> - **Newsletter**: capitalised digest topics + relative time; two-line title.
+> Known remaining differences: the culture feature uses the post title (the design
+> has a curated 3-line headline); the shop band has no product rail (no products
+> collection on NUGL staging); band heights differ slightly.
 
 ---
 
