@@ -606,7 +606,7 @@ const forcedScheme =
 		</script>
 		{chromeGeneratedCss && <style is:inline set:html={chromeGeneratedCss}></style>}
 	</head>
-	<body style={chromeVars || undefined}>
+	<body style={chromeVars || undefined} class:list={[ designedMasthead && 'site--designed-masthead' ]}>
 		{/* WCAG 2.4.1 — the source builder ships its own skip link; a rebuilt
 		    document with chrome needs one too. */}
 		<a class="skip-link" href="#main">Skip to content</a>

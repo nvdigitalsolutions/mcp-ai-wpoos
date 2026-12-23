@@ -20,9 +20,11 @@ interface Props {
 	title?: string;
 	/** Max items to render. */
 	maxItems?: number;
+	/** Extra topic pills beyond the five categories (the /news page's world pills). */
+	extraPills?: Array<{ value: string; label: string }>;
 }
 
-const { name, imageHosts = [], title = 'The world, in motion.', maxItems = 12 } = Astro.props;
+const { name, imageHosts = [], title = 'The world, in motion.', maxItems = 12, extraPills = [] } = Astro.props;
 // The design's heading is "The world, <span>in motion.</span>" — keep the
 // split so the second clause can carry its own style.
 const titleParts = title.split(' ');
@@ -48,7 +50,11 @@ const titleRest = titleParts.length > 1 ? titleParts.slice( 1 ).join( ' ' ) : ti
 			<button class="filter-pill" type="button" aria-pressed="false" data-wire-filter="crypto">Digital assets</button>
 			<button class="filter-pill" type="button" aria-pressed="false" data-wire-filter="ai">AI &amp; tech</button>
 			<button class="filter-pill" type="button" aria-pressed="false" data-wire-filter="psychedelics">Psychedelics</button>
+			{ extraPills.map( ( pill ) => (
+				<button class="filter-pill" type="button" aria-pressed="false" data-wire-filter={ pill.value }>{ pill.label }</button>
+			) ) }
 		</div>
+		<span class="live-state" aria-live="polite"><span class="live-state__dot" aria-hidden="true"></span>Connected</span>
 	</div>
 	<FeedIsland name={name} imageHosts={imageHosts} maxItems={maxItems} tag="div" />
 		<div class="wire-foot">

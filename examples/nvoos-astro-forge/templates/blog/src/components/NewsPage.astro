@@ -3,31 +3,47 @@
 /**
  * @fileoverview The `/news` live-wire page — the design's `news` route.
  *
- * Renders the page header and the feed list (the SSR shell + the same
- * `FeedIsland` the home wire band uses). The feed is a runtime seam: a feed
- * outage renders the empty state, never a failed build.
+ * The design's page is: the inner-page header (eyebrow "A wider perspective",
+ * the 68px "The NUGL news wire." h1, the lede and the ink rule), then the same
+ * dark wire band the home uses (topic pills + the feature/stacked-column
+ * composition + the two extra world-news pills), then the newsletter band.
+ *
+ * The feed is a runtime seam: the shell renders the header and the empty
+ * state; the `FeedIsland` fills the list from `/api/feed/<name>`.
  */
 import PageHeader from './PageHeader.astro';
-import FeedIsland from './FeedIsland.astro';
+import WireBand from './WireBand.astro';
+import NewsletterBand from './home/NewsletterBand.astro';
 
 interface Props {
 	name: string;
 	title?: string;
 	lede?: string;
+	eyebrow?: string;
 	imageHosts?: string[];
 	maxItems?: number;
+	/** The feed name the newsletter digest preview reads. */
+	digestFeed?: string;
+	/** Render the newsletter band under the wire (the design does). */
+	showNewsletter?: boolean;
 }
 
 const {
 	name,
-	title = 'The NUGL news wire',
-	lede = 'The latest from around the world, updated live.',
+	title = 'The NUGL news wire.',
+	lede = 'Follow the stories moving emerging industries. Fresh headlines, original publishers and a clearer view.',
+	eyebrow = 'A wider perspective',
 	imageHosts = [],
 	maxItems = 60,
+	digestFeed,
+	showNewsletter = false,
 } = Astro.props;
 ---
 
 <article class="news-page">
-	<PageHeader eyebrow="Wire" title={title} lede={lede} />
-	<FeedIsland name={name} imageHosts={imageHosts} maxItems={maxItems} />
+	<div class="wrap news-page__head">
+		<PageHeader eyebrow={eyebrow} title={title} lede={lede} />
+	</div>
+	<WireBand name={name} imageHosts={imageHosts} maxItems={maxItems} extraPills={[ { value: 'world-front', label: 'World Front Pages' }, { value: 'world-business', label: 'World Business' } ]} />
+	{showNewsletter && <NewsletterBand feed={digestFeed ?? name} />}
 </article>

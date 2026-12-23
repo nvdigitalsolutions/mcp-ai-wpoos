@@ -21,8 +21,8 @@ interface FeedLike {
 }
 const feeds = ((manifest as { feeds?: FeedLike[] }).feeds ?? []) as FeedLike[];
 const feed = feeds[0];
-const title = 'The NUGL news wire';
-const description = 'The latest from around the world, updated live.';
+const title = 'The NUGL news wire.';
+const description = 'Follow the stories moving emerging industries. Fresh headlines, original publishers and a clearer view.';
 const pageUrl = Astro.site ? new URL('/news/', Astro.site).href : undefined;
 ---
 
@@ -32,8 +32,11 @@ const pageUrl = Astro.site ? new URL('/news/', Astro.site).href : undefined;
 			name={feed.name}
 			title={title}
 			lede={description}
+			eyebrow="A wider perspective"
 			imageHosts={feed.imageHosts ?? []}
 			maxItems={feed.maxItems ?? 60}
+			digestFeed={feed.name}
+			showNewsletter
 		/>
 	) : (
 		<article class="news-page">

@@ -187,7 +187,7 @@ const itemLabel = (product: Product): string => {
 									data-rail-new-item={product.isNew ? '1' : undefined}
 									style={`animation-delay:${index * 50}ms`}
 								>
-									<div class="garment">
+									<div class:list={['garment', /(?:^|\/)[^/?]+\.png(?:\?|$)/i.test( product.image ?? '' ) && 'is-cutout']}>
 										<svg class="garment-ph" viewBox="0 0 100 100" aria-hidden="true">
 											<path d="M30 20 42 14q8 6 16 0l12 6 15 14-10 10-5-4v48H30V40l-5 4-10-10z" />
 										</svg>
