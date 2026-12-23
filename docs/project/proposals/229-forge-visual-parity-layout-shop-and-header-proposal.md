@@ -353,3 +353,33 @@ second feature).
 `forge verify --minimal` → **13/16** (3 skipped = hand-designed front page),
 class coverage **194**, token block ✓, feeds ✓; design-language 76%
 (threshold 0.6).
+
+### 8.9 Sixth increment — the three-row masthead, card copy order, feed card labels (2026-12-23)
+
+**The header was wrong, not just unfinished.** The generic template header is
+a single row (brand + nav + actions). The NUGL design's header is a static
+three-row block, and `chrome.headerTransparent: true` made that single row
+`position: absolute` over the cover — the nav collapsed to 0px and the
+masthead overlapped the hero. It was rebuilt as a real component.
+
+| Area | What changed |
+|---|---|
+| **Masthead** | New `components/NuglMasthead.astro` — the design's anatomy: `<div class="utility">` (35px, `#171916`, 12px/700 +0.12em; "INDEPENDENT MINDS. EMERGING WORLDS." left, Investor relations · Kaya Herb House right), `<header class="masthead">` (157px, gap 34, 125px/1000 Arial wordmark with the 20px `®`, the 19px two-line tagline, and the four `data-action` buttons: search icon 42, Saved outline 44, bag icon 42, The NUGL Brief black 50) and `<div class="nav-shell">` (60px, `#fcfcf9`, 1px `#171916` bottom border; 14px/700 nav at 27px gap with the active 3px underline at `bottom: 9px`; News is a disclosure button with an All news + 5-topic panel; `NUGL.ai News wire ↗` at the right). |
+| **Site-wide** | `Base.astro` renders the masthead instead of the generic topbar + `<header>` whenever `home.layout === 'nugl-wire'` (every page, not only `/`). The active nav item follows `Astro.url.pathname`. The dialogs are unchanged — `HeaderDialogs` still binds `[data-action]` by delegation. |
+| **Chrome-fact markers** | The masthead carries the audit's markers: `brand-tagline` beside `masthead-tagline`, `site-nav` on the nav, `header-action` on the four buttons (the design classes still win by specificity). |
+| **Utility links are data** | `chrome.utilityLinks` in `sites/nugl.json` drives the strip; `auditFeeds` gained `allowedLinkOrigins` (from those links) so the feed audit's upstream-origin leak check is not tripped by the brand's own Investor-relations link — a content link, not a feed read. |
+| **Story cards** | `StoryCard` copy order is the design's: eyebrow (12px/800 uppercase) → title → excerpt (16px, 2-line clamp — the design's `-webkit-line-clamp: 2`) → `tiny-meta` (12px). The eyebrow was previously inside the meta row and the meta sat above the title. |
+| **Feed cards** | The wire card's topic is the design's label (`market` → Markets, `ai` → AI & tech, `crypto` → Digital assets …) not the slug; the source link is real — the upstream's `publisher_name` is null, so the name is derived from the article host (known-host map: MarketWatch, Techmeme, Marijuana Moment, Psychedelic Alpha, CoinDesk, Cointelegraph, Reuters, Bloomberg, CNBC, FT; else a readable domain) and links to the article; `time` carries `datetime`. |
+| **Wire composition (fix)** | The row composition required 2+ image features; when the feed's image allowlist left only one the band fell back to a flat grid and the lone image card ballooned the section to 2887px. It now fills rows of three columns (a feature owns a column, two text cards stack in one) so 1 feature + 8 texts → 2 rows. |
+| **Panel minis** | The wire panel's mini items carry the design's square 72px thumb (`wire-thumb-square`) and a `datetime`. |
+
+**Live bands after this increment (1440):** cover **707** (design 696–720),
+**wire 1412** (1240–1264; rows 436/450 vs 403/427 — the 9 cards are taller
+because the source link and the meta row are now real), archive **1085**
+(1063), culture 643 (632), **shop 580 (= 580)**, recipes 471 (463),
+newsletter 843 (777–796). Header measured: utility 35, masthead 157, nav
+shell 59, brand 125px, gap 34, 13 nav links, active "The Edit".
+
+`forge verify --minimal` → **13/16** (3 skipped = hand-designed front page),
+class coverage **201/201**, chrome facts ✓, feeds ✓, token block ✓;
+design-language 68% (threshold 0.6); feed-audit + feeds-route tests 55 pass.
