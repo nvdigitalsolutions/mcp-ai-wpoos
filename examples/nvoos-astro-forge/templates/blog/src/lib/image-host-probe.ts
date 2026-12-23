@@ -57,6 +57,16 @@ const PROBE_TIMEOUT_MS = 15_000;
 /** Enough prefix for the dimension header of every supported format. */
 const PROBE_RANGE_BYTES = 65_536;
 
+/**
+ * A JPEG whose metadata segments (EXIF / XMP / IPTC) run past the first
+ * 64 KiB puts its SOF marker — the one that carries the dimensions — beyond
+ * the range. A WordPress upload routinely carries tens of KB of EXIF (one
+ * NUGL photo: APP1 29 KB + APP1 13 KB + APP13 28 KB before the SOF), so the
+ * first range can stop before the marker. If the structural walk shows the
+ * SOF lies past the buffer, re-read once with this larger prefix.
+ */
+const PROBE_EXTENDED_RANGE_BYTES = 1_048_576;
+
 /** Per-process memo: the probe runs once per URL per build. */
 const cache = new Map<string, Promise<ImageProbeResult>>();
 
@@ -203,6 +213,65 @@ export function parseImageDimensions(bytes: Uint8Array): { width: number; height
 }
 
 /**
+ * Whether a JPEG's SOF marker lies BEYOND the given prefix.
+ *
+ * `parseImageDimensions` returns `undefined` both when the bytes are not a
+ * recognised image AND when the buffer simply ended before the SOF. This
+ * distinguishes the second case so the probe can re-read a larger range rather
+ * than silently losing the image's dimensions (and its optimization).
+ *
+ * @param bytes The leading bytes of the file.
+ * @returns True when a JPEG segment declares a length that runs past the buffer.
+ */
+export function jpegSofBeyondBytes(bytes: Uint8Array): boolean {
+	const len = bytes.length;
+	if (len < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) {
+		return false;
+	}
+	const u16be = (i: number): number => (bytes[i] << 8) | bytes[i + 1];
+	let i = 2;
+	while (i + 3 < len) {
+		if (bytes[i] !== 0xff) {
+			i++;
+			continue;
+		}
+		while (i < len && bytes[i] === 0xff) {
+			i++;
+		}
+		if (i >= len) {
+			return true;
+		}
+		const marker = bytes[i];
+		i++;
+		if (marker === 0xd8 || marker === 0xd9 || (marker >= 0xd0 && marker <= 0xd7) || marker === 0x01) {
+			continue;
+		}
+		if (i + 1 >= len) {
+			return true;
+		}
+		const segmentLength = u16be(i);
+		if (segmentLength < 2) {
+			return false;
+		}
+		const isSof =
+			(marker >= 0xc0 && marker <= 0xc3) ||
+			(marker >= 0xc5 && marker <= 0xc7) ||
+			(marker >= 0xc9 && marker <= 0xcb) ||
+			(marker >= 0xcd && marker <= 0xcf);
+		if (isSof) {
+			// The SOF is here; `parseImageDimensions` would have found it.
+			return false;
+		}
+		if (i + segmentLength > len) {
+			// This metadata segment runs past the prefix — the SOF is further in.
+			return true;
+		}
+		i += segmentLength;
+	}
+	return true;
+}
+
+/**
  * Probe a remote URL: content-type and (when the head bytes arrive) dimensions.
  *
  * Tries `HEAD` first (cheap, no body), then a ranged `GET` when the host
@@ -232,30 +301,16 @@ async function probeOnce(url: string, env?: ProbeEnv): Promise<ImageProbeResult>
 			if (isImageContentType(headType)) {
 				// Dimensions live in the body, so a ranged GET follows. A failure
 				// here is "image, dimensions unknown" — never a non-image verdict.
-				const ranged = await fetch(url, {
-					method: 'GET',
-					redirect: 'follow',
-					headers: { Range: `bytes=0-${PROBE_RANGE_BYTES - 1}` },
-					signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
-				});
-				const rangedType = ranged.headers.get('content-type') ?? '';
-				if (ranged.ok && !isImageContentType(rangedType) && rangedType) {
-					return { ok: false, contentType: rangedType.toLowerCase(), reason: `not an image (content-type ${rangedType})` };
-				}
-				let dims: { width: number; height: number } | undefined;
-				if (ranged.ok) {
-					try {
-						dims = parseImageDimensions(new Uint8Array(await ranged.arrayBuffer()));
-					} catch {
-						// Truncated or unreadable body — keep the image, lose dimensions.
-					}
+				const ranged = await rangedResult(url);
+				if (ranged.nonImage) {
+					return { ok: false, contentType: ranged.nonImage.toLowerCase(), reason: `not an image (content-type ${ranged.nonImage})` };
 				}
 				return {
 					ok: true,
 					contentType: headType.toLowerCase(),
 					reason: '',
-					width: dims?.width,
-					height: dims?.height,
+					width: ranged.width,
+					height: ranged.height,
 				};
 			}
 			if (headType) {
@@ -263,38 +318,84 @@ async function probeOnce(url: string, env?: ProbeEnv): Promise<ImageProbeResult>
 			}
 			// No type on HEAD: fall through to a ranged GET.
 		}
-		const ranged = await fetch(url, {
-			method: 'GET',
-			redirect: 'follow',
-			headers: { Range: `bytes=0-${PROBE_RANGE_BYTES - 1}` },
-			signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
-		});
-		const rangedType = ranged.headers.get('content-type') ?? '';
+		const ranged = await rangedResult(url);
 		if (!ranged.ok) {
 			return unknown;
 		}
-		if (isImageContentType(rangedType)) {
-			let dims: { width: number; height: number } | undefined;
-			try {
-				dims = parseImageDimensions(new Uint8Array(await ranged.arrayBuffer()));
-			} catch {
-				// Unreadable body — keep the image, lose dimensions.
-			}
-			return {
-				ok: true,
-				contentType: rangedType.toLowerCase(),
-				reason: '',
-				width: dims?.width,
-				height: dims?.height,
-			};
+		if (ranged.nonImage) {
+			return { ok: false, contentType: ranged.nonImage.toLowerCase(), reason: `not an image (content-type ${ranged.nonImage})` };
 		}
-		if (rangedType) {
-			return { ok: false, contentType: rangedType.toLowerCase(), reason: `not an image (content-type ${rangedType})` };
-		}
-		return unknown;
+		return {
+			ok: true,
+			contentType: ranged.contentType.toLowerCase(),
+			reason: '',
+			width: ranged.width,
+			height: ranged.height,
+		};
 	} catch {
 		// A probe failure is never allowed to decide the image is gone.
 		return unknown;
+	}
+}
+
+/**
+ * The ranged-GET half of the probe: content-type + dimensions.
+ *
+ * Reads the first 64 KiB; if the image is a JPEG whose SOF marker lies past
+ * that prefix (metadata segments — EXIF / XMP / IPTC — run past the range),
+ * re-reads once with a larger range so the dimensions are still found. A
+ * dimension-less answer costs the image its optimization (`SmartImage` falls
+ * back to a plain `<img>`), never the build.
+ *
+ * @param url Absolute http(s) URL.
+ * @returns The ranged answer (never throws: a network failure -> `ok:false`).
+ */
+async function rangedResult(url: string): Promise<{
+	ok: boolean;
+	contentType: string;
+	nonImage?: string;
+	width?: number;
+	height?: number;
+}> {
+	const read = async (rangeBytes: number) => {
+		const res = await fetch(url, {
+			method: 'GET',
+			redirect: 'follow',
+			headers: { Range: `bytes=0-${rangeBytes - 1}` },
+			signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
+		});
+		return res;
+	};
+	try {
+		const ranged = await read(PROBE_RANGE_BYTES);
+		const rangedType = ranged.headers.get('content-type') ?? '';
+		if (!ranged.ok) {
+			return { ok: false, contentType: rangedType };
+		}
+		if (!isImageContentType(rangedType)) {
+			return { ok: true, contentType: rangedType, nonImage: rangedType };
+		}
+		let bytes: Uint8Array;
+		try {
+			bytes = new Uint8Array(await ranged.arrayBuffer());
+		} catch {
+			return { ok: true, contentType: rangedType };
+		}
+		let dims = parseImageDimensions(bytes);
+		if (!dims && jpegSofBeyondBytes(bytes)) {
+			// The SOF marker is past the 64 KiB prefix — re-read once, larger.
+			try {
+				const bigger = await read(PROBE_EXTENDED_RANGE_BYTES);
+				if (bigger.ok) {
+					dims = parseImageDimensions(new Uint8Array(await bigger.arrayBuffer()));
+				}
+			} catch {
+				// Keep the dimension-less image; a transient failure costs optimization only.
+			}
+		}
+		return { ok: true, contentType: rangedType, width: dims?.width, height: dims?.height };
+	} catch {
+		return { ok: false, contentType: '' };
 	}
 }
 

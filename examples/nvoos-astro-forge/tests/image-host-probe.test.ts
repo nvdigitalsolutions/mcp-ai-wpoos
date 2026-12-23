@@ -19,6 +19,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import {
 	isImageContentType,
+	jpegSofBeyondBytes,
 	parseImageDimensions,
 	probeRemoteImage,
 	resetImageProbeCache,
@@ -27,6 +28,27 @@ import {
 let server: Server;
 let origin: string;
 let calls: string[] = [];
+
+/**
+ * A JPEG whose SOF marker sits past a big APP1 (EXIF) segment — the shape a
+ * WordPress upload with lots of EXIF takes. The SOF is at > 64 KiB so the
+ * probe's first 64 KiB range cannot see it; it must re-read a larger range.
+ */
+function jpegWithBigExif( width: number, height: number, exifBytes = 65_533 ): Buffer {
+	const payload = Buffer.alloc( exifBytes );
+	const app1Len = exifBytes + 2; // length field includes itself (<= 65535)
+	const head = Buffer.from( [ 0xff, 0xd8, 0xff, 0xe1 ] );
+	const len = Buffer.alloc( 2 );
+	len.writeUInt16BE( app1Len, 0 );
+	// SOF0: length 17, precision 8, height, width, 3 components.
+	const sof = Buffer.from( [
+		0xff, 0xc0, 0x00, 0x11, 0x08,
+		( height >> 8 ) & 0xff, height & 0xff,
+		( width >> 8 ) & 0xff, width & 0xff,
+		0x03, 0x01, 0x22, 0x00, 0x02, 0x11, 0x01, 0x03, 0x11, 0x01,
+	] );
+	return Buffer.concat( [ head, len, payload, sof ] );
+}
 
 beforeAll(async () => {
 	server = createServer((req, res) => {
@@ -61,6 +83,21 @@ beforeAll(async () => {
 		if (req.url === '/no-type') {
 			res.writeHead(200, {});
 			res.end('something');
+			return;
+		}
+		if (req.url === '/big-exif.jpg') {
+			const jpeg = jpegWithBigExif( 1001, 768 );
+			// Honour Range so the probe's re-read gets the full file.
+			const range = req.headers.range;
+			if (range) {
+				const m = /bytes=0-(\d+)/.exec(range);
+				const end = m ? Math.min(Number(m[1]) + 1, jpeg.length) : jpeg.length;
+				res.writeHead(206, { 'content-type': 'image/jpeg', 'content-range': `bytes 0-${end - 1}/${jpeg.length}` });
+				res.end(jpeg.subarray(0, end));
+				return;
+			}
+			res.writeHead(200, { 'content-type': 'image/jpeg' });
+			res.end(jpeg);
 			return;
 		}
 		if (req.url === '/boom') {
@@ -124,6 +161,16 @@ describe('image-host-probe — parseImageDimensions', () => {
 		expect(parseImageDimensions(new Uint8Array([1, 2, 3, 4]))).toBeUndefined();
 		expect(parseImageDimensions(new Uint8Array([]))).toBeUndefined();
 	});
+
+	it('says a JPEG SOF lies past a prefix that ends inside a metadata segment', () => {
+		const jpeg = jpegWithBigExif( 1001, 768 );
+		// The full buffer parses; a 64 KiB prefix stops inside the APP1 segment
+		// and `parseImageDimensions` cannot tell "truncated" from "not an image".
+		expect(parseImageDimensions(jpeg)).toEqual({ width: 1001, height: 768 });
+		expect(parseImageDimensions(jpeg.subarray(0, 65_536))).toBeUndefined();
+		expect(jpegSofBeyondBytes(jpeg.subarray(0, 65_536))).toBe(true);
+		expect(jpegSofBeyondBytes(jpeg)).toBe(false);
+	});
 });
 
 describe('image-host-probe — probeRemoteImage', () => {
@@ -166,6 +213,15 @@ describe('image-host-probe — probeRemoteImage', () => {
 		await probeRemoteImage(`${origin}/image.png`);
 		expect(afterFirst).toBeGreaterThan(0);
 		expect(calls.length).toBe(afterFirst);
+	});
+
+	it('re-reads a larger range when the JPEG SOF lies past the first 64 KiB', async () => {
+		resetImageProbeCache();
+		const result = await probeRemoteImage(`${origin}/big-exif.jpg`);
+		expect(result.ok).toBe(true);
+		expect(result.contentType).toBe('image/jpeg');
+		expect(result.width).toBe(1001);
+		expect(result.height).toBe(768);
 	});
 
 	it('can be disabled with NVOOS_FORGE_IMAGE_PROBE=off', async () => {
