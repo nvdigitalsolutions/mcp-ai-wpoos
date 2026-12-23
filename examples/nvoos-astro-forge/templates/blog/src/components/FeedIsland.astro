@@ -61,7 +61,7 @@ const hostsJson = JSON.stringify( imageHosts.map( ( host ) => host.toLowerCase()
 							? `<a class="feed-card__publisher" href="${esc(item.publisher_url)}" rel="noopener">${esc(item.publisher_name)}</a>`
 							: `<span class="feed-card__publisher">${esc(item.publisher_name)}</span>`)
 						: '';
-					return `<article class="feed-card">${img}<div class="feed-card__body">${category}${titleText}<p class="feed-card__meta">${publisher}</p></div></article>`;
+					return `<article class="feed-card" data-category="${esc((item.category || '').toLowerCase())}">${img}<div class="feed-card__body">${category}${titleText}<p class="feed-card__meta">${publisher}</p></div></article>`;
 				}).join('');
 				emptyEl.hidden = true;
 			})

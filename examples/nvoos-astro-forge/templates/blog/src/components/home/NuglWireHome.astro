@@ -101,14 +101,44 @@ const allStoriesHref = ( manifest as { routes?: { latest?: boolean } } ).routes?
 	/>
 )}
 
-{/* Band 3 — the archive grid. */}
-{archivePosts.length > 0 && (
-	<section class="home-archive" aria-label={archiveTitle}>
-		<PostArchiveHeading title={archiveTitle} />
-		<StoryGrid posts={archivePosts} heading={true} />
-		<p class="home-archive__more"><a href={allStoriesHref}>All stories</a></p>
-	</section>
-)}
+	{/* Band 3 — the archive grid. */}
+	{archivePosts.length > 0 && (
+		<section class="home-archive" aria-label={archiveTitle}>
+			<PostArchiveHeading title={archiveTitle.endsWith('.') ? archiveTitle : `${archiveTitle}.`} eyebrow="Original NUGL stories · Dates as first published" />
+			<div class="filter-row home-archive__filters" role="group" aria-label="Filter NUGL stories">
+				<button class="filter-pill active" type="button" aria-pressed="true" data-archive-filter="all">All stories</button>
+				<button class="filter-pill" type="button" aria-pressed="false" data-archive-filter="business">Business</button>
+				<button class="filter-pill" type="button" aria-pressed="false" data-archive-filter="culture">Culture</button>
+				<button class="filter-pill" type="button" aria-pressed="false" data-archive-filter="wellness">Wellness</button>
+				<button class="filter-pill" type="button" aria-pressed="false" data-archive-filter="grow">Grow</button>
+			</div>
+			<StoryGrid posts={archivePosts} heading={true} />
+			<p class="home-archive__more"><a href={allStoriesHref}>Explore the NUGL Archive</a></p>
+		</section>
+	)}
+	<script is:inline>
+		(() => {
+			const band = document.querySelector( '.home-archive' );
+			if ( ! band ) return;
+			const pills = [...band.querySelectorAll( '[data-archive-filter]' )];
+			if ( ! pills.length ) return;
+			const apply = ( value ) => {
+				for ( const pill of pills ) {
+					const on = pill.getAttribute( 'data-archive-filter' ) === value;
+					pill.classList.toggle( 'active', on );
+					pill.setAttribute( 'aria-pressed', on ? 'true' : 'false' );
+				}
+				for ( const card of band.querySelectorAll( '.story-card' ) ) {
+					const cats = ( card.getAttribute( 'data-categories' ) || '' ).split( ' ' );
+					card.hidden = value !== 'all' && ! cats.includes( value );
+				}
+			};
+			band.addEventListener( 'click', ( event ) => {
+				const pill = event.target.closest( '[data-archive-filter]' );
+				if ( pill ) apply( pill.getAttribute( 'data-archive-filter' ) );
+			} );
+		})();
+	</script>
 
 {/* Band 4 — "Beyond the headlines." (culture feature + strip stories). */}
 <CultureBand posts={culturePosts} />

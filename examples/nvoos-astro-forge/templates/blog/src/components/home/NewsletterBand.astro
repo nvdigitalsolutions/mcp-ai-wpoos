@@ -31,7 +31,7 @@ const {
 <section class="newsletter-band" aria-labelledby="newsletter-heading">
 	<div class="newsletter-band__intro">
 		<span class="eyebrow">{ eyebrow }</span>
-		<h2 id="newsletter-heading" class="newsletter-band__title">{ title }</h2>
+		<h2 id="newsletter-heading" class="newsletter-band__title">{ title.split(', ').length > 1 ? <>{ title.split(', ')[0] },<br />{ title.split(', ').slice(1).join(', ') }</> : title }</h2>
 		<p class="newsletter-band__lede">{ description }</p>
 	</div>
 	<div class="digest" data-digest-feed={ feed ? feed : undefined } data-digest-limit={ limit }>
@@ -55,13 +55,24 @@ const {
 						.then( ( data ) => {
 							const items = ( data && ( data.items || data ) ) || [];
 							const slice = Array.isArray( items ) ? items.slice( 0, Number( limit ) || 5 ) : [];
+							const labels = { market: 'Markets', cannabis: 'Cannabis', crypto: 'Digital assets', ai: 'AI & tech', psychedelics: 'Psychedelics' };
+							const relative = ( iso ) => {
+								const t = Date.parse( iso || '' );
+								if ( ! t ) return '';
+								const mins = Math.round( ( Date.now() - t ) / 60000 );
+								if ( mins < 60 ) return Math.max( 1, mins ) + 'm ago';
+								if ( mins < 1440 ) return Math.round( mins / 60 ) + 'h ago';
+								return Math.round( mins / 1440 ) + 'd ago';
+							};
 							list.innerHTML = slice.map( ( item ) => {
 								const url = item.source_url || item.url || '#';
-								const topic = item.category || item.topic || 'Wire';
+								const raw = String( item.category || item.topic || 'Wire' ).toLowerCase();
+								const topic = labels[ raw ] || ( item.category || item.topic || 'Wire' );
 								const pub = item.publisher_name || item.publisher || '';
+								const when = relative( item.published_at );
 								return '<li><span class="digest-topic">' + esc( topic ) + '</span>'
 									+ '<a href="' + esc( url ) + '" target="_blank" rel="noopener noreferrer">' + esc( item.title || '' ) + '</a>'
-									+ '<small>' + esc( pub ) + '</small></li>';
+									+ '<small>' + esc( pub ) + ( when ? ' · ' + esc( when ) : '' ) + '</small></li>';
 							} ).join( '' );
 						} )
 						.catch( () => {} );

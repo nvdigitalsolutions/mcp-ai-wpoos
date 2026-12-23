@@ -5089,6 +5089,60 @@ h3.legacy-heading {
 	display: flex;
 	gap: var( --forge-space-lg, 2rem );
 	padding-block: var( --forge-space-lg, 2rem );
+	position: relative;
+	border-radius: 6px;
+	overflow: hidden;
+	background: #173e2d;
+	color: #ffffff;
+	isolation: isolate;
+}
+
+/* The image-backed hero (the design's cover is a photo card, not a text band).
+ * The image fills the band; a dark gradient scrim keeps the white copy legible;
+ * the content sits on top (z-index) at the bottom-left. */
+.cover--has-image {
+	min-height: 420px;
+	align-items: flex-end;
+}
+
+.cover__image {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	z-index: -1;
+}
+
+.cover--has-image::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(180deg, rgba(11, 26, 19, 0.15) 0%, rgba(11, 26, 19, 0.85) 100%);
+	z-index: -1;
+}
+
+.cover--has-image .cover__content {
+	position: relative;
+	padding: clamp(1.5rem, 4vw, 3rem);
+	max-width: 60ch;
+}
+
+.cover--has-image .cover__title {
+	color: #ffffff;
+	font-size: clamp(1.75rem, 3.2vw, 2.4rem);
+}
+
+.cover--has-image .cover__title a {
+	color: #ffffff;
+}
+
+.cover--has-image .cover__meta {
+	color: rgba(255, 255, 255, 0.82);
+}
+
+.cover--has-image .cover__meta a {
+	color: #ffffff;
 }
 
 .cover__content {
@@ -5096,14 +5150,20 @@ h3.legacy-heading {
 	flex-direction: column;
 	gap: 0.5rem;
 	max-width: 60ch;
+	padding: clamp(1.25rem, 3vw, 2.5rem);
 }
 
 .cover__eyebrow {
-	font-size: 0.8125rem;
+	display: inline-block;
+	align-self: flex-start;
+	padding: 0.28rem 0.6rem;
+	border-radius: 999px;
+	background: var( --forge-accent, #c2ff36 );
+	color: #171916;
+	font-size: 0.75rem;
 	font-weight: 700;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
-	color: var( --forge-accent, currentColor );
+	letter-spacing: 0.02em;
+	text-transform: none;
 }
 
 .cover__title {
@@ -5149,6 +5209,13 @@ h3.legacy-heading {
 	filter: brightness( 1.05 );
 }
 
+/* The external-link arrow the design trails after "Read at …" / CTA labels. */
+.plus {
+	font-size: 0.9em;
+	line-height: 1;
+	transform: translateY( -0.05em );
+}
+
 /* The cover band's "Read at …" link — the lime button as the band's CTA. */
 .cover__read {
 	margin-top: 0.25rem;
@@ -5171,6 +5238,52 @@ h3.legacy-heading {
 	margin: 0;
 	font-family: var( --forge-font-display );
 	font-size: var( --forge-scale-h2, 1.75rem );
+}
+
+/* Design parity — the wire band's heading row carries an eyebrow, a subtitle
+   and an "Explore NUGL.ai" link, then a row of topic filter pills. */
+.live-section__header {
+	flex-direction: row;
+	align-items: flex-end;
+	justify-content: space-between;
+}
+
+.section-subtitle {
+	margin: 0.35rem 0 0;
+	max-width: 58ch;
+	color: var( --forge-muted, currentColor );
+	font-size: 0.9375rem;
+}
+
+.live-topline {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.filter-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.filter-pill {
+	padding: 0.35rem 0.85rem;
+	border: 1px solid var( --forge-line, #e4e4e2 );
+	border-radius: 999px;
+	background: transparent;
+	color: var( --forge-ink, currentColor );
+	font: inherit;
+	font-size: 0.8125rem;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.filter-pill.active,
+.filter-pill[aria-pressed='true'] {
+	background: var( --forge-ink, #171916 );
+	border-color: var( --forge-ink, #171916 );
+	color: var( --forge-surface, #ffffff );
 }
 
 /* The feed island's shell — the client refresh container (Proposal 223). */
@@ -5319,6 +5432,12 @@ h3.legacy-heading {
 	margin: 0;
 	font-family: var( --forge-font-display );
 	font-size: var( --forge-scale-h2, 1.75rem );
+}
+
+.home-archive__filters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
 }
 
 .home-archive__more {

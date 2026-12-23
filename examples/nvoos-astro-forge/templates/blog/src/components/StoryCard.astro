@@ -43,10 +43,11 @@ const shape = resolvePostRouteShape(
 );
 const href = postPath(post, shape);
 const excerpt = post.data.excerpt ?? post.data.seoDescription ?? '';
-const eyebrowText = eyebrow ?? post.data.categories?.[0];
+	const eyebrowText = eyebrow ?? post.data.categories?.[0];
+	const categoriesAttr = (post.data.categories ?? []).join(' ').toLowerCase();
 ---
 
-<article class:list={['story-card', featured && 'story-card--featured']}>
+<article class:list={['story-card', featured && 'story-card--featured']} data-categories={categoriesAttr || undefined}>
 	{post.data.featuredImage && (
 		<a class="story-card__media" href={href} tabindex="-1" aria-hidden="true">
 			<SmartImage

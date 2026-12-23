@@ -2,15 +2,20 @@
 // SPDX-License-Identifier: MIT
 /**
  * @fileoverview The home's cover-story band — the `cover cover-wire` band of
- * the new design: an eyebrow, the lead headline, the publisher and a "Read at"
- * link.
+ * the new design: an image-backed hero with a pill eyebrow, a headline, the
+ * publisher, a relative time and a "Read at" link.
  *
  * Two data paths, one seam:
  * - SSR: an `item` prop renders it immediately (the `/feeds/<name>/` page).
  * - Static home: no `item` — the band renders its lede and, when `feed` is
  *   given, an inline script fills it from the same `/api/feed/<name>` route the
- *   wire list reads (the first item). The feed is a progressive enhancement:
- *   the feed-down build renders the lede, never a failed build.
+ *   wire list reads. The feed is a progressive enhancement: the feed-down build
+ *   renders the lede, never a failed build.
+ *
+ * The cover picks the FIRST feed item with an image (the design's cover shows a
+ * photo, not a text-only lead); an image-less item falls back to the styled
+ * dark band. A copy-only lead still renders the headline, so a photo-less wire
+ * is never a blank band.
  */
 interface Props {
 	/** A wire item (the feed projection's shape) — the SSR path. */
@@ -22,6 +27,7 @@ interface Props {
 		category?: string;
 		publisher_name?: string;
 		publisher_url?: string;
+		image_url?: string;
 		published_at?: string;
 	};
 	/** The static lede copy shown with no item ("The world, in motion."). */
@@ -42,12 +48,16 @@ const url = ( item?.url || item?.source_url || '' ).trim();
 const publisher = ( item?.publisher_name ?? '' ).trim();
 const publisherUrl = ( item?.publisher_url ?? '' ).trim();
 const category = ( item?.category ?? '' ).trim();
+const imageUrl = ( item?.image_url ?? '' ).trim();
 const eyebrowText = category ? `${ eyebrow } · ${ category }` : eyebrow;
 const hydrated = ! title && typeof feed === 'string' && feed !== '';
 const route = hydrated ? `/api/feed/${ encodeURIComponent( feed ) }` : '';
 ---
 
-<section class="cover cover-wire" aria-label="Cover story" data-cover-feed={ hydrated ? feed : undefined }>
+<section class:list={['cover cover-wire', title && imageUrl && 'cover--has-image']} aria-label="Cover story" data-cover-feed={ hydrated ? feed : undefined }>
+	{imageUrl && (
+		<img class="cover__image" src={ imageUrl } alt="" loading="eager" decoding="async" data-cover-image />
+	)}
 	<div class="cover__content">
 		<span class="cover__eyebrow" data-cover-eyebrow>{ eyebrowText }</span>
 		{ title ? (
@@ -63,7 +73,7 @@ const route = hydrated ? `/api/feed/${ encodeURIComponent( feed ) }` : '';
 			</p>
 		) }
 		{ url && (
-			<a class="lime-button cover__read" href={url} rel="noopener" data-cover-read>Read at { publisher || 'the source' }</a>
+			<a class="lime-button cover__read" href={url} rel="noopener" data-cover-read>Read at { publisher || 'the source' } <span class="plus" aria-hidden="true">↗</span></a>
 		) }
 	</div>
 </section>
@@ -73,32 +83,59 @@ const route = hydrated ? `/api/feed/${ encodeURIComponent( feed ) }` : '';
 			const root = document.querySelector(`.cover-wire[data-cover-feed="${CSS.escape(feedName)}"]`);
 			if (!root) return;
 			const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-			const content = root.querySelector('.cover__content');
+			const relative = (iso) => {
+				const t = Date.parse(iso || '');
+				if (!t) return '';
+				const mins = Math.round((Date.now() - t) / 60000);
+				if (mins < 60) return `${Math.max(1, mins)}m ago`;
+				if (mins < 1440) return `${Math.round(mins / 60)}h ago`;
+				return `${Math.round(mins / 1440)}d ago`;
+			};
 			fetch(route, { credentials: 'same-origin' })
 				.then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
 				.then((data) => {
-					const item = Array.isArray(data && data.items) ? data.items[0] : null;
-					if (!item || !item.title || !content) return;
-					const category = (item.category || '').trim();
-					const eyebrowEl = content.querySelector('[data-cover-eyebrow]');
-					if (eyebrowEl && category) eyebrowEl.textContent = `${eyebrow} · ${category}`;
+					const items = Array.isArray(data && data.items) ? data.items : [];
+					// Prefer the first item WITH an image (the design's cover is a photo).
+					const item = items.find((it) => it && it.image_url) || items[0] || null;
+					if (!item || !item.title) return;
+					const content = root.querySelector('.cover__content');
+					if (!content) return;
+					const itemUrl = (item.url || item.source_url || '').trim();
 					const publisher = (item.publisher_name || '').trim();
 					const publisherUrl = (item.publisher_url || '').trim();
-					const itemUrl = (item.url || item.source_url || '').trim();
+					const category = (item.category || '').trim();
+					const imageUrl = (item.image_url || '').trim();
+					// The image-backed hero: insert the image before the content.
+					if (imageUrl && !root.querySelector('[data-cover-image]')) {
+						const img = document.createElement('img');
+						img.className = 'cover__image';
+						img.src = imageUrl;
+						img.alt = '';
+						img.loading = 'eager';
+						img.decoding = 'async';
+						img.setAttribute('data-cover-image', '');
+						img.setAttribute('referrerpolicy', 'no-referrer');
+						root.insertBefore(img, root.firstChild);
+						root.classList.add('cover--has-image');
+					}
+					const eyebrowEl = content.querySelector('[data-cover-eyebrow]');
+					if (eyebrowEl && category) eyebrowEl.textContent = `${eyebrow} · ${category}`;
 					const meta = publisher
-						? `<p class="cover__meta" data-cover-meta>${publisherUrl ? `<a href="${esc(publisherUrl)}" rel="noopener">${esc(publisher)}</a>` : esc(publisher)}</p>`
+						? `<p class="cover__meta" data-cover-meta>${publisherUrl ? `<a href="${esc(publisherUrl)}" rel="noopener">${esc(publisher)}</a>` : esc(publisher)}${relative(item.published_at) ? ` · ${esc(relative(item.published_at))}` : ''}</p>`
 						: '';
 					const read = itemUrl
-						? `<a class="lime-button cover__read" href="${esc(itemUrl)}" rel="noopener" data-cover-read>Read at ${esc(publisher || 'the source')}</a>`
+						? `<a class="lime-button cover__read" href="${esc(itemUrl)}" rel="noopener" data-cover-read>Read at ${esc(publisher || 'the source')} <span class="plus" aria-hidden="true">↗</span></a>`
 						: '';
-					const old = content.querySelector('[data-cover-lede]');
 					const title = itemUrl
 						? `<h2 class="cover__title"><a href="${esc(itemUrl)}" rel="noopener">${esc(item.title)}</a></h2>`
 						: `<h2 class="cover__title">${esc(item.title)}</h2>`;
+					const old = content.querySelector('[data-cover-lede]');
 					if (old) old.outerHTML = title + meta + read;
 					else {
-						const existingMeta = content.querySelector('[data-cover-meta]');
-						if (existingMeta) existingMeta.outerHTML = meta;
+						const t = content.querySelector('.cover__title');
+						if (t) t.outerHTML = title;
+						const m = content.querySelector('[data-cover-meta]');
+						if (m) m.outerHTML = meta;
 					}
 				})
 				.catch(() => { /* progressive enhancement: the lede stays */ });

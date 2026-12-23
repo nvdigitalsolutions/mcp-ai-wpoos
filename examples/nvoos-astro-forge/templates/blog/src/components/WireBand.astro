@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MIT
 /**
  * @fileoverview The home's live-wire band — the `live-section#wire` band of the
- * new design: a heading plus the feed list.
+ * new design: an eyebrow, heading, subtitle, an "Explore NUGL.ai" link, topic
+ * filter pills and the feed list.
  *
  * The feed is a runtime seam: the SSR shell renders the heading + empty state,
  * and the `FeedIsland` (the same island `/news` uses) fetches `/api/feed/<name>`
@@ -22,11 +23,54 @@ interface Props {
 }
 
 const { name, imageHosts = [], title = 'The world, in motion.', maxItems = 12 } = Astro.props;
+// The design's heading is "The world, <span>in motion.</span>" — keep the
+// split so the second clause can carry its own style.
+const titleParts = title.split(' ');
+const titleLead = titleParts.length > 1 ? titleParts[0] : '';
+const titleRest = titleParts.length > 1 ? titleParts.slice( 1 ).join( ' ' ) : title;
 ---
 
 <section class="live-section" id="wire" aria-label={title}>
-	<header class="live-section__header">
-		<h2 class="live-section__title">{ title }</h2>
+	<header class="section-heading live-section__header">
+		<div>
+			<span class="eyebrow">Powered by NUGL.ai</span>
+			<h2 class="live-section__title">{ titleLead ? <>{ titleLead } <span>{ titleRest }</span></> : titleRest }</h2>
+			<p class="section-subtitle">Fresh headlines across markets, cannabis, digital assets, AI and psychedelics. One place to stay connected.</p>
+		</div>
+		<a class="text-button" href="/news/">Explore NUGL.ai</a>
 	</header>
+	<div class="live-topline">
+		<div class="filter-row" role="group" aria-label="News topics">
+			<button class="filter-pill active" type="button" aria-pressed="true" data-wire-filter="all">All topics</button>
+			<button class="filter-pill" type="button" aria-pressed="false" data-wire-filter="market">Markets</button>
+			<button class="filter-pill" type="button" aria-pressed="false" data-wire-filter="cannabis">Cannabis</button>
+			<button class="filter-pill" type="button" aria-pressed="false" data-wire-filter="crypto">Digital assets</button>
+			<button class="filter-pill" type="button" aria-pressed="false" data-wire-filter="ai">AI &amp; tech</button>
+			<button class="filter-pill" type="button" aria-pressed="false" data-wire-filter="psychedelics">Psychedelics</button>
+		</div>
+	</div>
 	<FeedIsland name={name} imageHosts={imageHosts} maxItems={maxItems} />
 </section>
+<script is:inline>
+	(() => {
+		const band = document.getElementById( 'wire' );
+		if ( ! band ) return;
+		const pills = [...band.querySelectorAll( '[data-wire-filter]' )];
+		if ( ! pills.length ) return;
+		const apply = ( value ) => {
+			for ( const pill of pills ) {
+				const on = pill.getAttribute( 'data-wire-filter' ) === value;
+				pill.classList.toggle( 'active', on );
+				pill.setAttribute( 'aria-pressed', on ? 'true' : 'false' );
+			}
+			for ( const card of band.querySelectorAll( '.feed-card' ) ) {
+				const cat = card.getAttribute( 'data-category' ) || '';
+				card.hidden = value !== 'all' && cat !== value;
+			}
+		};
+		band.addEventListener( 'click', ( event ) => {
+			const pill = event.target.closest( '[data-wire-filter]' );
+			if ( pill ) apply( pill.getAttribute( 'data-wire-filter' ) );
+		} );
+	})();
+</script>
