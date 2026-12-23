@@ -5039,7 +5039,11 @@ h3.legacy-heading {
 	justify-content: space-between;
 	gap: 15px;
 	font-size: 0.75rem;
+	line-height: 1.6;
 	color: color-mix( in srgb, var( --forge-band-ink-text, #ffffff ) 62%, transparent );
+}
+.wire-foot > span {
+	max-width: 34rem;
 }
 .wire-foot .text-button {
 	color: var( --forge-band-ink-text, #ffffff );
