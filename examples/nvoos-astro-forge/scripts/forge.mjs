@@ -2463,6 +2463,17 @@ async function runFeedsVerify( profile, options ) {
 	const findings = await auditFeeds( profile.feeds, pages, {
 		sitemap,
 		llms,
+		// A utility/partner link in the chrome is navigation, not a feed read —
+		// its origin is exempt from the upstream leak check.
+		allowedLinkOrigins: ( profile.design?.chrome?.utilityLinks ?? [] )
+			.map( ( link ) => {
+				try {
+					return new URL( link?.href ).origin;
+				} catch {
+					return '';
+				}
+			} )
+			.filter( Boolean ),
 		...( serveBase
 			? {
 					routeStatus: async ( name ) => {

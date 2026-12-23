@@ -32,6 +32,14 @@ export interface AuditFeedsOptions {
 	sitemap?: string;
 	/** The built llms.txt text (feed names must not appear). */
 	llms?: string;
+	/**
+	 * Same-brand origins the profile declares as CONTENT LINKS (a utility bar's
+	 * "Investor relations", a footer's partner link) — never a feed read path.
+	 * The upstream-origin check otherwise flags any page that mentions the feed
+	 * origin, and a rebuilt site that keeps the source's brand link would fail
+	 * a truthful page. Only origins listed here are exempted.
+	 */
+	allowedLinkOrigins?: string[];
 }
 
 /** The upstream origin of a feed (scheme + host), for the leak check. */
@@ -66,12 +74,17 @@ export async function auditFeeds(
 	}
 
 	// A feed is a runtime read path; a built site with no feed route is inert.
+	const allowedLinkOrigins = new Set(
+		( options.allowedLinkOrigins ?? [] ).map( ( o ) => o.trim().toLowerCase() ).filter( Boolean )
+	);
 	for ( const feed of list ) {
 		const origin = originOf( feed.url );
 
 		// 1. The upstream origin must never appear in built HTML (a page must
-		//    never hotlink the upstream; the route is the only fetch path).
-		if ( origin ) {
+		//    never hotlink the upstream; the route is the only fetch path). An
+		//    origin the profile declares as a content link (utility bar, partner
+		//    link) is exempt — it is navigation, not a feed read.
+		if ( origin && ! allowedLinkOrigins.has( origin.toLowerCase() ) ) {
 			for ( const html of htmlPages ) {
 				if ( html.includes( origin ) ) {
 					findings.push( {

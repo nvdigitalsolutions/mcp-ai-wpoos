@@ -23,6 +23,7 @@ import BuilderAccordion from '../components/BuilderAccordion.astro';
 import BuilderCarousel from '../components/BuilderCarousel.astro';
 import BuilderLightbox from '../components/BuilderLightbox.astro';
 import HeaderDialogs from '../components/HeaderDialogs.astro';
+import NuglMasthead from '../components/NuglMasthead.astro';
 import { generatedPolicy } from '../lib/theme/policy.generated.ts';
 import { chrome } from '../lib/chrome.generated.ts';
 import { footerLineSegments } from '../forge/footer-line.ts';
@@ -102,6 +103,10 @@ interface Props {
 }
 
 const { title, description, canonical, ogImage, seo, markdownHref, ogType: ogTypeProp, article } = Astro.props;
+// The NUGL designed home's header is a three-row masthead (utility strip,
+// brand row, nav shell) — a different anatomy from the generic single-row
+// header. Every page of that site renders it (Proposal 229 §4.2).
+const designedMasthead = ( manifest as { home?: { layout?: string } } ).home?.layout === 'nugl-wire';
 const meta: SeoHead = seo ?? {};
 const copy = useCopy();
 const siteTitle = manifest.name ?? 'Forge';
@@ -605,6 +610,8 @@ const forcedScheme =
 		{/* WCAG 2.4.1 — the source builder ships its own skip link; a rebuilt
 		    document with chrome needs one too. */}
 		<a class="skip-link" href="#main">Skip to content</a>
+		{ designedMasthead ? <NuglMasthead active={Astro.url.pathname} /> : (
+		<>
 		{chrome?.topbar && chrome.topbar.length > 0 && (
 			<div
 				class:list={[
@@ -830,6 +837,8 @@ const forcedScheme =
 			)}
 		</div>
 		</header>
+		</>
+	) }
 		<main class="site-main" id="main">
 			<slot />
 		</main>

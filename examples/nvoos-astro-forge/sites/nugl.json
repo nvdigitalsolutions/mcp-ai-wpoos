@@ -17,22 +17,64 @@
 	},
 	"home": {
 		"layout": "nugl-wire",
-		"cover": { "source": "feed", "name": "wire" },
-		"wire": { "source": "feed", "name": "wire" },
-		"archive": { "source": "posts", "limit": 6, "title": "From the NUGL Archive" }
+		"cover": {
+			"source": "feed",
+			"name": "wire"
+		},
+		"wire": {
+			"source": "feed",
+			"name": "wire"
+		},
+		"archive": {
+			"source": "posts",
+			"limit": 6,
+			"title": "From the NUGL Archive"
+		}
 	},
 	"review": {
 		"bands": [
-			{ "name": "cover", "selector": ".cover", "media": true },
-			{ "name": "wire", "selector": "#wire", "media": true },
-			{ "name": "archive", "selector": ".home-archive", "media": true },
-			{ "name": "culture", "selector": ".home-culture", "media": true },
-			{ "name": "shop", "selector": ".shop-band" },
-			{ "name": "recipes", "selector": ".home-recipes", "media": true },
-			{ "name": "newsletter", "selector": ".newsletter-band" },
-			{ "name": "footer", "selector": ".site-footer" }
+			{
+				"name": "cover",
+				"selector": ".cover",
+				"media": true
+			},
+			{
+				"name": "wire",
+				"selector": "#wire",
+				"media": true
+			},
+			{
+				"name": "archive",
+				"selector": ".home-archive",
+				"media": true
+			},
+			{
+				"name": "culture",
+				"selector": ".home-culture",
+				"media": true
+			},
+			{
+				"name": "shop",
+				"selector": ".shop-band"
+			},
+			{
+				"name": "recipes",
+				"selector": ".home-recipes",
+				"media": true
+			},
+			{
+				"name": "newsletter",
+				"selector": ".newsletter-band"
+			},
+			{
+				"name": "footer",
+				"selector": ".site-footer"
+			}
 		],
-		"viewports": [ "desktop", "mobile" ],
+		"viewports": [
+			"desktop",
+			"mobile"
+		],
 		"motion": true
 	},
 	"sections": [
@@ -289,25 +331,85 @@
 			"taglineEm": "What's next.",
 			"brandMark": "®",
 			"headerActions": [
-				{ "action": "search", "label": "Search NUGL", "icon": "search", "variant": "icon" },
-				{ "action": "saved", "label": "Saved stories", "icon": "bookmark", "text": "Saved", "variant": "outline" },
-				{ "action": "cart", "label": "Shopping bag", "icon": "bag", "variant": "icon" },
-				{ "action": "brief", "label": "The NUGL Brief", "text": "The NUGL Brief +", "variant": "black" }
+				{
+					"action": "search",
+					"label": "Search NUGL",
+					"icon": "search",
+					"variant": "icon"
+				},
+				{
+					"action": "saved",
+					"label": "Saved stories",
+					"icon": "bookmark",
+					"text": "Saved",
+					"variant": "outline"
+				},
+				{
+					"action": "cart",
+					"label": "Shopping bag",
+					"icon": "bag",
+					"variant": "icon"
+				},
+				{
+					"action": "brief",
+					"label": "The NUGL Brief",
+					"text": "The NUGL Brief +",
+					"variant": "black"
+				}
 			],
 			"nav": [
-				{ "label": "The Edit", "href": "/" },
-				{ "label": "All news", "href": "/news/" },
-				{ "label": "Markets", "href": "/news/?topic=market" },
-				{ "label": "Cannabis", "href": "/news/?topic=cannabis" },
-				{ "label": "Digital assets", "href": "/news/?topic=crypto" },
-				{ "label": "AI & tech", "href": "/news/?topic=ai" },
-				{ "label": "Psychedelics", "href": "/news/?topic=psychedelics" },
-				{ "label": "Business", "href": "/section/business/" },
-				{ "label": "Culture", "href": "/section/culture/" },
-				{ "label": "Wellness", "href": "/section/wellness/" },
-				{ "label": "Grow", "href": "/section/grow/" },
-				{ "label": "Recipes", "href": "/section/recipes/" },
-				{ "label": "The Shop", "href": "/shop/" }
+				{
+					"label": "The Edit",
+					"href": "/"
+				},
+				{
+					"label": "All news",
+					"href": "/news/"
+				},
+				{
+					"label": "Markets",
+					"href": "/news/?topic=market"
+				},
+				{
+					"label": "Cannabis",
+					"href": "/news/?topic=cannabis"
+				},
+				{
+					"label": "Digital assets",
+					"href": "/news/?topic=crypto"
+				},
+				{
+					"label": "AI & tech",
+					"href": "/news/?topic=ai"
+				},
+				{
+					"label": "Psychedelics",
+					"href": "/news/?topic=psychedelics"
+				},
+				{
+					"label": "Business",
+					"href": "/section/business/"
+				},
+				{
+					"label": "Culture",
+					"href": "/section/culture/"
+				},
+				{
+					"label": "Wellness",
+					"href": "/section/wellness/"
+				},
+				{
+					"label": "Grow",
+					"href": "/section/grow/"
+				},
+				{
+					"label": "Recipes",
+					"href": "/section/recipes/"
+				},
+				{
+					"label": "The Shop",
+					"href": "/shop/"
+				}
 			],
 			"navStyle": {
 				"weight": "700",
@@ -319,7 +421,17 @@
 			"headerInk": "#171916",
 			"headerTransparent": true,
 			"favicon": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23c2ff36'/%3E%3Ctext x='16' y='77' font-size='82' font-family='Arial' font-weight='900'%3EN%3C/text%3E%3C/svg%3E",
-			"chromeSize": "16px"
+			"chromeSize": "16px",
+			"utilityLinks": [
+				{
+					"text": "Investor relations",
+					"href": "https://nugl.ai/investors"
+				},
+				{
+					"text": "Kaya Herb House",
+					"href": "https://kayaherbhouse.com"
+				}
+			]
 		},
 		"behavior": {
 			"headerSticky": false,
@@ -356,7 +468,9 @@
 		"scale-small": "0.75rem"
 	},
 	"media": {
-		"hosts": ["cdn.shopify.com"]
+		"hosts": [
+			"cdn.shopify.com"
+		]
 	},
 	"fetch": {
 		"timeoutMs": 45000
