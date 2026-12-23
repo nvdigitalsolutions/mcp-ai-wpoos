@@ -5101,7 +5101,7 @@ h3.legacy-heading {
  * The image fills the band; a dark gradient scrim keeps the white copy legible;
  * the content sits on top (z-index) at the bottom-left. */
 .cover--has-image {
-	min-height: 420px;
+	min-height: 520px;
 	align-items: flex-end;
 }
 
@@ -5219,6 +5219,124 @@ h3.legacy-heading {
 /* The cover band's "Read at …" link — the lime button as the band's CTA. */
 .cover__read {
 	margin-top: 0.25rem;
+}
+
+/* The home hero: the cover story beside the "On our radar." wire panel. */
+.hero-layout {
+	display: grid;
+	gap: var( --forge-space, 1rem );
+	align-items: stretch;
+}
+
+@media ( min-width: 64rem ) {
+	.hero-layout {
+		grid-template-columns: minmax( 0, 1fr ) 302px;
+	}
+}
+
+.wire-panel {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	padding: 1rem;
+	border: 1px solid var( --forge-line, #e4e4e2 );
+	border-radius: 6px;
+}
+
+.wire-panel__top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+.wire-logo {
+	font-weight: 800;
+	letter-spacing: 0.01em;
+}
+
+.wire-logo span {
+	color: var( --forge-accent, currentColor );
+}
+
+.mini-wire-status {
+	font-size: 0.75rem;
+	color: var( --forge-muted, currentColor );
+}
+
+.feed-state.live .feed-dot {
+	display: inline-block;
+	width: 0.45rem;
+	height: 0.45rem;
+	margin-right: 0.3rem;
+	border-radius: 50%;
+	background: var( --forge-accent, #c2ff36 );
+}
+
+.wire-panel__title {
+	margin: 0;
+	font-family: var( --forge-font-display );
+	font-size: var( --forge-scale-h3, 1.25rem );
+}
+
+.wire-deck {
+	margin: 0;
+	font-size: 0.8125rem;
+	color: var( --forge-muted, currentColor );
+}
+
+.wire-mini-list {
+	display: flex;
+	flex-direction: column;
+	gap: 0.6rem;
+	margin-top: 0.25rem;
+}
+
+.wire-mini {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 0.5rem;
+	text-decoration: none;
+	color: inherit;
+	padding-bottom: 0.6rem;
+	border-bottom: 1px solid var( --forge-line, #e4e4e2 );
+}
+
+.wire-mini:last-child {
+	border-bottom: none;
+}
+
+.wire-mini-text {
+	display: flex;
+	flex-direction: column;
+	gap: 0.15rem;
+	min-width: 0;
+}
+
+.wire-mini h3 {
+	margin: 0;
+	font-size: 0.875rem;
+	line-height: 1.25;
+}
+
+.wire-mini-topic {
+	font-weight: 700;
+	color: var( --forge-accent, currentColor );
+}
+
+.wire-thumb {
+	flex: 0 0 44px;
+	width: 44px;
+	height: 44px;
+	overflow: hidden;
+	border-radius: 4px;
+}
+
+.wire-thumb img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
 }
 
 .live-section {
@@ -5449,7 +5567,7 @@ h3.legacy-heading {
 	text-decoration: none;
 }
 
-/* Proposal 226 parity — the home's daily-edit eyebrow row. */
+/* Proposal 226 parity — the home the daily-edit eyebrow row. */
 .daily-edit {
 	display: flex;
 	flex-wrap: wrap;

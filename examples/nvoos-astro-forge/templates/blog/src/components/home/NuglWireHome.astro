@@ -23,6 +23,7 @@ import RecipesBand from './RecipesBand.astro';
 import NewsletterBand from './NewsletterBand.astro';
 import ShopBand from './ShopBand.astro';
 import DailyEdit from './DailyEdit.astro';
+import WirePanel from './WirePanel.astro';
 import manifest from '../../../nvoos.json';
 
 interface PostLike {
@@ -88,8 +89,11 @@ const allStoriesHref = ( manifest as { routes?: { latest?: boolean } } ).routes?
 {/* Band 0 — the design's date-stamped daily-edit eyebrow. */}
 <DailyEdit />
 
-{/* Band 1 — the cover story (the first wire item, filled by the feed seam). */}
-<CoverStory feed={coverFeed ? coverFeed.name : undefined} />
+{/* Band 1 — the hero: the cover story + the "On our radar." wire panel. */}
+<div class="hero-layout">
+	<CoverStory feed={coverFeed ? coverFeed.name : undefined} />
+	<WirePanel feed={coverFeed ? coverFeed.name : wireFeed ? wireFeed.name : undefined} />
+</div>
 
 {/* Band 2 — the live wire ("The world, in motion."). */}
 {wireFeed && (
