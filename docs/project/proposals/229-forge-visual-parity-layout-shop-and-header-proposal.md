@@ -311,3 +311,45 @@ class coverage **187/187**, token block ✓, feeds ✓; design-language 76%
 but non-interactive (drag/scrub) and the coverflow is discrete (focus/near)
 not continuous; newsletter + wire heights are verified against the live
 deployment since the static build has no feed.
+
+### 8.7 Fourth increment — cover overlay, wire panel + wire band, newsletter (2026-12-23)
+
+| Area | What changed |
+|---|---|
+| **Cover hero** | The cover's copy was in flow, so a long headline stretched the band (848px vs the design's 720). `.cover--has-image .cover__content` is now absolutely positioned bottom-left (32/30) with an `overflow: hidden` band; the 1400/1000 aspect ratio sets the height and the title is the design's 47.5px `clamp(2.25rem,3.3vw,2.97rem)` / 1.06 / −0.05em display face. **Live: 990×719 vs 990×720.** |
+| **Wire panel (hero sidebar)** | The design's panel is 3 items in a 720px column: `padding: 22px 22px 19px`, 21px NUGL.ai wordmark, 25px `On our radar.` title (19/8 margins), 14px deck, 3 `wire-mini` rows at 14px vertical padding with 72px square thumbs, the `Updated …` note (11px/700), the third-party disclaimer (10px) and the `Load More` + `All news` bottom row. The script now defaults to **3** items and `Load More` reveals three more; `Updated …` uses the first item's relative time. |
+| **Wire band** | Full-bleed `.live-section.band--wire` padding `43/47`, the feed grid's own margin zeroed, 24px band gap, and the **wire foot** — the freshness/attribution sentence plus `Open the full wire`. `Live wire foot ✓`. |
+| **Newsletter** | Heading to the design's 46px display face (clamp max 2.875rem) at 1.02, column gap 50, `padding-block: 44px`, and the `What's inside the digest` sample button (56px, full-width outline). |
+
+**Live bands after the cover + wire panel increment (1440):** cover **719**
+(design 720), archive 1055 (1063), culture 643 (632), shop **580 (= 580)**,
+recipes 447 (463). Wire and newsletter are feed-dependent; the wire band and
+newsletter changes are in the next deploy. Remaining micro-diffs: archive card
+copy is 14px shorter (story-card body order/eyebrow 13px vs 12px), newsletter
+column ratio 1.1/1 vs the design's 619/563, culture/recipes ±16px.
+
+`forge verify --minimal` → **13/16**, class coverage **194**, token block ✓,
+feeds ✓; design-language 76% (threshold 0.6).
+
+### 8.8 Fifth increment — wire band composition, card order, newsletter, gutter (2026-12-23)
+
+| Area | What changed |
+|---|---|
+| **Wire cards** | The feed card now carries the design's order: a `tiny-meta` row (topic · relative time) **above** the 19px title, then the attached source link (publisher) below. `FeedIsland` emits the meta row + `.source-link`; `.live-section .feed-card` gets the design's 22/18 padding. |
+| **Wire row composition** | The design's `.wire-band` / `.wire-col` rows are replicated client-side after the feed fills: **row 1** = a feature column (image card) beside two `.wire-col.is-stack` text columns; **row 2** = feature, stack, feature. Features are picked by `feed-card__media` presence, not feed order. This turns the previous 3-row flat grid (~953px) into the design's 2 rows. |
+| **Band gutter** | At ≥84rem the band inner and `.wrap` drop their inline gutter (the design's `.wrap` at 1440 is 1320 wide, padding 0) — the 420px wire columns and 1256→1320 content depend on it. |
+| **Newsletter** | 46px display heading (clamp 2.875rem / 1.02), 50px column gap, 44px padding, and the `What's inside the digest` sample button (56px). |
+| **Wire foot** | The freshness/attribution sentence plus `Open the full wire`; the footnote is capped at 34rem so it wraps to the design's three-line block. |
+
+**Live bands after this increment (1440):** cover ~707–736 (the aspect ratio
+follows the live photo's source aspect; the box is always 990 wide),
+**wire 1296** (design 1240; the grid 834 vs 830), archive 1055 (1063), culture
+643 (632), **shop 580 (= 580)**, recipes 447 (463), newsletter 843 (796).
+Remaining micro-diffs are content-length driven: the newsletter left column
+is 41px taller (digest rows), archive card copy is 14px shorter, and the
+wire band's 8 vs 9 cards (the feed returned 5 text items, so row 2 has no
+second feature).
+
+`forge verify --minimal` → **13/16** (3 skipped = hand-designed front page),
+class coverage **194**, token block ✓, feeds ✓; design-language 76%
+(threshold 0.6).
