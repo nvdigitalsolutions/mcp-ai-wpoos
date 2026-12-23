@@ -21,7 +21,7 @@ interface Props {
 
 const {
 	feed,
-	limit = 6,
+	limit = 3,
 	title = 'On our radar.',
 	deck = 'The latest from the market, cannabis, digital assets, AI, and psychedelics wire.',
 } = Astro.props;
@@ -35,6 +35,12 @@ const {
 	<h2 class="wire-panel__title">{ title }</h2>
 	<p class="wire-deck">{ deck }</p>
 	<div class="wire-mini-list" data-wire-panel-list></div>
+	<p class="mini-wire-note" data-wire-panel-note>Updated a moment ago</p>
+	<p class="mini-fin-note">Market and digital-asset headlines are third-party news, not investment advice.</p>
+	<div class="wire-panel__bottom">
+		<button class="mini-wire-more" type="button" data-wire-panel-more>Load More</button>
+		<a class="wire-mini-all" href="/news/">All news</a>
+	</div>
 	{ feed && (
 		<script is:inline define:vars={{ feed, limit }}>
 			(function () {
@@ -58,8 +64,11 @@ const {
 					.then( ( r ) => ( r.ok ? r.json() : null ) )
 					.then( ( data ) => {
 						const items = ( data && ( data.items || data ) ) || [];
-						const slice = Array.isArray( items ) ? items.slice( 0, Number( limit ) || 6 ) : [];
-						list.innerHTML = slice.map( ( item ) => {
+						const all = Array.isArray( items ) ? items : [];
+						let shown = Math.max( 1, Number( limit ) || 3 );
+						const render = () => {
+							const slice = all.slice( 0, shown );
+							list.innerHTML = slice.map( ( item ) => {
 							const url = item.source_url || item.url || '#';
 							const raw = String( item.category || item.topic || '' ).toLowerCase();
 							const topic = labels[ raw ] || item.category || item.topic || '';
@@ -74,10 +83,23 @@ const {
 							const thumb = item.image_url
 								? '<span class="wire-thumb"><img alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc( item.image_url ) + '"></span>'
 								: '';
-							return '<a class="wire-mini" href="' + esc( url ) + '" target="_blank" rel="noopener noreferrer">'
-								+ '<span class="wire-mini-text">' + meta + '<h3>' + esc( item.title || '' ) + '</h3></span>'
-								+ thumb + '</a>';
-						} ).join( '' );
+								return '<a class="wire-mini" href="' + esc( url ) + '" target="_blank" rel="noopener noreferrer">'
+									+ '<span class="wire-mini-text">' + meta + '<h3>' + esc( item.title || '' ) + '</h3></span>'
+									+ thumb + '</a>';
+							} ).join( '' );
+							const note = root.querySelector( '[data-wire-panel-note]' );
+							if ( note ) {
+								const when = items[ 0 ] ? relative( items[ 0 ].published_at ) : '';
+								note.textContent = when ? 'Updated ' + when : 'Updated just now';
+							}
+							const more = root.querySelector( '[data-wire-panel-more]' );
+							if ( more ) more.hidden = shown >= all.length;
+						};
+						render();
+						root.querySelector( '[data-wire-panel-more]' )?.addEventListener( 'click', () => {
+							shown += 3;
+							render();
+						} );
 					} )
 					.catch( () => {} );
 			})();

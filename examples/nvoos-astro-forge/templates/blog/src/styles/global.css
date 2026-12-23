@@ -5541,7 +5541,7 @@ h3.legacy-heading {
 	display: flex;
 	flex-direction: column;
 	gap: 0.5rem;
-	padding: 1rem;
+	padding: 22px 22px 19px;
 	border: 1px solid var( --forge-line, #e4e4e2 );
 	border-radius: 6px;
 }
@@ -5555,6 +5555,7 @@ h3.legacy-heading {
 
 .wire-logo {
 	font-weight: 800;
+	font-size: 1.3125rem;
 	letter-spacing: 0.01em;
 }
 
@@ -5577,22 +5578,24 @@ h3.legacy-heading {
 }
 
 .wire-panel__title {
-	margin: 0;
+	margin: 19px 0 8px;
 	font-family: var( --forge-font-display );
-	font-size: var( --forge-scale-h3, 1.25rem );
+	font-size: 1.5625rem;
+	font-weight: 800;
+	line-height: 1.15;
 }
 
 .wire-deck {
-	margin: 0;
-	font-size: 0.8125rem;
+	margin: 0 0 3px;
+	font-size: 0.875rem;
 	color: var( --forge-muted, currentColor );
 }
 
 .wire-mini-list {
 	display: flex;
 	flex-direction: column;
-	gap: 0.6rem;
-	margin-top: 0.25rem;
+	gap: 0;
+	margin-top: 0;
 }
 
 .wire-mini {
@@ -5602,7 +5605,7 @@ h3.legacy-heading {
 	gap: 0.5rem;
 	text-decoration: none;
 	color: inherit;
-	padding-bottom: 0.6rem;
+	padding: 14px 0;
 	border-bottom: 1px solid var( --forge-line, #e4e4e2 );
 }
 
@@ -5629,9 +5632,9 @@ h3.legacy-heading {
 }
 
 .wire-thumb {
-	flex: 0 0 44px;
-	width: 44px;
-	height: 44px;
+	flex: 0 0 72px;
+	width: 72px;
+	height: 72px;
 	overflow: hidden;
 	border-radius: 4px;
 }
@@ -5640,6 +5643,48 @@ h3.legacy-heading {
 	width: 100%;
 	height: 100%;
 	object-fit: cover;
+}
+
+/* The design's panel foot: the freshness note, the third-party disclaimer and
+   the Load More / All news row. */
+.mini-wire-note {
+	margin: 10px 0 0;
+	font-size: 11px;
+	font-weight: 700;
+	color: var( --forge-muted, currentColor );
+}
+
+.mini-fin-note {
+	margin: 6px 0 0;
+	font-size: 10px;
+	line-height: 1.45;
+	color: var( --forge-muted, currentColor );
+}
+
+.wire-panel__bottom {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+	padding-top: 15px;
+	font-size: 0.75rem;
+	font-weight: 800;
+}
+
+.mini-wire-more {
+	border: 0;
+	background: none;
+	padding: 3px;
+	font: inherit;
+	font-weight: 800;
+	color: inherit;
+	cursor: pointer;
+}
+
+.wire-mini-all {
+	font-weight: 700;
+	color: inherit;
+	text-decoration: underline;
 }
 
 .live-section {
