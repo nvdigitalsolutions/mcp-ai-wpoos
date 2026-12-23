@@ -53,6 +53,29 @@ const Wrapper = tag;
 		const imageAllowed = (url) => {
 			try { return allowedHosts.includes(new URL(url).hostname.toLowerCase()); } catch { return false; }
 		};
+		// The design's topic labels (the feed's category keys are slugs).
+		const TOPIC_LABELS = { market: 'Markets', cannabis: 'Cannabis', crypto: 'Digital assets', ai: 'AI & tech', psychedelics: 'Psychedelics' };
+		const topicLabel = (raw) => TOPIC_LABELS[String(raw || '').toLowerCase()] || raw || '';
+		// The design prints a SOURCE NAME (MarketWatch, Marijuana Moment, …). The
+		// upstream's publisher_name is null, so derive it from the article host:
+		// a known-host map first, then a readable title-case of the domain.
+		const SOURCE_NAMES = {
+			'marketwatch.com': 'MarketWatch', 'techmeme.com': 'Techmeme', 'marijuanamoment.net': 'Marijuana Moment',
+			'psychedelicalpha.com': 'Psychedelic Alpha', 'coindesk.com': 'CoinDesk', 'cointelegraph.com': 'Cointelegraph',
+			'reuters.com': 'Reuters', 'bloomberg.com': 'Bloomberg', 'cnbc.com': 'CNBC', 'ft.com': 'Financial Times',
+		};
+		const sourceName = (item) => {
+			if (item.publisher_name) return item.publisher_name;
+			let host = '';
+			try { host = new URL(item.source_url || item.url || '').hostname.toLowerCase().replace(/^www\./, ''); } catch { return ''; }
+			if (!host) return '';
+			if (SOURCE_NAMES[host]) return SOURCE_NAMES[host];
+			// news.google.com wraps many feeds — fall back to the article link's own
+			// host if the wrapper hides it, else the readable domain.
+			const base = host.split('.').slice(-2).join('.');
+			if (SOURCE_NAMES[base]) return SOURCE_NAMES[base];
+			return base.replace(/\.(com|net|org|co|uk|news|blog)$/i, '').split(/[.-]/).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+		};
 		fetch(route, { credentials: 'same-origin' })
 			.then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
 			.then((data) => {
@@ -62,7 +85,7 @@ const Wrapper = tag;
 					const img = item.image_url && imageAllowed(item.image_url)
 						? `<figure class="feed-card__media"><img class="feed-card__image" src="${esc(item.image_url)}" alt="" loading="lazy" decoding="async"></figure>`
 						: '';
-					const category = item.category ? `<span class="feed-card__category">${esc(item.category)}</span>` : '';
+					const category = item.category ? `<span class="feed-card__category">${esc(topicLabel(item.category))}</span>` : '';
 					const when = item.published_at ? (() => {
 						const t = Date.parse(item.published_at);
 						if (!t) return '';
@@ -71,15 +94,17 @@ const Wrapper = tag;
 						if (mins < 1440) return `${Math.round(mins / 60)}h ago`;
 						return `${Math.round(mins / 1440)}d ago`;
 					})() : '';
-					const metaRow = `<div class="tiny-meta">${category}${category && when ? '<span>·</span>' : ''}${when ? `<time>${esc(when)}</time>` : ''}</div>`;
+					const metaRow = `<div class="tiny-meta">${category}${category && when ? '<span>·</span>' : ''}${when ? `<time datetime="${esc(item.published_at)}">${esc(when)}</time>` : ''}</div>`;
 					const titleText = item.title ? `<h3 class="feed-card__title"><a class="feed-card__link" href="${esc(item.url || item.source_url || '#')}" rel="noopener">${esc(item.title)}</a></h3>` : '';
 					const publisher = item.publisher_name
 						? (item.publisher_url
 							? `<a class="feed-card__publisher" href="${esc(item.publisher_url)}" rel="noopener">${esc(item.publisher_name)}</a>`
 							: `<span class="feed-card__publisher">${esc(item.publisher_name)}</span>`)
 						: '';
-					const sourceLink = publisher
-						? `<span class="source-link">${publisher}</span>`
+					const srcName = sourceName(item);
+					const articleHref = item.source_url || item.url || '#';
+					const sourceLink = srcName
+						? `<a class="source-link" href="${esc(articleHref)}" target="_blank" rel="noopener noreferrer">${esc(srcName)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4 10 14M10 4H4v16h16v-6"></path></svg></a>`
 						: '';
 					return `<article class="feed-card" data-category="${esc((item.category || '').toLowerCase())}">${img}<div class="feed-card__body">${metaRow}${titleText}${sourceLink}</div></article>`;
 				}).join('');
