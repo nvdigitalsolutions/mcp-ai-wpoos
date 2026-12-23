@@ -215,6 +215,12 @@ export function contentSchemaFor( passthrough: readonly string[] = [] ) {
 		stockStatus: z.string().optional(),
 		/** Woo product type — 'simple' | 'variable' | … (the wc/v3 type field). */
 		productType: z.string().optional(),
+		/** Proposal 229 — the Shopify product URL (Buy / quick-view links leave the forge). */
+		shopUrl: z.string().optional(),
+		/** The product's vendor (Shopify's `vendor`; Woo's brand/collection label). */
+		vendor: z.string().optional(),
+		/** Proposal 229 — "new" flag from a normalized product feed (`is_new`). */
+		isNew: z.boolean().optional(),
 		sku: z.string().optional(),
 		categories: z.array(z.string()).optional(),
 		images: z.array(z.string()).optional(),
@@ -248,6 +254,9 @@ export function contentSchemaFor( passthrough: readonly string[] = [] ) {
 			salePrice: raw.salePrice,
 			stockStatus: raw.stockStatus,
 			productType: raw.productType,
+			shopUrl: raw.shopUrl,
+			vendor: raw.vendor,
+			isNew: raw.isNew,
 			sku: raw.sku,
 			categories: raw.categories,
 			images: raw.images,
@@ -378,6 +387,16 @@ export function createWpLoader(options: WpLoaderOptions): Loader {
 
 			if (collection.source === 'payload' || collection.source === 'local') {
 				await loadPayloadEntries(context, client, collection, internalOrigins, a11y);
+				return;
+			}
+
+			if (collection.source === 'shopify') {
+				await loadShopifyEntries(context, collection, internalOrigins, a11y);
+				return;
+			}
+
+			if (collection.source === 'products-api') {
+				await loadProductsApiEntries(context, collection, internalOrigins, a11y);
 				return;
 			}
 
@@ -957,6 +976,9 @@ interface RawEntry {
 	sku?: string;
 	categories?: string[];
 	images?: string[];
+	/** Proposal 229 — the Shopify product URL (Buy / quick-view links leave the forge). */
+	shopUrl?: string;
+	vendor?: string;
 }
 
 /**
@@ -1026,6 +1048,8 @@ export function extractRaw(entry: Record<string, unknown>): RawEntry {
 		sku: extractCommerce(entry, ['sku']),
 		categories: wcCategories.length > 0 ? wcCategories : extractCategorySlugs(entry),
 		images: wcImages.length > 0 ? wcImages : undefined,
+		shopUrl: typeof entry.permalink === 'string' ? entry.permalink : undefined,
+		vendor: typeof entry.vendor === 'string' ? entry.vendor : undefined,
 	};
 }
 
@@ -1370,11 +1394,381 @@ async function loadPayloadEntries(
 	}
 }
 
+/**
+ * Load a collection from a normalized product feed (Proposal 229 §4.3) —
+ * `{ items, total, has_more, collections, types }` (the design's own
+ * `/api/v1/products`). Richer than `/products.json`: each item already carries
+ * its collection, garment_type and is_new flag, so the rail's facet chips and
+ * the "New" chip read the same counts the design does.
+ *
+ * `restBase` is the feed URL (e.g. `https://nugl.com/api/v1/products`); the
+ * loader appends `?page=N&limit=M` (or `&` when the URL already has a query).
+ */
+async function loadProductsApiEntries(
+	context: LoaderContext,
+	collection: WpCollection,
+	internalOrigins: string[],
+	a11y?: SanitizeA11yOptions
+): Promise<void> {
+	const base = (collection.restBase || '').trim();
+	if (!/^https?:\/\//.test(base)) {
+		throw new Error(
+			`[nvoos-wp] ${collection.slug}: a 'products-api' source needs `+
+				'`restBase` set to the feed URL (e.g. https://example.com/api/v1/products).'
+		);
+	}
+	const perPage = Math.min(Number(collection.perPage) || 60, 60);
+	const maxPages = Number(collection.maxPages) || 20;
+	const items: ProductsApiItem[] = [];
+	let truncated = false;
+
+	for (let page = 1; page <= maxPages; page++) {
+		const sep = base.includes('?') ? '&' : '?';
+		const url = `${base}${sep}page=${page}&limit=${perPage}`;
+		let body: ProductsApiPage;
+		try {
+			body = await fetchShopifyPage<ProductsApiPage>(url);
+		} catch (error) {
+			if (collection.optional) {
+				context.store.clear();
+				context.logger.warn(
+					`[nvoos-wp] ${collection.slug}: products feed unavailable (marked optional) — empty collection. ${String(error)}`
+				);
+				return;
+			}
+			throw error;
+		}
+		items.push(...(body.items ?? []));
+		if (!body.has_more) {
+			break;
+		}
+		if (page === maxPages) {
+			truncated = true;
+		}
+	}
+
+	context.store.clear();
+	for (const item of items) {
+		const slug = String(item.handle ?? item.source_id ?? '');
+		if (!slug || collection.exclude?.includes(slug)) {
+			continue;
+		}
+		const price = typeof item.price_min === 'number' ? item.price_min.toFixed(2) : '';
+		const tags = [item.collection, item.garment_type].filter(
+			(value): value is string => typeof value === 'string' && value.length > 0
+		);
+		const row: Record<string, unknown> = {
+			id: item.source_id ?? slug,
+			name: item.title ?? slug,
+			slug,
+			permalink: item.url,
+			price,
+			regular_price: price,
+			stock_status: item.available === false ? 'outofstock' : 'instock',
+			type: item.garment_type,
+			categories: tags,
+			// `extractRaw` reads wc/v3-shaped images (`{ src }` objects) — pass the
+			// feed's URL in that shape so the product card gets its image.
+			images: (item.image ? [item.image] : item.images ?? []).map((src) => ({ src })),
+			vendor: item.vendor,
+		};
+		const raw = extractRaw(row);
+		const modified = raw.modified || raw.date || '';
+		const restored = normalizeAndSanitize(raw.html, internalOrigins, { title: raw.title, a11y });
+		context.store.set({
+			id: String(item.source_id ?? slug),
+			data: {
+				id: Number(item.source_id),
+				title: raw.title,
+				slug: raw.slug,
+				date: raw.date,
+				modified,
+				excerpt: raw.excerpt,
+				link: raw.link,
+				featuredImage: raw.featuredImage,
+				price: raw.price,
+				regularPrice: raw.regularPrice,
+				salePrice: raw.salePrice,
+				stockStatus: raw.stockStatus,
+				productType: raw.productType,
+				sku: raw.sku,
+				categories: raw.categories,
+				images: raw.images,
+				shopUrl: item.url,
+				vendor: item.vendor,
+				isNew: item.is_new === true ? true : undefined,
+				truncated: truncated ? true : undefined,
+			},
+			digest: context.generateDigest(modified),
+			rendered: { html: restored.html },
+		});
+	}
+
+	if (truncated) {
+		context.logger.warn(
+			`[nvoos-wp] ${collection.slug}: products feed stopped at ${maxPages} pages — the build is incomplete. Raise maxPages in the site profile.`
+		);
+	}
+}
+
 interface PayloadPage {
 	docs?: Array<Record<string, unknown>>;
 	totalDocs?: number;
 	totalPages?: number;
 	page?: number;
+}
+
+/** One `/products.json` row (only the fields the forge reads). */
+interface ShopifyProduct {
+	id?: number | string;
+	title?: string;
+	handle?: string;
+	body_html?: string;
+	published_at?: string;
+	updated_at?: string;
+	vendor?: string;
+	product_type?: string;
+	tags?: string[] | string;
+	variants?: Array<{ price?: string; compare_at_price?: string | null; available?: boolean; sku?: string }>;
+	images?: Array<{ src?: string }>;
+}
+
+/** The Shopify products page envelope (`/products.json?limit=N&page=n`). */
+interface ShopifyProductsPage {
+	products?: ShopifyProduct[];
+}
+
+/** One item of the design's normalized product feed (`/api/v1/products`). */
+interface ProductsApiItem {
+	source_id?: string | number;
+	handle?: string;
+	title?: string;
+	vendor?: string;
+	product_type?: string;
+	garment_type?: string;
+	collection?: string;
+	image?: string;
+	images?: string[];
+	url?: string;
+	price_min?: number;
+	price_max?: number;
+	available?: boolean;
+	is_new?: boolean;
+	currency?: string;
+}
+
+interface ProductsApiPage {
+	items?: ProductsApiItem[];
+	total?: number;
+	page?: number;
+	page_size?: number;
+	has_more?: boolean;
+	collections?: Array<{ name: string; count: number }>;
+	types?: Array<{ name: string; count: number }>;
+}
+
+/**
+ * Map a Shopify product row onto the wc/v3-ish shape `extractRaw` already
+ * knows, so the normalized product entry (price, compare price, stock status,
+ * images, sku, categories) is identical to a WooCommerce collection's.
+ *
+ * Shopify has no stock quantity in `/products.json` (only `available`), no
+ * `product_type` taxonomy, and no sale-price split — derive each from the first
+ * variant / tags, or leave it unset.
+ */
+export function shopifyProductRow(product: ShopifyProduct, origin = ''): Record<string, unknown> {
+	const variant = product.variants?.[0] ?? {};
+	const price = typeof variant.price === 'string' ? variant.price.trim() : '';
+	const compare = typeof variant.compare_at_price === 'string' ? variant.compare_at_price.trim() : '';
+	const onSale = Boolean(price && compare && Number(compare) > Number(price));
+	const tags = Array.isArray(product.tags)
+		? product.tags
+		: typeof product.tags === 'string'
+		  ? product.tags.split(',').map((tag) => tag.trim())
+		  : [];
+	return {
+		id: product.id,
+		name: product.title,
+		slug: product.handle,
+		description: product.body_html,
+		permalink: product.handle ? `${ origin }/products/${ product.handle }` : undefined,
+		date_created_gmt: product.published_at,
+		date_modified_gmt: product.updated_at ?? product.published_at,
+		price,
+		regular_price: onSale ? compare : price,
+		sale_price: onSale ? price : '',
+		stock_status: variant.available === false ? 'outofstock' : 'instock',
+		sku: variant.sku,
+		type: product.product_type,
+		categories: tags
+			.concat(product.product_type ? [product.product_type] : [])
+			.concat(product.vendor ? [product.vendor] : []),
+		images: (product.images ?? []).map((image) => image?.src).filter(Boolean),
+	};
+}
+
+/**
+ * Fetch one `/products.json` page, retrying a 429/5xx with a short backoff.
+ * Shopify throttles a busy IP (`429`); a second attempt usually succeeds, and
+ * a build that gives up on the first throttle silently renders an empty rail.
+ * Three attempts max so a genuinely down store still fails fast (optional).
+ */
+async function fetchShopifyPage<T = ShopifyProductsPage>(url: string): Promise<T> {
+	const timeoutMs = Number(process.env.WP_FETCH_TIMEOUT_MS) || 30000;
+	let lastError: unknown;
+	for (let attempt = 0; attempt < 3; attempt++) {
+		try {
+			const response = await fetch(url, {
+				headers: { accept: 'application/json', 'user-agent': 'nvoos-astro-forge (+shopify-products)' },
+				signal: AbortSignal.timeout(timeoutMs),
+			});
+			if (response.ok) {
+				return (await response.json()) as T;
+			}
+			const retryable = response.status === 429 || response.status >= 500;
+			const err = Object.assign(new Error(`Shopify products.json -> HTTP ${response.status}`), {
+				status: response.status,
+				retryable,
+			});
+			if (!retryable) {
+				throw err;
+			}
+			lastError = err;
+		} catch (error) {
+			lastError = error;
+			const status = (error as { status?: number }).status;
+			if (status !== undefined && status !== 429 && status < 500) {
+				throw error;
+			}
+		}
+		if (attempt < 2) {
+			await new Promise((resolve) => setTimeout(resolve, 1000 * (attempt + 1)));
+		}
+	}
+	throw lastError;
+}
+
+/**
+ * Load one collection from a Shopify storefront's public `/products.json`
+ * feed (Proposal 229 §4.3). No API key: `/products.json` is the sanctioned
+ * public feed (`?limit=250&page=n`, a hard ~25,000-offset cap).
+ *
+ * A `optional: true` collection on a store that does not answer is an EMPTY
+ * collection, not a failed build — the same contract as the wp/optional branch.
+ */
+async function loadShopifyEntries(
+	context: LoaderContext,
+	collection: WpCollection,
+	internalOrigins: string[],
+	a11y?: SanitizeA11yOptions
+): Promise<void> {
+	const origin = (collection.restBase || collection.shopUrl || '').replace(/\/+$/, '');
+	if (!/^https?:\/\//.test(origin)) {
+		throw new Error(
+			`[nvoos-wp] ${collection.slug}: a 'shopify' source needs `+
+				'`restBase` (or `shopUrl`) set to the store origin (e.g. https://shop.example.com).'
+		);
+	}
+	const perPage = Math.min(Number(collection.perPage) || 250, 250);
+	const maxPages = Number(collection.maxPages) || 50;
+	const rows: ShopifyProduct[] = [];
+	let truncated = false;
+
+	for (let page = 1; page <= maxPages; page++) {
+		let body: ShopifyProductsPage;
+		try {
+			// Shopify rate-limits /products.json (429) on a busy IP. Two bounded
+			// retries with backoff keep a build from silently degrading to an
+			// empty catalogue after a single throttle.
+			body = await fetchShopifyPage(`${origin}/products.json?limit=${perPage}&page=${page}`);
+		} catch (error) {
+			if (collection.optional) {
+				context.store.clear();
+				context.logger.warn(
+					`[nvoos-wp] ${collection.slug}: Shopify products source unavailable (marked optional) — empty collection. ${String(error)}`
+				);
+				return;
+			}
+			throw error;
+		}
+		const pageProducts = body.products ?? [];
+		rows.push(...pageProducts);
+		if (pageProducts.length < perPage) {
+			break;
+		}
+		if (page === maxPages) {
+			truncated = true;
+		}
+	}
+
+	// A storefront that is rate-limited or down must not empty the rail: fall
+	// back to the committed snapshot (`src/content/<slug>.snapshot.json`, the
+	// same net the feed seam uses) when the live feed yields nothing.
+	if (rows.length === 0) {
+		try {
+			const snapshotPath = fileURLToPath(new URL(`../content/${collection.slug}.snapshot.json`, import.meta.url));
+			if (existsSync(snapshotPath)) {
+				const snapshot = JSON.parse(readFileSync(snapshotPath, 'utf8')) as { products?: ShopifyProduct[] };
+				if (Array.isArray(snapshot.products) && snapshot.products.length > 0) {
+					rows.push(...snapshot.products);
+					context.logger.warn(
+						`[nvoos-wp] ${collection.slug}: Shopify feed empty — using the committed product snapshot (${snapshot.products.length} items).`
+					);
+				}
+			}
+		} catch {
+			// No snapshot committed — an empty rail is the honest state.
+		}
+	}
+
+	context.store.clear();
+	for (const product of rows) {
+		const row = shopifyProductRow(product, origin);
+		const slug = String(row.slug ?? '');
+		if (collection.exclude?.includes(slug)) {
+			continue;
+		}
+		const raw = extractRaw(row);
+		const modified = raw.modified || raw.date || '';
+		const restored = normalizeAndSanitize(raw.html, internalOrigins, {
+			title: raw.title,
+			a11y,
+		});
+		context.store.set({
+			id: String(product.id ?? slug),
+			data: {
+				id: Number(product.id),
+				title: raw.title,
+				slug: raw.slug,
+				date: raw.date,
+				modified,
+				excerpt: plainContentText(raw.excerpt, raw.title),
+				link: raw.link,
+				featuredImage: raw.featuredImage,
+				price: raw.price,
+				regularPrice: raw.regularPrice,
+				salePrice: raw.salePrice,
+				stockStatus: raw.stockStatus,
+				productType: raw.productType,
+				sku: raw.sku,
+				categories: raw.categories,
+				images: raw.images,
+				truncated: truncated ? true : undefined,
+				// Proposal 229 — the Shopify product URL so "Buy" / quick-view links
+				// leave the forge for the store (checkout stays on Shopify).
+				shopUrl: raw.link,
+				vendor: typeof product.vendor === 'string' ? product.vendor : undefined,
+			},
+			digest: context.generateDigest(modified),
+			rendered: { html: restored.html },
+		});
+	}
+
+	if (truncated) {
+		context.logger.warn(
+			`[nvoos-wp] ${collection.slug}: Shopify fetch stopped at ${maxPages} pages — the build is incomplete. Raise maxPages in the site profile.`
+		);
+	}
 }
 
 /**

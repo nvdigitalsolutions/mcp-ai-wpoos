@@ -30,8 +30,9 @@ const titleLead = titleParts.length > 1 ? titleParts[0] : '';
 const titleRest = titleParts.length > 1 ? titleParts.slice( 1 ).join( ' ' ) : title;
 ---
 
-<section class="live-section" id="wire" aria-label={title}>
-	<header class="section-heading live-section__header">
+<section class="live-section band--full band--wire" id="wire" aria-label={title}>
+	<div class="band__inner">
+<header class="section-heading live-section__header">
 		<div>
 			<span class="eyebrow">Powered by NUGL.ai</span>
 			<h2 class="live-section__title">{ titleLead ? <>{ titleLead } <span>{ titleRest }</span></> : titleRest }</h2>
@@ -50,6 +51,7 @@ const titleRest = titleParts.length > 1 ? titleParts.slice( 1 ).join( ' ' ) : ti
 		</div>
 	</div>
 	<FeedIsland name={name} imageHosts={imageHosts} maxItems={maxItems} />
+	</div>
 </section>
 <script is:inline>
 	(() => {

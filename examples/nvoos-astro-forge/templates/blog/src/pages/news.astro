@@ -46,3 +46,33 @@ const pageUrl = Astro.site ? new URL('/news/', Astro.site).href : undefined;
 		</article>
 	)}
 </Base>
+<script is:inline>
+	(() => {
+		// Proposal 229 §4.4 — `/news?topic=<topic>` filters the wire by the
+		// item's category. The filter is a client read of the query string (the
+		// page is static); an unknown topic leaves the whole list visible.
+		const topic = new URLSearchParams(location.search).get('topic');
+		if (!topic) return;
+		const list = document.querySelector('.news-page .feed-island');
+		if (!list) return;
+		const apply = () => {
+			let shown = 0;
+			for (const card of list.querySelectorAll('.feed-card')) {
+				const cat = (card.getAttribute('data-category') || '').toLowerCase();
+				const on = cat === topic.toLowerCase();
+				card.hidden = !on;
+				if (on) shown++;
+			}
+			const empty = list.querySelector('[data-feed-empty]');
+			if (!shown && empty) {
+				empty.textContent = 'No headlines for this topic right now.';
+				empty.hidden = false;
+			}
+		};
+		apply();
+		// The island renders asynchronously after load — re-apply once it fills.
+		const observer = new MutationObserver(() => apply());
+		const items = list.querySelector('[data-feed-items]');
+		if (items) observer.observe(items, { childList: true });
+	})();
+</script>

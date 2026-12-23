@@ -1,0 +1,363 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The "Wear what you're about." product rail (Proposal 229 §4.3)
+ * — the design's `home-shop` band, rebuilt as an accessible horizontal rail.
+ *
+ * Data: the `products` collection (a `shopify` source reads the storefront's
+ * public `/products.json`, a WooCommerce source the wc/v3 endpoint). When no
+ * products are available the component renders the design's heading + a link
+ * into `/shop/` — never an empty grid.
+ *
+ * Accessibility (WAI-ARIA APG Carousel pattern):
+ *  - no auto-rotation: the rail only moves on user action;
+ *  - the collection/type chips are `role=radiogroup` with `aria-checked`;
+ *  - the track is a `role=region` with an accessible name, `tabindex=0`, and
+ *    Left/Right arrow keys scroll one item (scroll-snap handles the rest);
+ *  - prev/next buttons carry `aria-label`;
+ *  - `aria-live` announces #filtered/count changes, never the visuals.
+ * Checkout stays on the store: a rail item opens a quick-view <dialog> whose
+ * "View product" link is the store's own product URL (`shopUrl`).
+ */
+interface Product {
+	title: string;
+	slug?: string;
+	price?: string;
+	comparePrice?: string;
+	image?: string;
+	href?: string;
+	shopUrl?: string;
+	type?: string;
+	tags?: string[];
+	vendor?: string;
+	isNew?: boolean;
+}
+
+interface Props {
+	products?: Product[];
+	title?: string;
+	eyebrow?: string;
+	/** Storefront origin used to build product links when `shopUrl` is absent. */
+	storeOrigin?: string;
+}
+
+const {
+	products = [],
+	title = 'Wear what you’re about.',
+	eyebrow = 'The NUGL store',
+	storeOrigin = '',
+} = Astro.props;
+
+// Derive the collection (tag) and type facets the design exposes, with counts.
+const norm = (value: string) => value.trim().toLowerCase();
+const collections: Record<string, { label: string; count: number }> = {};
+const types: Record<string, { label: string; count: number }> = {};
+for (const product of products) {
+	for (const tag of product.tags ?? []) {
+		const key = norm(tag);
+		if (!key) continue;
+		collections[key] = collections[key] ?? { label: tag, count: 0 };
+		collections[key].count++;
+	}
+	if (product.type) {
+		const key = norm(product.type);
+		types[key] = types[key] ?? { label: product.type, count: 0 };
+		types[key].count++;
+	}
+}
+const collectionFacets = Object.entries(collections)
+	.sort((a, b) => b[1].count - a[1].count)
+	.slice(0, 6);
+const typeFacets = Object.entries(types)
+	.sort((a, b) => b[1].count - a[1].count)
+	.slice(0, 6);
+
+const productHref = (product: Product): string => {
+	if (product.shopUrl) return product.shopUrl;
+	if (storeOrigin && product.slug) return `${storeOrigin.replace(/\/+$/, '')}/products/${product.slug}`;
+	if (product.slug) return `/products/${product.slug}/`;
+	return product.href ?? '/shop/';
+};
+
+const priceLabel = (price?: string): string =>
+	price ? `$${Number(price).toFixed(price.includes('.') ? 2 : 0)}` : '';
+const itemLabel = (product: Product): string => {
+	const price = priceLabel(product.price);
+	return `${product.title}${price ? `, ${price}` : ''}. Open quick view`;
+};
+---
+
+<section class="shop-section band--full band--shop" data-testid="home-shop" aria-label={title}>
+	<div class="band__inner">
+		<header class="wrap rail-heading">
+			<span class="eyebrow">{eyebrow}</span>
+			<span class="rail-divider" aria-hidden="true"></span>
+			<h2>{title}</h2>
+		</header>
+
+		{products.length > 0 ? (
+			<div class="shop-rail" data-testid="shop-rail" data-shop-rail>
+				<div class="rail-filters" data-testid="shop-rail-filters">
+					<button class="rail-chip new-chip" type="button" aria-pressed="false" data-rail-new>
+						New<span class="rail-chip-count">{products.filter((product) => product.isNew).length}</span>
+					</button>
+					{collectionFacets.length > 0 && (
+						<div class="rail-chip-row" role="radiogroup" aria-label="Collection">
+							<span class="rail-chip-label">Collection</span>
+							<button
+								role="radio"
+								aria-checked="true"
+								class="rail-chip on"
+								type="button"
+								data-rail-collection="all"
+							>
+								All
+							</button>
+							{collectionFacets.map(([key, facet]) => (
+								<button
+									role="radio"
+									aria-checked="false"
+									class="rail-chip"
+									type="button"
+									data-rail-collection={key}
+								>
+									{facet.label}
+									<span class="rail-chip-count">{facet.count}</span>
+								</button>
+							))}
+						</div>
+					)}
+					{typeFacets.length > 0 && (
+						<div class="rail-chip-row" role="radiogroup" aria-label="Type">
+							<span class="rail-chip-label">Type</span>
+							<button role="radio" aria-checked="true" class="rail-chip on" type="button" data-rail-type="all">
+								All
+							</button>
+							{typeFacets.map(([key, facet]) => (
+								<button
+									role="radio"
+									aria-checked="false"
+									class="rail-chip"
+									type="button"
+									data-rail-type={key}
+								>
+									{facet.label}
+									<span class="rail-chip-count">{facet.count}</span>
+								</button>
+							))}
+						</div>
+					)}
+					<span class="rail-count" data-testid="shop-rail-count" aria-live="polite">
+						{products.length} pieces
+					</span>
+				</div>
+
+				<div class="rail-stage">
+					<span class="rail-bar" aria-hidden="true"></span>
+					<button class="rail-arrow prev" type="button" aria-label="Previous item" data-rail-prev>
+						<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 5-7 7 7 7" /></svg>
+					</button>
+					<button class="rail-arrow next" type="button" aria-label="Next item" data-rail-next>
+						<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 5 7 7-7 7" /></svg>
+					</button>
+					<div
+						class="rail-track"
+						role="region"
+						aria-label={`${title}. Use arrow keys to browse.`}
+						tabindex="0"
+						data-testid="shop-rail-track"
+					>
+						{products.map((product, index) => {
+							const href = productHref(product);
+							const price = priceLabel(product.price);
+							const search = [product.type ?? '', ...(product.tags ?? [])].map(norm).join(' ');
+							return (
+								<button
+									class="rail-item"
+									type="button"
+									aria-label={itemLabel(product)}
+									data-testid={`shop-rail-item-${index}`}
+									data-product-title={product.title}
+									data-product-price={product.price ?? ''}
+									data-product-image={product.image ?? ''}
+									data-product-href={href}
+									data-search={search}
+									data-rail-new-item={product.isNew ? '1' : undefined}
+									style={`animation-delay:${index * 50}ms`}
+								>
+									<div class="garment">
+										<svg class="garment-ph" viewBox="0 0 100 100" aria-hidden="true">
+											<path d="M30 20 42 14q8 6 16 0l12 6 15 14-10 10-5-4v48H30V40l-5 4-10-10z" />
+										</svg>
+										<span class="garment-wire" aria-hidden="true" />
+										{price && (
+											<span class="swing-tag" aria-hidden="true">
+												<svg class="swing-string" viewBox="0 0 30 26">
+													<path d="M1 1C10 4 17 11 19 25" />
+												</svg>
+												<span class="swing-card">
+													<span class="swing-hole" />
+													<strong class="swing-now">{price}</strong>
+												</span>
+											</span>
+										)}
+										{product.image && (
+											<img
+												src={product.image}
+												alt={product.title}
+												loading="lazy"
+												decoding="async"
+												draggable="false"
+												width="420"
+												height="420"
+											/>
+										)}
+									</div>
+								</button>
+							);
+						})}
+					</div>
+				</div>
+			</div>
+		) : (
+			<p class="shop-band__note">
+				The store carries NUGL merch and curated finds.
+				<a class="text-button" href="/shop/">Visit the store</a>
+			</p>
+		)}
+	</div>
+</section>
+
+<dialog class="quick-view" data-rail-quick-view aria-label="Product quick view">
+	<div class="quick-view__inner">
+		<button class="quick-view__close" type="button" aria-label="Close quick view" data-quick-view-close>×</button>
+		<img class="quick-view__image" src="" alt="" data-quick-view-image />
+		<div class="quick-view__copy">
+			<h3 class="quick-view__title" data-quick-view-title></h3>
+			<p class="quick-view__price" data-quick-view-price></p>
+			<a class="lime-button quick-view__link" href="/shop/" data-quick-view-link target="_blank" rel="noopener">
+				View on the store
+			</a>
+		</div>
+	</div>
+</dialog>
+
+<script is:inline>
+	(() => {
+		const root = document.querySelector('[data-shop-rail]');
+		if (!root) return;
+		const section = root.closest('.shop-section');
+		const track = root.querySelector('.rail-track');
+		const items = [...root.querySelectorAll('.rail-item')];
+		const countEl = root.querySelector('.rail-count');
+		const chip = (selector) => [...root.querySelectorAll(selector)];
+		const collectionChips = chip('[data-rail-collection]');
+		const typeChips = chip('[data-rail-type]');
+		const newChip = root.querySelector('[data-rail-new]');
+		let collection = 'all';
+		let type = 'all';
+		let onlyNew = false;
+
+		const setRadio = (list, active) => {
+			for (const el of list) {
+				const on = el.getAttribute(active.attr) === active.value;
+				el.classList.toggle('on', on);
+				el.setAttribute('aria-checked', on ? 'true' : 'false');
+			}
+		};
+		const apply = () => {
+			let visible = 0;
+			for (const item of items) {
+				const search = (item.getAttribute('data-search') || '').toLowerCase();
+				const okCollection = collection === 'all' || search.includes(collection);
+				const okType = type === 'all' || search.includes(type);
+				const okNew = ! onlyNew || item.getAttribute('data-rail-new-item') === '1';
+				const show = okCollection && okType && okNew;
+				item.hidden = !show;
+				if (show) visible++;
+			}
+			if (countEl) countEl.textContent = `${visible} piece${visible === 1 ? '' : 's'}`;
+			if (track) track.scrollTo({ left: 0, behavior: 'smooth' });
+		};
+		root.addEventListener('click', (event) => {
+			const c = event.target.closest('[data-rail-collection]');
+			if (c) {
+				collection = c.getAttribute('data-rail-collection') || 'all';
+				setRadio(collectionChips, { attr: 'data-rail-collection', value: collection });
+				apply();
+				return;
+			}
+			const t = event.target.closest('[data-rail-type]');
+			if (t) {
+				type = t.getAttribute('data-rail-type') || 'all';
+				setRadio(typeChips, { attr: 'data-rail-type', value: type });
+				apply();
+				return;
+			}
+			if (event.target.closest('[data-rail-new]')) {
+				onlyNew = !onlyNew;
+				if (newChip) {
+					newChip.classList.toggle('on', onlyNew);
+					newChip.setAttribute('aria-pressed', onlyNew ? 'true' : 'false');
+				}
+				apply();
+			}
+		});
+
+		// Prev/next scroll by one card (scroll-snap grabs the item).
+		const step = () => {
+			const first = items.find((item) => !item.hidden);
+			return first ? first.getBoundingClientRect().width + 34 : 200;
+		};
+		root.querySelector('[data-rail-prev]')?.addEventListener('click', () => {
+			track?.scrollBy({ left: -step(), behavior: 'smooth' });
+		});
+		root.querySelector('[data-rail-next]')?.addEventListener('click', () => {
+			track?.scrollBy({ left: step(), behavior: 'smooth' });
+		});
+
+		// Arrow keys on the region scroll one item.
+		track?.addEventListener('keydown', (event) => {
+			if (event.key === 'ArrowRight') {
+				event.preventDefault();
+				track.scrollBy({ left: step(), behavior: 'smooth' });
+			} else if (event.key === 'ArrowLeft') {
+				event.preventDefault();
+				track.scrollBy({ left: -step(), behavior: 'smooth' });
+			}
+		});
+
+		// Quick view — one shared <dialog>, populated from the button's data attrs.
+		const dialog = section?.querySelector('[data-rail-quick-view]') || document.querySelector('[data-rail-quick-view]');
+		const show = (item) => {
+			if (!dialog) return;
+			const title = item.getAttribute('data-product-title') || '';
+			const price = item.getAttribute('data-product-price') || '';
+			const image = item.getAttribute('data-product-image') || '';
+			const href = item.getAttribute('data-product-href') || '/shop/';
+			const img = dialog.querySelector('[data-quick-view-image]');
+			if (img) {
+				img.src = image;
+				img.alt = title;
+				img.hidden = !image;
+			}
+			const titleEl = dialog.querySelector('[data-quick-view-title]');
+			if (titleEl) titleEl.textContent = title;
+			const priceEl = dialog.querySelector('[data-quick-view-price]');
+			if (priceEl) priceEl.textContent = price ? `$${Number(price).toFixed(price.includes('.') ? 2 : 0)}` : '';
+			const link = dialog.querySelector('[data-quick-view-link]');
+			if (link) link.href = href;
+			dialog.showModal();
+		};
+		root.addEventListener('click', (event) => {
+			const item = event.target.closest('.rail-item');
+			if (item && !event.target.closest('[data-rail-collection], [data-rail-type], [data-rail-new]')) {
+				show(item);
+			}
+		});
+		dialog?.querySelector('[data-quick-view-close]')?.addEventListener('click', () => dialog.close());
+		dialog?.addEventListener('click', (event) => {
+			if (event.target === dialog) dialog.close();
+		});
+	})();
+</script>

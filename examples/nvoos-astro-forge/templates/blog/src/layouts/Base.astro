@@ -423,7 +423,7 @@ const headerActions = (chrome?.headerActions ?? [])
 		const guarded = /\/cdn-cgi\/l\/email-protection/.test(action.href ?? '');
 		return { ...action, href: guarded && topbarEmail ? `mailto:${topbarEmail}` : action.href };
 	})
-	.filter((action) => Boolean(action.href));
+	.filter((action) => Boolean(action.href) || Boolean(action.action));
 
 // Proposal 216 — the header Connect AI menu. Present only when the site has
 // an MCP surface (`manifest.mcp` is emitted by the scaffold for `deploy.mcp`
@@ -663,10 +663,20 @@ const forcedScheme =
 			 */}
 			<div class="site-header-inner">
 			<div class="brand-block">
-				<a class="brand" href="/">
-					{chrome?.logo?.src ? <img class="brand-logo" src={mediaUrl(chrome.logo.src)} alt={chrome.logo.alt ?? siteTitle} /> : siteTitle}
+				<a class="brand" href="/" aria-label={siteTitle}>
+					{chrome?.logo?.src ? <img class="brand-logo" src={mediaUrl(chrome.logo.src)} alt={chrome.logo.alt ?? siteTitle} /> : siteTitle}{chrome?.brandMark && <span class="brand-mark" aria-hidden="true">{chrome.brandMark}</span>}
 				</a>
-				{chrome?.tagline && <p class="brand-tagline">{chrome.tagline}</p>}
+				{chrome?.tagline && (
+					<p class="brand-tagline">
+						{chrome.tagline}
+						{chrome.taglineEm && (
+							<>
+								<br />
+								<strong>{chrome.taglineEm}</strong>
+							</>
+						)}
+					</p>
+				)}
 			</div>
 			<div
 				class="site-nav-shell"
@@ -737,12 +747,35 @@ const forcedScheme =
 					</a>
 				)}
 				{headerActions.map((action) =>
-					action.text ? (
+					action.action && !action.href ? (
+						/* Proposal 229 — a client-side action (search / saved / cart /
+						 * brief): a <button> that opens the matching overlay, not a link.
+						 * Checked BEFORE `action.text` so a labelled pill action (Saved,
+						 * The NUGL Brief +) is a button, not a link to nowhere. */
+						<button
+							class:list={['header-action', `header-action--${action.action}`, action.variant && `header-action--${action.variant}`]}
+							type="button"
+							aria-label={action.label}
+							data-action={action.action}
+							style={[
+								action.fill && `background:${action.fill}`,
+								action.ink && `color:${action.ink}`,
+								action.style?.padding && `padding:${action.style.padding}`,
+								action.style?.radius && `border-radius:${action.style.radius}`,
+								action.style?.size && `font-size:${action.style.size}`,
+								action.style?.weight && `font-weight:${action.style.weight}`,
+							]
+								.filter(Boolean)
+								.join(';')}
+						>
+							{action.text}
+						</button>
+					) : action.text ? (
 						/* A labelled pill: the source's own primary control. Its fill, ink
 						 * and box are MEASURED chrome facts, so they ride the inline style
 						 * rather than a template colour. */
 						<a
-							class:list={['header-cta', action.hideMobile && 'header-cta--hide-mobile']}
+							class:list={['header-cta', action.variant === 'black' && 'header-cta--black', action.variant === 'outline' && 'header-cta--outline', action.hideMobile && 'header-cta--hide-mobile']}
 							href={action.href}
 							style={[
 								action.fill && `background:${action.fill}`,

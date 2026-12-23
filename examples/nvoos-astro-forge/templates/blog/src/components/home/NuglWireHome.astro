@@ -22,9 +22,11 @@ import CultureBand from './CultureBand.astro';
 import RecipesBand from './RecipesBand.astro';
 import NewsletterBand from './NewsletterBand.astro';
 import ShopBand from './ShopBand.astro';
+import ShopRail from '../shop/ShopRail.astro';
 import DailyEdit from './DailyEdit.astro';
 import WirePanel from './WirePanel.astro';
 import manifest from '../../../nvoos.json';
+import { getCollection } from 'astro:content';
 
 interface PostLike {
 	id: string | number;
@@ -84,6 +86,55 @@ const recipePosts = byCategory( categoryOf( 'recipes', 'cooking' ) );
 // archive route (Proposal 227 §A), else the legacy `/posts/` index. Link the
 // canonical URL directly — never route the reader through a 301.
 const allStoriesHref = ( manifest as { routes?: { latest?: boolean } } ).routes?.latest === true ? '/latest/' : '/posts/';
+
+// Proposal 229 §4.3 — the shop rail reads the products collection (a
+// `shopify` source fills it from the storefront's public /products.json).
+// Tolerate an absent/empty collection: the band degrades to the heading + link.
+interface ShopProduct {
+	title?: string;
+	slug?: string;
+	price?: string;
+	regularPrice?: string;
+	salePrice?: string;
+	images?: string[];
+	productType?: string;
+	categories?: string[];
+	shopUrl?: string;
+	vendor?: string;
+	isNew?: boolean;
+}
+const hasProductsCollection = ( manifest as { collections?: Array< { slug?: string } > } ).collections?.some(
+	( collection ) => collection.slug === 'products'
+) ?? false;
+let shopProducts: ShopProduct[] = [];
+if ( hasProductsCollection ) {
+	try {
+		// `getCollection` returns Astro entries ({ id, data }) — flatten to the
+		// product's `data` before shaping the rail item.
+		shopProducts = ( await getCollection( 'products' as never ) as unknown as Array< { data?: ShopProduct } > )
+			.map( ( entry ) => entry.data )
+			.filter( ( data ): data is ShopProduct => Boolean( data ) );
+	} catch {
+		shopProducts = [];
+	}
+}
+const railProducts = shopProducts
+	.filter( ( p ) => p && p.title )
+	.map( ( p ) => ( {
+		title: p.title as string,
+		slug: p.slug,
+		price: p.price,
+		comparePrice: p.salePrice ? p.regularPrice : undefined,
+		image: p.images?.[ 0 ],
+		shopUrl: p.shopUrl,
+		type: p.productType,
+		tags: p.categories,
+		vendor: p.vendor,
+		isNew: (p as { isNew?: boolean }).isNew === true,
+	} ) );
+const storeOrigin = ( ( manifest as { collections?: Array< { slug?: string; restBase?: string; source?: string } > } ).collections ?? [] ).find(
+	( collection ) => collection.slug === 'products' && collection.source === 'shopify'
+)?.restBase;
 ---
 
 {/* Band 0 — the design's date-stamped daily-edit eyebrow. */}
@@ -148,7 +199,11 @@ const allStoriesHref = ( manifest as { routes?: { latest?: boolean } } ).routes?
 <CultureBand posts={culturePosts} />
 
 {/* Band 5 — "Wear what you're about." (the NUGL store rail). */}
-<ShopBand />
+{railProducts.length > 0 ? (
+	<ShopRail products={railProducts} storeOrigin={storeOrigin} />
+) : (
+	<ShopBand />
+)}
 
 {/* Band 6 — "From the infused kitchen." (recipe grid). */}
 <RecipesBand posts={recipePosts} />

@@ -1779,6 +1779,21 @@ async function runScaffold( profileRef, options ) {
 			profilePath: profilePathOf( profileRef ),
 			explicit: options.feedSnapshot,
 		} );
+	// Proposal 229 §4.3 — a committed product snapshot (`sites/<name>.products/`)
+	// is the shopify loader's fallback when the live /products.json is
+	// rate-limited. Derived from the profile path unless `--products-snapshot`
+	// overrides; copied only when a shopify collection is declared.
+	const productsSnapshotDirFor = () => {
+		if ( options.productsSnapshot ) {
+			return options.productsSnapshot;
+		}
+		const hasShopify = ( profile.collections ?? [] ).some( ( collection ) => collection.source === 'shopify' );
+		if ( ! hasShopify ) {
+			return undefined;
+		}
+		const profilePath = profilePathOf( profileRef );
+		return profilePath ? profilePath.replace( /\.json$/, '.products' ) : undefined;
+	};
 	// Proposal 165 — resolve the CMS's publication state into the artifact.
 	// Offline unless the profile opted in (`gatePublish`) or `--gate` was given;
 	// a bridge failure publishes the real site rather than blocking a build.
@@ -1813,6 +1828,7 @@ async function runScaffold( profileRef, options ) {
 		contentDir: contentDirFor(),
 		mediaDir: mediaDirFor(),
 		feedSnapshotDir: feedSnapshotDirFor(),
+		productsSnapshotDir: productsSnapshotDirFor(),
 		siteSlug,
 		gate,
 	} );
@@ -6637,6 +6653,7 @@ function scaffoldOptions( cmd ) {
 		.option( '--content <dir>', 'materialized content directory copied into src/content (a site with no CMS)' )
 		.option( '--media-snapshot <dir>', 'committed media snapshot copied into media-snapshot/ (default: sites/<name>.media when media.snapshot is true)' )
 		.option( '--feed-snapshot <dir>', 'committed feed snapshot copied into src/content/<feed>.snapshot.json as the route zero-state (default: sites/<name>.feeds when a feed has snapshot: true)' )
+		.option( '--products-snapshot <dir>', 'committed product snapshot copied into src/content/<slug>.snapshot.json as the shopify source fallback (default: sites/<name>.products)' )
 		.option( '--unlock', 're-forge a target that is LOCKED for hand-editing (destroys custom work)' )
 		.option( '--check', 'verify collection sizes against the page caps (no scaffold)' )
 		.option( '--gate <mode>', 'publication gate: auto | off | maintenance | coming_soon (default: auto when the profile has gatePublish)' )

@@ -57,8 +57,20 @@ export interface WpCollection {
 	 * ({ docs, totalDocs, totalPages, page } pagination, flat documents), or
 	 * 'local' — the same envelope read from the bridge's local-content
 	 * collection (Proposal 135 §D4), where documents carry an explicit slug.
+	 *
+	 * 'shopify' (Proposal 229 §4.3) reads a Shopify storefront's public
+	 * `/products.json` feed (no key): `restBase` is the store origin
+	 * (`https://shop.example.com`). The normalized entry is the same product
+	 * shape a wc/v3 collection yields (price/regularPrice/salePrice/stockStatus/
+	 * images), so the product card and `/products/` route need no change.
+	 *
+	 * 'products-api' reads a site's normalized product feed
+	 * (`{ items, total, has_more, collections, types }` — the design's own
+	 * `/api/v1/products`). It is a richer projection than `/products.json`:
+	 * collection + garment_type facets and `is_new` arrive with the item, so the
+	 * rail's chips read real counts. `restBase` is the feed URL.
 	 */
-	source?: 'wp' | 'payload' | 'local';
+	source?: 'wp' | 'payload' | 'local' | 'shopify' | 'products-api';
 	/**
 	 * Extra top-level REST keys copied verbatim into each entry's `data`.
 	 *
@@ -83,6 +95,12 @@ export interface WpCollection {
 	authMode?: 'application-password' | 'wc-consumer';
 	/** A 404/empty source is tolerated (warn + empty collection), not fatal. */
 	optional?: boolean;
+	/**
+	 * Proposal 229 §4.3 — a Shopify storefront's public checkout origin for the
+	 * 'shopify' source (`https://shop.example.com`). Product links point here
+	 * so checkout stays on Shopify. Defaults to `restBase`.
+	 */
+	shopUrl?: string;
 	/**
 	 * Proposal 131 — where to read SEO meta the primary wire cannot carry.
 	 * wc/v3 products expose no Rank Math/Yoast fields, so the loader fetches
@@ -2923,6 +2941,14 @@ export interface ForgeChromeAction {
 	style?: ForgeChromeStyle;
 	/** The SOURCE hides this action at phone widths (`elementor-hidden-mobile`). */
 	hideMobile?: boolean;
+	/**
+	 * Proposal 229 — a client-side action with NO href (the design's search /
+	 * saved / cart / brief buttons open an overlay, not a page). Renders a
+	 * `<button>` with `data-action` instead of a link; `variant` picks its
+	 * skin (black-button / outline-button / icon).
+	 */
+	action?: 'search' | 'saved' | 'cart' | 'brief';
+	variant?: 'black' | 'outline' | 'icon';
 }
 
 /**
@@ -3135,6 +3161,13 @@ export interface ForgeChrome {
 	headerActions?: ForgeChromeAction[];
 	/** The tagline under the brand (the source's site description). */
 	tagline?: string;
+	/** Proposal 229 — the tagline's emphasised second line (the design's
+	 * "Cannabis. Culture.<br><strong>What's next.</strong>"). Rendered after
+	 * `tagline` as `<br><strong>`. Absent → a single-line tagline. */
+	taglineEm?: string;
+	/** Proposal 229 — the brand-mark suffix (NUGL's `®`). Rendered in
+	 * `<span class="brand-mark">`. Absent → no suffix. */
+	brandMark?: string;
 	/** The header nav (anchor links on one-pagers; page links otherwise). */
 	nav?: Array<{ label: string; href: string }>;
 	/** The nav link typography (weight/size/transform/letter-spacing). */

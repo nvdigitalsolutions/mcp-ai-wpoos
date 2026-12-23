@@ -20,6 +20,7 @@ import {
 	extractPayloadRaw,
 	localEntryId,
 	payloadRestBase,
+	shopifyProductRow,
 	slugify,
 } from '../lib/wp-loader.ts';
 import type { SiteProfile, WpCollection } from '../lib/types.ts';
@@ -562,6 +563,48 @@ describe( 'extractPayloadRaw (nvoos-commerce envelope)', () => {
 		} );
 
 		expect( raw.slug ).toBe( 'behind-the-scenes' );
+	} );
+} );
+
+describe( 'shopifyProductRow (Proposal 229 §4.3)', () => {
+	it( 'maps a Shopify product onto the product entry shape (sale split, stock, images)', () => {
+		const row = shopifyProductRow(
+			{
+				id: 42,
+				title: 'Kaya Tee',
+				handle: 'kaya-tee',
+				body_html: '<p>Soft</p>',
+				product_type: 'Tee',
+				vendor: 'NUGL',
+				variants: [ { price: '45.00', compare_at_price: '60.00', available: true, sku: 'KT-1' } ],
+				images: [ { src: 'https://cdn.shopify.com/a.jpg' } ],
+			},
+			'https://shop.example.com'
+		);
+
+		expect( row.name ).toBe( 'Kaya Tee' );
+		expect( row.slug ).toBe( 'kaya-tee' );
+		expect( row.permalink ).toBe( 'https://shop.example.com/products/kaya-tee' );
+		expect( row.price ).toBe( '45.00' );
+		expect( row.regular_price ).toBe( '60.00' ); // compare_at_price wins when on sale
+		expect( row.sale_price ).toBe( '45.00' );
+		expect( row.stock_status ).toBe( 'instock' );
+		expect( row.sku ).toBe( 'KT-1' );
+		expect( row.images ).toEqual( [ 'https://cdn.shopify.com/a.jpg' ] );
+	} );
+
+	it( 'marks an unavailable product out of stock and keeps the price as regular', () => {
+		const row = shopifyProductRow( {
+			id: 43,
+			title: 'Sold Out Cap',
+			handle: 'sold-out-cap',
+			variants: [ { price: '30.00', available: false } ],
+		} );
+
+		expect( row.stock_status ).toBe( 'outofstock' );
+		expect( row.price ).toBe( '30.00' );
+		expect( row.regular_price ).toBe( '30.00' );
+		expect( row.sale_price ).toBe( '' );
 	} );
 } );
 

@@ -127,6 +127,16 @@
 			"optional": true,
 			"perPage": 100,
 			"maxPages": 5
+		},
+		{
+			"slug": "products",
+			"restBase": "https://nugl.com/api/v1/products",
+			"source": "products-api",
+			"kind": "product",
+			"fields": [],
+			"perPage": 60,
+			"maxPages": 10,
+			"optional": true
 		}
 	],
 	"feeds": [
@@ -275,40 +285,29 @@
 			}
 		],
 		"chrome": {
-			"tagline": "Cannabis. Culture. What's next.",
+			"tagline": "Cannabis. Culture.",
+			"taglineEm": "What's next.",
+			"brandMark": "®",
+			"headerActions": [
+				{ "action": "search", "label": "Search NUGL", "icon": "search", "variant": "icon" },
+				{ "action": "saved", "label": "Saved stories", "icon": "bookmark", "text": "Saved", "variant": "outline" },
+				{ "action": "cart", "label": "Shopping bag", "icon": "bag", "variant": "icon" },
+				{ "action": "brief", "label": "The NUGL Brief", "text": "The NUGL Brief +", "variant": "black" }
+			],
 			"nav": [
-				{
-					"label": "The Edit",
-					"href": "/"
-				},
-				{
-					"label": "Business",
-					"href": "/section/business/"
-				},
-				{
-					"label": "Culture",
-					"href": "/section/culture/"
-				},
-				{
-					"label": "Wellness",
-					"href": "/section/wellness/"
-				},
-				{
-					"label": "Grow",
-					"href": "/section/grow/"
-				},
-				{
-					"label": "Recipes",
-					"href": "/section/recipes/"
-				},
-				{
-					"label": "The Shop",
-					"href": "/shop/"
-				},
-				{
-					"label": "News Wire",
-					"href": "/news/"
-				}
+				{ "label": "The Edit", "href": "/" },
+				{ "label": "All news", "href": "/news/" },
+				{ "label": "Markets", "href": "/news/?topic=market" },
+				{ "label": "Cannabis", "href": "/news/?topic=cannabis" },
+				{ "label": "Digital assets", "href": "/news/?topic=crypto" },
+				{ "label": "AI & tech", "href": "/news/?topic=ai" },
+				{ "label": "Psychedelics", "href": "/news/?topic=psychedelics" },
+				{ "label": "Business", "href": "/section/business/" },
+				{ "label": "Culture", "href": "/section/culture/" },
+				{ "label": "Wellness", "href": "/section/wellness/" },
+				{ "label": "Grow", "href": "/section/grow/" },
+				{ "label": "Recipes", "href": "/section/recipes/" },
+				{ "label": "The Shop", "href": "/shop/" }
 			],
 			"navStyle": {
 				"weight": "700",
@@ -348,7 +347,11 @@
 	},
 	"tokens": {
 		"muted": "#4b5146",
-		"line-strong": "#6c7168"
+		"line-strong": "#6c7168",
+		"measure": "82.5rem"
+	},
+	"media": {
+		"hosts": ["cdn.shopify.com"]
 	},
 	"fetch": {
 		"timeoutMs": 45000

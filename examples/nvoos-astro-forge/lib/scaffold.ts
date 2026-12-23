@@ -250,6 +250,14 @@ export interface ScaffoldOptions {
 	 * its zero-state when no in-process copy exists (a cold start).
 	 */
 	feedSnapshotDir?: string;
+	/**
+	 * A committed PRODUCT snapshot directory (Proposal 229 §4.3) — a
+	 * `<slug>.snapshot.json` per `shopify` collection copied into
+	 * `src/content/<slug>.snapshot.json`. The shopify loader falls back to it
+	 * when the live `/products.json` is rate-limited or down, so a build never
+	 * degrades to an empty rail. Absent + no file = the rail’s empty state.
+	 */
+	productsSnapshotDir?: string;
 	/** Built-in template name ('blog') or a path to a template directory. */
 	template?: string;
 	/**
@@ -930,7 +938,7 @@ async function writeGeneratedManifest( targetDir: string, feedNames: string[] = 
 }
 
 function collectionLiteral(collection: WpCollection, indent = '\t'): string {
-	const fields = collection.fields.map((f) => tsString(f)).join(', ');
+	const fields = ( collection.fields ?? [] ).map((f) => tsString(f)).join(', ');
 	const lines = [
 		`${indent}slug: ${tsString(collection.slug)},`,
 		`${indent}restBase: ${tsString(collectionRestBase(collection))},`,
@@ -953,6 +961,9 @@ function collectionLiteral(collection: WpCollection, indent = '\t'): string {
 	}
 	if (collection.source) {
 		lines.push(`${indent}source: ${tsString(collection.source)},`);
+	}
+	if (collection.shopUrl) {
+		lines.push(`${indent}shopUrl: ${tsString(collection.shopUrl)},`);
 	}
 	if (collection.authMode) {
 		lines.push(`${indent}authMode: ${tsString(collection.authMode)},`);
@@ -3525,6 +3536,10 @@ export function renderChromeGenerated( profile: SiteProfile ): string {
 		'	topbarInk?: string;',
 		'	logo?: { src?: string; alt?: string };',
 		'	tagline?: string;',
+		'	/** Proposal 229 — the tagline\u2019s emphasised second line (`<br><strong>`). */',
+		'	taglineEm?: string;',
+		'	/** Proposal 229 — the brand-mark suffix (NUGL\u2019s \u00ae). */',
+		'	brandMark?: string;',
 		'	nav?: Array<{ label: string; href: string }>;',
 		'	navStyle?: ForgeChromeStyle;',
 		'	navInk?: string;',
@@ -3589,7 +3604,7 @@ export function renderChromeGenerated( profile: SiteProfile ): string {
 		'\t * gutter and the brand mark\u2019s rendered height. `measure` is present only',
 		'\t * where the cap is binding. */',
 		'\t/** The header trailing controls: icon links and labelled CTA pills. */',
-		'\theaderActions?: Array<{ icon?: string; label?: string; href?: string; text?: string; fill?: string; ink?: string; hideMobile?: boolean; style?: { padding?: string; radius?: string; size?: string; weight?: string; transform?: string; letterSpacing?: string } }>;',
+		'	headerActions?: Array<{ icon?: string; label?: string; href?: string; text?: string; fill?: string; ink?: string; hideMobile?: boolean; action?: \'search\' | \'saved\' | \'cart\' | \'brief\'; variant?: \'black\' | \'outline\' | \'icon\'; style?: { padding?: string; radius?: string; size?: string; weight?: string; transform?: string; letterSpacing?: string } }>;',
 		'\tgeometry?: {',
 		"\t\twide?: { measure?: number; padX?: number; logoHeight?: string; logoAlign?: 'start' | 'center' | 'end' };",
 		"\t\tdesktop?: { measure?: number; padX?: number; logoHeight?: string; logoAlign?: 'start' | 'center' | 'end' };",
@@ -3682,6 +3697,12 @@ export function renderChromeGenerated( profile: SiteProfile ): string {
 	}
 	if ( chrome.tagline ) {
 		entry.push( `tagline: ${ tsString( chrome.tagline ) }` );
+	}
+	if ( chrome.taglineEm ) {
+		entry.push( `taglineEm: ${ tsString( chrome.taglineEm ) }` );
+	}
+	if ( chrome.brandMark ) {
+		entry.push( `brandMark: ${ tsString( chrome.brandMark ) }` );
 	}
 	if ( chrome.nav && chrome.nav.length > 0 ) {
 		entry.push(
@@ -3785,6 +3806,13 @@ export function renderChromeGenerated( profile: SiteProfile ): string {
 			// The source hides its conversion pills on phones.
 			if ( ( action as { hideMobile?: boolean } ).hideMobile ) {
 				parts.push( 'hideMobile: true' );
+			}
+			// Proposal 229 — a no-href client action (search/saved/cart/brief).
+			if ( ( action as { action?: string } ).action ) {
+				parts.push( `action: ${ tsString( ( action as { action?: string } ).action as string ) }` );
+			}
+			if ( ( action as { variant?: string } ).variant ) {
+				parts.push( `variant: ${ tsString( ( action as { variant?: string } ).variant as string ) }` );
 			}
 			return `{ ${ parts.join( ', ' ) } }`;
 		} );
@@ -6174,6 +6202,25 @@ async function scaffoldProject(
 					await writeFile(
 						path.join( targetDir, 'src', 'content', `${ feed.name }.snapshot.json` ),
 						raw.endsWith( '\n' ) ? raw : `${ raw }\n`,
+						'utf8'
+					);
+				}
+			}
+		}
+		// Proposal 229 §4.3 — the committed product snapshot (`<slug>.snapshot.json`)
+		// is the shopify loader's fallback when the live /products.json is
+		// rate-limited/down. Copied when the directory holds a file for the slug.
+		const shopifyCollections = profile.collections.filter((collection) => collection.source === 'shopify');
+		if (options.productsSnapshotDir && shopifyCollections.length > 0) {
+			const productSnapRoot = path.resolve(options.productsSnapshotDir);
+			await mkdir(path.join(targetDir, 'src', 'content'), { recursive: true });
+			for (const collection of shopifyCollections) {
+				const source = path.join(productSnapRoot, `${collection.slug}.json`);
+				if (existsSync(source)) {
+					const raw = await readFile(source, 'utf8');
+					await writeFile(
+						path.join(targetDir, 'src', 'content', `${collection.slug}.snapshot.json`),
+						raw.endsWith('\n') ? raw : `${raw}\n`,
 						'utf8'
 					);
 				}

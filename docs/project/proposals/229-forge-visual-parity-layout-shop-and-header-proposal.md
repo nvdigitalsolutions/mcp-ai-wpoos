@@ -1,0 +1,279 @@
+# Proposal 229 — Forge visual-parity closure: layout system, shop rail (Shopify), header template, missing components
+
+- **Status:** implemented (2026-12-23) — layout system, header template, shop rail + products source, news topic filter
+- **Date:** 2026-12-23
+- **Branch:** `feat/shedcloud-client-tier`
+- **Depends on:** 226 (NUGL design conversion), 227 (parity close-out), 228 (vision review)
+- **Acceptance fixture:** NUGL (`sites/nugl.json`) — design at `https://nugl.com/` (a React SPA), forged site at the managed app
+
+## 1. Why
+
+The 2026-12-23 hydrated band-by-band comparison (design vs forged home) closed the
+*content* gaps (header ink, cover hero, wire band chrome, archive filters, culture
+strips, newsletter copy) but left **three structural classes of drift**:
+
+1. **Layout system** — the forge renders every home band boxed at one measure; the
+   design mixes boxed and **full-bleed** bands with a wider container.
+2. **Missing components** — the design has a hero sidebar (`aside.wire-panel`), a
+   **product rail / "hanger" carousel** fed by the Shopify store, a richer
+   masthead/actions row, and page-level components (story card actions, quick view,
+   search/saved/cart affordances) absent from the forge.
+3. **External data** — the shop band reads products from **`shop.nugl.com`** (a
+   Shopify storefront), which the forge has no integration for.
+
+## 2. Industry research (standards used)
+
+| Area | Standard / finding | Source |
+|---|---|---|
+| Carousel accessibility | WAI-ARIA APG **Carousel pattern**: rotation control with an accessible name, auto-rotation stops on hover/focus and never restarts unless asked; `aria-live` used for **manual** changes only (never during auto-rotation) | W3C WAI APG carousel pattern |
+| Carousel UX | CSS **scroll-snap** (`overflow-x:auto`, `scroll-snap-type: x mandatory`, `scroll-snap-align`) for product rows; `scroll-snap-stop: always` stops fast flicks skipping items; native scroll buttons via `scrollBy`; snap generally a win for horizontal card rows | Insiteful (Shopify CSS carousels), scroll-snap 2026, MDN |
+| Shopify integration | Every Shopify storefront exposes **`/products.json`** (public, no key, `?limit=` up to 250, `?page=`, hard cap ~25,000 offset). The Storefront API (GraphQL) is the official path (public token) for richer data; `/products.json` is the sanctioned public feed | Shopify Storefront API docs, products.json limit write-ups |
+| Headless checkout | Keep **checkout on Shopify**: link "Buy" to the product URL or use a cart permalink; the Storefront access token is public-safe (read + cart) | Shopify Storefront API, headless guides |
+| Astro remote images | **Allowlist the CDN host** in `image.domains` / `remotePatterns`; images on non-allowlisted hosts fall back to a plain `<img>` | Astro Images docs, remote image allowlist guide |
+| Boxed vs full-width | A **max-width container** (1200–1280px) for readability with **full-bleed** bands for impact; product grids use the container width, product text 600–800px; use `grid-template-columns: minmax()` for fluid layouts | LADS layout width, MDN responsive design, iShadeed |
+| Full-bleed technique | A full-bleed band is a full-width element whose inner content is re-constrained (`.wrap { max-width: 1320px; margin-inline: auto }`) | MDN responsive design |
+
+## 3. Gaps (measured 2026-12-23, viewport 1440)
+
+### 3.1 Layout system — boxed vs full-bleed
+
+| Band | Design width | Design bg | Forge width | Forge bg |
+|---|---|---|---|---|
+| hero (`hero-layout`) | 1320 (cover 990 + panel 302) | — | 1136 (cover 818 + 302) | — |
+| wire (`#wire`) | **1440 full-bleed**, inner 1320 | `#171916` dark | 1136 boxed | transparent |
+| archive (`home-edit`) | 1320 boxed | transparent | 1136 boxed | transparent |
+| culture | 1320 boxed | transparent | 1136 boxed | transparent |
+| shop (`home-shop`) | **1440 full-bleed**, inner 1320 | radial gradient | 1136 boxed | transparent |
+| recipes | 1320 boxed | transparent | 1136 boxed | transparent |
+| newsletter | 1320 boxed | `#c2ff36` | 1136 boxed | `#c2ff36` |
+
+**Gap A — container measure:** 1136 vs 1320 (the forge `--forge-measure` is 75rem = 1200
+with padding; the design's `.wrap` is 1320).
+
+**Gap B — full-bleed bands:** the design's wire and shop bands are full-bleed
+(1440) with their own background, and the inner content is boxed at 1320. The forge
+has no full-bleed band concept; every band is boxed.
+
+**Gap C — band backgrounds:** wire = dark `#171916`; shop = radial gradient. The
+forge has neither.
+
+### 3.2 Header template (masthead)
+
+Design's `header.masthead` (rendered, hydrated):
+
+```
+header.masthead.wrap
+├ a.brand  "NUGL" + span.brand-mark "®"
+├ div.masthead-tagline  "Cannabis. Culture.<br><strong>What's next.</strong>"
+└ div.masthead-actions
+   ├ button.icon-button (search)
+   ├ button.outline-button (Saved + bookmark icon)
+   ├ button.icon-button.cart-button (cart)
+   └ button.black-button "The NUGL Brief +"
+```
+
+plus a **two-row nav** below: `.primary-nav` (The Edit, All news, Markets, Cannabis,
+Digital assets, AI & tech, Psychedelics, Business, Culture, Wellness, Grow, Recipes,
+The Shop).
+
+Forge header (current): `brand` (no ®), single-line tagline, 8-link nav, no actions.
+
+**Gap D — masthead actions row** (search / Saved / cart / The NUGL Brief).
+**Gap E — brand mark ® + two-line tagline** (Cannabis. Culture. / **What's next.**).
+**Gap F — nav**: design has 14 links incl. the `/news?topic=…` topic filters.
+
+### 3.3 Shop rail + Shopify (the "hanger" carousel)
+
+Design's `section.shop-section.rail-section[data-testid=home-shop]`:
+
+```
+.wrap.rail-heading
+  span.eyebrow "The NUGL store" · span.rail-divider · h2 "Wear what you're about."
+.shop-rail
+  .rail-filters
+    button.rail-chip.new-chip "New" + count
+    .rail-chip-row[role=radiogroup "Collection"] All / Kaya / Skillibeng / Tyson 2.0 / NUGL (+ counts)
+    .rail-chip-row[role=radiogroup "Type"] All / Tees / Hoodies / Hats (+ counts)
+    span.rail-count "137 pieces"
+  .rail-stage
+    span.rail-bar
+    button.rail-arrow.prev / .next
+    .rail-track[role=region][aria-label="… arrow keys to browse"]
+      button.rail-item[aria-label="Name, $45.00. Open quick view"]
+        .garment
+          svg.garment-ph (hanger silhouette)
+          span.garment-wire
+          span.swing-tag (svg.swing-string + span.swing-card: strong.swing-now price)
+          img[src=cdn.shopify.com/…?width=420]
+```
+
+Data source: **`https://shop.nugl.com/products.json`** (public; fields: `id, title,
+handle, body_html, vendor, product_type, tags, variants[price, compare_at_price,
+available, sku], images[src], options`). Collection/type counts derive from
+`product_type` / `tags` / vendor or via `collections.json`.
+
+**Gap G — shop rail component** (hanger styling, swing tags, filter chips + counts,
+rail-count, prev/next arrows, arrow-key browsing, quick view).
+**Gap H — Shopify data source** (no integration; NUGL staging has no `products`
+collection).
+**Gap I — Shopify CDN image allowlist** (`cdn.shopify.com` must be an authorized
+Astro image host).
+
+### 3.4 Other missing components (design pages, beyond the home)
+
+Spotted across the design (home + section + story pages):
+
+- **Story card actions**: bookmark button ("Save story", `aria-pressed`), image label
+  chip ("Ganja Eats" play label), reading-time/eye count.
+- **Search** overlay (masthead search button) + **Saved** panel (outline button).
+- **Cart** + **quick view** (rail item opens quick view).
+- **Shop page** (`/shop`) with collection/type filters and the rail.
+- **Topic-filtered news** (`/news?topic=…`).
+
+## 4. Approach
+
+### 4.1 Layout system (Gaps A–C)
+
+Introduce a **band-width contract** on the home (and template) rather than ad-hoc
+widths:
+
+- Widen the container measure for the designed-home layout to **1320px**
+  (`--forge-measure: 82.5rem`) — via a profile token override, not a template-wide
+  change (other sites keep 1200).
+- Add a **band modifier** `.band--full` / `.band--boxed`:
+  - `.band--full` → full-bleed (`width: 100vw; margin-inline: calc(50% - 50vw)`)
+    with a viewport-wide background; inner content constrained by `.band__inner`
+    (`max-width: var(--forge-measure); margin-inline: auto`).
+  - `.band--boxed` → stays in the measure.
+- Give the wire band and shop band `band--full` + their design backgrounds
+  (wire `#171916` dark + light ink; shop radial gradient).
+- Keep boxed bands as they are (they inherit the widened measure).
+
+### 4.2 Header template (Gaps D–F)
+
+- **Brand mark**: add optional `chrome.brandMark` (`"®"`) rendered in a
+  `span.brand-mark` after the brand text.
+- **Two-line tagline**: allow `chrome.tagline` to carry a newline (already typed for
+  the topbar "embedded newline is the source's own `<br>`"); render `Cannabis.
+  Culture.<br><strong>What's next.</strong>` — model as `tagline` + `taglineEm`
+  (the emphasised second line).
+- **Masthead actions**: use the existing `chrome.headerActions` (already typed) to
+  render search / Saved / cart / "The NUGL Brief" buttons; add a `black-button`
+  variant. Actions that need JS (search/saved/cart) render as buttons; the design's
+  behaviour is an enhancement (a panel) — ship the buttons + a minimal accessible
+  dialog.
+- **Nav topic links**: add the `/news?topic=…` links (the `/news` page already reads
+  the wire; topic filtering is a client filter on `?topic=`).
+
+### 4.3 Shop rail + Shopify (Gaps G–I)
+
+- **Shopify adapter**: a build-time fetch of `https://shop.nugl.com/products.json`
+  (paginated `?limit=250&page=n`) → a `products` collection (or a `shop` block on
+  the profile) with `id, title, handle, price, compareAt, available, type, tags,
+  vendor, images[]`. Keep a **snapshot** fallback (the existing media/content
+  snapshot pattern) so a Shopify outage degrades to the last committed catalogue.
+- **Image allowlist**: add `cdn.shopify.com` to the profile's `imageHosts`
+  (bake into `astro.config.mjs` image domains via the manifest).
+- **Rail component**: `ShopRail.astro` — semantic: `<section>` + `.rail-filters`
+  (radiogroup chips with counts), `.rail-stage` (prev/next buttons + `.rail-track`
+  with `role=region`, `aria-label`, arrow-key + scroll-snap, `tabindex=0`),
+  `.rail-item` buttons (aria-label "Name, $price. Open quick view") with the
+  hanger/swing-tag styling and a `img` (Shopify CDN).
+- **Accessibility** (APG): no auto-rotation; `aria-pressed`/`aria-checked` on chips;
+  prev/next have `aria-label`; keyboard left/right; focus-visible ring; the track
+  is a `role=region` with a label and `aria-live` only for manual changes.
+- **Quick view**: a minimal `<dialog>` (product image, name, price, "View on
+  shop.nugl.com" link) — checkout stays on Shopify.
+- **Checkout**: link to the Shopify product URL (`https://shop.nugl.com/products/
+  <handle>`) or use a cart permalink; never copy the cart into the forge.
+
+### 4.4 Other missing components (incremental)
+
+1. Story card: bookmark button (`aria-pressed`), image label chip.
+2. Search overlay + Saved panel (masthead actions).
+3. `/shop` page with the rail + filters.
+4. `/news?topic=` filtered view.
+5. Quick view dialog.
+
+## 5. Acceptance
+
+- **Layout**: the forged home at 1440 shows wire + shop bands full-bleed (1440) with
+  inner 1320, boxed bands 1320, cover 990 + panel 302 in a 1320 hero-layout.
+- **Header**: renders `NUGL®`, two-line tagline, the 4 actions, and the 14-link nav.
+- **Shop rail**: renders the rail with chips+counts, rail-count, prev/next, hanger
+  items from Shopify products (or the snapshot), keyboard + snap, quick view.
+- **Gates**: `forge verify --minimal` (class coverage, page structure, feeds)
+  passes; `forge review` structural bands all present; `forge compose` reports no
+  new errors.
+- **No regressions**: full unit suite green; other sites unchanged (the layout
+  measure change is profile-scoped; the header additions are opt-in).
+
+## 6. Risks
+
+| Risk | Mitigation |
+|---|---|
+| Widen measure globally | profile-scoped token override; default stays 1200 |
+| Full-bleed breaks a parent's measure | a band is a direct child of `main` (`main` must not constrain the band; inner `.band__inner` carries the measure) |
+| Shopify outage at build | committed product snapshot + degrade to the last catalogue |
+| CDN images blocked | allowlist `cdn.shopify.com`; non-allowlisted falls back to plain `<img>` |
+| Carousel a11y | APG carousel pattern; no auto-rotate; keyboard + ARIA state |
+| Shop data changes shape | adapter validates and ignores unknown fields; snapshot pins |
+
+## 7. Order
+
+1. Layout system (measure token + `.band--full` + wire/shop backgrounds).
+2. Header (brand mark, two-line tagline, actions, topic nav).
+3. Shopify adapter + product snapshot.
+4. Shop rail component (hanger carousel) + quick view.
+5. Story card actions, search/saved panels, `/shop`, `/news?topic=`.
+
+## 8. Implementation record (2026-12-23)
+
+### 8.1 Data source discovered — the design's normalized product feed
+
+`shop.nugl.com/products.json` (Shopify) rate-limits a busy IP with HTTP 429
+(`local_rate_limited`) and exposes only raw Shopify fields. The design itself
+reads a **normalized product feed** at **`https://nugl.com/api/v1/products`**
+(public, no key):
+
+```json
+{ "items": [ { "source_id", "handle", "title", "vendor", "product_type",
+  "collection", "garment_type", "image", "url", "price_min", "price_max",
+  "available", "is_new", "currency" } ],
+  "total": 165, "page": 1, "page_size": 24, "has_more": true,
+  "collections": [{ "name": "Kaya", "count": 135 }, …],
+  "types": [{ "name": "Tees", "count": 101 }, …] }
+```
+
+`limit` is capped at **60** (422 above). It carries the collection/garment_type
+facets and `is_new` the rail's chips and "New" chip need, and `url` points at
+the Shopify product page (checkout stays on Shopify).
+
+### 8.2 Shipped
+
+| Area | What changed |
+|---|---|
+| **Layout system** | Profile token `tokens.measure: 82.5rem` (1320px). `.band--full` (full-bleed background) + `.band__inner` (re-constrained to the measure); `:has(> .band--full)` releases the `main` measure and re-constrains every boxed sibling. Wire band = `.band--full.band--wire` (`#171916`, light ink, lime active pill); shop band = `.band--full.band--shop` (radial gradient). |
+| **Header** | `chrome.brandMark` (`®`), `chrome.taglineEm` (`<br><strong>What's next.</strong>`), `chrome.headerActions` now render as `<button data-action>` when they have no `href` (search / saved / cart / brief) with `header-cta--black` / `header-cta--outline` / `header-action--icon` skins; nav carries the `/news/?topic=…` links. Types + `chrome.generated.ts` interface + scaffold literal extended. |
+| **Products source** | New `source: 'products-api'` collection (loader `loadProductsApiEntries`) reading `{items,total,has_more}`; mapping → the wc/v3 product entry shape (price, stock, images, categories = collection + garment_type, `shopUrl`, `vendor`, `isNew`). `cdn.shopify.com` added to `media.hosts`. A committed snapshot (`sites/<name>.products/<slug>.json` → `src/content/<slug>.snapshot.json`) is the fallback when the feed is unreachable (`--products-snapshot`). |
+| **Shop rail** | `components/shop/ShopRail.astro` — the design's "hanger" rail: heading + `rail-divider`, `New` chip, collection/type `role=radiogroup` chips with counts, `rail-count`, rail bar, prev/next arrows, `role=region` track with scroll-snap + arrow-key scroll, `.rail-item` buttons (hanger silhouette, wire, swing-tag with price, Shopify CDN image), shared quick-view `<dialog>` whose "View on the store" is the Shopify product URL. APG carousel pattern: no auto-rotation. Home renders `ShopRail` when products exist, `ShopBand` note otherwise. |
+| **News topic filter** | `/news/?topic=<topic>` filters `.feed-card[data-category]` client-side (MutationObserver re-applies after the feed island fills). |
+
+### 8.3 Verified
+
+- `forge verify --minimal` → **13/16 gates pass**, class coverage **152/152**
+  (the 3 skipped are the hand-designed-front-page facts that do not apply).
+- Hydrated home at 1440: header 1440, wire 1440 full-bleed, shop 1440
+  full-bleed, rail item 178px, brand mark `®`, four header actions
+  (`search/saved/cart/brief`).
+- Shop rail renders 165 products with images, swing tags, chips + counts
+  (New 51, Tees 101, Accessories 28, Hats 23, Hoodies 13), "165 pieces".
+- Product detail route `/products/<id>/<slug>/` is on-demand (SSR) — the
+  managed runtime serves it; the static prerender covers `/products/` only.
+
+### 8.4 Not changed
+
+- Story-card bookmark button, masthead search overlay / saved panel (the four
+  masthead actions ship as buttons with `data-action`; their overlay panels are
+  the next increment).
+- `/shop` landing keeps its `ShopLanding` list; the rail is the home's band.

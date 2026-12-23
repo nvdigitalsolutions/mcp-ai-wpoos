@@ -689,6 +689,105 @@ body :is(a[href], button, [role='button'], summary, label[for]) {
 	color: var(--forge-header-ink, var(--forge-muted));
 }
 
+/* Proposal 229 — the brand-mark suffix (NUGL's ®) and the two-line tagline. */
+.brand-mark {
+	align-self: flex-start;
+	display: inline-block;
+	margin-inline-start: 0.25rem;
+	font-size: 1rem;
+	font-weight: 700;
+	line-height: 1;
+	letter-spacing: 0;
+}
+.header-brand-tagline strong,
+.brand-tagline strong {
+	font-weight: 800;
+}
+
+/* Proposal 229 — the masthead action buttons (search / Saved / cart / brief). */
+.header-action {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	padding: 0.5625rem;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+.header-action--outline {
+	padding: 0.6875rem 0.875rem;
+	border: 1px solid var(--forge-line, #d9ddd3);
+	border-radius: 0;
+	font-size: 0.875rem;
+	font-weight: 700;
+}
+.header-action--black {
+	padding: 0.875rem 1.1875rem;
+	border-radius: 0;
+	background: var(--forge-header-ink, #171916);
+	color: var(--forge-surface, #ffffff);
+	font-size: 0.875rem;
+	font-weight: 800;
+}
+.header-action:focus-visible {
+	outline: 2px solid var(--forge-accent, currentColor);
+	outline-offset: 2px;
+}
+.header-action--search,
+.header-action--cart {
+	padding: 0.5625rem;
+	border-radius: 0;
+}
+/* Proposal 229 — the two masthead pill variants the design paints. */
+.header-cta--black {
+	padding: 0.875rem 1.1875rem;
+	border-radius: 0;
+	background: var(--forge-header-ink, #171916);
+	color: var(--forge-surface, #ffffff);
+	font-weight: 800;
+}
+.header-cta--outline {
+	padding: 0.6875rem 0.875rem;
+	border: 1px solid var(--forge-line, #d9ddd3);
+	border-radius: 0;
+	background: transparent;
+	color: var(--forge-header-ink, #171916);
+	font-weight: 700;
+}
+/* The rail's pill chip (the design's .new-chip is the same chip shape). */
+.new-chip {
+	padding: 0.4375rem 0.75rem;
+	border: 0;
+	border-radius: 20px;
+	background: color-mix(in srgb, var(--forge-surface, #fff) 80%, transparent);
+	font-weight: 700;
+	cursor: pointer;
+}
+.new-chip[aria-pressed='true'] {
+	background: var(--forge-ink, #171916);
+	color: var(--forge-surface, #fff);
+}
+/* `wrap` is the design's container class reused on `.rail-heading`; it
+ * re-constrains content inside a full-bleed band. */
+.wrap {
+	max-width: var(--forge-measure, 75rem);
+	margin-inline: auto;
+	padding-inline: clamp(1rem, 4vw, 2rem);
+}
+.header-action--icon svg,
+.header-action svg {
+	display: block;
+	width: 1.25rem;
+	height: 1.25rem;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.6;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
 .header-actions {
 	display: flex;
 	align-items: center;
@@ -5221,6 +5320,84 @@ h3.legacy-heading {
 	margin-top: 0.25rem;
 }
 
+/* Proposal 229 §4.1 — the band-width contract. A designed home mixes BOXED
+   bands (rendered inside the page measure) with FULL-BLEED bands (their
+   background spans the viewport, their inner content re-constrains to the
+   measure). `.band--full` is the opt-in modifier; `.band__inner` is the
+   re-constraint inside it. A band is a plain 100% child of a full-width
+   `<main>` (see the `:has()` rule above), never `100vw` — `vw` counts the
+   scrollbar and lands the band 7px left of the viewport on classic scrollbars. */
+.band--full {
+	width: 100%;
+}
+
+.band--full > .band__inner {
+	max-width: var( --forge-measure, 75rem );
+	margin-inline: auto;
+	padding-inline: clamp( 1rem, 4vw, 2rem );
+}
+
+/* Release the page measure when a band opts out of it — the `:has()` selector
+   matches only a designed home that actually declared a full band, so plain
+   and prose pages keep their measure unchanged. */
+.site-main:has( > .band--full ) {
+	max-width: none;
+	padding: 0;
+}
+
+/* Inside a full-band home the `main` is full width (the band's background must
+   reach the viewport edge), so every OTHER direct child re-constrains to the
+   measure itself — boxed bands (hero, archive, culture, recipes, newsletter)
+   keep the 1320px container the design's `.wrap` uses. */
+.site-main:has( > .band--full ) > :not( .band--full ) {
+	max-width: var( --forge-measure, 75rem );
+	margin-inline: auto;
+	padding-inline: clamp( 1rem, 4vw, 2rem );
+}
+
+/* The two full-bleed bands the design paints: the wire band (dark ink) and the
+   shop band (a soft radial field). Both backgrounds are profile tokens so a
+   different site can drop them in without touching the stylesheet. */
+.band--wire {
+	background: var( --forge-band-ink, #171916 );
+	color: var( --forge-band-ink-text, #ffffff );
+}
+
+.band--shop {
+	background: var(
+		--forge-band-shop-bg,
+		radial-gradient( 120% 90% at 50% 0%, #fdfdfb 0%, #f1f2ed 70%, #e9ebe4 100% )
+	);
+}
+
+/* Inside a full-bleed band the band itself carries the measure + rhythm. */
+.band--full > .band__inner {
+	display: flex;
+	flex-direction: column;
+	gap: var( --forge-space, 1rem );
+	padding-block: 2.75rem 3rem;
+}
+
+/* The dark wire band: headings, subtitle, pills and the "Explore" link flip to
+   the band's ink (white), and the pill picks up the lime accent the design
+   paints on the active topic. */
+.band--wire :is( h1, h2, h3, h4, .live-section__title, .section-subtitle, .eyebrow, .text-button ) {
+	color: inherit;
+}
+.band--wire .section-subtitle {
+	color: color-mix( in srgb, var( --forge-band-ink-text, #ffffff ) 72%, transparent );
+}
+.band--wire .filter-pill {
+	border-color: color-mix( in srgb, var( --forge-band-ink-text, #ffffff ) 28%, transparent );
+	color: var( --forge-band-ink-text, #ffffff );
+}
+.band--wire .filter-pill.active,
+.band--wire .filter-pill[aria-pressed='true'] {
+	background: var( --forge-accent, #c2ff36 );
+	border-color: var( --forge-accent, #c2ff36 );
+	color: var( --forge-accent-ink, #171916 );
+}
+
 /* The home hero: the cover story beside the "On our radar." wire panel. */
 .hero-layout {
 	display: grid;
@@ -5732,39 +5909,273 @@ h3.legacy-heading {
 	margin: 0;
 	color: var( --forge-muted, currentColor );
 }
-.shop-rail {
-	display: grid;
-	gap: var( --forge-space, 1rem );
-	grid-template-columns: repeat( 2, minmax( 0, 1fr ) );
-	list-style: none;
+.shop-ra--unused {
+	display: none;
+}
+
+/* Proposal 229 §4.3 — the product rail (the design's "hanger" carousel).
+   The rail track is a horizontal scroll-snap strip (CSS scroll-snap, not JS
+   animation); the chips filter by collection/type; the stage carries the bar
+   and prev/next arrows. */
+.shop-section .rail-heading {
+	display: flex;
+	align-items: center;
+	gap: 1rem;
+	margin-bottom: 1rem;
+}
+.shop-section .rail-divider {
+	width: 1px;
+	height: 0.875rem;
+	background: var( --forge-line-strong, #b9beb2 );
+}
+.shop-section .rail-heading h2 {
 	margin: 0;
-	padding: 0;
+	font-family: var( --forge-font-display );
+	font-size: var( --forge-scale-h3, 1.25rem );
 }
-@media ( min-width: 64rem ) {
-	.shop-rail {
-		grid-template-columns: repeat( 4, minmax( 0, 1fr ) );
-	}
-}
-.shop-rail__link {
+.shop-rail {
 	display: flex;
 	flex-direction: column;
-	gap: 0.375rem;
-	text-decoration: none;
-	color: inherit;
+	gap: 1rem;
 }
-.shop-rail__image {
+.rail-filters {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 1.5rem;
+}
+.rail-chip-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}
+.rail-chip-label {
+	font-size: 0.625rem;
+	font-weight: 800;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var( --forge-muted, #6c7168 );
+}
+.rail-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+	padding: 0.4375rem 0.75rem;
+	border: 0;
+	border-radius: 20px;
+	background: color-mix( in srgb, var( --forge-surface, #fff ) 80%, transparent );
+	color: var( --forge-ink, #171916 );
+	font: inherit;
+	font-size: 0.75rem;
+	font-weight: 700;
+	cursor: pointer;
+}
+.rail-chip.on,
+.rail-chip[aria-checked='true'],
+.rail-chip[aria-pressed='true'] {
+	background: var( --forge-ink, #171916 );
+	color: var( --forge-surface, #fff );
+}
+.rail-chip-count {
+	font-size: 0.625rem;
+	font-weight: 600;
+	color: var( --forge-muted, #6c7168 );
+}
+.rail-chip[aria-checked='true'] .rail-chip-count {
+	color: inherit;
+	opacity: 0.7;
+}
+.rail-count {
+	margin-left: auto;
+	font-size: 0.75rem;
+	color: var( --forge-muted, #6c7168 );
+}
+.rail-stage {
+	position: relative;
+}
+.rail-bar {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 0;
+	height: 7px;
+	border-radius: 4px;
+	background: var( --forge-line, #e4e4e2 );
+}
+.rail-arrow {
+	position: absolute;
+	top: 50%;
+	transform: translateY( -50% );
+	z-index: 2;
+	width: 44px;
+	height: 44px;
+	border: 0;
+	border-radius: 50%;
+	background: color-mix( in srgb, var( --forge-surface, #fff ) 80%, transparent );
+	color: var( --forge-ink, #171916 );
+	cursor: pointer;
+}
+.rail-arrow.prev {
+	left: 0.5rem;
+}
+.rail-arrow.next {
+	right: 0.5rem;
+}
+.rail-track {
+	display: flex;
+	gap: 34px;
+	overflow-x: auto;
+	scroll-snap-type: x mandatory;
+	scroll-snap-stop: always;
+	padding: 1.25rem 0 5.625rem;
+	scrollbar-width: none;
+}
+.rail-track::-webkit-scrollbar {
+	display: none;
+}
+.rail-item {
+	flex: 0 0 178px;
+	scroll-snap-align: center;
+	border: 0;
+	padding: 0;
+	background: none;
+	color: inherit;
+	cursor: pointer;
+	position: relative;
+}
+.rail-item[hidden] {
+	display: none;
+}
+.garment {
+	position: relative;
+	display: flex;
+	justify-content: center;
+	padding-top: 44px;
+}
+.garment img {
+	width: 178px;
+	height: 178px;
+	object-fit: contain;
+	position: relative;
+	z-index: 1;
+}
+.garment-ph {
+	position: absolute;
+	left: 50%;
+	top: 44px;
+	width: 135px;
+	height: 135px;
+	transform: translateX( -50% );
+	fill: none;
+	stroke: var( --forge-line, #e4e4e2 );
+	z-index: 0;
+}
+.garment-wire {
+	position: absolute;
+	left: 50%;
+	top: 4px;
+	width: 1px;
+	height: 40px;
+	background: var( --forge-line-strong, #b9beb2 );
+	z-index: 2;
+}
+.swing-tag {
+	position: absolute;
+	top: 36px;
+	right: 8px;
+	z-index: 3;
+	width: 30px;
+	height: 26px;
+}
+.swing-string {
+	width: 100%;
+	height: 100%;
+	fill: none;
+	stroke: var( --forge-line-strong, #b9beb2 );
+}
+.swing-card {
+	position: absolute;
+	inset: 8px 0 0;
+	border: 3px solid #d9ddd3;
+	border-radius: 3px;
+	background: #fbfbf8;
+	color: #3b3528;
+	padding: 0.125rem 0.25rem;
+	font-size: 0.75rem;
+	font-weight: 700;
+	box-shadow: 0 1px 2px rgba( 0, 0, 0, 0.08 );
+}
+.swing-hole {
+	position: absolute;
+	top: 3px;
+	left: 50%;
+	width: 3px;
+	height: 3px;
+	border-radius: 50%;
+	background: #d9ddd3;
+	transform: translateX( -50% );
+}
+.swing-now {
+	display: block;
+	text-align: center;
+}
+
+/* Quick view dialog — the rail item's product detail; checkout stays on the
+   store (the "View on the store" link is the product's own Shopify URL). */
+.quick-view {
+	border: 0;
+	padding: 0;
+	border-radius: var( --forge-radius, 8px );
+	max-width: 34rem;
+}
+.quick-view::backdrop {
+	background: rgba( 0, 0, 0, 0.45 );
+}
+.quick-view__inner {
+	position: relative;
+	display: grid;
+	gap: 1rem;
+	padding: 1.5rem;
+	grid-template-columns: 1fr;
+}
+@media ( min-width: 40rem ) {
+	.quick-view__inner {
+		grid-template-columns: 12rem 1fr;
+		align-items: start;
+	}
+}
+.quick-view__close {
+	position: absolute;
+	top: 0.5rem;
+	right: 0.75rem;
+	border: 0;
+	background: none;
+	font-size: 1.5rem;
+	cursor: pointer;
+}
+.quick-view__image {
 	width: 100%;
 	height: auto;
 	aspect-ratio: 1;
-	object-fit: cover;
-	border-radius: var( --forge-radius, 8px );
+	object-fit: contain;
 }
-.shop-rail__title {
-	font-weight: 600;
+.quick-view__copy {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
 }
-.shop-rail__price {
-	color: var( --forge-muted, currentColor );
-	font-size: 0.875rem;
+.quick-view__title {
+	margin: 0;
+	font-family: var( --forge-font-display );
+	font-size: 1.125rem;
+}
+.quick-view__price {
+	margin: 0;
+	font-weight: 700;
+}
+.quick-view__link {
+	align-self: flex-start;
 }
 
 /* "The week's news, curated." — the newsletter band (digest preview). */
