@@ -753,7 +753,7 @@ independently to `nvoos.cloud`.
 
 | Package | Version (declared) | License | Upstream |
 |---------|--------------------|---------|----------|
-| `hono` | ^4.13.16 | MIT | <https://github.com/honojs/hono> |
+| `hono` | ^4.13.26 | MIT | <https://github.com/honojs/hono> |
 | `stripe` | ^17.4.0 | MIT | <https://github.com/stripe/stripe-node> |
 
 External services consumed at runtime: [Cloudflare AI
@@ -880,7 +880,7 @@ WordPress plugin that provisions, plan/applies, drift-detects, and audits the
 | `clsx` | ^2.1.1 | MIT | <https://github.com/lukeed/clsx> |
 | `date-fns` | ^4.1.0 | MIT | <https://github.com/date-fns/date-fns> |
 | `diff` | ^9.0.0 | BSD-3-Clause | <https://github.com/kpdecker/jsdiff> |
-| `hono` | ^4.13.16 | MIT | <https://github.com/honojs/hono> |
+| `hono` | ^4.13.26 | MIT | <https://github.com/honojs/hono> |
 | `stripe` | ^17.4.0 | MIT | <https://github.com/stripe/stripe-node> |
 | `zod` | ^3.24.1 | MIT | <https://github.com/colinhacks/zod> |
 
@@ -959,7 +959,7 @@ to WordPress Multisite tenants.
 
 | Package | Version (declared) | License | Upstream |
 |---------|--------------------|---------|----------|
-| `hono` | ^4.13.16 | MIT | <https://github.com/honojs/hono> |
+| `hono` | ^4.13.26 | MIT | <https://github.com/honojs/hono> |
 
 Full notice and license text: [`addons/tenant-router/THIRD_PARTY_NOTICES.md`](addons/tenant-router/THIRD_PARTY_NOTICES.md).
 
@@ -1024,7 +1024,7 @@ transitive dependencies.
 | `htmlparser2` | ^12.0.0 | MIT | <https://github.com/fb55/htmlparser2> |
 | `limax` | ^4.2.3 | Apache-2.0 | <https://github.com/lovell/limax> |
 | `octokit` | ^5.0.5 | MIT | <https://github.com/octokit/octokit.js> |
-| `sanitize-html` | ^2.18.1 | MIT | <https://github.com/apostrophecms/sanitize-html> |
+| `sanitize-html` | ^2.18.2 | MIT | <https://github.com/apostrophecms/sanitize-html> |
 | `sitemap` | ^10.0.0 | MIT | <https://github.com/ekalinin/sitemap.js> |
 | `undici` | ^6.29.1 | MIT | <https://github.com/nodejs/undici> |
 | `zod` | ^4.6.7 | MIT | <https://github.com/colinhacks/zod> |
@@ -1058,7 +1058,7 @@ from the CREDITS scope; their template dependency set is documented here once.
 | `playwright-core` | ^1.65.2 | Apache-2.0 | <https://github.com/microsoft/playwright> |
 | `react` | ^19.3.1 | MIT | <https://github.com/facebook/react> |
 | `react-dom` | ^19.3.1 | MIT | <https://github.com/facebook/react> |
-| `sanitize-html` | ^2.18.1 | MIT | <https://github.com/apostrophecms/sanitize-html> |
+| `sanitize-html` | ^2.18.2 | MIT | <https://github.com/apostrophecms/sanitize-html> |
 | `satori` | ^0.63.2 | MPL-2.0 | <https://github.com/vercel/satori> |
 | `schema-dts` | ^2.1.0 | Apache-2.0 | <https://github.com/google/schema-dts> |
 | `zod` | ^4.0.0 | MIT | <https://github.com/colinhacks/zod> |
