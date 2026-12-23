@@ -5273,6 +5273,22 @@ h3.legacy-heading {
 	gap: 0.375rem;
 }
 
+/* The design's archive card copy: eyebrow (12px/800 uppercase) above the 20px
+ * title, the excerpt, then the 12px tiny-meta (publisher · date · read). */
+.story-card__eyebrow {
+	display: block;
+	margin-bottom: 3px;
+	font-size: 0.75rem;
+	font-weight: 800;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	color: var( --forge-accent, currentColor );
+}
+.story-card__body .tiny-meta {
+	margin-top: 0.75rem;
+	font-size: 0.75rem;
+}
+
 .story-card__title {
 	margin: 0;
 	font-family: var( --forge-font-display );
@@ -5722,6 +5738,18 @@ h3.legacy-heading {
 	height: 72px;
 	overflow: hidden;
 	border-radius: 4px;
+}
+.wire-thumb-square {
+	aspect-ratio: 1 / 1;
+	margin-top: 4px;
+}
+.wire-mini .tiny-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem;
+	font-size: 0.75rem;
+	margin: 0;
 }
 
 .wire-thumb img {

@@ -79,10 +79,11 @@ const categoriesAttr = (post.data.categories ?? []).join(' ').toLowerCase();
 		<BookmarkButton href={href} title={post.data.title ?? ''} />
 	</div>
 	<div class="story-card__body">
-		<StoryMeta eyebrow={eyebrowText} date={post.data.date} author={post.data.author} />
+		{eyebrowText && <span class="story-card__eyebrow">{eyebrowText}</span>}
 		<h3 class="story-card__title">
 			<a href={href}>{post.data.title}</a>
 		</h3>
 		{showExcerpt && excerpt && <p class="story-card__excerpt">{excerpt}</p>}
+		<StoryMeta date={post.data.date} author={post.data.author} readingMinutes={post.data.readingMinutes} />
 	</div>
 </article>

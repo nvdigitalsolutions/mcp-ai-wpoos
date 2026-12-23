@@ -78,14 +78,16 @@ const {
 								+ ( topic ? '<span class="wire-mini-topic">' + esc( topic ) + '</span>' : '' )
 								+ ( pub ? '<span>' + esc( pub ) + '</span>' : '' )
 								+ ( pub && when ? '<span>·</span>' : '' )
-								+ ( when ? '<time>' + esc( when ) + '</time>' : '' )
+								+ ( when ? '<time datetime="' + esc( item.published_at || '' ) + '">' + esc( when ) + '</time>' : '' )
 								+ '</div>';
+							// The thumbnail is conditional (only when the item carries one), as
+							// in the design's panel — a 72px square.
 							const thumb = item.image_url
-								? '<span class="wire-thumb"><img alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc( item.image_url ) + '"></span>'
+								? '<span class="wire-thumb wire-thumb-square"><img alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc( item.image_url ) + '"></span>'
 								: '';
-								return '<a class="wire-mini" href="' + esc( url ) + '" target="_blank" rel="noopener noreferrer">'
-									+ '<span class="wire-mini-text">' + meta + '<h3>' + esc( item.title || '' ) + '</h3></span>'
-									+ thumb + '</a>';
+							return '<a class="wire-mini" href="' + esc( url ) + '" target="_blank" rel="noopener noreferrer">'
+								+ '<span class="wire-mini-text">' + meta + '<h3>' + esc( item.title || '' ) + '</h3></span>'
+								+ thumb + '</a>';
 							} ).join( '' );
 							const note = root.querySelector( '[data-wire-panel-note]' );
 							if ( note ) {
