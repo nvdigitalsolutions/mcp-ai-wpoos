@@ -1,0 +1,111 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The designed-site section landing — the design's
+ * `section.section-feed` page: the inner-page header (eyebrow "The NUGL
+ * collection", the 68px title with a full stop, the lede and the ink rule),
+ * then the "FRESH FROM THE INDUSTRY" heading row with the "6 of 27 headlines"
+ * count, a 3-column wire-card grid (each card carries the feed summary) and
+ * the "Load more" foot, then the newsletter band.
+ *
+ * Unlike the generic post archive (SectionFeed + StoryGrid), the source's
+ * section pages are a FEED slice: `/news`'s wire filtered by the section's
+ * topic. The feed is the runtime seam (FeedIsland), so a feed outage renders
+ * an empty state rather than a failed build.
+ */
+import PageHeader from './PageHeader.astro';
+import FeedIsland from './FeedIsland.astro';
+import NewsletterBand from './home/NewsletterBand.astro';
+
+interface Props {
+	/** The feed name — its route is `/api/feed/<name>`. */
+	name: string;
+	/** The feed's allowlisted image hosts. */
+	imageHosts?: string[];
+	/** The feed topic this section filters to (e.g. `culture`); '' → all. */
+	topic?: string;
+	/** The section title, without the trailing full stop. */
+	title: string;
+	/** The section description (the header lede). */
+	lede?: string;
+	/** The feed name the newsletter digest reads. */
+	digestFeed?: string;
+	/** Show the newsletter band under the feed (the design does). */
+	showNewsletter?: boolean;
+}
+
+const {
+	name,
+	imageHosts = [],
+	topic = '',
+	title,
+	lede,
+	digestFeed,
+	showNewsletter = false,
+} = Astro.props;
+---
+
+<article class="section-wire-page">
+	<div class="wrap">
+		<PageHeader eyebrow="The NUGL collection" title={`${ title.replace( /\.$/, '' ) }.`} lede={lede} />
+	</div>
+	<div class="wrap page-grid">
+		<section class="section-feed" aria-label={title} data-section-topic={topic || undefined}>
+			<div class="section-feed-head">
+				<span class="eyebrow">Fresh from the industry</span>
+				<span class="section-feed-count" data-section-count aria-live="polite"></span>
+			</div>
+			<FeedIsland name={name} imageHosts={imageHosts} maxItems={60} tag="div" showSummary />
+			<div class="section-feed-foot">
+				<span>Headlines and summaries link to their original publishers.</span>
+				<button class="outline-button" type="button" data-section-load-more>Load more</button>
+			</div>
+		</section>
+	</div>
+	{showNewsletter && <NewsletterBand feed={digestFeed ?? name} />}
+</article>
+
+<script is:inline>
+	(() => {
+		const root = document.querySelector('[data-section-topic]');
+		if (!root) return;
+		const topic = root.getAttribute('data-section-topic') || '';
+		const countEl = root.querySelector('[data-section-count]');
+		const moreBtn = root.querySelector('[data-section-load-more]');
+		// The feed island fills asynchronously: wait for cards, then filter to
+		// this section's topic (the design's section pages are a feed slice).
+		const apply = () => {
+			const cards = [...root.querySelectorAll('.feed-card')];
+			if (!cards.length) return false;
+			let shown = 0;
+			for (const card of cards) {
+				const match = !topic || card.getAttribute('data-category') === topic;
+				card.hidden = !match;
+				if (match) shown++;
+			}
+			if (countEl) countEl.textContent = `${shown} of ${cards.length} headlines`;
+			if (moreBtn) moreBtn.hidden = shown <= 6;
+			// Show the first six matching cards, hide the rest until "Load more".
+			let visible = 0;
+			for (const card of cards) {
+				if (card.hidden) continue;
+				visible++;
+				if (visible > 6) card.hidden = true;
+			}
+			return true;
+		};
+		const menu = new MutationObserver(() => {
+			if (apply()) menu.disconnect();
+		});
+		menu.observe(root, { childList: true, subtree: true });
+		apply();
+		moreBtn?.addEventListener('click', () => {
+			for (const card of root.querySelectorAll('.feed-card')) {
+				if (card.hidden && (!topic || card.getAttribute('data-category') === topic)) {
+					card.hidden = false;
+				}
+			}
+			moreBtn.hidden = true;
+		});
+	})();
+</script>

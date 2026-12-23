@@ -190,6 +190,7 @@
 			"shape": "envelope",
 			"fields": [
 				"id",
+				"content",
 				"title",
 				"category",
 				"publisher_name",

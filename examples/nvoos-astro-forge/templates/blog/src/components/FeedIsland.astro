@@ -27,20 +27,25 @@ interface Props {
 	 * document outline.
 	 */
 	tag?: 'section' | 'div';
+	/** Render the feed item's summary under the title (the section page's cards). */
+	showSummary?: boolean;
+	/** Optional heading above the list. */
+	heading?: string;
 }
 
-const { name, imageHosts = [], title, maxItems = 120, tag = 'section' } = Astro.props;
+const { name, imageHosts = [], title, maxItems = 120, tag = 'section', showSummary = false, heading } = Astro.props;
 const route = `/api/feed/${ encodeURIComponent( name ) }`;
 const hostsJson = JSON.stringify( imageHosts.map( ( host ) => host.toLowerCase() ) );
 const Wrapper = tag;
 ---
 
-<Wrapper class="feed-list feed-island" data-feed={ name } data-feed-route={ route } aria-label={ title ?? 'Latest headlines' }>
+<Wrapper class="feed-list feed-island" data-feed={ name } data-feed-route={ route } data-summary={ showSummary ? '1' : undefined } aria-label={ title ?? 'Latest headlines' }>
+	{ heading ? <h2 class="feed-list__title feed-list__heading">{ heading }</h2> : null }
 	{ title ? <h2 class="feed-list__title">{ title }</h2> : null }
-	<div class="feed-list__items" data-feed-items></div>
+	<div class:list={['feed-list__items', showSummary && 'wire-grid-single']} data-feed-items></div>
 	<p class="feed-list__empty" data-feed-empty>No headlines right now.</p>
 </Wrapper>
-<script is:inline define:vars={{ route, hostsJson, maxItems, feedName: name }}>
+<script is:inline define:vars={{ route, hostsJson, maxItems, feedName: name, showSummary }}>
 	(() => {
 		const root = document.querySelector(`.feed-island[data-feed="${CSS.escape(feedName)}"]`);
 		if (!root) return;
@@ -106,7 +111,7 @@ const Wrapper = tag;
 					const sourceLink = srcName
 						? `<a class="source-link" href="${esc(articleHref)}" target="_blank" rel="noopener noreferrer">${esc(srcName)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4 10 14M10 4H4v16h16v-6"></path></svg></a>`
 						: '';
-					return `<article class="feed-card" data-category="${esc((item.category || '').toLowerCase())}">${img}<div class="feed-card__body">${metaRow}${titleText}${sourceLink}</div></article>`;
+					return `<article class="feed-card" data-category="${esc((item.category || '').toLowerCase())}">${img}<div class="feed-card__body">${metaRow}${titleText}${showSummary && item.content ? `<p class="feed-summary">${esc(item.content)}</p>` : ''}${sourceLink}</div></article>`;
 				}).join('');
 				// The wire band's composition (the design's `wire-band` / `wire-col`):
 				// row 1 is a feature column beside two stacked text columns; row 2 is a
