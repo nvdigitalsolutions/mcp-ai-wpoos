@@ -5961,10 +5961,15 @@ async function scaffoldProject(
 	// 3e. Render-mode config rewrite (104 Q4) — server output + the node
 	//     adapter only in ssr mode; the static config is untouched. Skipped
 	//     when the template carries no config (the builtin test fixture).
-	//     A profile with `gatePublish` gets the FRONT CONTROLLER (Proposal 165):
-	//     middleware mode leaves no listener of its own, so `server.js` can gate
-	//     before the router and still serve dist/client.
-	const frontController = managed && ( Boolean( profile.gatePublish ) || siteMcp.enabled );
+	//     EVERY managed site gets the FRONT CONTROLLER (Proposal 165): middleware
+	//     mode leaves no listener of its own, so `server.js` composes the
+	//     gate → redirects → MCP → statics → Astro handler order. The redirect
+	//     stage is a URL CONTRACT, not an opt-in — a managed site with no
+	//     `gatePublish`/`siteMcp` still promises its redirect map (the `/posts/ →
+	//     /latest/` row and every legacy URL) and answered 404 without it. The
+	//     gate no-ops when its mode is `off` and the MCP bundle is absent unless
+	//     `deploy.mcp` is on, so both stages are safe for a non-opted site.
+	const frontController = managed;
 	const astroConfigPath = path.join(targetDir, 'astro.config.mjs');
 	try {
 		await writeFile(astroConfigPath, renderAstroConfig(await readFile(astroConfigPath, 'utf8'), render, managed, frontController, siteMcp.enabled, commerceOnSite), 'utf8');
