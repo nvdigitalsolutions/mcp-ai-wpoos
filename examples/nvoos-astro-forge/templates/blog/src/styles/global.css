@@ -4980,9 +4980,41 @@ h3.legacy-heading {
 /* Proposal 229 §4.5 — the wire band's own grid: 3 equal columns, 30px column
    gap, and the dark card treatment the design uses (no border, no radius, a
    wide 16:9 thumb on the feature cards, 19px bold titles). */
+/* Proposal 229 — the wire band's row composition (the design's `wire-band` /
+ * `wire-col`). The island regroups the cards into two rows: a feature column
+ * beside stacked text columns. */
 .live-section .feed-list__items {
+	display: flex;
+	flex-direction: column;
+	gap: 1.875rem;
+}
+.wire-band {
+	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: 1.75rem 1.875rem;
+	gap: 1.875rem;
+	align-items: start;
+}
+.wire-col {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+.wire-col.is-stack {
+	justify-content: space-between;
+	gap: 1.5rem;
+}
+.wire-col > .feed-card {
+	min-width: 0;
+}
+@media ( max-width: 63.99rem ) {
+	.wire-band {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+@media ( max-width: 39.99rem ) {
+	.wire-band {
+		grid-template-columns: minmax(0, 1fr);
+	}
 }
 
 /* The design's wire band rhythm: 43/47 padding, no extra margin around the
@@ -5009,16 +5041,6 @@ h3.legacy-heading {
 	white-space: nowrap;
 	text-decoration: underline;
 	font-weight: 700;
-}
-@media (max-width: 63.99rem) {
-	.live-section .feed-list__items {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-}
-@media (max-width: 39.99rem) {
-	.live-section .feed-list__items {
-		grid-template-columns: 1fr;
-	}
 }
 .live-section .feed-card {
 	border: 0;

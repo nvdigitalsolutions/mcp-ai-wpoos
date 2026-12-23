@@ -83,6 +83,42 @@ const Wrapper = tag;
 						: '';
 					return `<article class="feed-card" data-category="${esc((item.category || '').toLowerCase())}">${img}<div class="feed-card__body">${metaRow}${titleText}${sourceLink}</div></article>`;
 				}).join('');
+				// The wire band's composition (the design's `wire-band` / `wire-col`):
+				// row 1 is a feature column beside two stacked text columns; row 2 is a
+				// feature, a stacked text column and a second feature. A flat 3-column
+				// grid of nine image cards wraps into three rows (≈950px against the
+				// design's 830). Regroup only inside the wire band.
+				if (root.closest('#wire')) {
+					const cards = [...itemsEl.children];
+					const col = (cls, cardsIn) => {
+						const d = document.createElement('div');
+						d.className = cls;
+						cardsIn.forEach((c) => d.appendChild(c));
+						return d;
+					};
+					const row = (rows) => {
+						const d = document.createElement('div');
+						d.className = 'wire-band';
+						rows.forEach((c) => d.appendChild(c));
+						return d;
+					};
+					if (cards.length >= 5) {
+						const row1 = row([
+							col('wire-col', cards.slice(0, 1)),
+							col('wire-col is-stack', cards.slice(1, 3)),
+							col('wire-col is-stack', cards.slice(3, 5)),
+						]);
+						const rest = cards.slice(5);
+						const row2 = rest.length >= 2
+							? row([
+								col('wire-col', rest.slice(0, 1)),
+								col('wire-col is-stack', rest.slice(1, 3)),
+								...(rest.length >= 4 ? [col('wire-col', rest.slice(3, 4))] : []),
+							])
+							: null;
+						itemsEl.replaceChildren(row1, ...(row2 ? [row2] : []));
+					}
+				}
 				emptyEl.hidden = true;
 			})
 			.catch(() => { /* progressive enhancement: the empty state stays */ });
