@@ -6,21 +6,33 @@ directory (a sibling of `trunk/` and `tags/`), never to `trunk/assets/`.
 
 ## Files
 
-| File | Dimensions | Bytes | Source |
-| --- | ---: | ---: | --- |
-| `icon-128x128.png` | 128 × 128 | 5,176 | Downscaled from the 1024 px master |
-| `icon-256x256.png` | 256 × 256 | 11,909 | Downscaled from the 1024 px master |
-| `banner-772x250.png` | 772 × 250 | 62,668 | Downscaled from the 1544 × 500 banner |
-| `banner-1544x500.png` | 1544 × 500 | 218,096 | HTML/CSS render at 2× |
-| `screenshot-1.png` | 1680 × 1260 | 263,284 | Layer canvas, inspector and edit graph |
-| `screenshot-2.png` | 1680 × 1260 | 246,598 | Rectangle mask in progress |
-| `screenshot-3.png` | 1680 × 1260 | 279,816 | Brand Lock palette, fonts and contrast |
-| `screenshot-4.png` | 1680 × 1260 | 308,861 | Proof view with the export manifest |
-| `screenshot-5.png` | 1680 × 1260 | 258,405 | Edit graph masters, compare and operations |
+The listing uses the **teal** accent — the nvdigitalsolutions.com theme-color —
+on the NV Digital brand palette.
+
+| File | Dimensions | Source |
+| --- | ---: | --- |
+| `icon-128x128.png` | 128 × 128 | Layered-card mark, teal |
+| `icon-256x256.png` | 256 × 256 | Layered-card mark, teal |
+| `banner-772x250.png` | 772 × 250 | Downscaled from `banner-1544x500.png` |
+| `banner-1544x500.png` | 1544 × 500 | 2× render |
+| `screenshot-1.png` | 1680 × 1260 | Layer canvas, inspector and edit graph |
+| `screenshot-2.png` | 1680 × 1260 | Rectangle mask in progress |
+| `screenshot-3.png` | 1680 × 1260 | Brand Lock palette, fonts and contrast |
+| `screenshot-4.png` | 1680 × 1260 | Proof view with the export manifest |
+| `screenshot-5.png` | 1680 × 1260 | Edit graph masters, compare and operations |
 
 All screenshots are 4:3 and use the WordPress.org display ratio (772 × 579).
 Filenames are lowercase; PNGs stay well under the 1 MB icon, 4 MB banner and
 10 MB screenshot limits.
+
+## Palette
+
+The assets use the nvdigitalsolutions.com brand palette: slate `#0f172a`
+page, mint `#c5faf2`, cream `#f8fafc`, and the teal accent `#319b88` (the
+site `theme-color`).
+
+The pre-refresh terracotta/cream originals are kept in `_originals/` (not
+uploaded to SVN).
 
 ## Caption contract
 
@@ -41,11 +53,14 @@ active for the Brand Lock palette. The page rendered
 `[nvoos_media_studio_app mode="canvas-studio" document_id="…"]` with a seeded
 1,800 × 1,200 demo document, a real composite export, and two masters.
 
-- Screenshots: 1680 × 1260 CSS viewport at DPR 2, captured as PNG, then
-  downscaled to 1680 × 1260 with GD (`imagecopyresampled`).
-- Icon: layered-card SVG rendered at 1024 px, then downscaled to 256 and 128.
-- Banner: HTML/CSS at 1544 × 500 rendered at DPR 2, then downscaled to
-  1544 × 500 and 772 × 250.
+The screenshots above were the original capture. The current teal and blue
+sets are rebuilds:
+
+- **Icon and banner** — `bin/generate-wporg-assets.py` draws the layered-card
+  mark on the NV Digital palette with Pillow.
+- **Screenshots** — the original terracotta captures live in `_originals/`;
+  `bin/recolor-wporg-screenshots.py` hue-rotates the warm family to teal while
+  keeping saturation, value, text and the contrast numbers intact.
 
 The demo document, brand tokens, and export are fixtures only; none of that
 content ships in the plugin.
