@@ -83,12 +83,21 @@ const {
 			if (!cards.length) return false;
 			cards.forEach((card, index) => { card.hidden = index >= shown; });
 			const total = cards.length;
-			if (countEl) countEl.textContent = `${Math.min(shown, total)} of ${total} headlines`;
-			if (moreBtn) moreBtn.hidden = shown >= total;
+			const label = `${Math.min(shown, total)} of ${total} headlines`;
+			// Only write the count when it CHANGES: textContent is a childList
+			// mutation inside the observed subtree, so rewriting it on every
+			// observer callback re-armed the observer forever and locked the
+			// main thread (wellness, 60 cards).
+			if (countEl && countEl.textContent !== label) countEl.textContent = label;
+			if (moreBtn && moreBtn.hidden !== (shown >= total)) moreBtn.hidden = shown >= total;
 			return true;
 		};
 		// The feed island fills asynchronously: wait for cards, then paginate.
-		const observer = new MutationObserver(() => apply());
+		// Disconnect once the cards are in — a late fill re-arms via the same
+		// observer only while there are no cards yet.
+		const observer = new MutationObserver(() => {
+			if (apply()) observer.disconnect();
+		});
 		observer.observe(root, { childList: true, subtree: true });
 		apply();
 		moreBtn?.addEventListener('click', () => {
