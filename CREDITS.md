@@ -248,7 +248,7 @@ in the next subsection.
 | `@turf/turf` | ^7.3.2 | MIT | <https://github.com/Turfjs/turf> |
 | `@types/pdfkit` | ^0.17.4 | MIT | <https://github.com/DefinitelyTyped/DefinitelyTyped> |
 | `@woocommerce/woocommerce-rest-api` | ^1.0.1 | MIT | <https://github.com/woocommerce/woocommerce-rest-api-js-lib> |
-| `axios` | ^1.20.0 | MIT | <https://github.com/axios/axios> |
+| `axios` | ^1.21.0 | MIT | <https://github.com/axios/axios> |
 | `canvas` (optional) | ^3.2.3 | MIT | <https://github.com/Automattic/node-canvas> |
 | `chart.js` | ^4.4.7 | MIT | <https://github.com/chartjs/Chart.js> |
 | `cheerio` | ^1.0.0 | MIT | <https://github.com/cheeriojs/cheerio> |
@@ -816,7 +816,7 @@ heavy media work from WordPress. Runtime packages:
 | `@mozilla/readability` | ^0.6.0 | Apache-2.0 | <https://github.com/mozilla/readability> |
 | `@neplex/vectorizer` | ^0.0.5 | MIT | <https://github.com/neplextech/vectorizer> |
 | `@turf/turf` | ^7.0.0 | MIT | <https://github.com/Turfjs/turf> |
-| `axios` | ^1.20.0 | MIT | <https://github.com/axios/axios> |
+| `axios` | ^1.21.0 | MIT | <https://github.com/axios/axios> |
 | `canvas` (optional) | ^3.2.3 | MIT | <https://github.com/Automattic/node-canvas> |
 | `chart.js` | ^4.4.0 | MIT | <https://github.com/chartjs/Chart.js> |
 | `chartjs-node-canvas` (optional) | ^5.0.0 | MIT | <https://github.com/SeanSobey/ChartjsNodeCanvas> |
