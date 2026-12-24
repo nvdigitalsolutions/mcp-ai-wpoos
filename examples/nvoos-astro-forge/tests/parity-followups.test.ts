@@ -44,4 +44,25 @@ describe( 'parity follow-ups — archive newsletter, recipe dose link, advertise
 		const css = await readFile( path.join( src, 'styles', 'global.css' ), 'utf8' );
 		expect( css ).toContain( '.dose-link' );
 	} );
+
+	it( 'the advertise page carries the design layout, format cards and enquiry panel', async () => {
+		const page = await readFile( path.join( src, 'components', 'AdvertisePage.astro' ), 'utf8' );
+		for ( const cls of [ 'advertise-layout', 'format-grid', 'format-card', 'enquiry-panel', 'dialog-callout' ] ) {
+			expect( page ).toContain( cls );
+		}
+		// The enquiry form is honeypot-guarded with a privacy acknowledgement.
+		expect( page ).toContain( 'enquiry-form' );
+		expect( page ).toContain( 'privacy_ack' );
+		expect( page ).toContain( 'hp-field' );
+
+		// PageDetail selects the designed component by slug (like LegalPage).
+		const detail = await readFile( path.join( src, 'components', 'PageDetail.astro' ), 'utf8' );
+		expect( detail ).toContain( 'AdvertisePage' );
+		expect( detail ).toContain( 'DESIGNED_SLUGS' );
+
+		const css = await readFile( path.join( src, 'styles', 'global.css' ), 'utf8' );
+		for ( const cls of [ '.advertise-layout', '.format-grid', '.format-card', '.enquiry-panel', '.enquiry-form' ] ) {
+			expect( css ).toContain( cls );
+		}
+	} );
 } );

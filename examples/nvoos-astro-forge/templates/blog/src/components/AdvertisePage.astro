@@ -1,0 +1,187 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The designed advertise page (Proposal 229 §8.22) — the
+ * design's `advertise-page` route: the inner-page header ("Partner with NUGL"
+ * / "Be part of the conversation."), the two-column `advertise-layout` (the
+ * `format-grid` of format cards + the "Who reads NUGL" callout on the left;
+ * the `enquiry-panel` with the enquiry form on the right).
+ *
+ * The source WordPress page carries an empty body (`<p></p>`), so the page is
+ * rendered from this component instead of the CMS copy — the same approach the
+ * legal pages take (LegalPage). The enquiry form posts through the forge's form
+ * transport when configured (manifest.forms); with no endpoint it renders the
+ * form and answers its submit with a clear "not connected yet" message rather
+ * than posting to a dead endpoint.
+ */
+import manifestJson from '../../nvoos.json';
+
+const manifest = manifestJson as {
+	forms?: { endpoint?: string; delivery?: 'bridge' | 'direct' };
+};
+
+const configuredEndpoint = (
+	import.meta.env.NVOOS_FORGE_FORMS_ENDPOINT ||
+	manifest.forms?.endpoint ||
+	''
+).replace( /\/+$/, '' );
+const formAction =
+	manifest.forms?.delivery === 'direct'
+		? '/api/forms/submit'
+		: configuredEndpoint
+			? `${ configuredEndpoint }/forms/submit`
+			: '';
+
+// The design's advertising formats (`fs`) and interest options
+// (`/api/v1/enquiries/options` — the same list the SPA's select renders).
+const formats: Array< [ string, string ] > = [
+	[
+		'Sponsored stories',
+		'Clearly labelled long-form features written with the NUGL editorial team and published alongside our original reporting.',
+	],
+	[
+		'Display placements',
+		'Section and article placements across Business, Culture, Wellness, Grow and Recipes. Every placement is marked as advertising.',
+	],
+	[
+		'Newsletter sponsorship',
+		'A presenting slot in the NUGL Brief once newsletters launch, written in the Brief\u2019s voice.',
+	],
+	[
+		'Brand collaborations',
+		'Culture, community and event partnerships, from the Kaya world to the wider cannabis industry.',
+	],
+];
+const interests = [ 'Sponsored story', 'Display placements', 'Newsletter sponsorship', 'Brand collaboration', 'Events', 'Other' ];
+---
+
+<div class="wrap page-grid" data-testid="advertise-page">
+	<div class="page-header">
+		<span class="eyebrow">Partner with NUGL</span>
+		<h1>Be part of the conversation.</h1>
+		<p>NUGL readers come for independent cannabis reporting and stay for the culture, science and ideas around it. Partnerships are clearly labelled and built to sit comfortably beside our journalism.</p>
+	</div>
+	<div class="advertise-layout">
+		<div>
+			<div class="format-grid">
+				{ formats.map( ( [ name, copy ] ) => (
+					<div class="format-card" data-testid="ad-format">
+						<span class="eyebrow">Format</span>
+						<h3>{ name }</h3>
+						<p>{ copy }</p>
+					</div>
+				) ) }
+			</div>
+			<div class="dialog-callout">
+				<strong>Who reads NUGL</strong>
+				<p>Curious adults across the cannabis world: industry professionals following policy and business, wellness readers exploring the science, growers, home cooks and culture fans. We share verified audience figures directly with partners on request.</p>
+			</div>
+		</div>
+		<div class="enquiry-panel">
+			<h2>Start an enquiry.</h2>
+			<form class="enquiry-form" method="post" action={ formAction || undefined } novalidate data-enquiry-form data-testid="enquiry-form">
+				<div class="form-grid">
+					<div class="form-field">
+						<label for="enquiry-name">Your name</label>
+						<input id="enquiry-name" name="name" type="text" autocomplete="name" data-testid="enquiry-name" />
+					</div>
+					<div class="form-field">
+						<label for="enquiry-email">Work email</label>
+						<input id="enquiry-email" name="email" type="email" autocomplete="email" data-testid="enquiry-email" />
+					</div>
+					<div class="form-field">
+						<label for="enquiry-company">Company or brand</label>
+						<input id="enquiry-company" name="company" type="text" data-testid="enquiry-company" />
+					</div>
+					<div class="form-field">
+						<label for="enquiry-interest">Interested in</label>
+						<select id="enquiry-interest" name="interest" data-testid="enquiry-interest">
+							<option value="">Choose one\u2026</option>
+							{ interests.map( ( interest ) => <option value={ interest }>{ interest }</option> ) }
+						</select>
+					</div>
+					<div class="form-field">
+						<label for="enquiry-budget">Budget (optional)</label>
+						<input id="enquiry-budget" name="budget" type="text" data-testid="enquiry-budget" />
+					</div>
+					<div class="form-field">
+						<label for="enquiry-timing">Timing (optional)</label>
+						<input id="enquiry-timing" name="timing" type="text" data-testid="enquiry-timing" />
+					</div>
+				</div>
+				<div class="form-field">
+					<label for="enquiry-message">Tell us about your goals</label>
+					<textarea id="enquiry-message" name="message" rows="5" data-testid="enquiry-message"></textarea>
+				</div>
+				<input class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true" name="website" value="" />
+				<label class="consent-row">
+					<input type="checkbox" name="privacy_ack" value="1" data-testid="enquiry-privacy" />
+					<span>I understand NUGL will store these details to respond to my enquiry, as described in the <a href="/privacy-policy/">privacy policy</a>.</span>
+				</label>
+				<button class="black-button" type="submit" data-testid="enquiry-submit"><span data-enquiry-submit-label>Send enquiry</span> <span class="plus">+</span></button>
+				<p class="field-error form-level" data-enquiry-error hidden role="alert"></p>
+				<div class="dialog-callout receipt" data-enquiry-receipt role="status" hidden>
+					<strong>Thanks — your enquiry is with the NUGL partnerships team.</strong>
+					<p>It\u2019s saved for the NUGL partnerships team, who will reply personally. Automatic email acknowledgements are not switched on yet.</p>
+				</div>
+			</form>
+		</div>
+	</div>
+</div>
+<script is:inline>
+	(() => {
+		const form = document.querySelector( '[data-enquiry-form]' );
+		if ( ! form ) return;
+		const errorEl = form.querySelector( '[data-enquiry-error]' );
+		const receiptEl = form.querySelector( '[data-enquiry-receipt]' );
+		const submitBtn = form.querySelector( '[data-enquiry-submit-label]' );
+		const action = form.getAttribute( 'action' ) || '';
+		const showError = ( message ) => {
+			if ( errorEl ) {
+				errorEl.hidden = false;
+				errorEl.textContent = message;
+			}
+		};
+		form.addEventListener( 'submit', ( event ) => {
+			event.preventDefault();
+			if ( errorEl ) errorEl.hidden = true;
+			const data = new FormData( form );
+			const honeypot = String( data.get( 'website' ) || '' ).trim();
+			if ( honeypot !== '' ) return; // hp-field bot floor — silently drop.
+			if ( ! data.get( 'name' ) || ! data.get( 'email' ) || ! data.get( 'message' ) ) {
+				showError( 'Please add your name, email and a short message.' );
+				return;
+			}
+			if ( ! data.get( 'privacy_ack' ) ) {
+				showError( 'Please confirm the privacy note so we can store your enquiry.' );
+				return;
+			}
+			if ( ! action ) {
+				// No form transport configured (manifest.forms) — never post to a dead
+				// endpoint; say so plainly instead.
+				showError( 'Enquiries are not connected yet. Email info@nugl.com and we\u2019ll respond.' );
+				return;
+			}
+			if ( submitBtn ) submitBtn.textContent = 'Sending\u2026';
+			fetch( action, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+				body: JSON.stringify( { form: 'advertise-enquiry', fields: Object.fromEntries( data.entries() ), honeypot: '', timestamp: Date.now(), page: window.location.href } ),
+			} )
+				.then( ( res ) => res.json().catch( () => ( {} ) ).then( ( body ) => ( { ok: res.ok, body } ) ) )
+				.then( ( { ok, body } ) => {
+					if ( submitBtn ) submitBtn.textContent = 'Send enquiry';
+					if ( ok && body && body.ok ) {
+						form.reset();
+						if ( receiptEl ) receiptEl.hidden = false;
+					} else {
+						showError( ( body && body.message ) || 'Something went wrong. Please try again.' );
+					}
+				} )
+				.catch( () => {
+					if ( submitBtn ) submitBtn.textContent = 'Send enquiry';
+					showError( 'Something went wrong. Please try again.' );
+				} );
+		} );
+	})();
+</script>
