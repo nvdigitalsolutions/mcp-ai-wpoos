@@ -14,7 +14,8 @@ import Base from '../layouts/Base.astro';
 import SmartImage from './SmartImage.astro';
 import BookmarkButton from './BookmarkButton.astro';
 import DesignRenderer from './design/DesignRenderer.astro';
-import { render } from 'astro:content';
+import { render, getCollection } from 'astro:content';
+import NuglArticle from './NuglArticle.astro';
 import { jsonLdFor, renderJsonLd } from '../lib/seo.ts';
 import { buildGraph, homeCrumb } from '../lib/seo-graph.ts';
 import manifest from '../../nvoos.json';
@@ -62,6 +63,20 @@ const isRecipe =
 const doseLinkUrl = isRecipe
 	? doseHref( String( post.data.title ?? '' ), pageUrl ? new URL( pageUrl ).pathname : postPath( post, postShape ) )
 	: '';
+// Proposal 229 §8.23 — the designed article template (the design's
+// article-reading page) is rendered on the designed layout only; other
+// profiles keep the generic post detail below.
+const designed = ( manifest as { home?: { layout?: string } } ).home?.layout === 'nugl-wire';
+let related: any[] = [];
+if ( designed ) {
+	const cats = ( post.data.categories ?? [] ) as string[];
+	const all = await getCollection( 'posts' );
+	related = all
+		.filter( ( p: any ) => String( p.id ) !== String( post.id ) )
+		.filter( ( p: any ) => ( p.data.categories ?? [] ).some( ( c: string ) => cats.includes( c ) ) )
+		.sort( ( a: any, b: any ) => String( b.data.date ?? '' ).localeCompare( String( a.data.date ?? '' ) ) )
+		.slice( 0, 3 );
+}
 // og:image points at the build-time card when the ogImages surface is on.
 const ogImage =
 	manifest.surfaces?.ogImages && Astro.site
@@ -70,6 +85,9 @@ const ogImage =
 ---
 
 <Base title={seoTitle} description={seoDescription} canonical={pageUrl} ogImage={ogImage} seo={post.data.seo} markdownHref={postMarkdownPath(post, postShape)}>
+	{ designed ? (
+		<NuglArticle post={ post } body={ body } path={ postPath( post, postShape ) } related={ related } />
+	) : (
 	<article class="post">
 		{/* Pagefind: stories are the other half of the directory's filter vocabulary
 		    (type=Story), so one search UI can separate them from places. */}
@@ -96,5 +114,6 @@ const ogImage =
 			<a class="dose-link" data-testid="article-dose-link" href={doseLinkUrl}>Check the dose →</a>
 		)}
 	</article>
+	) }
 	<script type="application/ld+json" set:html={renderJsonLd(jsonLd)} />
 </Base>

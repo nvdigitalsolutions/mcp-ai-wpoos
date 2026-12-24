@@ -89,4 +89,38 @@ describe( 'parity follow-ups — archive newsletter, recipe dose link, advertise
 		const css = await readFile( path.join( src, 'styles', 'global.css' ), 'utf8' );
 		expect( css ).toContain( '.select-wrap' );
 	} );
+
+	it( 'the designed article template carries the design reading page', async () => {
+		const article = await readFile( path.join( src, 'components', 'NuglArticle.astro' ), 'utf8' );
+		for ( const cls of [
+			'article-page',
+			'reading-progress',
+			'breadcrumbs',
+			'article-header',
+			'article-byline',
+			'article-author',
+			'article-hero',
+			'article-reading',
+			'article-body',
+			'article-content',
+			'article-source',
+			'article-aside',
+			'more-stories',
+		] ) {
+			expect( article ).toContain( cls );
+		}
+		expect( article ).toContain( 'data-testid="article-title"' );
+		expect( article ).toContain( 'Keep exploring.' );
+		expect( article ).toContain( 'dose-link' );
+
+		// PostDetail renders the designed template on the designed layout only.
+		const detail = await readFile( path.join( src, 'components', 'PostDetail.astro' ), 'utf8' );
+		expect( detail ).toContain( 'NuglArticle' );
+		expect( detail ).toContain( "nugl-wire" );
+
+		const css = await readFile( path.join( src, 'styles', 'global.css' ), 'utf8' );
+		for ( const cls of [ '.article-reading', '.article-aside', '.article-hero', '.more-stories', '.reading-progress' ] ) {
+			expect( css ).toContain( cls );
+		}
+	} );
 } );
