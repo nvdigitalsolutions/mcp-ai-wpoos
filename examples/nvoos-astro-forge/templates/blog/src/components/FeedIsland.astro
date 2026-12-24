@@ -38,9 +38,15 @@ interface Props {
 	 * a `.section-wire-page`; absent / 0 → the whole list composes with `Sa()`.
 	 */
 	leadCount?: number;
+	/**
+	 * Append the design's recipe "Check the dose →" link to each card (the
+	 * recipes section page). The link opens the edible dosage calculator
+	 * prefilled from the recipe title + url (Proposal 229 §8.22).
+	 */
+	doseLink?: boolean;
 }
 
-const { name, imageHosts = [], title, maxItems = 120, tag = 'section', showSummary = false, heading, leadCount = 0 } = Astro.props;
+const { name, imageHosts = [], title, maxItems = 120, tag = 'section', showSummary = false, heading, leadCount = 0, doseLink = false } = Astro.props;
 const route = `/api/feed/${ encodeURIComponent( name ) }`;
 const hostsJson = JSON.stringify( imageHosts.map( ( host ) => host.toLowerCase() ) );
 const Wrapper = tag;
@@ -52,7 +58,7 @@ const Wrapper = tag;
 	<div class:list={['feed-list__items', showSummary && 'wire-grid-single']} data-feed-items></div>
 	<p class="feed-list__empty" data-feed-empty>No headlines right now.</p>
 </Wrapper>
-<script is:inline define:vars={{ route, hostsJson, maxItems, feedName: name, showSummary, leadCount }}>
+<script is:inline define:vars={{ route, hostsJson, maxItems, feedName: name, showSummary, leadCount, doseLink }}>
 	(() => {
 		const root = document.querySelector(`.feed-island[data-feed="${CSS.escape(feedName)}"]`);
 		if (!root) return;
@@ -89,7 +95,19 @@ const Wrapper = tag;
 			if (SOURCE_NAMES[base]) return SOURCE_NAMES[base];
 			return base.replace(/\.(com|net|org|co|uk|news|blog)$/i, '').split(/[.-]/).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 		};
-		fetch(route, { credentials: 'same-origin' })
+		// Proposal 229 §8.22 — the design's wire status ("Connected" / "Saved
+		// edition" / "Unavailable") + the manual refresh button. The island owns the
+		// fetch; it publishes its state on itemsEl (data-feed-state /
+		// data-feed-retrieved) and a bubbling 'feed:state' event the wire band's
+		// status + refresh control listen to.
+		const setState = (state, retrievedAt) => {
+			itemsEl.setAttribute('data-feed-state', state);
+			if (retrievedAt) itemsEl.setAttribute('data-feed-retrieved', retrievedAt);
+			itemsEl.dispatchEvent(new CustomEvent('feed:state', { bubbles: true, detail: { state, retrievedAt: retrievedAt || '' } }));
+		};
+		const load = () => {
+			setState('updating');
+			fetch(route, { credentials: 'same-origin' })
 			.then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
 			.then((data) => {
 				// Keep the WHOLE list so a topic filter can filter first and slice
@@ -97,7 +115,7 @@ const Wrapper = tag;
 				// Slicing at fetch time made every topic whose items sat beyond the
 				// first `maxItems` look empty (the wire has 1 cannabis item at ~#30).
 				const all = Array.isArray(data && data.items) ? data.items : [];
-				if (!all.length) return;
+				if (!all.length) { setState('stale', (data && data.retrieved_at) || ''); return; }
 				const cardHtml = (item) => {
 					const img = item.image_url && imageAllowed(item.image_url)
 						? `<figure class="feed-card__media"><img class="feed-card__image" src="${esc(item.image_url)}" alt="" loading="lazy" decoding="async"></figure>`
@@ -130,7 +148,17 @@ const Wrapper = tag;
 					// `publisher_name` / `source_url`; the design's per-section feed
 					// carries `summary` / `publisher` / `url`. Accept both.
 					const summary = item.summary || item.content || '';
-					return `<article class="feed-card" data-category="${esc(String(catRaw || '').toLowerCase())}">${img}<div class="feed-card__body">${metaRow}${titleText}${showSummary && summary ? `<p class="feed-summary">${esc(summary)}</p>` : ''}${sourceLink}</div></article>`;
+					// The design's recipe "Check the dose →" link (recipes section only): the
+					// calculator prefilled from the recipe title + url (the same query the
+					// server-side doseHref builds).
+					const dose = doseLink && item.title
+						? (() => {
+							const oil = /oils?|gumm|tincture|coconut|olive|mct/i.test(item.title) && !/butter/i.test(item.title);
+							const q = new URLSearchParams({ tab: 'thc', ft: oil ? 'oil' : 'butter', fat: '1', fatu: 'cup', from: String(item.title).slice(0, 140), fromUrl: String(item.url || item.source_url || '') });
+							return `<a class="dose-link" data-testid="recipe-dose-link" href="/tools/edible-dosage-calculator?${esc(q.toString())}">Check the dose →</a>`;
+						})()
+						: '';
+					return `<article class="feed-card news-card ${img ? 'has-img' : 'is-text'}" data-category="${esc(String(catRaw || '').toLowerCase())}">${img}<div class="feed-card__body">${metaRow}${titleText}${showSummary && summary ? `<p class="feed-summary">${esc(summary)}</p>` : ''}${sourceLink}</div>${dose}</article>`;
 				};
 				const compose = () => {
 					// Proposal 229 §8.21 — the design's band composition, always run
@@ -228,11 +256,13 @@ const Wrapper = tag;
 				itemsEl.__feedRender = (list) => render(list);
 				render(all);
 				emptyEl.hidden = true;
+				setState(data && data.stale ? 'stale' : 'live', (data && data.retrieved_at) || '');
 				// The design recomputes the column count on resize (`Na()`); recompose
 				// the bands when the breakpoint (900px / 680px) changes. Re-run `compose`
 				// on the existing cards (the card DOM is reused; only the band wrap
 				// changes).
-				if (root.closest('#wire') || root.closest('.section-wire-page')) {
+				if ((root.closest('#wire') || root.closest('.section-wire-page')) && !itemsEl.__resizeBound) {
+					itemsEl.__resizeBound = true;
 					let lastCols = window.innerWidth <= 680 ? 1 : window.innerWidth <= 900 ? 2 : 3;
 					let resizeTimer = 0;
 					window.addEventListener('resize', () => {
@@ -248,6 +278,9 @@ const Wrapper = tag;
 					});
 				}
 			})
-			.catch(() => { /* progressive enhancement: the empty state stays */ });
+			.catch(() => { setState('error'); /* progressive enhancement: the empty state stays */ });
+		};
+		itemsEl.__feedRefresh = load;
+		load();
 	})();
 </script>

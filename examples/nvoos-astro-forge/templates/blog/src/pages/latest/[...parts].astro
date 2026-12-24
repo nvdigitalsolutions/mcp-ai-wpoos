@@ -16,6 +16,7 @@ import PageHeader from '../../components/PageHeader.astro';
 import PageToolbar from '../../components/PageToolbar.astro';
 import StoryGrid from '../../components/StoryGrid.astro';
 import Pagination from '../../components/Pagination.astro';
+import NewsletterBand from '../../components/home/NewsletterBand.astro';
 import manifest from '../../../nvoos.json';
 import { getCollection } from 'astro:content';
 import { jsonLdFor, renderJsonLd } from '../../lib/seo.ts';
@@ -45,6 +46,11 @@ const current = paginate(posts, LATEST_PAGE_SIZE)[page - 1] ?? [];
 
 const title = latestTitle(page);
 const description = 'Every original story, newest first.';
+// Proposal 229 §8.22 — the design's archive page ends with the newsletter band
+// (the same band the home/section pages carry); its digest preview reads the
+// wire feed seam.
+const feeds = ( manifest as { feeds?: Array<{ name: string }> } ).feeds ?? [];
+const wireFeed = feeds.find( ( feed ) => feed.name === 'wire' ) ?? feeds[ 0 ];
 const pageUrl = Astro.site ? new URL(latestPagePath(page), Astro.site).href : undefined;
 const jsonLd = buildGraph(
 	Astro.site,
@@ -66,5 +72,6 @@ const hrefFor = (target: number) => latestPagePath(target);
 		)}
 		<Pagination page={page} totalPages={totalPages} hrefFor={hrefFor} />
 	</article>
+	<NewsletterBand feed={ wireFeed?.name } />
 	<script type="application/ld+json" set:html={renderJsonLd(jsonLd)} />
 </Base>

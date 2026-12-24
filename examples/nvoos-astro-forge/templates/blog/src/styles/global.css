@@ -6182,6 +6182,70 @@ h3.legacy-heading {
 	background: #538600;
 	box-shadow: 0 0 0 3px #c2ff36;
 }
+
+/* Proposal 229 §8.22 — the wire live-refresh cluster (the design's
+ * `.live-refresh` in the top line): the feed status (`.feed-state` + the
+ * `.feed-dot`) and the manual refresh button (`.refresh-button`). The status
+ * reads "Updating" / "Connected" / "Saved edition" / "Unavailable"; the dot
+ * only lights lime when the feed is live or cached. */
+.live-refresh {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+.live-refresh .feed-state {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 10px;
+	font-weight: 800;
+	letter-spacing: 0.07em;
+	text-transform: uppercase;
+	color: #c5cfb9;
+}
+.live-refresh .feed-dot {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: #658047;
+}
+.live-refresh .feed-state.live .feed-dot {
+	background: #538600;
+	box-shadow: 0 0 0 3px var( --forge-accent, #c2ff36 );
+}
+.refresh-button {
+	display: flex;
+	padding: 7px;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	color: #d8e0d2;
+	cursor: pointer;
+}
+.refresh-button:hover {
+	color: var( --forge-accent, #c2ff36 );
+}
+.refresh-button svg {
+	width: 17px;
+	height: 17px;
+}
+.refresh-button:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+@media ( prefers-reduced-motion: no-preference ) {
+	.refresh-button:not( :disabled ) svg {
+		transition: transform 0.2s ease;
+	}
+	.refresh-button[aria-busy='true'] svg {
+		animation: feed-refresh-spin 0.9s linear infinite;
+	}
+	@keyframes feed-refresh-spin {
+		to {
+			transform: rotate( 360deg );
+		}
+	}
+}
 .news-page__head {
 	width: 100%;
 }
@@ -7085,6 +7149,109 @@ h3.legacy-heading {
 	text-transform: uppercase;
 	color: var( --forge-accent, #c2ff36 );
 }
+/* Proposal 229 §8.22 — the advertise page (the design's `advertise-layout`,
+ * `format-grid` + `format-card`, the `enquiry-panel` and its form). The
+ * design's two-column layout: 1.1fr (formats + callout) / 1fr (enquiry). */
+.advertise-layout {
+	display: grid;
+	gap: 48px;
+	align-items: start;
+	grid-template-columns: minmax( 0, 1.1fr ) minmax( 0, 1fr );
+}
+.format-grid {
+	display: grid;
+	gap: 18px;
+	grid-template-columns: 1fr 1fr;
+}
+.format-card {
+	border-top: 3px solid var( --forge-ink, #171916 );
+	padding-top: 14px;
+}
+.format-card .eyebrow {
+	color: #59712a;
+}
+.format-card h3 {
+	margin: 8px 0;
+	font-size: 22px;
+	letter-spacing: -0.045em;
+}
+.format-card p {
+	color: var( --forge-muted, #6c7168 );
+	font-size: 15px;
+	line-height: 1.65;
+}
+.enquiry-panel {
+	padding: 28px;
+	background: var( --forge-surface-alt, #f0f2ec );
+}
+.enquiry-panel h2 {
+	margin-bottom: 18px;
+	font-size: 30px;
+	letter-spacing: -0.06em;
+}
+.enquiry-form .form-grid {
+	display: grid;
+	gap: 0 14px;
+	grid-template-columns: 1fr 1fr;
+}
+.form-field {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin-bottom: 14px;
+	font-size: 13px;
+	font-weight: 700;
+}
+.form-field input,
+.form-field select,
+.form-field textarea {
+	min-width: 0;
+	padding: 12px;
+	border: 1px solid var( --forge-line, #d9dcd3 );
+	border-radius: 0;
+	background: var( --forge-surface, #fff );
+	color: var( --forge-ink, #171916 );
+	font: inherit;
+	font-size: 15px;
+	font-weight: 500;
+}
+.hp-field {
+	position: absolute;
+	left: -9999px;
+	width: 1px;
+	height: 1px;
+	opacity: 0;
+}
+.field-error {
+	margin-top: 6px;
+	color: #a1260b;
+	font-size: 13px;
+	font-weight: 700;
+}
+.field-error.form-level {
+	margin-top: 10px;
+}
+.enquiry-form .black-button {
+	margin-top: 18px;
+}
+.enquiry-form .receipt p {
+	margin-top: 10px;
+	line-height: 1.6;
+}
+@media ( max-width: 900px ) {
+	.advertise-layout,
+	.format-grid {
+		grid-template-columns: 1fr;
+	}
+}
+@media ( max-width: 680px ) {
+	.form-grid {
+		grid-template-columns: 1fr;
+	}
+	.enquiry-panel {
+		padding: 20px 16px;
+	}
+}
 .dialog-callout {
 	margin-top: 0.75rem;
 	padding: 1rem;
@@ -7847,6 +8014,24 @@ h3.legacy-heading {
 	letter-spacing: -0.02em;
 	color: var( --forge-ink, #171916 );
 }
+/* Proposal 229 §8.22 — the recipes "Check the dose →" link (a section-feed
+ * card in the recipes section and the recipe article). The design paints it a
+ * deep leaf green with a underline offset and keeps it tight to the copy. */
+.dose-link {
+	display: inline-block;
+	margin: 4px 0 14px;
+	color: #3d5a12;
+	font-size: 12px;
+	font-weight: 800;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+	align-self: flex-start;
+}
+.section-wire-page .feed-card .dose-link,
+.section-feed .feed-card .dose-link {
+	display: block;
+	margin-top: 8px;
+}
 .feed-summary {
 	display: -webkit-box;
 	-webkit-line-clamp: 2;
@@ -7869,6 +8054,11 @@ h3.legacy-heading {
 	padding-block: 14px;
 	font-size: 0.75rem;
 	color: var( --forge-muted, #6c7168 );
+}
+/* The design's per-section disclaimer line under the footer base copy
+ * (business/wellness/recipes carry one) — a quieter ink than the base line. */
+.section-feed-foot .feed-disclaimer {
+	color: var( --forge-muted, #3f443b );
 }
 .section-feed-foot .outline-button {
 	display: inline-flex;

@@ -79,4 +79,47 @@ describe( 'feeds — components (Phase 3)', () => {
 		// `repeat(3, minmax(0,1fr))` on .wire-band would fight it.
 		expect( css ).toMatch( /\.wire-band\s*\{[^}]*grid-template-columns:\s*repeat\(\s*var\(\s*--cols/ );
 	} );
+
+	it( 'SectionWirePage renders the per-section disclaimer + the recipes footer line', async () => {
+		const src = await readFile( path.join( components, 'SectionWirePage.astro' ), 'utf8' );
+		// Proposal 229 §8.22 — the design maps a section to a legal disclaimer
+		// (business/wellness/recipes); the footer swaps its base line for recipes.
+		expect( src ).toContain( 'disclaimer' );
+		expect( src ).toContain( 'feed-disclaimer' );
+		expect( src ).toContain( 'data-testid="section-feed-disclaimer"' );
+		expect( src ).toContain( 'Recipes link to their original creators.' );
+		expect( src ).toContain( 'sectionSlug' );
+
+		const css = await readFile(
+			path.join( here, '..', 'templates', 'blog', 'src', 'styles', 'global.css' ),
+			'utf8'
+		);
+		expect( css ).toContain( '.feed-disclaimer' );
+	} );
+
+	it( 'the wire band carries the design live-refresh cluster + feed-state status', async () => {
+		const src = await readFile( path.join( components, 'WireBand.astro' ), 'utf8' );
+		// Proposal 229 §8.22 — the design's wire top-line: feed state + refresh.
+		expect( src ).toContain( 'live-refresh' );
+		expect( src ).toContain( 'feed-state' );
+		expect( src ).toContain( 'feed-dot' );
+		expect( src ).toContain( 'refresh-button' );
+		expect( src ).toContain( 'data-testid="wire-status"' );
+		expect( src ).toContain( 'data-testid="wire-refresh"' );
+		expect( src ).toContain( "feed:state" );
+		expect( src ).toContain( '__feedRefresh' );
+
+		const island = await readFile( path.join( components, 'FeedIsland.astro' ), 'utf8' );
+		// The island publishes its state and exposes a refetch hook for the button.
+		expect( island ).toContain( "dispatchEvent(new CustomEvent('feed:state'" );
+		expect( island ).toContain( 'itemsEl.__feedRefresh' );
+
+		const css = await readFile(
+			path.join( here, '..', 'templates', 'blog', 'src', 'styles', 'global.css' ),
+			'utf8'
+		);
+		expect( css ).toContain( '.live-refresh' );
+		expect( css ).toContain( '.refresh-button' );
+		expect( css ).toContain( '.feed-state.live .feed-dot' );
+	} );
 } );

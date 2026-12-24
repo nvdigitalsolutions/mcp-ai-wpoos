@@ -19,6 +19,7 @@ import { jsonLdFor, renderJsonLd } from '../lib/seo.ts';
 import { buildGraph, homeCrumb } from '../lib/seo-graph.ts';
 import manifest from '../../nvoos.json';
 import { postMarkdownPath, postPath, type PostRouteShape } from '../lib/post-routes.ts';
+import { doseHref } from '../lib/dose-link.ts';
 
 interface Props {
 	post: any;
@@ -49,6 +50,18 @@ const jsonLd = buildGraph(
 		...(pageUrl ? [ { name: seoTitle, url: pageUrl } ] : []),
 	]
 );
+// Proposal 229 §8.22 — a recipe article carries the design's "Check the dose →"
+// link (open the edible dosage calculator prefilled from this recipe). The
+// recipes section is the profile's section whose slug is `recipes`; its posts
+// carry that section's category.
+const recipeSection = ( ( manifest as { sections?: Array<{ slug: string; category: string }> } ).sections ?? [] ).find(
+	( section ) => section.slug === 'recipes'
+);
+const isRecipe =
+	!! recipeSection && ( ( post.data.categories ?? [] ) as string[] ).includes( recipeSection.category );
+const doseLinkUrl = isRecipe
+	? doseHref( String( post.data.title ?? '' ), pageUrl ? new URL( pageUrl ).pathname : postPath( post, postShape ) )
+	: '';
 // og:image points at the build-time card when the ogImages surface is on.
 const ogImage =
 	manifest.surfaces?.ogImages && Astro.site
@@ -78,6 +91,9 @@ const ogImage =
 			<div class="post-body">
 				<Content />
 			</div>
+		)}
+		{isRecipe && (
+			<a class="dose-link" data-testid="article-dose-link" href={doseLinkUrl}>Check the dose →</a>
 		)}
 	</article>
 	<script type="application/ld+json" set:html={renderJsonLd(jsonLd)} />

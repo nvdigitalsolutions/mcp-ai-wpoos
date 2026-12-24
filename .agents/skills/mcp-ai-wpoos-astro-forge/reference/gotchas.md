@@ -738,3 +738,57 @@ the design's 1320 (420px). Cause: `.site-main`'s `padding: 2rem` + a 1320
 max-width. The home/news fix released `.site-main` for full-bleed bands; the
 section page needs the same (release the main for `.section-wire-page` and
 re-constrain its `.wrap` to the measure, no gutter at ≥84rem).
+
+## A design control the template does not carry cannot be faked statically (2026-12-25)
+
+The wire band's live-refresh cluster (the design's `.live-refresh`:
+`.feed-state` + `.refresh-button`) was missing because the forge's wire
+status was a static "Connected" label. A refresh button needs a fetcher: the
+`FeedIsland` owns the `/api/feed/<name>` fetch, so it publishes its state
+(`data-feed-state` + a `feed:state` event) and exposes `itemsEl.__feedRefresh
+= load`; the band's script only listens and calls the hook. Bind the
+resize listener ONCE (`itemsEl.__resizeBound`) — a refetch re-runs `load()`
+and would otherwise add another `resize` listener per refresh.
+
+The status message is the wire footer's FIRST line (design `ba()`), not a
+separate element: "Fetched just now. Refreshes every 5 minutes." on success,
+"Last successful retrieval …" when stale, "News wire temporarily unavailable."
+on failure. The route's body carries `stale` + `retrieved_at` (not the SPA's
+`mode`) — map `stale ? 'stale' : 'live'`.
+
+## A designed page whose CMS body is empty is a COMPONENT-owned page
+
+`/advertise/` in staging WordPress is an empty `<p></p>`; the design renders
+it from its SPA bundle (the format grid + the enquiry form). A designed page
+like this is selected by SLUG in `PageDetail` (a `DESIGNED_SLUGS` map, like
+`LEGAL_SLUGS`) and rendered by its own component — do not seed copy into
+`nugl.content/pages/` when the layout itself is the design. Its form posts
+through the forge form transport only when `manifest.forms` is configured;
+with none it says "Enquiries are not connected yet" instead of posting to a
+dead endpoint (the same rule the Form.astro cta branch follows).
+
+## A recipe link prefills the calculator — copy the design's query helper
+
+The recipe "Check the dose →" link is not a bare link to the calculator: the
+design builds `/tools/edible-dosage-calculator?tab=thc&ft=<oil|butter>&fat=1
+&fatu=cup&from=<title 140>&fromUrl=<url>` with `ft=oil` when the title reads
+oil/gummy/tincture/coconut/olive/mct and not butter. `lib/dose-link.ts`
+(`doseHref`) is the one helper; the cards (island, recipes section only) and
+the article page call it — never an inline copy.
+
+## Design card classes can carry state suffixes the forge ignores
+
+The design's cards are `news-card feed-card has-img|is-text`. Adding the
+alias to both `FeedCard.astro` and the island's card HTML keeps the class-set
+diff clean; the state suffix is harmless (no forge CSS targets it). Do not
+scope a new `.feed-state` rule globally when the wire PANEL also uses
+`.feed-state` (`WirePanel.astro`) — scope the new rules under `.live-refresh`.
+
+## A per-section disclaimer is profile data, not a template switch
+
+The design's `hi` map (business / wellness / recipes) is a section property:
+add `sections[].disclaimer` to `ForgeSectionLanding` (profile → manifest →
+`SectionLanding`), render it as the `.feed-disclaimer` span in the footer,
+and swap the base line for recipes ("Recipes link to their original
+creators.") on `sectionSlug === 'recipes'` — do not hardcode the copy in the
+component.

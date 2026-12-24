@@ -1,0 +1,78 @@
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview Proposal 229 §8.22 — the remaining chrome parity follow-ups.
+ *
+ * The class-set diff between the rendered design (nugl.com) and the forged
+ * page named a set of design elements the template did not carry yet:
+ *
+ *   - the newsletter band under the archive index (`/latest/`);
+ *   - the recipes "Check the dose →" link (`dose-link`) on recipe cards and on
+ *     the article page, pointing at the edible dosage calculator;
+ *   - the advertise page (`advertise-layout` / `format-grid` / `format-card` /
+ *     `enquiry-panel` + the enquiry form).
+ *
+ * These are source-level contract assertions (the components only compile
+ * inside a scaffolded project, like feeds-island.test.ts).
+ */
+
+import { describe, expect, it } from 'vitest';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+
+const src = path.join( import.meta.dirname, '..', 'templates', 'blog', 'src' );
+
+describe( 'parity follow-ups — archive newsletter, recipe dose link, advertise page', () => {
+	it( 'the archive index renders the newsletter band under the grid', async () => {
+		const latest = await readFile( path.join( src, 'pages', 'latest', '[...parts].astro' ), 'utf8' );
+		// The design's archive page ends with the newsletter section (Nb()).
+		expect( latest ).toContain( 'NewsletterBand' );
+		expect( latest ).toContain( '<NewsletterBand' );
+		expect( latest ).toContain( 'wire' );
+	} );
+
+	it( 'recipe cards and recipe articles carry the dose link to the calculator', async () => {
+		const island = await readFile( path.join( src, 'components', 'FeedIsland.astro' ), 'utf8' );
+		const detail = await readFile( path.join( src, 'components', 'PostDetail.astro' ), 'utf8' );
+		// The design appends `<a class="dose-link" …>Check the dose →</a>` only to
+		// recipes (the section feed's `art` flag; the article page's section).
+		expect( island ).toContain( 'dose-link' );
+		expect( island ).toContain( 'Check the dose' );
+		expect( detail ).toContain( 'dose-link' );
+		expect( detail ).toContain( 'Check the dose' );
+		expect( island + detail ).toContain( '/tools/edible-dosage-calculator' );
+
+		const css = await readFile( path.join( src, 'styles', 'global.css' ), 'utf8' );
+		expect( css ).toContain( '.dose-link' );
+	} );
+
+	it( 'the advertise page carries the design layout, format cards and enquiry panel', async () => {
+		const page = await readFile( path.join( src, 'components', 'AdvertisePage.astro' ), 'utf8' );
+		for ( const cls of [ 'advertise-layout', 'format-grid', 'format-card', 'enquiry-panel', 'dialog-callout' ] ) {
+			expect( page ).toContain( cls );
+		}
+		// The enquiry form is honeypot-guarded with a privacy acknowledgement.
+		expect( page ).toContain( 'enquiry-form' );
+		expect( page ).toContain( 'privacy_ack' );
+		expect( page ).toContain( 'hp-field' );
+
+		// PageDetail selects the designed component by slug (like LegalPage).
+		const detail = await readFile( path.join( src, 'components', 'PageDetail.astro' ), 'utf8' );
+		expect( detail ).toContain( 'AdvertisePage' );
+		expect( detail ).toContain( 'DESIGNED_SLUGS' );
+
+		const css = await readFile( path.join( src, 'styles', 'global.css' ), 'utf8' );
+		for ( const cls of [ '.advertise-layout', '.format-grid', '.format-card', '.enquiry-panel', '.enquiry-form' ] ) {
+			expect( css ).toContain( cls );
+		}
+	} );
+
+	it( 'feed cards carry the design news-card alias and the has-img/is-text state', async () => {
+		const card = await readFile( path.join( src, 'components', 'FeedCard.astro' ), 'utf8' );
+		const island = await readFile( path.join( src, 'components', 'FeedIsland.astro' ), 'utf8' );
+		expect( card ).toContain( 'news-card' );
+		expect( card ).toContain( 'has-img' );
+		expect( card ).toContain( 'is-text' );
+		expect( island ).toContain( 'news-card' );
+		expect( island ).toContain( 'has-img' );
+	} );
+} );

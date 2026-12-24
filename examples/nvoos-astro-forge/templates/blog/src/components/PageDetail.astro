@@ -12,6 +12,7 @@ import { pageBands } from '../lib/pages.generated.ts';
 import { jsonLdFor, renderJsonLd } from '../lib/seo.ts';
 import { buildGraph, homeCrumb } from '../lib/seo-graph.ts';
 import LegalPage from './LegalPage.astro';
+import AdvertisePage from './AdvertisePage.astro';
 
 /**
  * The document slugs rendered through the legal layout (Proposal 227 §C).
@@ -19,6 +20,14 @@ import LegalPage from './LegalPage.astro';
  * slug for the source's page, so the selector matches the slug, not the body.
  */
 const LEGAL_SLUGS = new Set( [ 'terms', 'terms-of-use', 'terms-of-service', 'privacy-policy', 'cookie-policy', 'cookies' ] );
+
+/**
+ * A designed utility page whose source WordPress body is empty and whose
+ * markup is component-owned (Proposal 229 §8.22). The advertise page is the
+ * first: the SPA renders it from its own bundle (format grid + enquiry form)
+ * while the CMS page is an empty paragraph.
+ */
+const DESIGNED_SLUGS = new Map( [ [ 'advertise', AdvertisePage ] ] );
 
 interface Props {
 	page: any;
@@ -40,6 +49,7 @@ const bandHeading = /<h[1-6][\s>]/i.test( body ?? '' );
 const showTitle = ! bandHeading;
 const srTitle = bandHeading && ! /<h1[\s>]/i.test( body ?? '' );
 const isLegal = LEGAL_SLUGS.has( String( page.data.slug ?? '' ).toLowerCase() );
+const DesignedPage = DESIGNED_SLUGS.get( String( page.data.slug ?? '' ).toLowerCase() );
 // SEO meta from the source (Rank Math → Yoast → the WP title/excerpt, 106 §1.2).
 const seoTitle = page.data.seoTitle ?? page.data.title;
 
@@ -75,7 +85,9 @@ const jsonLd = buildGraph(
 ---
 
 <Base title={seoTitle} description={seoDescription} canonical={pageUrl} seo={page.data.seo} markdownHref={`/${page.data.slug}/index.md`}>
-	{isLegal ? (
+	{DesignedPage ? (
+		<DesignedPage />
+	) : isLegal ? (
 		<LegalPage title={page.data.title} updatedAt={page.data.modified ?? page.data.date}>
 			{body ? <DesignRenderer html={body} bandThemes={pageBands[page.data.slug]} /> : <Content />}
 		</LegalPage>
