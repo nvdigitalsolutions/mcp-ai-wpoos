@@ -1,0 +1,78 @@
+name: Graph Showcase Template
+
+# Proposal 231 Track B — the continuous-UI graph showcase template
+# (examples/nvoos-astro-forge/templates/graph-showcase).
+#
+# The showcase depends on the two Proposal 065 npm packages
+# (@nvdigitalsolutions/nvoos-graph-theme + nvoos-content-graph-client), which
+# are not published to npm yet. This job therefore builds against the LOCAL
+# workspace packages (rewrites the two deps to `file:` in a scratch copy) so it
+# validates the template now. Once the packages are published, flip
+# USE_LOCAL_PACKAGES to 'false' and run `npm run check` in CI-strict mode
+# (CI=true → check-deps.mjs fails on any leftover `file:` pin).
+
+on:
+  push:
+    branches: [main, alpha-working]
+    paths:
+      - 'examples/nvoos-astro-forge/templates/graph-showcase/**'
+      - 'packages/nvoos-graph-theme/**'
+      - 'packages/nvoos-content-graph-client/**'
+      - '.github/workflows/astro-forge-graph-showcase.yml'
+  pull_request:
+    paths:
+      - 'examples/nvoos-astro-forge/templates/graph-showcase/**'
+      - 'packages/nvoos-graph-theme/**'
+      - 'packages/nvoos-content-graph-client/**'
+      - '.github/workflows/astro-forge-graph-showcase.yml'
+  workflow_dispatch:
+
+jobs:
+  check-build:
+    runs-on: ubuntu-latest
+    env:
+      USE_LOCAL_PACKAGES: 'false'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Prepare scratch build (local 065 packages)
+        if: env.USE_LOCAL_PACKAGES == 'true'
+        run: |
+          ROOT="$GITHUB_WORKSPACE"
+          BUILD="$RUNNER_TEMP/graph-showcase-build"
+          rm -rf "$BUILD" && mkdir -p "$BUILD"
+          cp -r "$ROOT/examples/nvoos-astro-forge/templates/graph-showcase/." "$BUILD/"
+          node -e "
+          const fs = require('fs');
+          const p = JSON.parse(fs.readFileSync(process.argv[1] + '/package.json', 'utf8'));
+          p.dependencies['@nvdigitalsolutions/nvoos-graph-theme'] = 'file:' + process.argv[2] + '/packages/nvoos-graph-theme';
+          p.dependencies['@nvdigitalsolutions/nvoos-content-graph-client'] = 'file:' + process.argv[2] + '/packages/nvoos-content-graph-client';
+          fs.writeFileSync(process.argv[1] + '/package.json', JSON.stringify(p, null, 2));
+          " "$BUILD" "$ROOT"
+          echo "BUILD_DIR=$BUILD" >> "$GITHUB_ENV"
+
+      - name: Prepare build (published packages)
+        if: env.USE_LOCAL_PACKAGES != 'true'
+        run: echo "BUILD_DIR=$GITHUB_WORKSPACE/examples/nvoos-astro-forge/templates/graph-showcase" >> "$GITHUB_ENV"
+
+      - name: Install
+        working-directory: ${{ env.BUILD_DIR }}
+        run: npm install --no-audit --no-fund
+
+      - name: Check (preflight + astro check)
+        working-directory: ${{ env.BUILD_DIR }}
+        # Local-package mode runs non-strict (file: pins only warn); published
+        # mode sets CI=true so a leftover file: pin fails the job.
+        run: npm run check
+        env:
+          CI: ${{ env.USE_LOCAL_PACKAGES != 'true' && 'true' || 'false' }}
+
+      - name: Build (astro build — static)
+        working-directory: ${{ env.BUILD_DIR }}
+        run: npm run build

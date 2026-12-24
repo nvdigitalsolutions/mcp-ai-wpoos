@@ -1,6 +1,6 @@
 {
   "name": "nvoos-content-graph",
-  "version": "1.0.4",
+  "version": "1.0.14",
   "description": "Visual knowledge graph for WordPress — maps your content into an interactive, navigable graph. Zero API keys required.",
   "private": true,
   "license": "GPL-3.0-or-later",

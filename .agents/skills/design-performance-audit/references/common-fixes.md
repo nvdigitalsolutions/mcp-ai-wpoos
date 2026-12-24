@@ -185,13 +185,13 @@ PSI run is stale or hit an edge-cached copy. Prove space is reserved:
 is unchanged. Cloudflare APO serves stale HTML (`Age: N`, `cf-cache-status:
 HIT`) — purge and re-run PSI before believing a report.
 
-**Misplaced `fetchpriority="high"` (VERIFIED kaya 2026-10-29 + parfumerie
-2026-10-29):** a high-priority attribute on a hidden/below-fold image
+**Misplaced `fetchpriority="high"` (VERIFIED on live stores 2026-10-29):**
+a high-priority attribute on a hidden/below-fold image
 (image-box at 5,400px down; mega-menu banner inside a hidden dropdown)
 competes with the LCP for download priority. Detection: grep the HTML for
 `<img ... fetchpriority` and check WHERE the image sits. Two verified facts:
 - The `wp_get_attachment_image_attributes` filter at 999 did NOT remove it
-  on kaya — the injection path bypasses the filter (widget had no saved
+  — the injection path bypasses the filter (widget had no saved
   settings, so it is not an Elementor control either). Don't rely on it.
 - The GUARANTEED fix is the output-buffer strip (verified live on both
   sites): `template_redirect` priority 9999, `preg_replace_callback` over

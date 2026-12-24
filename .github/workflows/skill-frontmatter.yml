@@ -16,12 +16,14 @@ on:
     paths:
       - '.agents/skills/**'
       - 'examples/nvoos-service-exchange/scripts/validate-skill-frontmatter.mjs'
+      - 'examples/nvoos-service-exchange/scripts/validate-skill-placement.mjs'
       - 'examples/nvoos-service-exchange/package.json'
       - '.github/workflows/skill-frontmatter.yml'
   pull_request:
     paths:
       - '.agents/skills/**'
       - 'examples/nvoos-service-exchange/scripts/validate-skill-frontmatter.mjs'
+      - 'examples/nvoos-service-exchange/scripts/validate-skill-placement.mjs'
       - 'examples/nvoos-service-exchange/package.json'
       - '.github/workflows/skill-frontmatter.yml'
 
@@ -48,3 +50,7 @@ jobs:
       - name: Validate skill frontmatter
         working-directory: examples/nvoos-service-exchange
         run: npm run validate:skills
+
+      - name: Validate skill placement (no client/project identifiers in repo skills)
+        working-directory: examples/nvoos-service-exchange
+        run: node scripts/validate-skill-placement.mjs

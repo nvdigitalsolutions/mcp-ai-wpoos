@@ -18,6 +18,16 @@
             "password": "password"
         },
         {
+            "step": "installPlugin",
+            "pluginData": {
+                "resource": "wordpress.org/plugins",
+                "slug": "nvoos-content-graph"
+            },
+            "options": {
+                "activate": true
+            }
+        },
+        {
             "step": "setSiteOptions",
             "options": {
                 "blogname": "Project Asteria — Content Graph Demo",

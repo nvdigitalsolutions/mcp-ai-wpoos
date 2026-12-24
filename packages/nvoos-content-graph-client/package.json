@@ -1,0 +1,49 @@
+{
+  "name": "@nvdigitalsolutions/nvoos-content-graph-client",
+  "version": "1.1.0",
+  "description": "Typed REST client for the NV oOS Content Graph API (nvoos-content-graph/v1) — graph, nodes, edges, search, retrieve, resolve, and the visual-config payload. Zero dependencies, injectable fetch, no WordPress globals.",
+  "main": "dist/nvoos-content-graph-client.js",
+  "module": "dist/nvoos-content-graph-client.js",
+  "type": "module",
+  "types": "dist/nvoos-content-graph-client.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/nvoos-content-graph-client.js",
+      "default": "./dist/nvoos-content-graph-client.js"
+    }
+  },
+  "author": "NV Digital Solutions <hello@nvdigitalsolutions.com>",
+  "license": "MIT",
+  "homepage": "https://github.com/nvdigitalsolutions/mcp-ai-wpoos/tree/main/packages/nvoos-content-graph-client",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nvdigitalsolutions/mcp-ai-wpoos.git",
+    "directory": "packages/nvoos-content-graph-client"
+  },
+  "bugs": {
+    "url": "https://github.com/nvdigitalsolutions/mcp-ai-wpoos/issues"
+  },
+  "keywords": [
+    "graph",
+    "knowledge-graph",
+    "rest-client",
+    "content-graph",
+    "nvdigital",
+    "nvoos"
+  ],
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "test": "node tests/smoke.test.mjs",
+    "clean": "rm -rf dist"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

@@ -17,7 +17,7 @@
     "serve": "node scripts/serve.mjs",
     "start": "node scripts/serve.mjs",
     "smoke": "node scripts/smoke.mjs",
-    "validate:skills": "node scripts/validate-skill-frontmatter.mjs"
+    "validate:skills": "node scripts/validate-skill-frontmatter.mjs && node scripts/validate-skill-placement.mjs"
   },
   "dependencies": {
     "react": "19.1.0",

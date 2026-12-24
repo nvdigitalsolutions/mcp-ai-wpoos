@@ -15,34 +15,33 @@ Layer-based image editor with brand-lock tokens, WCAG contrast checks, and prove
 
 Media Studio turns your Media Library into a layered canvas. Build a composition from existing images and text, mask the parts that matter, keep colours and type on-brand, and export a flattened image that carries a provenance record.
 
-The workspace runs entirely on your server. Layers, masks, Brand Lock, the edit graph, export, and provenance are available as soon as the plugin is active. AI recipes extend the editor when a provider is configured, and sites that also run NV oOS unlock a wider recipe set and an assistant tool surface.
+The workspace runs entirely on your server. Layers, masks, Brand Lock, the edit graph, export, and provenance work as soon as the plugin is active. AI recipes extend the editor when a provider is configured, and sites that also run NV oOS unlock a wider recipe set and an assistant tool surface.
 
 = What you get =
 
 * **Layers.** Add raster images and text, reorder, duplicate, transform, set opacity, and undo/redo with a branchable history.
 * **Masks.** Rectangle, brush, and lasso selection with invert and erase, saved as normal Media Library attachments.
-* **Brand Lock.** Colour and font tokens with live WCAG 2.2 contrast checks. Works with the NV oOS Design System plugin when it is active, and falls back to a stored brand kit when it is not.
+* **Brand Lock.** Colour and font tokens with live WCAG 2.2 contrast checks. Works with the NV oOS Design System plugin when active, and falls back to a stored brand kit when it is not.
 * **Edit graph.** Masters, compare, and branch, so an experiment never destroys an approved version.
-* **Composite export.** GD renders the visible layers into a new Media Library image, runs the contrast audit, writes IPTC 2025.1 fields, records a SHA-256 of the exact bytes, and builds a `nvoos-canvas-c2pa/v1` manifest. If you supply a signing endpoint, the final bytes are sent there for a Content Credentials signature.
+* **Composite export.** GD renders the visible layers into a new Media Library image, runs the contrast audit, writes IPTC 2025.1 fields, records a SHA-256 of the exact bytes, and builds a `nvoos-canvas-c2pa/v1` manifest. A signing endpoint is optional.
 * **Proof view.** A plain-language summary of what produced the image: layers, operations, model, colours, and signature status.
 
 = AI recipes (optional) =
 
 Recipes appear when an image-capable provider is available.
 
-* **With a provider configured under Settings → Connectors:** precise edit, cut-out, and recolour run through the WordPress AI Client. The plugin stores no API keys and talks to no provider until you run a recipe.
-* **With NV oOS also active:** recipes expand to layer decomposition, object segmentation, depth and normal maps, layered SVG, and upscaling, plus an assistant tool surface.
+* **A provider under Settings → Connectors:** precise edit, cut-out, and recolour run through the WordPress AI Client. The plugin stores no API keys and contacts no provider until you run a recipe.
+* **NV oOS also active:** recipes expand to layer decomposition, object segmentation, depth and normal maps, layered SVG, and upscaling, plus an assistant tool surface.
 
 The canvas is fully functional as soon as the plugin is active; recipes are an optional extension. If no provider is configured, the recipes panel explains how to add one and the rest of the canvas keeps working.
 
 = Requirements =
 
-* WordPress 6.7 or later.
-* PHP 8.1 or later.
-* The GD extension for composite export. Editing and saving documents works without it; export returns a clear message when GD is missing.
-* Optional companions: an AI provider for recipes, and NV oOS or the NV oOS Design System plugin for the extended recipe set and shared brand tokens.
+* WordPress 6.7 or later, PHP 8.1 or later.
+* The GD extension for composite export. Editing and saving work without it; export returns a clear message when GD is missing.
+* Optional: an AI provider for recipes, and NV oOS or NV oOS Design System for the extended recipe set and shared brand tokens.
 
-= Privacy =
+== Privacy ==
 
 Media Studio stores nothing about your visitors and sends nothing to the plugin author. There is no telemetry, no analytics, no usage reporting, and no tracking. The plugin does not load remote scripts, styles, fonts, or SDKs; every script and style it enqueues ships inside the plugin.
 

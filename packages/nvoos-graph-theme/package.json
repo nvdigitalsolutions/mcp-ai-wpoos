@@ -1,0 +1,53 @@
+{
+  "name": "@nvdigitalsolutions/nvoos-graph-theme",
+  "version": "1.1.0",
+  "description": "Rendering-decision engine for the NV oOS Content Graph — theme tokens, colorblind-safe type palettes with WCAG 2.2 contrast math, inline-SVG icon resolution, the Cytoscape.js stylesheet builder, and layout presets. Zero dependencies, no WordPress globals.",
+  "main": "dist/nvoos-graph-theme.js",
+  "module": "dist/nvoos-graph-theme.js",
+  "type": "module",
+  "types": "dist/nvoos-graph-theme.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/nvoos-graph-theme.js",
+      "default": "./dist/nvoos-graph-theme.js"
+    }
+  },
+  "author": "NV Digital Solutions <hello@nvdigitalsolutions.com>",
+  "license": "MIT",
+  "homepage": "https://github.com/nvdigitalsolutions/mcp-ai-wpoos/tree/main/packages/nvoos-graph-theme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nvdigitalsolutions/mcp-ai-wpoos.git",
+    "directory": "packages/nvoos-graph-theme"
+  },
+  "bugs": {
+    "url": "https://github.com/nvdigitalsolutions/mcp-ai-wpoos/issues"
+  },
+  "keywords": [
+    "graph",
+    "knowledge-graph",
+    "cytoscape",
+    "theme",
+    "contrast",
+    "wcag",
+    "visualization",
+    "nvdigital",
+    "nvoos"
+  ],
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node adapt-for-npm.cjs",
+    "test": "node tests/smoke.test.mjs",
+    "clean": "rm -rf dist"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

@@ -7,7 +7,7 @@ metadata:
   plugin: mcp-ai-wpoos
   plugin-version: "1.2.11"
   plugin-version-tested: "1.2.11"
-  last-updated: "2026-12-11"
+  last-updated: "2026-12-24"
 ---
 
 # NV oOS WordPress.org Submission — Readiness Playbook
@@ -79,6 +79,7 @@ Classes 14–20 were added from the media-studio 1.0.0 wp.org first review
 | 18 | **Unnecessary core admin include** | `require_once ABSPATH . 'wp-admin/includes/file.php'` for `wp_upload_bits()` | delete; keep only includes whose function lives there (`image.php` for attachment metadata) |
 | 19 | **Outbound step defaults ON** | AI alt text / remote enrichment runs unless the caller opts out | opt-in by default; update REST schema, service, Pro callers and the readme |
 | 20 | **Dynamic gettext in registries** | `__( $row['label'], 'slug' )` | literal `labels()` map keyed by id; never `__()` a variable |
+| 21 | **Nested interactive elements** (`<button>` in `<button>`, `<a>` in `<a>`, `<button>` in `<a>`) | browser ejects the inner element, so a delegated handler scoped to the parent never fires; controls dead in a real browser while phpcs/PCP/`php -l`/PHPUnit stay green | use a non-interactive container (`<div role="group">`, `<span>`) for the wrapper; probe `document.querySelectorAll('#parent [data-action]').length` > 0 |
 
 Fast triage of the code-level ones:
 
@@ -100,13 +101,16 @@ grep -rnE "function [a-zA-Z_]+\([^)]*[A-Za-z_]+ \$[a-zA-Z_]+ *= *null" includes/
 grep -rn "wp-admin/includes/file.php" includes/ --include="*.php"         # 18
 grep -rn "'default' *=> *true" includes/ --include="*.php"               # 19
 grep -rnE "(^|[^a-zA-Z_])(__|_e|_x|esc_html__|esc_attr__)\(\s*\$" includes/  # 20
+grep -rnE "<button[^>]*>.*<button|<a [^>]*>.*<a |<a [^>]*>.*<button" includes/ --include="*.php"  # 21
 ```
 
 **Four of these are invisible to PCP *and* to a green suite** (1, 2, 11 and
-13), and they are the ones that broke shipped features. If a plugin stores
-HTML in a post type, shows success/error messages after `admin-post.php`,
-swaps another plugin's hooks, or validates URL-bearing HTML, write the Docker
-tests for those **before** the first review upload — not after.
+13) — plus class 21 (invalid DOM nesting), which a real browser silently
+"fixes" by ejecting the inner control. They are the ones that broke shipped
+features. If a plugin stores HTML in a post type, shows success/error messages
+after `admin-post.php`, swaps another plugin's hooks, renders nested
+interactive markup, or validates URL-bearing HTML, write the Docker tests for
+those **before** the first review upload — not after.
 
 ## The 18 official wp.org guidelines (with repo mapping)
 
@@ -667,6 +671,17 @@ Run these against the BUILT ZIP / its extracted tree, never the working copy:
 4. **Version sweep on EVERY increment**, including patch versions created by a
    feature commit: header, constant, `Stable tag`, changelog, POT, and the
    `.wordpress-org/README.md` runbook examples.
+   **The constant and POT drift in practice** — content-graph 1.1.0 shipped
+   with `NVOOS_CONTENT_GRAPH_VERSION` still at `1.0.13` and
+   `Project-Id-Version: … 1.0.13` while the header and `Stable tag` were 1.1.0;
+   no gate compares them. Sweep once with a grep before tagging:
+   `grep -rn "<VERSION_CONSTANT>\|Version:\|Stable tag\|Project-Id-Version"`
+   over the plugin + readme + `.pot` + `.wordpress-org/README.md`.
+   A plugin with no pot script regenerates via `wp i18n make-pot` (Docker
+   `wordpress:cli-php8.2`); confirm msgid count never drops.
+   Adding a file to `.distignore` is a **tri-sync** job too — mirror it in the
+   build script's rsync `--exclude` list and the CI workflow's rsync list
+   (e.g. `changelog.txt`).
 5. **PHP 8.4 deprecation lint** — `php:8.4-cli` over every shipped `.php`, fail
    on any `Deprecated:` output. This is the only gate that catches implicit
    nullables; 8.2/8.3 lint and PCP are silent about them.
@@ -1123,6 +1138,41 @@ Templates in `bin/`: `capture-nvoos-content-graph-screenshots.js` (origin),
   outside the repo); never in the ZIP.
 - Captions in `readme.txt` pair with the file ordinals — no gaps, no extra
   lines (see the contract above).
+
+### Recolouring an existing listing set to a new brand palette (verified 2026-12-24)
+
+When the listing art is on the wrong palette but the capture environment is
+gone (the QA container was torn down, the shared site moved on), you do not
+need to re-shoot: **hue-rotate the warm family in place, keeping S and V**.
+Text, the contrast ratios and the layout survive untouched because only the
+hue changes.
+
+- **Recolour the demo document, not the chrome.** The Media Studio screenshots
+  are plain WordPress admin grey; the brand colour lives in the *demo
+  document* (bottle still, backdrop) and in the Brand Lock palette swatches.
+  Don't try to rebrand WordPress admin chrome.
+- **Hue band:** target the warm family, `hue 0.02–0.17` plus `h ≥ 0.94`
+  (terracotta → cream), then `colorsys.hsv_to_rgb(target_hue + (hue - 0.08)
+  * 0.35, sat, val)`. Rotate around the band centre, not flat, so the gradient
+  and anti-aliased edges stay smooth.
+- **Carve out the semantic swatches.** The warning orange (`#ff9800`, hue
+  ~0.08, high saturation) and the Success green (`#4c6b3c`) sit in or beside
+  the band and get wrongly tinted blue if you don't exclude them (`s > 0.40`
+  is a good guard for the warning swatch). Check the Brand Lock palette shot
+  after a recolour — it is the one screenshot where the wrong-palette pixels
+  are most visible.
+- **Keep the originals:** copy the source PNGs into
+  `assets/_originals/` and have the script read from there, so the recolour
+  is idempotent (a re-run doesn't stack rotations). Exclude `_originals/`
+  from SVN; it's a working artifact, not a listing asset.
+- **Two variants:** when producing a primary + alternate (e.g. teal and
+  `-blue`), suffix the alternate with `-blue` and list both sets in the
+  `.wordpress-org/README.md` asset table, marking the unsuffixed set as the
+  one the directory serves. Keep the caption contract on the unsuffixed set
+  only — `readme.txt` captions pair by ordinal, not filename.
+- Script names: `bin/generate-wporg-assets.py` (icon + banner, two variants)
+  and `bin/recolor-wporg-screenshots.py` (screenshots). Both are Pillow-only,
+  not shipped in the ZIP.
 
 ### Clean one-off capture environment (don't mutate the shared QA site)
 

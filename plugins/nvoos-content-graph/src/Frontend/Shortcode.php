@@ -69,6 +69,8 @@ class Shortcode {
 				'edge_style'      => '',
 				'min_label_zoom'  => '',
 				'label_font_size' => '',
+				'lens'            => '',
+				'depth_focus'     => '',
 			),
 			(array) $atts,
 			'nvoos_content_graph'
@@ -118,6 +120,12 @@ class Shortcode {
 		}
 		if ( '' !== $atts['label_font_size'] ) {
 			$visualOverrides['label_font_size'] = max( 9, min( 16, absint( $atts['label_font_size'] ) ) );
+		}
+		if ( '' !== $atts['lens'] ) {
+			$visualOverrides['lens_enabled'] = ! empty( $atts['lens'] );
+		}
+		if ( '' !== $atts['depth_focus'] ) {
+			$visualOverrides['depth_focus'] = ! empty( $atts['depth_focus'] );
 		}
 
 		$visual = \NvoosContentGraph\Visual\Tokens::visual_config( Settings::all() );

@@ -130,9 +130,10 @@ addons/nvoos-design-system/
 │   └── tools/                               ← 8 AI tools (nds_*)
 ├── assets/css/ · assets/js/
 ├── bin/generate-wporg-assets.py             ← Pillow icon/banner generator
+├── bin/recolor-wporg-screenshots.py         ← recolours the listing screenshots
 ├── languages/
 ├── tests/                                   ← 15 test files, 154 tests
-├── .wordpress-org/                          ← icon, banner, screenshot checklist
+├── .wordpress-org/                          ← icon, banner, screenshots (teal + blue sets)
 ├── readme.txt                               ← WordPress.org readme
 └── uninstall.php                            ← multisite-aware cleanup
 ```

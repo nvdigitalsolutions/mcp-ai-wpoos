@@ -1,0 +1,21 @@
+{
+  "url": "https://demo.example.com",
+  "name": "Graph Showcase (demo)",
+  "_comment": "Proposal 231 Track B demo profile. The showcase reads the Content Graph REST at runtime; collections are declared only so the profile satisfies the forge's { url, collections } profile contract. Replace `url` with the real site and set PUBLIC_CONTENT_GRAPH_ENDPOINT + PUBLIC_CONTENT_GRAPH_TOKEN at build/deploy time.",
+  "collections": [
+    {
+      "slug": "posts",
+      "restBase": "wp/v2/posts",
+      "fields": ["id", "slug", "title", "link"],
+      "embed": false,
+      "optional": true
+    },
+    {
+      "slug": "pages",
+      "restBase": "wp/v2/pages",
+      "fields": ["id", "slug", "title", "link"],
+      "embed": false,
+      "optional": true
+    }
+  ]
+}

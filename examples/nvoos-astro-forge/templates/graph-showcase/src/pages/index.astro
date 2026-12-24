@@ -1,0 +1,70 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The Graph Showcase stage page — a full-bleed continuous lens over a Content Graph.
+ * Emits the runtime config (endpoint, token, tour flags) as window.NVOOS_GRAPH_SHOWCASE
+ * and loads the stage script, which fetches the graph from the read-only REST API.
+ */
+const endpoint = import.meta.env.PUBLIC_CONTENT_GRAPH_ENDPOINT || '';
+const token = import.meta.env.PUBLIC_CONTENT_GRAPH_TOKEN || '';
+const tour = import.meta.env.PUBLIC_CONTENT_GRAPH_TOUR === '1';
+const maxNodes = Number(import.meta.env.PUBLIC_CONTENT_GRAPH_MAX_NODES || 400);
+const maxEdges = Number(import.meta.env.PUBLIC_CONTENT_GRAPH_MAX_EDGES || 2000);
+const config = JSON.stringify({ endpoint, token, tour, maxNodes, maxEdges });
+---
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Content Graph — Showcase</title>
+		<meta name="description" content="An interactive, ambient view of a site's Content Graph." />
+		<style is:global>
+			:root { --stage-bg: #0f0f1a; --stage-fg: #e0e0ff; --stage-accent: #7c9ff2; }
+			* { box-sizing: border-box; }
+			html, body { margin: 0; height: 100%; background: var(--stage-bg); color: var(--stage-fg);
+				font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; overflow: hidden; }
+			#stage { position: fixed; inset: 0; }
+			#stage-canvas { position: absolute; inset: 0; background: var(--stage-bg); }
+			.stage-hud { position: fixed; top: 14px; left: 14px; display: inline-flex; gap: 8px; align-items: center;
+				font-size: 12px; letter-spacing: .02em; opacity: .85; z-index: 5; }
+			.stage-hud .pip { width: 8px; height: 8px; border-radius: 50%; background: var(--stage-accent); }
+			.stage-status { position: fixed; inset: 0; display: grid; place-items: center; text-align: center;
+				font-size: 15px; padding: 24px; }
+			.stage-status[hidden] { display: none; }
+			.stage-rail { position: fixed; bottom: 14px; left: 14px; right: 14px; display: flex; flex-wrap: wrap; gap: 6px;
+				align-items: center; background: rgba(26,26,46,.82); border: 1px solid #2a2a4a; border-radius: 12px;
+				padding: 8px 10px; z-index: 6; backdrop-filter: blur(6px); }
+			.stage-rail button { background: transparent; color: inherit; border: 1px solid #2a2a4a; border-radius: 999px;
+				padding: 4px 12px; font-size: 12px; cursor: pointer; }
+			.stage-rail button:hover, .stage-rail button:focus-visible { border-color: var(--stage-accent); outline: none; }
+			.stage-rail .rail-label { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; opacity: .6; margin-right: 4px; }
+			/* Lens mode: chrome recedes; the graph fills the viewport. */
+			body.stage-lens .stage-rail, body.stage-lens .stage-hud { opacity: 0; pointer-events: none; }
+			body.stage-touring #stage-tour { border-color: var(--stage-accent); }
+			@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+		</style>
+	</head>
+	<body>
+		<div id="stage">
+			<div id="stage-canvas" role="application" aria-label="Content Graph showcase"></div>
+			<div class="stage-hud"><span class="pip"></span> CONTENT GRAPH · SHOWCASE</div>
+			<div id="stage-status" class="stage-status">Loading graph…</div>
+			<div class="stage-rail" role="toolbar" aria-label="Stage controls">
+				<span class="rail-label">View</span>
+				<button type="button" data-view="explore">Explore</button>
+				<button type="button" data-view="communities">Communities</button>
+				<button type="button" data-view="density">Density</button>
+				<span class="rail-label">Controls</span>
+				<button type="button" id="stage-tour" aria-pressed="false">Tour</button>
+				<button type="button" onclick="document.body.classList.toggle('stage-lens')">Lens (F)</button>
+			</div>
+		</div>
+		<script type="module" is:inline set:html={`window.NVOOS_GRAPH_SHOWCASE = ${config};`}></script>
+		<script>
+			// Astro bundles this module (and its npm imports: the two 065 packages +
+			// Cytoscape) when the import is a static specifier in a <script> block.
+			import '../scripts/showcase.js';
+		</script>
+	</body>
+</html>

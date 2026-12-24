@@ -8,9 +8,9 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-20T18:02:15+00:00\n"
-"Project-Id-Version: NV oOS Content Graph 1.0.13\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nvoos-content-graph\n"
+"POT-Creation-Date: 2026-12-24T11:51:25+00:00\n"
+"Project-Id-Version: NV oOS Content Graph 1.0.14\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/work\n"
 "X-Domain: nvoos-content-graph\n"
 "X-Generator: WP-CLI 3.0.1\n"
 
@@ -238,7 +238,7 @@ msgstr ""
 #: src/Admin/RemoteAdmin.php:440
 #: src/Admin/RemoteAdmin.php:471
 #: src/Admin/RemoteAdmin.php:649
-#: src/Admin/SettingsPage.php:643
+#: src/Admin/SettingsPage.php:658
 #: src/Tools/SyncRemoteSource.php:79
 msgid "Permission denied."
 msgstr ""
@@ -308,7 +308,7 @@ msgid "Test Connection"
 msgstr ""
 
 #: src/Admin/RemoteAdmin.php:702
-#: src/Admin/SettingsPage.php:562
+#: src/Admin/SettingsPage.php:577
 msgid "Cancel"
 msgstr ""
 
@@ -413,17 +413,20 @@ msgid "Type (default), detected community, connection degree, or a single accent
 msgstr ""
 
 #: src/Admin/Sections/AppearanceSection.php:105
-#: src/Admin/Sections/AppearanceSection.php:255
-#: src/Admin/Sections/AppearanceSection.php:313
+#: src/Admin/Sections/AppearanceSection.php:304
+#: src/Admin/Sections/AppearanceSection.php:362
+#: src/Admin/SettingsPage.php:334
 msgid "Type"
 msgstr ""
 
 #: src/Admin/Sections/AppearanceSection.php:106
-#: src/Admin/SettingsPage.php:532
+#: src/Admin/SettingsPage.php:335
+#: src/Admin/SettingsPage.php:547
 msgid "Community"
 msgstr ""
 
 #: src/Admin/Sections/AppearanceSection.php:107
+#: src/Admin/SettingsPage.php:336
 msgid "Degree"
 msgstr ""
 
@@ -504,6 +507,7 @@ msgid "Edge labels"
 msgstr ""
 
 #: src/Admin/Sections/AppearanceSection.php:157
+#: src/Admin/Sections/AppearanceSection.php:227
 msgid "Off"
 msgstr ""
 
@@ -559,48 +563,96 @@ msgstr ""
 msgid "Animate dashes along arrowed or tapered edges to show direction. Off by default — the continuous redraw is heavier on dense graphs (applies up to 300 edges)."
 msgstr ""
 
+#: src/Admin/Sections/AppearanceSection.php:212
+msgid "Lens (present) mode"
+msgstr ""
+
+#: src/Admin/Sections/AppearanceSection.php:213
+msgid "Show the explorer full-bleed with the admin chrome hidden (press F to toggle, Esc to exit). A floating pill keeps fit and exit reachable."
+msgstr ""
+
+#: src/Admin/Sections/AppearanceSection.php:218
+msgid "Depth-field focus"
+msgstr ""
+
+#: src/Admin/Sections/AppearanceSection.php:219
+msgid "When a node is selected, keep its neighborhood bright and fade the rest to a faint starfield. The selected node and its labels stay above the 3:1 contrast floor."
+msgstr ""
+
+#: src/Admin/Sections/AppearanceSection.php:224
+msgid "Cluster level-of-detail"
+msgstr ""
+
+#: src/Admin/Sections/AppearanceSection.php:225
+msgid "When zoomed out, dim community members so clusters read clearly; expand automatically on zoom-in. Uses the detected community id."
+msgstr ""
+
+#: src/Admin/Sections/AppearanceSection.php:228
+msgid "Label (dim members)"
+msgstr ""
+
+#: src/Admin/Sections/AppearanceSection.php:234
+msgid "Collapse below zoom"
+msgstr ""
+
+#: src/Admin/Sections/AppearanceSection.php:241
+msgid "Expand above zoom"
+msgstr ""
+
 #: src/Admin/Sections/AppearanceSection.php:248
+msgid "Auto-pilot tour"
+msgstr ""
+
+#: src/Admin/Sections/AppearanceSection.php:249
+msgid "Focus each top-degree node in turn, updating the sidebar. Off by default; disabled under reduced motion and cancelled on any input."
+msgstr ""
+
+#: src/Admin/Sections/AppearanceSection.php:254
+msgid "Tour interval (ms)"
+msgstr ""
+
+#: src/Admin/Sections/AppearanceSection.php:297
 msgid "Type colors & icons"
 msgstr ""
 
-#: src/Admin/Sections/AppearanceSection.php:250
+#: src/Admin/Sections/AppearanceSection.php:299
 msgid "Override the color or icon for any node type. Leave a color empty to use the curated default. Colors are automatically lightness-corrected per theme to keep WCAG 2.2 contrast (≥ 3:1). Unknown types (custom post types, remote sources) get a stable algorithmic color until overridden here."
 msgstr ""
 
-#: src/Admin/Sections/AppearanceSection.php:256
-#: src/Admin/Sections/AppearanceSection.php:314
+#: src/Admin/Sections/AppearanceSection.php:305
+#: src/Admin/Sections/AppearanceSection.php:363
 msgid "Color"
 msgstr ""
 
-#: src/Admin/Sections/AppearanceSection.php:257
+#: src/Admin/Sections/AppearanceSection.php:306
 msgid "Icon"
 msgstr ""
 
-#: src/Admin/Sections/AppearanceSection.php:282
+#: src/Admin/Sections/AppearanceSection.php:331
 msgid "default"
 msgstr ""
 
-#: src/Admin/Sections/AppearanceSection.php:306
+#: src/Admin/Sections/AppearanceSection.php:355
 msgid "Contrast report"
 msgstr ""
 
-#: src/Admin/Sections/AppearanceSection.php:308
+#: src/Admin/Sections/AppearanceSection.php:357
 msgid "WCAG 2.2 SC 1.4.11 requires ≥ 3:1 contrast for graphical elements against their background. Rows below the threshold are automatically corrected at render time; the suggested values show what each theme will actually display."
 msgstr ""
 
-#: src/Admin/Sections/AppearanceSection.php:315
+#: src/Admin/Sections/AppearanceSection.php:364
 msgid "Dark ratio"
 msgstr ""
 
-#: src/Admin/Sections/AppearanceSection.php:316
+#: src/Admin/Sections/AppearanceSection.php:365
 msgid "Dark render"
 msgstr ""
 
-#: src/Admin/Sections/AppearanceSection.php:317
+#: src/Admin/Sections/AppearanceSection.php:366
 msgid "Light ratio"
 msgstr ""
 
-#: src/Admin/Sections/AppearanceSection.php:318
+#: src/Admin/Sections/AppearanceSection.php:367
 msgid "Light render"
 msgstr ""
 
@@ -678,7 +730,7 @@ msgstr ""
 
 #: src/Admin/Sections/BuildSection.php:136
 #: src/Admin/Sections/EmbeddingsSection.php:128
-#: src/Admin/SettingsPage.php:560
+#: src/Admin/SettingsPage.php:575
 msgid "Get NV oOS Complete"
 msgstr ""
 
@@ -882,6 +934,7 @@ msgid "Edges"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:292
+#: src/Visual/Tokens.php:351
 msgid "Communities"
 msgstr ""
 
@@ -904,7 +957,7 @@ msgid "Search nodes…"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:321
-#: src/Admin/SettingsPage.php:514
+#: src/Admin/SettingsPage.php:529
 msgid "All types"
 msgstr ""
 
@@ -933,396 +986,442 @@ msgid "Layout algorithm"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:330
-msgid "Edge style — live preview, saved in Appearance settings"
+msgid "View preset — switches layout, encoding and edge style together (V cycles)"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:331
-msgid "Edges: Plain"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:332
-msgid "Edges: Arrows"
+msgid "View: —"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:333
-msgid "Edges: Tapered"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:334
-msgid "Edges: Density"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:335
-msgid "Edges: Auto"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:337
-msgid "Agent ID…"
+msgid "Sort and color basis"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:338
-msgid "Wing…"
+msgid "Edge style — live preview, saved in Appearance settings"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:339
-msgid "Show only the agent / wing combination above"
+msgid "Edges: Plain"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:340
-msgid "Apply"
+msgid "Edges: Arrows"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:341
+msgid "Edges: Tapered"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:342
+msgid "Edges: Density"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:343
-msgid "Clear"
+msgid "Edges: Auto"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:345
+msgid "Agent ID…"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:346
-#: src/Admin/SettingsPage.php:520
-#: src/Frontend/Shortcode.php:194
-msgid "Zoom out"
+msgid "Wing…"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:347
+msgid "Show only the agent / wing combination above"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:348
-#: src/Admin/SettingsPage.php:519
-#: src/Frontend/Shortcode.php:195
-msgid "Zoom in"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:349
-#: src/Admin/SettingsPage.php:521
-#: src/Frontend/Shortcode.php:196
-msgid "Fit"
+msgid "Apply"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:351
-msgid "Export background"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:352
-msgid "BG: Theme"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:353
-msgid "BG: Transparent"
+msgid "Clear"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:354
-msgid "BG: White"
+#: src/Admin/SettingsPage.php:535
+#: src/Frontend/Shortcode.php:202
+msgid "Zoom out"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:356
-msgid "Export scale"
+#: src/Admin/SettingsPage.php:534
+#: src/Frontend/Shortcode.php:203
+msgid "Zoom in"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:357
+#: src/Admin/SettingsPage.php:386
+#: src/Admin/SettingsPage.php:536
+#: src/Frontend/Shortcode.php:204
+msgid "Fit"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:359
+msgid "Export background"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:360
+msgid "BG: Theme"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:361
-#: src/Admin/SettingsPage.php:523
-msgid "Export PNG"
+msgid "BG: Transparent"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:362
-msgid "Toggle fullscreen"
+msgid "BG: White"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:364
+msgid "Export scale"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:369
+#: src/Admin/SettingsPage.php:538
+msgid "Export PNG"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:370
+msgid "Toggle lens (present) mode — F"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:370
+#: src/Admin/SettingsPage.php:385
+msgid "Lens"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:371
+msgid "Auto-pilot tour (reduced-motion gated)"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:371
+msgid "Tour"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:372
+msgid "Toggle fullscreen"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:379
 msgid "Knowledge graph explorer"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:515
-#: src/Frontend/Shortcode.php:191
-msgid "Loading graph…"
+#: src/Admin/SettingsPage.php:384
+msgid "Lens mode controls"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:516
-msgid "Failed to load graph data. Ensure the graph has been built."
+#: src/Admin/SettingsPage.php:386
+msgid "Fit graph to view"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:517
-msgid "Cytoscape.js did not load. Check your network connection."
+#: src/Admin/SettingsPage.php:387
+msgid "Exit lens mode — Esc"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:518
-msgid "Legend"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:522
-msgid "Fullscreen"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:524
-msgid "Background: theme"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:525
-msgid "Background: transparent"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:526
-msgid "Background: white"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:527
-msgid "Scale"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:528
-msgid "Color by"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:529
-msgid "Layout"
+#: src/Admin/SettingsPage.php:387
+msgid "Exit"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:530
-msgid "Node"
+#: src/Frontend/Shortcode.php:199
+msgid "Loading graph…"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:531
-msgid "connections"
+msgid "Failed to load graph data. Ensure the graph has been built."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:532
+msgid "Cytoscape.js did not load. Check your network connection."
 msgstr ""
 
 #: src/Admin/SettingsPage.php:533
+msgid "Legend"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:537
+msgid "Fullscreen"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:539
+msgid "Background: theme"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:540
+msgid "Background: transparent"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:541
+msgid "Background: white"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:542
+msgid "Scale"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:543
+msgid "Color by"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:544
+msgid "Layout"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:545
+msgid "Node"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:546
+msgid "connections"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:548
 msgid "View post ↗"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:534
+#: src/Admin/SettingsPage.php:549
 msgid "Neighbors"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:535
+#: src/Admin/SettingsPage.php:550
 msgid "Graph explorer. Use arrow keys to move between nodes, Enter to open details, Escape to clear, + and - to zoom."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:561
+#: src/Admin/SettingsPage.php:576
 msgid "Pay"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:563
+#: src/Admin/SettingsPage.php:578
 msgid "Close"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:564
+#: src/Admin/SettingsPage.php:579
 msgid "Payments are processed securely by Stripe. Your card never touches this server."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:565
+#: src/Admin/SettingsPage.php:580
 msgid "The payment form could not be started. Please reload the page and try again."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:566
+#: src/Admin/SettingsPage.php:581
 msgid "Loading secure payment form…"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:567
+#: src/Admin/SettingsPage.php:582
 msgid "Get the free NV oOS base version — no payment required"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:568
+#: src/Admin/SettingsPage.php:583
 msgid "NV oOS is still in active development and testing. Your purchase includes updates and email support — and is covered by our 30-day money-back guarantee."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:569
+#: src/Admin/SettingsPage.php:584
 msgid "One-time payment — no subscription"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:570
+#: src/Admin/SettingsPage.php:585
 msgid "Introductory price — prices are subject to change."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:571
+#: src/Admin/SettingsPage.php:586
 msgid "VAT may be added at checkout based on your country."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:572
+#: src/Admin/SettingsPage.php:587
 msgid "Includes 1 year of updates and email support on this site."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:573
+#: src/Admin/SettingsPage.php:588
 msgid "Try it risk-free — 30-day money-back guarantee"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:574
+#: src/Admin/SettingsPage.php:589
 msgid "Instant download and automatic install"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:575
+#: src/Admin/SettingsPage.php:590
 msgid "Included in NV oOS Complete"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:576
+#: src/Admin/SettingsPage.php:591
 msgid "The full NV oOS plugin — base + Pro"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:577
+#: src/Admin/SettingsPage.php:592
 msgid "1 year of updates"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:578
+#: src/Admin/SettingsPage.php:593
 msgid "Email support directly from the developer"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:579
+#: src/Admin/SettingsPage.php:594
 msgid "Access to the NV oOS Content Graph ecosystem when it launches — included at no extra cost"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:580
+#: src/Admin/SettingsPage.php:595
 msgid "Your purchase directly funds the next features. Owners like you shape the roadmap — tell us what to build next."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:581
+#: src/Admin/SettingsPage.php:596
 msgid "Share your ideas"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:582
+#: src/Admin/SettingsPage.php:597
 msgid "Delivery starts immediately. By downloading, you acknowledge that you lose your EU right of withdrawal for this digital content."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:583
+#: src/Admin/SettingsPage.php:598
 msgid "What happens next"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:584
+#: src/Admin/SettingsPage.php:599
 msgid "A receipt is on its way to your email."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:585
+#: src/Admin/SettingsPage.php:600
 msgid "NV oOS Complete is installed and activated."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:586
+#: src/Admin/SettingsPage.php:601
 msgid "Your NV oOS Content Graph — AI addon is installed and activated."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:587
+#: src/Admin/SettingsPage.php:602
 msgid "Your license key is saved — keep it safe."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:588
+#: src/Admin/SettingsPage.php:603
 msgid "Watch the changelog for updates — your Content Graph ecosystem access arrives with the launch, at no extra cost."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:589
+#: src/Admin/SettingsPage.php:604
 msgid "View changelog"
 msgstr ""
 
 #. translators: %s: support email address.
-#: src/Admin/SettingsPage.php:592
+#: src/Admin/SettingsPage.php:607
 #, php-format
 msgid "Questions? Email %s"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:595
+#: src/Admin/SettingsPage.php:610
 msgid "Something went wrong. Please try again."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:596
+#: src/Admin/SettingsPage.php:611
 msgid "Stripe failed to load. Check your network connection and try again."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:597
+#: src/Admin/SettingsPage.php:612
 msgid "Recording your license and installing NV oOS Complete…"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:598
+#: src/Admin/SettingsPage.php:613
 msgid "You’re all set!"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:599
+#: src/Admin/SettingsPage.php:614
 msgid "Reload page"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:600
+#: src/Admin/SettingsPage.php:615
 msgid "License key"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:601
+#: src/Admin/SettingsPage.php:616
 msgid "Test mode — no real payment will be taken."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:602
+#: src/Admin/SettingsPage.php:617
 msgid "Check again"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:603
+#: src/Admin/SettingsPage.php:618
 msgid "Start a new purchase"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:604
+#: src/Admin/SettingsPage.php:619
 msgid "The checkout service is unavailable right now. Redirecting you to the product page to complete your purchase…"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:605
+#: src/Admin/SettingsPage.php:620
 msgid "Verify"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:606
+#: src/Admin/SettingsPage.php:621
 msgid "Payment is still processing. Click Verify once it completes."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:607
+#: src/Admin/SettingsPage.php:622
 msgid "Payment did not complete. Status: "
 msgstr ""
 
-#: src/Admin/SettingsPage.php:608
+#: src/Admin/SettingsPage.php:623
 msgid "Download ZIP manually"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:609
+#: src/Admin/SettingsPage.php:624
 msgid "I have read and agree to the Terms of Service and the Refund Policy, including the 30-day money-back guarantee."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:610
+#: src/Admin/SettingsPage.php:625
 msgid "Terms of Service"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:611
+#: src/Admin/SettingsPage.php:626
 msgid "Refund Policy"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:612
+#: src/Admin/SettingsPage.php:627
 msgid "Please agree to the Terms of Service and Refund Policy to continue."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:613
+#: src/Admin/SettingsPage.php:628
 msgid "Email for receipt and refunds"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:614
+#: src/Admin/SettingsPage.php:629
 msgid "you@example.com"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:615
+#: src/Admin/SettingsPage.php:630
 msgid "Please enter a valid email address for your receipt."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:616
+#: src/Admin/SettingsPage.php:631
 msgid "Prefer to install manually? Download the ZIP and upload it via Plugins → Add New Plugin → Upload Plugin."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:617
+#: src/Admin/SettingsPage.php:632
 msgid "Country (for VAT records)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:618
+#: src/Admin/SettingsPage.php:633
 msgid "Other / Non-EU"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:619
+#: src/Admin/SettingsPage.php:634
 msgid "Street address"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:620
+#: src/Admin/SettingsPage.php:635
 msgid "City"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:621
+#: src/Admin/SettingsPage.php:636
 msgid "Postal code (optional)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:622
+#: src/Admin/SettingsPage.php:637
 msgid "EU purchases require a billing address. Please complete the address fields."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:695
+#: src/Admin/SettingsPage.php:710
 msgid "Build failed due to an unexpected error. See the error notice on the settings page for details."
 msgstr ""
 
@@ -1388,11 +1487,11 @@ msgstr ""
 msgid "Related Content"
 msgstr ""
 
-#: src/Frontend/Shortcode.php:192
+#: src/Frontend/Shortcode.php:200
 msgid "Cytoscape.js not loaded."
 msgstr ""
 
-#: src/Frontend/Shortcode.php:193
+#: src/Frontend/Shortcode.php:201
 msgid "Graph data unavailable."
 msgstr ""
 
@@ -2570,18 +2669,26 @@ msgstr ""
 msgid "External"
 msgstr ""
 
-#: src/Visual/Tokens.php:335
+#: src/Visual/Tokens.php:342
+msgid "Explore"
+msgstr ""
+
+#: src/Visual/Tokens.php:360
+msgid "Density"
+msgstr ""
+
+#: src/Visual/Tokens.php:412
 msgid "Default (dark, icons)"
 msgstr ""
 
-#: src/Visual/Tokens.php:346
+#: src/Visual/Tokens.php:423
 msgid "High Contrast"
 msgstr ""
 
-#: src/Visual/Tokens.php:357
+#: src/Visual/Tokens.php:434
 msgid "Editorial (light)"
 msgstr ""
 
-#: src/Visual/Tokens.php:368
+#: src/Visual/Tokens.php:445
 msgid "Minimal"
 msgstr ""
