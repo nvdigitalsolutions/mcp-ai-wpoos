@@ -137,6 +137,11 @@ const storeOrigin = ( ( manifest as { collections?: Array< { slug?: string; rest
 )?.restBase;
 ---
 
+{/* Page-level heading: the design's home is a banded wire with no visible
+    page title (the cover headline is the hero). A visually hidden <h1> gives
+    assistive tech and the a11y gate a real page heading. */}
+<h1 class="visually-hidden">NUGL — The daily edit</h1>
+
 {/* Band 0 — the design's date-stamped daily-edit eyebrow. */}
 <DailyEdit />
 

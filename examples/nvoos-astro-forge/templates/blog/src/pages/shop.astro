@@ -10,6 +10,7 @@
 import Base from '../layouts/Base.astro';
 import ShopLanding from '../components/ShopLanding.astro';
 import ShopRail from '../components/shop/ShopRail.astro';
+import ShopGridPage from '../components/shop/ShopGridPage.astro';
 import { getCollection } from 'astro:content';
 import manifest from '../../nvoos.json';
 
@@ -67,16 +68,24 @@ if (hasProducts) {
 const title = 'The Shop';
 const description = 'NUGL merch and curated finds.';
 const pageUrl = Astro.site ? new URL('/shop/', Astro.site).href : undefined;
+// The designed site's /shop is the product GRID page (header, count + sort,
+// collection/type chips, 4-column cards); other sites keep the rail.
+const designed = (manifest as { home?: { layout?: string } } ).home?.layout === 'nugl-wire';
+const checked = new Date().toLocaleDateString( 'en-US', { year: 'numeric', month: 'long', day: 'numeric' } );
 ---
 
 <Base title={title} description={description} canonical={pageUrl}>
 	{railProducts.length > 0 ? (
-		<ShopRail
-			products={railProducts}
-			title="Wear what you’re about."
-			eyebrow="The NUGL store"
-			storeOrigin={productsCollection?.restBase}
-		/>
+		designed ? (
+			<ShopGridPage products={railProducts} storeOrigin={productsCollection?.restBase} checked={checked} />
+		) : (
+			<ShopRail
+				products={railProducts}
+				title="Wear what you’re about."
+				eyebrow="The NUGL store"
+				storeOrigin={productsCollection?.restBase}
+			/>
+		)
 	) : (
 		<ShopLanding title={title} intro={description} products={[]} />
 	)}
