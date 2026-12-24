@@ -655,6 +655,13 @@ export interface ForgeSectionLanding {
 	title?: string;
 	/** Landing intro copy (the source's section subtitle). */
 	description?: string;
+	/**
+	 * The section feed's lead-band size (the section-feed API's `lead_count`):
+	 * the first N feed cards render as a lead band (each its own column), the
+	 * rest through the wire band composition. 0 / absent → the whole feed
+	 * composes with the band algorithm.
+	 */
+	leadCount?: number;
 }
 
 /**

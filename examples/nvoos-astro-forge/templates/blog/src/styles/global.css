@@ -5001,7 +5001,10 @@ h3.legacy-heading {
 }
 .wire-band {
 	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
+	/* The design's band columns are `repeat(var(--cols), minmax(0,1fr))`, where
+	 * `--cols` is the responsive column count the island sets per band (3
+	 * desktop, 2 tablet, 1 mobile). */
+	grid-template-columns: repeat( var( --cols, 3 ), minmax( 0, 1fr ) );
 	/* The design's band is a single grid ROW: column gap only (no row gap).
 	 * Columns stretch to the row's height so the stacked cards can share it. */
 	column-gap: 30px;
@@ -5024,16 +5027,9 @@ h3.legacy-heading {
 .wire-col > .feed-card {
 	min-width: 0;
 }
-@media ( max-width: 63.99rem ) {
-	.wire-band {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-}
-@media ( max-width: 39.99rem ) {
-	.wire-band {
-		grid-template-columns: minmax(0, 1fr);
-	}
-}
+/* Responsive columns come from `--cols` (the island sets it from the viewport:
+ * 3 / 2 / 1 at the design's 900px and 680px breaks) — no media override needed;
+ * an override would fight the island's value. */
 
 /* The design's wire band rhythm: 43/47 padding, no extra margin around the
  * grid, and the wire foot (freshness note + "Open the full wire"). */
@@ -5820,6 +5816,26 @@ h3.legacy-heading {
 .site-main:has( .news-page .band--full ) > .news-page > .newsletter-band {
 	max-width: var( --forge-measure, 75rem );
 	margin-inline: auto;
+}
+/* Proposal 229 §8.21 — a section page's `.wrap.page-grid` is the design's 1320
+   measure (3 × 420px feed columns). The main's 2rem padding shrank it to 1256
+   → 398px columns; release the main and re-constrain the page's wraps (the
+   feed + the section stories + the newsletter), no gutter at the measure. */
+.site-main:has( .section-wire-page ) {
+	max-width: none;
+	padding: 0;
+}
+.site-main:has( .section-wire-page ) > .section-wire-page > .wrap,
+.site-main:has( .section-wire-page ) > .section-wire-page > .newsletter-band {
+	max-width: var( --forge-measure, 75rem );
+	margin-inline: auto;
+	padding-inline: 0;
+}
+@media ( max-width: 84rem ) {
+	.site-main:has( .section-wire-page ) > .section-wire-page > .wrap,
+	.site-main:has( .section-wire-page ) > .section-wire-page > .newsletter-band {
+		padding-inline: clamp( 1rem, 4vw, 2rem );
+	}
 }
 
 /* Inside a full-band home the `main` is full width (the band's background must
@@ -7793,6 +7809,12 @@ h3.legacy-heading {
 	grid-template-columns: repeat( 3, minmax( 0, 1fr ) );
 	gap: 0 1.875rem;
 	align-items: start;
+}
+/* Once the island composes the feed into `.wire-band`s (the design's
+ * `.wire-grid.wire-bands { display: block }`), the items container must be a
+ * block so a band spans the full feed width — not one third of a 3-col grid. */
+.section-wire-page .wire-grid-single:has( > .wire-band ) {
+	display: block;
 }
 .section-wire-page .feed-card {
 	padding-block: 16px;

@@ -5374,6 +5374,9 @@ async function scaffoldProject(
 			category: String( section.category ).trim(),
 			...( section.title ? { title: String( section.title ) } : {} ),
 			...( section.description ? { description: String( section.description ) } : {} ),
+			...( typeof section.leadCount === 'number' && Number.isFinite( section.leadCount ) && section.leadCount > 0
+				? { leadCount: Math.trunc( section.leadCount ) }
+				: {} ),
 		} ) )
 		.filter( ( section ) => section.slug.length > 0 && section.category.length > 0 );
 	// A section landing shares the root namespace with pages and flat posts; a

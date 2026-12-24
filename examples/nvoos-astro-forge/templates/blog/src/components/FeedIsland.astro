@@ -31,9 +31,16 @@ interface Props {
 	showSummary?: boolean;
 	/** Optional heading above the list. */
 	heading?: string;
+	/**
+	 * The design's section-feed lead band size (the section-feed API's
+	 * `lead_count`): the first N items render as a lead band (each its own
+	 * column), the rest through the wire `Sa()` composition. Only used inside
+	 * a `.section-wire-page`; absent / 0 → the whole list composes with `Sa()`.
+	 */
+	leadCount?: number;
 }
 
-const { name, imageHosts = [], title, maxItems = 120, tag = 'section', showSummary = false, heading } = Astro.props;
+const { name, imageHosts = [], title, maxItems = 120, tag = 'section', showSummary = false, heading, leadCount = 0 } = Astro.props;
 const route = `/api/feed/${ encodeURIComponent( name ) }`;
 const hostsJson = JSON.stringify( imageHosts.map( ( host ) => host.toLowerCase() ) );
 const Wrapper = tag;
@@ -45,7 +52,7 @@ const Wrapper = tag;
 	<div class:list={['feed-list__items', showSummary && 'wire-grid-single']} data-feed-items></div>
 	<p class="feed-list__empty" data-feed-empty>No headlines right now.</p>
 </Wrapper>
-<script is:inline define:vars={{ route, hostsJson, maxItems, feedName: name, showSummary }}>
+<script is:inline define:vars={{ route, hostsJson, maxItems, feedName: name, showSummary, leadCount }}>
 	(() => {
 		const root = document.querySelector(`.feed-island[data-feed="${CSS.escape(feedName)}"]`);
 		if (!root) return;
@@ -126,61 +133,89 @@ const Wrapper = tag;
 					return `<article class="feed-card" data-category="${esc(String(catRaw || '').toLowerCase())}">${img}<div class="feed-card__body">${metaRow}${titleText}${showSummary && summary ? `<p class="feed-summary">${esc(summary)}</p>` : ''}${sourceLink}</div></article>`;
 				};
 				const compose = () => {
-					// The wire band's composition (the design's `wire-band` / `wire-col`):
-					// row 1 is a feature column beside two stacked text columns; row 2 is a
-					// feature, a stacked text column and a second feature. A flat 3-column
-					// grid of nine image cards wraps into three rows (≈950px against the
-					// design's 830). Regroup only inside the wire band.
-					if (!root.closest('#wire')) return;
+					// Proposal 229 §8.21 — the design's band composition, always run
+					// (filtered lists included). Two modes:
+					//   - the wire band (`#wire`): the design's `Sa(items, hasImg, cols)`;
+					//   - a section page's feed (`.section-wire-page`): the design's
+					//     `pi(items, leadCount, hasImg, cols)` — the first `leadCount`
+					//     items form a lead band (each its own column), the rest `Sa()`.
+					// The design walks the items six at a time and picks each band's
+					// KIND from the window (`img` = every item has a thumb, `text` =
+					// none do, `mixed` = some): an img/text band is one item per column,
+					// a mixed band leads with an image and pairs the remaining text items
+					// into stacked columns. A band is `.wire-band` with `--cols` = the
+					// responsive column count (3 desktop, 2 tablet, 1 mobile). Every band
+					// — including an all-text one — keeps the band layout, so a filtered
+					// view looks like "All topics".
+					//
+					// (The old guard `features >= 1 && texts >= 4` fell through to the flat
+					// list whenever a filter left no image items — e.g. the AI topic.)
+					const inWire = !!root.closest('#wire');
+					const inSection = !!root.closest('.section-wire-page');
+					if (!inWire && !inSection) return;
 					const cards = [...itemsEl.children];
-					// The design's composition is image-led: a feature (the card with a
-					// thumbnail) beside text columns. Pick features first, then fill the
-					// stacks with the text-only cards in feed order.
-					const isFeature = (c) => !!c.querySelector('.feed-card__media');
-					const features = cards.filter(isFeature);
-					const texts = cards.filter((c) => !isFeature(c));
-					const col = (cls, cardsIn) => {
+					const hasImg = (c) => !!c.querySelector('.feed-card__media');
+					const cols = window.innerWidth <= 680 ? 1 : window.innerWidth <= 900 ? 2 : 3;
+					const toBands = (list) => {
+						const remaining = [...list];
+						const take = (pred) => {
+							const i = remaining.slice(0, 6).findIndex(pred);
+							return i < 0 ? null : remaining.splice(i, 1)[0];
+						};
+						const bands = [];
+						while (remaining.length) {
+							const window6 = remaining.slice(0, 6);
+							const imgCount = window6.filter(hasImg).length;
+							const textCount = window6.length - imgCount;
+							const kind = imgCount ? (textCount ? 'mixed' : 'img') : 'text';
+							const bandCols = [];
+							for (let i = 0; i < cols && remaining.length; i++) {
+								if (kind === 'text' || kind === 'img') {
+									const card = take(() => true);
+									if (card) bandCols.push([card]);
+								} else if (i === 0) {
+									const card = take(hasImg) || take(() => true);
+									if (card) bandCols.push([card]);
+								} else if (remaining.slice(0, 6).filter((c) => !hasImg(c)).length >= 2) {
+									const pair = [take((c) => !hasImg(c)), take((c) => !hasImg(c))].filter(Boolean);
+									if (pair.length) bandCols.push(pair);
+								} else {
+									const card = take(hasImg) || take(() => true);
+									if (card) bandCols.push([card]);
+								}
+							}
+							bands.push({ kind, cols: bandCols });
+						}
+						return bands;
+					};
+					// Section mode: a lead band of `leadCount` items (one per column) +
+					// `Sa()` for the rest (the design's `pi()`).
+					let bands;
+					if (inSection && leadCount > 0) {
+						const lead = cards.slice(0, leadCount);
+						const leadImg = lead.filter(hasImg).length;
+						const leadKind = leadImg ? (leadImg === lead.length ? 'img' : 'mixed') : 'text';
+						bands = [
+							{ kind: leadKind, cols: lead.map((c) => [c]) },
+							...toBands(cards.slice(leadCount)),
+						];
+					} else {
+						bands = toBands(cards);
+					}
+					const makeCol = (cardsIn) => {
 						const d = document.createElement('div');
-						d.className = cls;
+						d.className = 'wire-col' + (cardsIn.length > 1 ? ' is-stack' : '');
 						cardsIn.forEach((c) => d.appendChild(c));
 						return d;
 					};
-					const row = (rows) => {
+					const makeBand = (band) => {
 						const d = document.createElement('div');
-						d.className = 'wire-band';
-						rows.forEach((c) => d.appendChild(c));
+						d.className = 'wire-band wire-band-' + band.kind;
+						d.style.setProperty('--cols', String(cols));
+						band.cols.forEach((cardsIn) => d.appendChild(makeCol(cardsIn)));
 						return d;
 					};
-					if (features.length >= 1 && texts.length >= 4) {
-						// Fill rows of three columns: a feature card owns a column alone,
-						// two text-only cards share a stacked column. Features lead their
-						// row (the design opens each band with the photo).
-						const cols = [];
-						for (const f of features) cols.push({ kind: 'feature', card: f });
-						for (let i = 0; i < texts.length; i += 2) cols.push({ kind: 'stack', cards: texts.slice(i, i + 2) });
-						// Re-order so each row starts with a feature when one remains.
-						const ordered = [];
-						let fi = 0;
-						const featureCols = cols.filter((c) => c.kind === 'feature');
-						const stackCols = cols.filter((c) => c.kind === 'stack');
-						const total = featureCols.length + stackCols.length;
-						for (let i = 0; i < total; i++) {
-							if (i % 3 === 0 && fi < featureCols.length) ordered.push(featureCols[fi++]);
-							else if (stackCols.length) ordered.push(stackCols.shift());
-							else if (fi < featureCols.length) ordered.push(featureCols[fi++]);
-						}
-						const rows = [];
-						for (let i = 0; i < ordered.length; i += 3) {
-							rows.push(
-								row(
-									ordered.slice(i, i + 3).map((c) =>
-										c.kind === 'feature' ? col('wire-col', [c.card]) : col('wire-col is-stack', c.cards)
-									)
-								)
-							);
-						}
-						itemsEl.replaceChildren(...rows);
-					}
+					itemsEl.replaceChildren(...bands.map(makeBand));
 				};
 				const render = (list) => {
 					itemsEl.innerHTML = list.slice(0, maxItems).map(cardHtml).join('');
@@ -193,6 +228,25 @@ const Wrapper = tag;
 				itemsEl.__feedRender = (list) => render(list);
 				render(all);
 				emptyEl.hidden = true;
+				// The design recomputes the column count on resize (`Na()`); recompose
+				// the bands when the breakpoint (900px / 680px) changes. Re-run `compose`
+				// on the existing cards (the card DOM is reused; only the band wrap
+				// changes).
+				if (root.closest('#wire') || root.closest('.section-wire-page')) {
+					let lastCols = window.innerWidth <= 680 ? 1 : window.innerWidth <= 900 ? 2 : 3;
+					let resizeTimer = 0;
+					window.addEventListener('resize', () => {
+						const next = window.innerWidth <= 680 ? 1 : window.innerWidth <= 900 ? 2 : 3;
+						if (next === lastCols) return;
+						lastCols = next;
+						clearTimeout(resizeTimer);
+						resizeTimer = setTimeout(() => {
+							const cards = [...itemsEl.querySelectorAll('.feed-card')];
+							itemsEl.replaceChildren(...cards);
+							compose();
+						}, 120);
+					});
+				}
 			})
 			.catch(() => { /* progressive enhancement: the empty state stays */ });
 	})();

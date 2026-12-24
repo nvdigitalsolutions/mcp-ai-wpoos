@@ -85,7 +85,8 @@
       "slug": "business",
       "category": "business",
       "title": "Business",
-      "description": "The policies, people and businesses shaping the cannabis industry."
+      "description": "The policies, people and businesses shaping the cannabis industry.",
+      "leadCount": 4
     },
     {
       "slug": "culture",
@@ -97,13 +98,15 @@
       "slug": "wellness",
       "category": "wellness",
       "title": "Wellness",
-      "description": "A closer look at the plant, the science and the questions worth asking."
+      "description": "A closer look at the plant, the science and the questions worth asking.",
+      "leadCount": 4
     },
     {
       "slug": "grow",
       "category": "grow",
       "title": "Grow",
-      "description": "The knowledge behind the plant. From the first seed to the next frontier."
+      "description": "The knowledge behind the plant. From the first seed to the next frontier.",
+      "leadCount": 2
     },
     {
       "slug": "recipes",

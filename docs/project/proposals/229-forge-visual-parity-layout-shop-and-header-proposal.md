@@ -805,3 +805,54 @@ class coverage 199/199. New `extractRaw` regression tests (55 in wp-loader).
 
 **Follow-up (not built):** the design paginates the shop (24/page, server-side);
 the forge renders all 159 products in one page and filters/sorts client-side.
+
+### 8.21 Eighteenth increment — filtered/section feeds keep the composed band layout (2026-12-24)
+
+The user reported the **filtered** wire lists dropping to a flat list while "All
+topics" kept the composed bands; measuring confirmed it and it had one root
+cause plus one more instance.
+
+**The design's composition (from its bundle, `Sa()` / `pi()` / `Na()`):**
+
+- `Sa(items, hasImg, cols)` always composes **bands** — walking the items six
+  at a time, choosing each band's kind from the window (`img` all thumbs,
+  `text` none, `mixed` some), one item per column for img/text, image-then-
+  paired-text for mixed. Every band is `.wire-band` with `--cols` (3/2/1 at
+  the design's 900px/680px breaks).
+- A section feed adds `pi(items, leadCount, hasImg, cols)`: the first
+  `leadCount` items form a **lead band** (one per column), the rest `Sa()`.
+- So the design NEVER falls back to a flat list — an all-text filtered list is
+  `wire-band-text` bands, still a 3-column band.
+
+**Bugs:**
+- The forge's `compose()` required `features >= 1 && texts >= 4`. A filter that
+  left no image items (the AI, Cannabis topics) skipped composition → 0
+  `.wire-band`, flat flex list (measured: `bands: 0, gridDisplay: flex`).
+- The section feed (`.section-wire-page`) was a flat `wire-grid-single` list —
+  the design composes it too, with a per-section `lead_count`
+  (business 4, wellness 4, grow 2, culture 0, recipes 0).
+
+**Fixes:**
+- `FeedIsland.compose()` is the design's `Sa()`: always composes, band kinds
+  `img`/`text`/`mixed`, `--cols` from the viewport (3/2/1), and a resize
+  handler recomposes at the 900px/680px breakpoints.
+- Section mode: `pi()` with a per-section `leadCount` (new `sections[].leadCount`
+  in the profile → manifest; the design's `lead_count`).
+- CSS: `.wire-band` uses `repeat(var(--cols), minmax(0,1fr))` (the design's rule);
+  the CSS media column overrides are gone (they fought `--cols`); the section's
+  items container becomes `display:block` once it holds bands (the design's
+  `.wire-grid.wire-bands`), and the section page's main measure is released so
+  its `.wrap` is the 1320 measure (columns 420px, was 398px).
+- Section "Load more" now re-renders the first `shown` items and recomposes
+  (the design's `f.slice(0, i)`) and hides emptied band/col wrappers.
+
+**Verified in a local build (Playwright):**
+- filtered wire views keep bands: `ai` 3× `wire-band-text`, `market` 1×
+  `wire-band-img`, `cannabis` 1× `wire-band-text`, `crypto` 1× `wire-band-mixed`,
+  all `--cols:3` at 420px columns; `/news/?topic=ai` same.
+- section feeds compose: `culture` 2× `wire-band-text` — **exactly the design's
+  output** (6 cards, "6 of 27 headlines", 420px columns); `business` 2 bands,
+  `wellness` mixed + text, `grow` 3 text, `recipes` 2 text.
+- mobile 390px: `--cols:1`, single column, no horizontal overflow.
+- `forge verify --minimal` → **13/16**, class coverage 199/199; unit tests
+  (wp-loader, class-audit, feeds, scaffold, story-components) → 242 passed.

@@ -42,6 +42,8 @@ interface Props {
 	posts?: Array< { id: string | number; data: Record< string, unknown > } >;
 	/** Builds the href for a paginated section page (`/section/<slug>/page/N/`). */
 	hrefFor?: ( page: number ) => string;
+	/** The feed's lead-band size (the feed API's `lead_count`); 0 → compose all. */
+	leadCount?: number;
 }
 
 const {
@@ -55,6 +57,7 @@ const {
 		eyebrow,
 		posts = [],
 		hrefFor,
+		leadCount = 0,
 	} = Astro.props;
 	// The design's section page carries its OWN stories below the feed slice: a
 	// page-toolbar ("N stories · dates shown as originally published" + sort) and
@@ -76,7 +79,7 @@ const {
 			</div>
 			{/* The section's own feed (the design's per-section feed): no topic filter —
 			    every item already belongs to this section. */}
-			<FeedIsland name={name} imageHosts={imageHosts} maxItems={60} tag="div" showSummary />
+			<FeedIsland name={name} imageHosts={imageHosts} maxItems={60} tag="div" showSummary leadCount={leadCount} />
 			<div class="section-feed-foot">
 				<span>Headlines and summaries link to their original publishers.</span>
 				<button class="outline-button" type="button" data-section-load-more>Load more</button>
@@ -111,10 +114,32 @@ const {
 		const STEP = 6;
 		let shown = STEP;
 		const apply = () => {
+			const itemsEl = root.querySelector('[data-feed-items]');
+			const all = itemsEl && itemsEl.__feedAll;
+			const render = itemsEl && itemsEl.__feedRender;
 			const cards = [...root.querySelectorAll('.feed-card')];
 			if (!cards.length) return false;
-			cards.forEach((card, index) => { card.hidden = index >= shown; });
-			const total = cards.length;
+			if (Array.isArray(all) && typeof render === 'function') {
+				// The design slices the ORIGINAL list to `shown` and then composes
+				// (`pi(f.slice(0, i), …)`), so the bands are always built from the
+				// shown slice — not hidden inside a band composed from all items.
+				const slice = all.slice(0, shown);
+				if (itemsEl.__feedShown !== shown) {
+					itemsEl.__feedShown = shown;
+					render(slice);
+				}
+			} else {
+				cards.forEach((card, index) => { card.hidden = index >= shown; });
+			}
+			// Hide wrappers whose cards are all hidden (a composed band left with
+			// no visible card would still reserve a grid cell).
+			root.querySelectorAll('.wire-col').forEach((col) => {
+				col.hidden = !col.querySelector('.feed-card:not([hidden])');
+			});
+			root.querySelectorAll('.wire-band').forEach((band) => {
+				band.hidden = !band.querySelector('.wire-col:not([hidden])');
+			});
+			const total = Array.isArray(all) ? all.length : cards.length;
 			const label = `${Math.min(shown, total)} of ${total} headlines`;
 			// Only write the count when it CHANGES: textContent is a childList
 			// mutation inside the observed subtree, so rewriting it on every
