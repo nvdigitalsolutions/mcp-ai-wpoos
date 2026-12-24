@@ -67,11 +67,14 @@ const jsonLd = buildGraph(
 const hrefFor = (target: number) => sectionPagePath(section.slug, target);
 void sections;
 // The designed site's section pages are a FEED slice (the design's
-// section.section-feed), not the post archive. Anything else keeps the
-// posts-based archive below.
-const designedFeed = (manifest as { home?: { layout?: string }; feeds?: Array<{ name: string; imageHosts?: string[] }> } ).home?.layout === 'nugl-wire'
-	? (manifest as { feeds?: Array<{ name: string; imageHosts?: string[] }> } ).feeds?.[0]
+// section.section-feed), not the post archive. The design reads a per-section
+// feed (`section-feed?section=<slug>`) declared on the profile as
+// `section-<slug>`. Fall back to the wire when a section feed is not declared.
+const feeds = (manifest as { feeds?: Array<{ name: string; imageHosts?: string[] }> } ).feeds ?? [];
+const designedFeed = (manifest as { home?: { layout?: string } } ).home?.layout === 'nugl-wire'
+	? feeds.find((feed) => feed.name === `section-${section.slug}`) ?? feeds.find((feed) => feed.name === 'wire')
 	: undefined;
+const sectionTopic = designedFeed?.name === 'wire' ? section.category : '';
 ---
 
 <Base title={title} description={description} canonical={pageUrl} markdownHref={`/section/${section.slug}/index.md`}>
@@ -79,7 +82,7 @@ const designedFeed = (manifest as { home?: { layout?: string }; feeds?: Array<{ 
 		<SectionWirePage
 			name={designedFeed.name}
 			imageHosts={designedFeed.imageHosts ?? []}
-			topic={section.category}
+			topic={sectionTopic}
 			title={title}
 			lede={section.description}
 			digestFeed={designedFeed.name}

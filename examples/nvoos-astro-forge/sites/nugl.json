@@ -211,6 +211,106 @@
 				"cdn.cointelegraph.com",
 				"images.coindesk.com"
 			]
+		},
+		{
+			"name": "section-business",
+			"url": "https://nugl.com/api/v1/section-feed?section=business",
+			"ttl": 300,
+			"maxItems": 120,
+			"shape": "envelope",
+			"fields": [
+				"id",
+				"title",
+				"summary",
+				"publisher",
+				"url",
+				"published_at",
+				"image_url",
+				"categories",
+				"label",
+				"section"
+			],
+			"imageHosts": []
+		},
+		{
+			"name": "section-culture",
+			"url": "https://nugl.com/api/v1/section-feed?section=culture",
+			"ttl": 300,
+			"maxItems": 120,
+			"shape": "envelope",
+			"fields": [
+				"id",
+				"title",
+				"summary",
+				"publisher",
+				"url",
+				"published_at",
+				"image_url",
+				"categories",
+				"label",
+				"section"
+			],
+			"imageHosts": []
+		},
+		{
+			"name": "section-wellness",
+			"url": "https://nugl.com/api/v1/section-feed?section=wellness",
+			"ttl": 300,
+			"maxItems": 120,
+			"shape": "envelope",
+			"fields": [
+				"id",
+				"title",
+				"summary",
+				"publisher",
+				"url",
+				"published_at",
+				"image_url",
+				"categories",
+				"label",
+				"section"
+			],
+			"imageHosts": []
+		},
+		{
+			"name": "section-grow",
+			"url": "https://nugl.com/api/v1/section-feed?section=grow",
+			"ttl": 300,
+			"maxItems": 120,
+			"shape": "envelope",
+			"fields": [
+				"id",
+				"title",
+				"summary",
+				"publisher",
+				"url",
+				"published_at",
+				"image_url",
+				"categories",
+				"label",
+				"section"
+			],
+			"imageHosts": []
+		},
+		{
+			"name": "section-recipes",
+			"url": "https://nugl.com/api/v1/section-feed?section=recipes",
+			"ttl": 300,
+			"maxItems": 120,
+			"shape": "envelope",
+			"fields": [
+				"id",
+				"title",
+				"summary",
+				"publisher",
+				"url",
+				"published_at",
+				"image_url",
+				"categories",
+				"label",
+				"section"
+			],
+			"imageHosts": []
 		}
 	],
 	"design": {
