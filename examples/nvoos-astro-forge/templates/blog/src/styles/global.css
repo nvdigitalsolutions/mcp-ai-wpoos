@@ -5844,6 +5844,17 @@ h3.legacy-heading {
 	gap: var( --forge-space, 1rem );
 	padding-block: 2.75rem 3rem;
 }
+/* At the wide breakpoint the full-bleed inner follows the `.wrap` measure
+ * (1320, no padding) — the design's wire columns are then 420px. Higher
+ * specificity than the base padding-inline rule above (source-order winner). */
+@media ( min-width: 84rem ) {
+	.band--full > .band__inner {
+		padding-inline: 0;
+	}
+	.live-section.band--wire > .band__inner {
+		padding-inline: 0;
+	}
+}
 
 /* The dark wire band: headings, subtitle, pills and the "Explore" link flip to
    the band's ink (white), and the pill picks up the lime accent the design
