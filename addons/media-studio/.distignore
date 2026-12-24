@@ -19,3 +19,5 @@ README.md
 *.gitkeep
 docs/
 .wordpress-org/
+blueprints/
+bin/
