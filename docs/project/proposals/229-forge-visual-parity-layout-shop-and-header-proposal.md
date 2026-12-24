@@ -581,3 +581,27 @@ padding-bottom 26, item grid `92px 1fr`, and the home band order now reads
 `daily-edit → hero-layout → feature-strip → live-section → home-archive →
 home-culture → shop-section → recipes → newsletter → footer` — the design's
 own sequence. `forge verify --minimal` → **13/16**, class coverage 198/198.
+
+### 8.15 Twelfth increment — the section page's own stories, and the feed images (2026-12-24)
+
+The design's section page (`qi`) is **both** the feed slice and an archive: a
+page-header, then the `section-feed` ("Fresh from the industry"), then a
+`page-toolbar` ("N stories · dates shown as originally published" + a
+Newest/Oldest sort) and a 3-column `story-grid` of the section's own posts,
+with pagination, then the newsletter. The forge's `SectionWirePage` rendered
+only the header + feed slice — the **internal stories never appeared**.
+
+- **The section's own stories** now render below the feed: `SectionWirePage`
+takes the section `posts` + `hrefFor` (from `[section].astro`), renders the
+page-toolbar and a paginated `StoryGrid` (`section-stories`). The grid gets a
+`label` so `StoryGrid` emits its `<h2>` (the cards' `h3` must not skip the h1).
+- **The feed images** were blocked by an empty `imageHosts`: the section feeds
+carry a few real images (business 10, wellness 1, recipes 6) on hosts the
+profile did not allowlist. `sites/nugl.json` now lists them (business: 7
+hosts incl. `jamaica-gleaner.com`, `ml.globenewswire.com`; wellness
+`projectcbd.org`; recipes `cdn.shopify.com`).
+
+Live: `/section/culture/` → `section-stories`, `page-toolbar`, `story-grid`,
+96 `story-card`; `/section/business/` → 60 feed cards, **10 with images**,
+12 story cards, toolbar "27 stories · dates shown as originally published".
+`forge verify --minimal` → **13/16**, class coverage 198/198.
