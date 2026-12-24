@@ -51,7 +51,7 @@ const route = hydrated ? `/api/feed/${ encodeURIComponent( feed ) }` : '';
 			{imageUrl && <img class="cover-image" src={ imageUrl } alt="" loading="eager" decoding="async" />}
 			<div class="cover-top"><span class="eyebrow">{ eyebrowText }</span></div>
 			<div class="cover-content">
-				<p class={['cover-long', title.length > 110 && 'cover-xlong']}>
+				<p class:list={['cover-long', title.length > 110 && 'cover-xlong']}>
 					{url ? <a href={url} rel="noopener">{title}</a> : title}
 				</p>
 				{publisher && <p class="cover-description">{publisher}</p>}
