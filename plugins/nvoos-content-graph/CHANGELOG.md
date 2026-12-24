@@ -1,6 +1,6 @@
 # NV oOS Content Graph — Changelog
 
-## 1.1.0 — 2026-12-24
+## 1.0.14 — 2026-12-24
 
 ### Added — "continuous lens" exploration (Proposal 231, Track A)
 
