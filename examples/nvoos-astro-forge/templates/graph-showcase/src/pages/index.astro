@@ -1,7 +1,9 @@
 ---
 // SPDX-License-Identifier: MIT
 /**
- * @fileoverview The Graph Showcase stage page — a full-bleed continuous lens over a Content Graph (runtime REST fetch).
+ * @fileoverview The Graph Showcase stage page — a full-bleed continuous lens over a Content Graph.
+ * Emits the runtime config (endpoint, token, tour flags) as window.NVOOS_GRAPH_SHOWCASE
+ * and loads the stage script, which fetches the graph from the read-only REST API.
  */
 const endpoint = import.meta.env.PUBLIC_CONTENT_GRAPH_ENDPOINT || '';
 const token = import.meta.env.PUBLIC_CONTENT_GRAPH_TOKEN || '';
