@@ -96,17 +96,45 @@ export class WpClient {
 		for (const [key, value] of Object.entries(params)) {
 			url.searchParams.set(key, value);
 		}
-		const headers: Record<string, string> = { accept: 'application/json', 'user-agent': this.userAgent };
-		if (this.auth?.type === 'basic') {
-			headers.authorization = `Basic ${Buffer.from(`${this.auth.username}:${this.auth.password}`).toString('base64')}`;
-		} else if (this.auth?.type === 'bearer') {
-			headers.authorization = `Bearer ${this.auth.token}`;
+		const headers: Record< string, string > = { accept: 'application/json', 'user-agent': this.userAgent };
+		if ( this.auth?.type === 'basic' ) {
+			headers.authorization = `Basic ${ Buffer.from( `${ this.auth.username }:${ this.auth.password }` ).toString( 'base64' ) }`;
+		} else if ( this.auth?.type === 'bearer' ) {
+			headers.authorization = `Bearer ${ this.auth.token }`;
 		}
-		const response = await this.fetchImpl(url.toString(), {
-			headers,
-			signal: AbortSignal.timeout(this.timeoutMs),
-		});
-		if (response.status === 401 || response.status === 403) {
+		// A network error (ECONNRESET, a dropped socket, a DNS blip) is not an
+		// answer from WordPress — retry a bounded number of times with backoff
+		// before failing the build. A 4xx/5xx response is NOT retried here (the
+		// status branches below own those, and a 401/403/404 must surface at
+		// once). `fetch` rejects with a TypeError before `response` exists.
+		let lastNetworkError: unknown;
+		for ( let attempt = 0; attempt < 3; attempt++ ) {
+			let response: Response;
+			try {
+				response = await this.fetchImpl( url.toString(), {
+					headers,
+					signal: AbortSignal.timeout( this.timeoutMs ),
+				} );
+			} catch ( error ) {
+				lastNetworkError = error;
+				// An abort/timeout is the caller's bound (WP_FETCH_TIMEOUT_MS) —
+				// retrying it would multiply the wait the profile asked for.
+				// Only a dropped-socket network error is retried.
+				const name = ( error as { name?: string } )?.name;
+				if ( name === 'AbortError' || name === 'TimeoutError' || attempt === 2 ) {
+					throw error;
+				}
+				await new Promise( ( resolve ) => setTimeout( resolve, 1000 * ( attempt + 1 ) ) );
+				continue;
+			}
+			return this.handleResponse< T >( response, path );
+		}
+		throw lastNetworkError;
+	}
+
+	/** Validate one response and read its JSON body (shared by `get`'s retry loop). */
+	private async handleResponse< T >( response: Response, path: string ): Promise< { body: T; headers: Headers } > {
+		if ( response.status === 401 || response.status === 403 ) {
 			// A 401/403 is not always WordPress. A CDN/WAF in front of the CMS
 			// (Cloudflare "Just a moment...", Imunify360) answers with an HTML
 			// challenge, and reporting that as "check the site credentials"
