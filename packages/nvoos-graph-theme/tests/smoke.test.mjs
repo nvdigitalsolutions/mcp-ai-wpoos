@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview Smoke test for the @nvdigitalsolutions/nvoos-graph-theme package.
+ * Imports the built dist module and asserts the theme/contrast/icon exports behave.
+ */
 // Smoke test for @nvdigitalsolutions/nvoos-graph-theme — no DOM, no deps.
 import assert from 'node:assert/strict';
 import {

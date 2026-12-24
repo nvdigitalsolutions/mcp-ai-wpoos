@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview Smoke test for the @nvdigitalsolutions/nvoos-content-graph-client package.
+ * Imports the built dist client and asserts configure() + request helpers work offline.
+ */
 // Smoke test for @nvdigitalsolutions/nvoos-content-graph-client — mock fetch, no deps.
 import assert from 'node:assert/strict';
 import { configure, getVisualConfig, listNodes, retrieve } from '../dist/nvoos-content-graph-client.js';

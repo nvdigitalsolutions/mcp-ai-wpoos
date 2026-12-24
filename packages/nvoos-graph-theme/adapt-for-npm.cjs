@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 /**
  * @fileoverview Adapt the browser IIFE content-graph-theme.js into an ES module.
+ * Rewrites the window.nvoosContentGraphTheme global into exported functions with
+ * injectable host/document so the package runs in Node and browser tests.
  */
 // Adapt content-graph-theme.js (a browser IIFE that attaches
 // window.nvoosContentGraphTheme) into a dependency-free ES module.
