@@ -639,3 +639,31 @@ its text stack stretches to the feature height (the design's text card is
 201px; ours 194–237 depending on a 3-line title) — a content-driven 60px, the
 same class as the earlier "wire band ~12% over" note. `forge verify --minimal`
 → **13/16**, class coverage 198/198.
+
+### 8.17 Fourteenth increment — the /news page measured against the design (2026-12-24)
+
+The design's `/news` (`Ji`) is a page header + the **same wire band in full
+mode** (`Ca full`) + the newsletter. The band in full mode caps at **12 items**
+(`d = 12`) and renders the composed bands (3 × 403 in the design). Measured
+differences and fixes:
+
+| Property | Design | Was | Now |
+|---|---|---|---|
+| wire cards | 12 | 23 | **12** (`NewsPage` default `maxItems = 12`; the feed's 120 was passed through) |
+| bands | 3 | 5 | 3 |
+| band columns | 420px ×3 (1320) | 398.6px ×3 (1256) | **420px ×3** |
+| pill font | 14px | 12px | 14px |
+| pill height | 37 | 36 | 36 (1px border) |
+| h1 | 68px | 67.68 | ✓ |
+
+**The 1256 width had two causes:** (1) a full-bleed band's `.band__inner`
+kept its `clamp()` padding at ≥84rem (the `.wrap` drops it) — the padding rule
+now follows the measure at the wide breakpoint; (2) the `/news` wire band is
+**nested** inside `article.news-page`, so `.site-main:has( > .band--full )`
+never matched and the main kept its 2rem padding + 1320 max-width. The
+`:has( .news-page .band--full )` rule now releases the main and re-constrains
+the news-page wrap and newsletter to the 1320 measure.
+
+Live after: band 1320 with three 420px columns, heights 425 / 425 / 436 (design
+403 ×3 — content-driven), 12 cards, 8 pills at 14px, newsletter 1320.
+`forge verify --minimal` → **13/16**, class coverage 198/198.
