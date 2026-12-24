@@ -485,3 +485,40 @@ stays green (18/18).
 the live wire currently has no items for (`cannabis`, `psychedelics`)
 hides every card — correct given the data, no message yet (follow-up: an
 empty-filter note).
+
+### 8.12 Ninth increment — the cover carousel, the topic pill, the image label, the tagline (2026-12-24)
+
+**The cover is a five-slide carousel**, not a single hero. `CoverStory` now
+renders the design's deck: `.cover-slides` (aria-live) of `.cover-slide`
+(`is-active`, the rest `inert` + `aria-hidden`), each with `img.cover-image`
+(+ `.cover-topic-image` for the `/topic-art/<topic>-2.webp` illustration),
+`.cover-credit` ("Image: …" / "Illustration · NUGL topic art"), `.cover-top`
+(eyebrow "On the wire · AI & tech"), `.cover-content` (`p.cover-long` /
+`.cover-xlong` headline, the `.cover-description` publisher · time, the
+`.cover-bottom` lime "Read at …" CTA and the `.cover-caption`), and the
+`.cover-controls` (prev/next + `.cover-dots`). It rotates every ~7s and
+pauses on hover/focus; the slide headline is a `<p>` (the page's single `<h1>`
+stays the visually-hidden one from `NuglWireHome` — the slides had doubled it).
+`templates/blog/public/topic-art/<topic>-2.webp` now resolved through
+`sites/nugl.assets/topic-art/` + `profile.assets` (committed; live 200).
+
+**The topic pill.** `.wire-mini-topic` was bare accent text; it is the
+design's chip now: `#e2e7d6` background, 999px radius, `#171916` ink, 10px/800
+uppercase, `padding: 1px 6px`.
+
+**The image label.** `.image-label` moved to the image's top-left
+(`top/left 12px`, paper `#fcfcf9`, 10px/800, `.07em`, uppercase) — the design's
+placement, not the bottom-left dark chip.
+
+**The daily-edit tagline** now sits at the far right (`margin-left: auto`),
+the label + date leading.
+
+**Class-coverage gate bug.** The built-HTML scan read `class="…"` inside
+inline `<script>` bodies, so the island's template literals (`class="${cls}"`,
+`'is-current'`, `===`) were reported as unstyled classes (12 inert). `classesByBand`
+now strips `<script>` blocks first — 189/189 resolved, 13/16.
+
+**Deploy note.** Three forge runs failed on transient upstream errors (a
+`WpClient` ECONNRESET → fixed in §8.11, then a `localize-media` 20s image
+timeout on the slow staging host, then a build fetch timeout). Each was retried;
+the final run succeeded.
