@@ -5804,6 +5804,23 @@ h3.legacy-heading {
 	max-width: none;
 	padding: 0;
 }
+/* A NESTED full-bleed band (the /news page wraps the wire band in
+   `article.news-page`) still needs the full-width main so its background
+   reaches the edge and its inner measure is the 1320 wrap. Without this the
+   main's 2rem padding shrank the wire's 3 columns to 398px vs the design's
+   420px. */
+.site-main:has( .news-page .band--full ) {
+	max-width: none;
+	padding: 0;
+}
+.site-main:has( .news-page .band--full ) > .news-page > .wrap {
+	max-width: var( --forge-measure, 75rem );
+	margin-inline: auto;
+}
+.site-main:has( .news-page .band--full ) > .news-page > .newsletter-band {
+	max-width: var( --forge-measure, 75rem );
+	margin-inline: auto;
+}
 
 /* Inside a full-band home the `main` is full width (the band's background must
    reach the viewport edge), so every OTHER direct child re-constrains to the
