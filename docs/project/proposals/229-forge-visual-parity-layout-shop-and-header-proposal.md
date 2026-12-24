@@ -558,3 +558,26 @@ records the next-phase plan: catalogue the missing fact families (padding,
 gaps, overlays, radius, z-index) and run a recursive Measure→Diff→Triage→Apply→
 Verify→Score loop with a math gate (SSIM per band + box delta + scale/radius
 checks) and AI as triage only.
+
+### 8.14 Eleventh increment — the home feature-strip band, and the band order (2026-12-24)
+
+Enumerated the design's home component order from the bundle
+(`daily-edit → hero-layout → feature-strip → live-section → edit (archive) →
+culture → shop-rail → recipes → newsletter → footer`) and found one band the
+forge did not have.
+
+**The feature-strip** (`.feature-strip` / `.strip-story`) — three editorial
+stories between the hero and the live wire: a 3-column grid
+(`repeat(3, minmax(0,1fr))`, `padding-bottom 26px`, a hairline bottom rule), each
+column a 92px thumb beside the eyebrow (the section, `#416b18`), the 16px
+headline and the relative time; the middle column carries the right border,
+the outer columns drop their padding. New `FeatureStrip.astro` (renders the
+first three posts from the same collection the archive reads) + CSS;
+wired into `NuglWireHome` between the hero and the wire band. Responsive:
+2 columns ≤ 63.99rem (3rd hidden), stacked ≤ 39.99rem.
+
+Live check: `feature-strip` present, band 148px, grid `440 440 440`,
+padding-bottom 26, item grid `92px 1fr`, and the home band order now reads
+`daily-edit → hero-layout → feature-strip → live-section → home-archive →
+home-culture → shop-section → recipes → newsletter → footer` — the design's
+own sequence. `forge verify --minimal` → **13/16**, class coverage 198/198.
