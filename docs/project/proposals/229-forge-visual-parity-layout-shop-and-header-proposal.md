@@ -443,3 +443,45 @@ advisories are the generic `/coming-soon/` + `/maintenance/` skip-link notes.
 **Live check:** `/shop/` 200 — `shop-grid-page`, 319 `product-card`, "Wear the
 culture.", "All products"; `/section/culture/` — `section-wire-page`,
 `section-feed`, `feed-summary`, "Fresh from the industry", Load more.
+
+### 8.11 Eighth increment — section pages read their own feed, the hanger rail, a CMS socket retry (2026-12-24)
+
+**The section pages were empty.** The design's `/section/<x>/` reads a
+**per-section feed**, `nugl.com/api/v1/section-feed?section=<slug>` — items
+carry `summary` / `publisher` / `url` / `categories` / `label` / `section`
+(and the section's own eyebrow: "Fresh from the industry", recipes
+"Fresh from the kitchen"). The forge had wired the page to the **wire** feed
+(`nugl.ai/api/news`, whose categories are `ai`/`crypto`/`market`) and then
+filtered cards by `data-category === 'culture'` — which never matches, so
+every section showed **0 of 15** cards. Fix: declare five feeds on the profile
+(`section-business`, `section-culture`, `section-wellness`, `section-grow`,
+`section-recipes`), point `SectionWirePage` at its own feed (no topic filter),
+make `FeedIsland` tolerate both item shapes (`summary`/`publisher`/`url` as
+well as `content`/`publisher_name`/`source_url`; `categories`/`label` as well
+as `category`), and paginate the section feed 6 at a time with Load more and
+the "N of M headlines" count. All five live: business 60, culture 27,
+wellness 60, grow 16, recipes 34 items.
+
+**The hanger rail.** `ShopRail` now shows **transparent PNGs only** (a JPG
+studio shot cannot hang on a pole — it renders as a rectangle with a shadow
+around the rectangle; the rail falls back to all products if a source has no
+PNGs). Geometry follows the design: `.rail-item` 240px, scale 0.74 → 0.84
+near → 1.22 focus, track padded half an item (120px) so the focused piece
+centres; the pole is a 2px `linear-gradient(#9aa096,#6d7369)` wire from the
+top with the design's hook curve (`:after`, bottom-right radius); the price
+tag hangs from the pole centre (`left: calc(50% + 1px); top: 14px; rotate(-3deg)`
+→ `rotate(5deg)` on hover) with the string (stroke `#b3a88f`) and the card
+(`#fbf6ea → #f1e8d3`, Georgia, price 13px/700) below it — the price sits on
+the tag.
+
+**A dropped CMS socket no longer fails the build.** `WpClient.get()` had no
+retry on a network error, so a single `ECONNRESET` on the WordPress REST
+fetch killed the whole forge run (deploy `515205581`, 30 s in). It now
+retries a non-abort network error 3× with backoff; an abort/timeout (the
+profile's `WP_FETCH_TIMEOUT_MS` bound) is never retried, so the timeout test
+stays green (18/18).
+
+**Wire filter.** Works as designed (15 → 10 visible on `ai`). Clicking a topic
+the live wire currently has no items for (`cannabis`, `psychedelics`)
+hides every card — correct given the data, no message yet (follow-up: an
+empty-filter note).
