@@ -7,7 +7,7 @@ metadata:
   plugin: mcp-ai-wpoos
   plugin-version: "1.2.11"
   plugin-version-tested: "1.2.11"
-  last-updated: "2026-12-11"
+  last-updated: "2026-12-24"
 ---
 
 # NV oOS WordPress.org Submission — Readiness Playbook
@@ -1123,6 +1123,41 @@ Templates in `bin/`: `capture-nvoos-content-graph-screenshots.js` (origin),
   outside the repo); never in the ZIP.
 - Captions in `readme.txt` pair with the file ordinals — no gaps, no extra
   lines (see the contract above).
+
+### Recolouring an existing listing set to a new brand palette (verified 2026-12-24)
+
+When the listing art is on the wrong palette but the capture environment is
+gone (the QA container was torn down, the shared site moved on), you do not
+need to re-shoot: **hue-rotate the warm family in place, keeping S and V**.
+Text, the contrast ratios and the layout survive untouched because only the
+hue changes.
+
+- **Recolour the demo document, not the chrome.** The Media Studio screenshots
+  are plain WordPress admin grey; the brand colour lives in the *demo
+  document* (bottle still, backdrop) and in the Brand Lock palette swatches.
+  Don't try to rebrand WordPress admin chrome.
+- **Hue band:** target the warm family, `hue 0.02–0.17` plus `h ≥ 0.94`
+  (terracotta → cream), then `colorsys.hsv_to_rgb(target_hue + (hue - 0.08)
+  * 0.35, sat, val)`. Rotate around the band centre, not flat, so the gradient
+  and anti-aliased edges stay smooth.
+- **Carve out the semantic swatches.** The warning orange (`#ff9800`, hue
+  ~0.08, high saturation) and the Success green (`#4c6b3c`) sit in or beside
+  the band and get wrongly tinted blue if you don't exclude them (`s > 0.40`
+  is a good guard for the warning swatch). Check the Brand Lock palette shot
+  after a recolour — it is the one screenshot where the wrong-palette pixels
+  are most visible.
+- **Keep the originals:** copy the source PNGs into
+  `assets/_originals/` and have the script read from there, so the recolour
+  is idempotent (a re-run doesn't stack rotations). Exclude `_originals/`
+  from SVN; it's a working artifact, not a listing asset.
+- **Two variants:** when producing a primary + alternate (e.g. teal and
+  `-blue`), suffix the alternate with `-blue` and list both sets in the
+  `.wordpress-org/README.md` asset table, marking the unsuffixed set as the
+  one the directory serves. Keep the caption contract on the unsuffixed set
+  only — `readme.txt` captions pair by ordinal, not filename.
+- Script names: `bin/generate-wporg-assets.py` (icon + banner, two variants)
+  and `bin/recolor-wporg-screenshots.py` (screenshots). Both are Pillow-only,
+  not shipped in the ZIP.
 
 ### Clean one-off capture environment (don't mutate the shared QA site)
 
