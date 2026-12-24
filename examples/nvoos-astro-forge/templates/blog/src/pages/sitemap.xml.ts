@@ -2,6 +2,10 @@
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 import manifest from '../../nvoos.json';
+import { postPath, resolvePostRouteShape } from '../lib/post-routes.ts';
+import { categoryArchivePath, categoryPathOf, termKey } from '../lib/category-paths.ts';
+import { LATEST_PAGE_SIZE, latestPagePath } from '../lib/latest-paths.ts';
+import { pageCount } from '../lib/pagination.ts';
 
 /** @fileoverview /sitemap.xml — every generated URL, self-referential (never the WP origin).
  * Prerendered in both render modes.
@@ -54,11 +58,12 @@ export const GET: APIRoute = async ({ site }) => {
 	const hasProducts = manifest.collections.some((collection) => collection.slug === 'products');
 	const products = hasProducts ? await getCollection('products' as 'posts') : [];
 	const frontPageSlug = manifest.frontPage;
+	const postShape = resolvePostRouteShape((manifest as { routes?: { posts?: string } }).routes?.posts);
 
 	// Extra collections (an arbitrary CPT: portfolio, case-studies, …). The
 	// scaffold generates a /<slug>/ route pair for each, so their URLs belong in
 	// the map — otherwise a CPT is published but unindexable.
-	const CORE_COLLECTIONS = new Set( [ 'posts', 'pages', 'products' ] );
+	const CORE_COLLECTIONS = new Set( [ 'posts', 'pages', 'products', 'categories' ] );
 	const loadCollection = getCollection as unknown as ( name: string ) => Promise< Array< any > >;
 	const extraCollections = manifest.collections.filter( ( collection ) => ! CORE_COLLECTIONS.has( collection.slug ) );
 	const baseOf = ( collection: { slug: string; basePath?: string } ) =>
@@ -96,8 +101,17 @@ export const GET: APIRoute = async ({ site }) => {
 		// A collection INDEX is advertised only when it has entries: an empty
 		// `/posts/` is a thin page Search Console reports as "crawled — currently
 		// not indexed" (krishandramikasavethe.world ships a pages-only site).
+		// Proposal 227 §A — with `routes.latest` the index lives at `/latest/`
+		// (+ `/latest/page/N/`), so the map lists those and never the old
+		// `/posts/` (which 301s to `/latest/`).
 		if (posts.length > 0) {
-			entries.push({ loc: new URL('/posts/', site).href });
+			if ( ( manifest as { routes?: { latest?: boolean } } ).routes?.latest === true ) {
+				for ( let page = 1; page <= pageCount( posts.length, LATEST_PAGE_SIZE ); page += 1 ) {
+					entries.push( { loc: new URL( latestPagePath( page ), site ).href } );
+				}
+			} else {
+				entries.push({ loc: new URL('/posts/', site).href });
+			}
 		}
 		if (hasProducts && products.length > 0) {
 			entries.push({ loc: new URL('/products/', site).href });
@@ -109,7 +123,24 @@ export const GET: APIRoute = async ({ site }) => {
 		}
 	}
 	for (const post of posts) {
-		push(`/posts/${post.id}/${post.data.slug}/`, post.data);
+		push(postPath(post, postShape), post.data);
+	}
+	// Proposal 223 §8b.10 — editorial section landings `/section/<slug>/`.
+	for ( const section of ( ( manifest as { sections?: Array< { slug?: string } > } ).sections ?? [] ) ) {
+		if ( section?.slug ) {
+			push( `/section/${ section.slug }/`, {} );
+		}
+	}
+	// Proposal 226 §1.3 — category archives, nested path (parent chain).
+	if ( manifest.collections.some( ( collection ) => collection.slug === 'categories' ) ) {
+		const categories = await ( getCollection as unknown as ( name: string ) => Promise< Array< any > > )( 'categories' );
+		const byId = new Map( categories.map( ( term: any ) => [ termKey( term ), term ] ) );
+		for ( const term of categories ) {
+			const path = categoryPathOf( term, byId );
+			if ( path ) {
+				push( categoryArchivePath( path ), {} );
+			}
+		}
 	}
 	for (const product of products) {
 		push(`/products/${product.id}/${product.data.slug}/`, product.data);

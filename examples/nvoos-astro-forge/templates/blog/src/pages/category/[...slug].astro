@@ -1,0 +1,108 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview A category archive (Proposal 226 §1.3) — `/category/<path>/`.
+ *
+ * A WordPress category is a term; its archive URL carries the whole parent
+ * chain (`/category/business/economics/`) and includes its children (a parent
+ * lists the whole subtree). Page 1 lives at the category path; later pages are
+ * nested (`/category/<path>/page/2/`) — crawlable on a static tier, no client
+ * JS. The route exists only when the profile declares a `categories`
+ * collection (the scaffold prunes `src/pages/category` otherwise).
+ *
+ * NOTE: Astro hoists `getStaticPaths` out of the component scope, so it may
+ * only call functions imported from a module — every helper lives in
+ * `lib/category-paths.ts`.
+ */
+import Base from '../../layouts/Base.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import PageToolbar from '../../components/PageToolbar.astro';
+import StoryGrid from '../../components/StoryGrid.astro';
+import Pagination from '../../components/Pagination.astro';
+import manifest from '../../../nvoos.json';
+import { getCollection } from 'astro:content';
+import { jsonLdFor, renderJsonLd } from '../../lib/seo.ts';
+import { buildGraph, homeCrumb } from '../../lib/seo-graph.ts';
+import {
+	CATEGORY_PAGE_SIZE,
+	categoryPagePath,
+	categoryPathOf,
+	paginate,
+	postInSubtree,
+	subtreeSlugsOf,
+	termKey,
+} from '../../lib/category-paths.ts';
+
+interface Term {
+	id: string | number;
+	data: { slug?: string; title?: string; parent?: number | string };
+}
+
+export async function getStaticPaths() {
+	if (!manifest.collections.some((collection) => collection.slug === 'categories')) {
+		return [];
+	}
+	const loadTerms = getCollection as unknown as (name: string) => Promise<Term[]>;
+	const terms = (await loadTerms('categories')).filter((term) => term?.data?.slug);
+	const byId = new Map(terms.map((term) => [termKey(term), term]));
+	const posts = await getCollection('posts');
+	return terms.flatMap((term) => {
+		const path = categoryPathOf(term, byId);
+		if (!path) {
+			return [];
+		}
+		const slugs = subtreeSlugsOf(term, terms);
+		const matched = posts.filter((post) => postInSubtree(post.data.categories, slugs));
+		const pages = paginate(matched, CATEGORY_PAGE_SIZE);
+		return pages.map((_page, index) => {
+			const page = index + 1;
+			return {
+				params: { slug: page > 1 ? `${path}/page/${page}` : path },
+				props: { term, page, totalPages: pages.length, path },
+			};
+		});
+	});
+}
+
+const { term, page, totalPages, path } = Astro.props as {
+	term: Term;
+	page: number;
+	totalPages: number;
+	path: string;
+};
+const loadTerms = getCollection as unknown as (name: string) => Promise<Term[]>;
+const terms = (await loadTerms('categories')).filter((item) => item?.data?.slug);
+const byId = new Map(terms.map((item) => [termKey(item), item]));
+const posts = await getCollection('posts');
+const slugs = subtreeSlugsOf(term, terms);
+const matched = posts
+	.filter((post) => postInSubtree(post.data.categories, slugs))
+	.sort((a, b) => (b.data.date ?? '').localeCompare(a.data.date ?? ''));
+const current = paginate(matched, CATEGORY_PAGE_SIZE)[page - 1] ?? [];
+const title = term.data.title ?? term.data.slug ?? 'Category';
+const pageUrl = Astro.site ? new URL(categoryPagePath(path, page), Astro.site).href : undefined;
+const description = `Stories in the ${title} category.`;
+const jsonLd = buildGraph(
+	Astro.site,
+	jsonLdFor('WebPage', { url: pageUrl, title, description }),
+	[ ...homeCrumb(Astro.site), ...(pageUrl ? [ { name: title, url: pageUrl } ] : []) ]
+);
+const hrefFor = (target: number) => categoryPagePath(path, target);
+---
+
+<Base title={title} description={description} canonical={pageUrl}>
+	<article class="category-archive">
+		<PageHeader eyebrow="Category" title={title} lede={description}>
+			{matched.length > 0 && (
+				<PageToolbar slot="toolbar" count={matched.length} page={page} totalPages={totalPages} />
+			)}
+		</PageHeader>
+		{current.length === 0 ? (
+			<p class="notice">No posts in this category yet.</p>
+		) : (
+			<StoryGrid posts={current as any} />
+		)}
+		<Pagination page={page} totalPages={totalPages} hrefFor={hrefFor} />
+	</article>
+	<script type="application/ld+json" set:html={renderJsonLd(jsonLd)} />
+</Base>

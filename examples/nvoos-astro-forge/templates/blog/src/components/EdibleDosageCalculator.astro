@@ -1,0 +1,64 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The edible dosage calculator island — `/tools/edible-dosage-calculator`.
+ *
+ * A pure client-side calculator: no framework, no build-time fetch, no network.
+ * The server renders the form; an inline script computes the per-serving THC
+ * and CBD from the inputs and writes the result. Progressive: without JS the
+ * form simply does nothing (no broken state).
+ */
+---
+
+<section class="tool-calculator" aria-labelledby="edible-dosage-title">
+	<header class="page-header">
+		<span class="eyebrow">Tools</span>
+		<h1 id="edible-dosage-title" class="page-head-title">Edible Dosage Calculator (THC + CBD)</h1>
+		<p class="page-header__lede">
+			Estimate the potency per serving from the total extract and the serving count.
+		</p>
+	</header>
+
+	<form class="tool-calculator__form" data-calc="edible-dosage" novalidate>
+		<label class="tool-calculator__field">
+			<span>Total THC (mg)</span>
+			<input name="thc" type="number" inputmode="decimal" min="0" step="0.1" value="0" />
+		</label>
+		<label class="tool-calculator__field">
+			<span>Total CBD (mg)</span>
+			<input name="cbd" type="number" inputmode="decimal" min="0" step="0.1" value="0" />
+		</label>
+		<label class="tool-calculator__field">
+			<span>Servings</span>
+			<input name="servings" type="number" inputmode="numeric" min="1" step="1" value="1" />
+		</label>
+		<button class="lime-button tool-calculator__submit" type="submit">Calculate</button>
+	</form>
+
+	<output class="tool-calculator__result" data-calc-result aria-live="polite"></output>
+</section>
+
+<script is:inline>
+	(() => {
+		const form = document.querySelector( '[data-calc="edible-dosage"]' );
+		const out = document.querySelector( '[data-calc-result]' );
+		if ( ! form || ! out ) return;
+		const num = ( el, fallback ) => {
+			const v = Number.parseFloat( el && el.value );
+			return Number.isFinite( v ) && v >= 0 ? v : fallback;
+		};
+		const render = () => {
+			const thc = num( form.elements.thc, 0 );
+			const cbd = num( form.elements.cbd, 0 );
+			const servings = Math.max( 1, Math.floor( num( form.elements.servings, 1 ) ) );
+			const per = ( v ) => Math.round( ( v / servings ) * 10 ) / 10;
+			out.textContent = `Per serving: ${ per( thc ) } mg THC · ${ per( cbd ) } mg CBD (${ servings } serving${ servings === 1 ? '' : 's' })`;
+		};
+		form.addEventListener( 'submit', ( e ) => {
+			e.preventDefault();
+			render();
+		} );
+		form.addEventListener( 'input', render );
+		render();
+	})();
+</script>

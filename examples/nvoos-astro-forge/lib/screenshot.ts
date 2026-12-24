@@ -42,6 +42,8 @@ export interface CaptureOptions {
 	fullPage?: boolean;
 	/** CSS selectors for dynamic regions to mask out of the comparison. */
 	masks?: string[];
+	/** Clip the capture to one CSS selector's bounding box (a band crop, 228). */
+	clipSelector?: string;
 	timeout?: number;
 }
 
@@ -122,17 +124,26 @@ export async function capturePage( options: CaptureOptions ): Promise< CaptureRe
 		const mask = ( options.masks ?? [] )
 			.filter( ( selector ) => selector.trim().length > 0 )
 			.map( ( selector ) => page.locator( selector ) );
+		// A band crop (228) — screenshot only the selector's box, when it exists.
+		let clip;
+		if ( options.clipSelector ) {
+			const box = await page.locator( options.clipSelector ).first().boundingBox().catch( () => null );
+			if ( box && box.width > 0 && box.height > 0 ) {
+				clip = { x: box.x, y: box.y, width: box.width, height: box.height };
+			}
+		}
 		const buffer = await page.screenshot( {
 			fullPage: options.fullPage === true,
 			animations: 'disabled',
 			caret: 'hide',
 			scale: 'css',
 			...( mask.length > 0 ? { mask } : {} ),
+			...( clip ? { clip } : {} ),
 		} );
 		return {
 			png: new Uint8Array( buffer ),
-			width: options.viewport.width,
-			height: options.viewport.height,
+			width: clip ? clip.width : options.viewport.width,
+			height: clip ? clip.height : options.viewport.height,
 		};
 	} finally {
 		await browser.close();
@@ -179,5 +190,69 @@ export async function captureDist(
 		return out;
 	} finally {
 		await new Promise< void >( ( resolve ) => served.server.close( () => resolve() ) );
+	}
+}
+
+/**
+ * Capture a band at a point in its motion, not only its frozen end state (228).
+ *
+ * `capturePage` freezes animations to their end (`animations: 'disabled'`),
+ * which is right for comparison but hides motion. This helper leaves the
+ * animations running: it scrolls the band into view (so IntersectionObserver
+ * classes apply), waits `atMs`, then screenshots the band's box. A band that
+ * does not animate produces the same frame as `atMs = 0` — the caller compares
+ * frames to see the difference.
+ *
+ * @param options.url     The page URL (built preview or source).
+ * @param options.viewport The geometry viewport.
+ * @param options.selector The band's CSS selector.
+ * @param options.atMs     Milliseconds to wait after scrolling the band in view.
+ */
+export async function captureMotionFrame( options: {
+	url: string;
+	viewport: CaptureViewport;
+	selector: string;
+	atMs?: number;
+	timeout?: number;
+} ): Promise< CaptureResult | undefined > {
+	const chromium = await loadChromium();
+	const browser: Browser = await chromium.launch( {
+		args: [ '--force-device-scale-factor=1', '--font-render-hinting=none' ],
+	} );
+	try {
+		const context = await browser.newContext( gateContextOptions( {
+			viewport: { width: options.viewport.width, height: options.viewport.height },
+			deviceScaleFactor: 1,
+			reducedMotion: 'no-preference',
+			locale: 'en-US',
+			timezoneId: 'UTC',
+		} ) );
+		const page = await context.newPage();
+		await page.goto( options.url, { waitUntil: 'load', timeout: options.timeout ?? 90000 } );
+		await settle( page );
+		await page.locator( options.selector ).first().scrollIntoViewIfNeeded().catch( () => undefined );
+		await page.waitForTimeout( Math.max( 0, options.atMs ?? 300 ) );
+		const box = await page
+			.locator( options.selector )
+			.first()
+			.boundingBox()
+			.catch( () => null );
+		const buffer = await page.screenshot( {
+			fullPage: false,
+			caret: 'hide',
+			scale: 'css',
+			...( box && box.width > 0 && box.height > 0
+				? { clip: { x: box.x, y: box.y, width: box.width, height: box.height } }
+				: {} ),
+		} );
+		return {
+			png: new Uint8Array( buffer ),
+			width: box ? box.width : options.viewport.width,
+			height: box ? box.height : options.viewport.height,
+		};
+	} catch {
+		return undefined;
+	} finally {
+		await browser.close();
 	}
 }

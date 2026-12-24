@@ -3,24 +3,35 @@
 /**
  * @fileoverview One WordPress post, rendered through the Forge sanitizer.
  *
+ * Serves `/posts/<id>/<slug>/` (the default shape). A `routes.posts: "flat"`
+ * profile serves the post at `/<slug>/` from `pages/[slug].astro` instead, so
+ * this catch-all emits no paths then (see `lib/post-routes.ts`).
  *
  * Exports `getStaticPaths`.
  */
-import Base from '../../layouts/Base.astro';
-import SmartImage from '../../components/SmartImage.astro';
-import DesignRenderer from '../../components/design/DesignRenderer.astro';
-import { getCollection, render } from 'astro:content';
-import { jsonLdFor, renderJsonLd } from '../../lib/seo.ts';
-import { buildGraph, homeCrumb } from '../../lib/seo-graph.ts';
+import PostDetail from '../../components/PostDetail.astro';
+import { getCollection } from 'astro:content';
 import manifest from '../../../nvoos.json';
+import { postRouteParts, resolvePostRouteShape } from '../../lib/post-routes.ts';
 
 import { entryKey } from '../../lib/cache-keys.ts';
 
+// Post detail URL shape (Proposal 223 §8b.8): `/posts/<id>/<slug>/` (default) or
+// `/<slug>/` when the profile's `routes.posts` is `flat` — the root route owns
+// flat slugs (it out-prioritises this catch-all).
+// NOTE: Astro hoists `getStaticPaths` into its own module chunk, so the shape
+// must be read INSIDE it (a module-level const is not in scope there).
 export async function getStaticPaths() {
+	const shape = resolvePostRouteShape((manifest as { routes?: { posts?: string } }).routes?.posts);
+	if (shape === 'flat') {
+		// The `[slug]` page route serves flat posts; emitting here too would be
+		// a duplicate route (and Astro would keep whichever ran first).
+		return [];
+	}
 	const posts = await getCollection('posts');
 	// Astro 7 spread params are flat slash-joined strings, not arrays.
 	return posts.map((post) => ({
-		params: { parts: `${post.id}/${post.data.slug}` },
+		params: { parts: postRouteParts(post, shape) },
 		// The sanitized body HTML is extracted HERE (server context) —
 		// getStaticPaths props are serialized and the store's `rendered`
 		// object does not survive that trip; a plain string prop does.
@@ -29,56 +40,8 @@ export async function getStaticPaths() {
 	}));
 }
 
+const postShape = resolvePostRouteShape((manifest as { routes?: { posts?: string } }).routes?.posts);
 const { post, body } = Astro.props;
-const { Content } = await render(post);
-const pageUrl = Astro.site ? new URL(`/posts/${post.id}/${post.data.slug}/`, Astro.site).href : undefined;
-// SEO meta from the source (Rank Math → Yoast → the WP title/excerpt, 106 §1.2).
-const seoTitle = post.data.seoTitle ?? post.data.title;
-const seoDescription = post.data.seoDescription ?? post.data.excerpt;
-const jsonLd = buildGraph(
-	Astro.site,
-	jsonLdFor('BlogPosting', {
-		url: pageUrl,
-		headline: seoTitle,
-		description: seoDescription,
-		datePublished: post.data.date,
-		dateModified: post.data.modified,
-		author: post.data.author,
-		image: post.data.featuredImage,
-	}),
-	[
-		...homeCrumb(Astro.site),
-		...(Astro.site ? [ { name: 'Posts', url: new URL('/posts/', Astro.site).href } ] : []),
-		...(pageUrl ? [ { name: seoTitle, url: pageUrl } ] : []),
-	]
-);
-// og:image points at the build-time card when the ogImages surface is on.
-const ogImage =
-	manifest.surfaces?.ogImages && Astro.site
-		? new URL(`/og/${post.data.slug}.png`, Astro.site).href
-		: undefined;
 ---
 
-<Base title={seoTitle} description={seoDescription} canonical={pageUrl} ogImage={ogImage} seo={post.data.seo} markdownHref={`/posts/${post.id}/${post.data.slug}/index.md`}>
-	<article class="post">
-		{/* Pagefind: stories are the other half of the directory's filter vocabulary
-		    (type=Story), so one search UI can separate them from places. */}
-		<span hidden aria-hidden="true" data-pagefind-ignore data-pagefind-filter="type:Story" data-pagefind-meta="type">Story</span>
-		<header>
-			<h1>{post.data.title}</h1>
-			<time datetime={post.data.date}>{post.data.date.slice(0, 10)}</time>
-			{post.data.author && <span> by {post.data.author}</span>}
-		</header>
-		{post.data.featuredImage && (
-			<SmartImage class="featured" src={post.data.featuredImage} sizes="(min-width: 48rem) 72ch, 100vw" />
-		)}
-		{body ? (
-			<DesignRenderer html={body} />
-		) : (
-			<div class="post-body">
-				<Content />
-			</div>
-		)}
-	</article>
-	<script type="application/ld+json" set:html={renderJsonLd(jsonLd)} />
-</Base>
+<PostDetail post={post} body={body} postShape={postShape} />

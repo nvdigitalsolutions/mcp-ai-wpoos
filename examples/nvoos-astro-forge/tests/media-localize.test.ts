@@ -25,6 +25,7 @@ import {
 	extensionForContentType,
 	fontFaceFamilies,
 	htmlClassTokens,
+	isImageContentType,
 	isReencodableImage,
 	isWebfontUrl,
 	mediaFileName,
@@ -208,6 +209,16 @@ describe('extensionForContentType', () => {
 		expect(extensionForContentType('application/octet-stream', 'png')).toBe('png');
 		expect(extensionForContentType('', 'png')).toBe('png');
 		expect(extensionForContentType(undefined)).toBe('bin');
+	});
+});
+
+describe('isImageContentType', () => {
+	it('accepts image/* and rejects a holding page response', () => {
+		expect(isImageContentType('image/png')).toBe(true);
+		expect(isImageContentType('image/jpeg; charset=binary')).toBe(true);
+		expect(isImageContentType('text/html; charset=utf-8')).toBe(false);
+		expect(isImageContentType('application/json')).toBe(false);
+		expect(isImageContentType('')).toBe(false);
 	});
 });
 

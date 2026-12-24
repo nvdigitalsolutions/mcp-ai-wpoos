@@ -347,6 +347,24 @@ export function extensionForContentType( contentType, fallback = 'bin' ) {
 }
 
 /**
+ * Whether a Content-Type header describes an image.
+ *
+ * A source behind a holding page / login wall answers `200 text/html` for a
+ * `/wp-content/uploads/…` URL (staging.nugl.com, 2026-12-22). Mirroring that
+ * response as `<hash>.jpg` ships the HTML string as a broken image — and a
+ * build-time `<Image>` probe on the same URL aborts the build. Treating a
+ * definitive non-image type as "not an image" keeps the artifact honest:
+ * the localizer skips it and reports it, never writes bytes that lie about
+ * what they are.
+ *
+ * @param {string|undefined|null} contentType Header value.
+ * @returns {boolean} True for `image/*`.
+ */
+export function isImageContentType( contentType ) {
+	return /^image\//i.test( String( contentType ?? '' ).trim() );
+}
+
+/**
  * Deterministic, filesystem-safe filename for a mirrored asset.
  *
  * Content addressing (a URL hash prefix) keeps repeat builds byte-stable and

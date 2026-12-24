@@ -6,12 +6,14 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { getGlobalDispatcher, ProxyAgent, setGlobalDispatcher } from 'undici';
 
-import { configureFetchProxy, PROXY_ENV } from '../lib/fetch-proxy.ts';
+import { configureFetchProxy, configureFetchRetry, PROXY_ENV } from '../lib/fetch-proxy.ts';
 
 const original = getGlobalDispatcher();
+const originalFetch = globalThis.fetch;
 
 afterEach( () => {
 	setGlobalDispatcher( original );
+	globalThis.fetch = originalFetch;
 } );
 
 describe( 'configureFetchProxy', () => {
@@ -41,5 +43,50 @@ describe( 'configureFetchProxy', () => {
 	it( 'treats a whitespace-only value as unset', () => {
 		configureFetchProxy( { [ PROXY_ENV ]: '   ' } );
 		expect( getGlobalDispatcher() ).toBe( original );
+	} );
+} );
+
+describe( 'configureFetchRetry', () => {
+	it( 'is a no-op when disabled', () => {
+		const before = globalThis.fetch;
+		configureFetchRetry( { NVOOS_FORGE_FETCH_RETRY: 'off' } );
+		expect( globalThis.fetch ).toBe( before );
+	} );
+
+	it( 'retries a transient fetch failure and resolves once the fetch succeeds', async () => {
+		let calls = 0;
+		globalThis.fetch = ( async () => {
+			calls++;
+			if ( calls < 2 ) {
+				const error = new TypeError( 'fetch failed' ) as TypeError & { cause?: { code?: string } };
+				error.cause = { code: 'ECONNRESET' };
+				throw error;
+			}
+			return new Response( 'ok', { status: 200 } );
+		} ) as unknown as typeof fetch;
+		// Wrap the stub: the wrapper closes over the current globalThis.fetch.
+		configureFetchRetry( {} );
+		const res = await fetch( 'https://example.test/image.jpg' );
+		expect( res.status ).toBe( 200 );
+		expect( calls ).toBe( 2 );
+	} );
+
+	it( 'does not retry a non-GET/HEAD request', async () => {
+		let calls = 0;
+		globalThis.fetch = ( async () => {
+			calls++;
+			throw new TypeError( 'fetch failed' );
+		} ) as unknown as typeof fetch;
+		configureFetchRetry( {} );
+		// A POST passes straight through (no retry): it rejects on the first call.
+		await expect( fetch( 'https://example.test/wp-json', { method: 'POST' } ) ).rejects.toThrow( /fetch failed/ );
+		expect( calls ).toBe( 1 );
+	} );
+
+	it( 'is idempotent (wraps once)', () => {
+		configureFetchRetry( {} );
+		const wrapped = globalThis.fetch;
+		configureFetchRetry( {} );
+		expect( globalThis.fetch ).toBe( wrapped );
 	} );
 } );

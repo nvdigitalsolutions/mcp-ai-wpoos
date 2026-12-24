@@ -61,8 +61,9 @@ const MARKERS: ChromeMarker[] = [
 		key: 'headerActions',
 		marker: 'header-icon',
 		// A labelled pill renders `.header-cta` (Proposal 120 §2b); a glyph-only
-		// action renders `.header-icon`. Either is the fact rendered.
-		anyOf: [ 'header-cta' ],
+		// action renders `.header-icon`; a client-side action (Proposal 229) renders
+		// `.header-action` (a <button data-action>). Any of the three is the fact.
+		anyOf: [ 'header-cta', 'header-action' ],
 		when: ( c ) => ( c.headerActions ?? [] ).length > 0,
 	},
 	{

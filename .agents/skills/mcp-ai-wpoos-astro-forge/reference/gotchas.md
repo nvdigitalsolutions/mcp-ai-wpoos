@@ -630,3 +630,111 @@ Non-image paths can 404 with `no-store`.
 Related data fact: legacy posts can have `featured_media: 0` (no featured
 image at all). Do not assume every record has an image; a search/card surface
 must degrade, and the media pipeline cannot localise what was never uploaded.
+
+## A designed page's heading hierarchy (2026-12-24)
+
+A hand-written component is NOT exempt from the page-structure contract. Two
+real defects shipped on the NUGL designed pages and the gate only whispered
+them (a count in the console, the detail in `verify-artifacts/a11y-pages.json`):
+
+- **A product-grid card`<h3>` directly under the page `<h1>`** — `h1→h3` is a
+  heading skip and an a11y ERROR. A designed card grid whose title is an `h3`
+  must sit under an `h2` level. Either make the card title `h2`, or add a
+  visually-hidden `h2` (e.g. "All products") before the grid so the order is
+  `h1 → h2 → h3`.
+- **A designed home with no page `<h1>` at all** — a banded wire home whose
+  hero is the cover headline (an `h2`) never carries a page heading. Add a
+  visually-hidden `<h1>` for assistive tech, per the one-`h1`-per-page rule
+  (WCAG 2.4.6 + axe `page-has-heading-one`).
+
+`verify --minimal` PASSES on these (the page-structure gate is advisory by
+default), so read the advisory lines: they now name the page and the reason.
+If the designed page is the site's front page (`design.bandParity: false`),
+still audit heading order — those gates are skipped, the a11y gate is not.
+
+## Re-scaffold before re-building the temp project (2026-12-24)
+
+`forge.mjs forge <site> --target <dir>` COPIES the template into `<dir>`. A
+template edit (`templates/blog/src/**`) is invisible to the temp build until
+you re-scaffold — running `npm run build` against a stale copy silently builds
+the old component. After any template change: `forge --target <dir>` again,
+then `npm install` (a re-scaffold can prune/re-materialise `node_modules`).
+
+A killed or timed-out build can leave `node_modules/.astro` (the image
+cache) half-written — the next build dies with
+`SyntaxError: Unexpected end of JSON input`. `rm -rf dist node_modules/.astro`
+and rebuild. A transient `TypeError: fetch failed` while generating images is
+a retry, not a broken build.
+
+A Playwright probe needs the static server in the SAME script (a background
+server dies with its shell), and the temp build has no Playwright — run probes
+from `examples/nvoos-astro-forge` (which does) against a `node:http` server
+serving `<dir>/dist/client`. Hydrate with `networkidle` + ~4s + a scroll.
+
+## A content schema's `.transform()` must CARRY every flag it accepts (2026-12-24)
+
+`contentSchemaFor` declared `override: z.boolean().optional()` but its
+`.transform()` built an explicit object literal that omitted `override` — so
+`entry.data.override` was always `undefined`, every hybrid-local override
+silently fell back to "WordPress wins", and the local seed pages built EMPTY
+while the scaffold logged "Add override: true" (which was already set). The
+schema's transform is a PROJECTION: a field declared but not returned is
+dropped. Regression: parse through `contentSchema` in a unit test, not just a
+loader test whose `parseData` is the identity function.
+
+The same applies to any new field: the loader row (products-api, wp, etc.)
+must pass it to `extractRaw`, `extractRaw` must read it, the schema must
+declare it AND the transform must return it, and the page/component must map
+it. Missing any link drops it silently.
+
+## Override path skipped the a11y normalisation (2026-12-24)
+
+`adoptLocal` passed `a11y` to `localStoreEntry` on the normal path but NOT on
+the override branch → an overridden page body kept its `h3`-first outline
+under the page `h1` and tripped the heading-order gate. Both branches must
+pass the same options.
+
+## Static copy pages can be EMPTY in the CMS (2026-12-24)
+
+The source's `/about/`, `/privacy-policy/`, `/terms-of-use/`, `/advertise/`
+pages exist in staging WordPress but carry no `content` (an empty `<p>`, or
+nothing). The real copy lives in the design's SPA bundle and its API (e.g.
+`/api/v1/legal/<slug>` returns `{title, last_updated, body_html}`). Seed the
+copy into `sites/<name>.content/pages/*.mdx` (+ a sibling `.html` body) with
+`override: true` and `id:` = the WP page id, and set `content: { snapshot:
+true }` so the scaffold copies the snapshot. Align the legal `modified` date
+to the source's `last_updated`.
+
+## A facet derived from `tags` mixes collections with types (2026-12-24)
+
+A products-api row sets `categories: [collection, garment_type]` as plain
+label STRINGS. `extractRaw`'s `wcCategories` only accepted `{ name }` objects
+(the wc/v3 shape), so the labels were dropped → the shop's Collection chip
+row was empty and the card badge vanished. And when they do arrive, tallying
+`tags` puts garment types into the Collection facet (`tees`/`hats` showing as
+collections). Carry `collection` as its own field (schema + transform +
+extractRaw + loader row), derive Collection from it and Type from `type`, and
+keep the wc/v3 `{ name }` acceptance.
+
+## A sort `<select>` / filter handler with no script is INERT (2026-12-24)
+
+The section page's `<select data-section-sort>` had markup but no listener —
+it looked real and did nothing. When a filter/sort "doesn't work", first
+`grep` the template for a listener; then check the filter is not hiding among
+an already-sliced list (see `reference/feed-band-composition.md`).
+
+## Never reuse a sliced list for a filter; filter the full list then slice
+
+See `reference/feed-band-composition.md` — the design filters the whole feed
+(`items.filter(category)`) then slices; hiding among the rendered 12 makes a
+topic with items past #12 read empty. Home archive: the design SWAPS in a
+per-section list (`edit_filters`), not a hide — render a hidden grid per
+section and show it, or read the per-section list.
+
+## A per-page main measure shrinks a composed band's columns (2026-12-24)
+
+The section page's `.wrap.page-grid` read 1256 (398px band columns) against
+the design's 1320 (420px). Cause: `.site-main`'s `padding: 2rem` + a 1320
+max-width. The home/news fix released `.site-main` for full-bleed bands; the
+section page needs the same (release the main for `.section-wire-page` and
+re-constrain its `.wrap` to the measure, no gutter at ≥84rem).

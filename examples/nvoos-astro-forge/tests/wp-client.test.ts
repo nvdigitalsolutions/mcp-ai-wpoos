@@ -96,7 +96,7 @@ describe('WpClient pagination', () => {
 	});
 });
 
-describe('WpClient anti-N+1 discipline', () => {
+	describe('WpClient anti-N+1 discipline', () => {
 	it('sends `_fields` pruning and `_embed` when configured', async () => {
 		const { fetchImpl, requests } = cannedWp([{ id: 1 }], 1);
 		const client = new WpClient({ baseUrl: 'https://fixture.test', fetchImpl });
@@ -107,9 +107,24 @@ describe('WpClient anti-N+1 discipline', () => {
 		});
 
 		const url = new URL(requests[0].url);
-		expect(url.searchParams.get('_fields')).toBe('id,title,content');
+		// `_links` + `_embedded` are appended when `embed` is on: WordPress only
+		// attaches `_embedded` when `_links` is in `_fields` (2026-12-22 probe —
+		// `_fields=id,slug&_embed=1` returns no `_embedded`).
+		const fields = (url.searchParams.get('_fields') ?? '').split(',');
+		expect(fields).toEqual(expect.arrayContaining(['id', 'title', 'content', '_links', '_embedded']));
 		expect(url.searchParams.get('_embed')).toBe('1');
 		expect(url.searchParams.get('per_page')).toBe('100');
+	});
+
+	it('does not request `_links`/`_embedded` when `embed` is off', async () => {
+		const { fetchImpl, requests } = cannedWp([{ id: 1 }], 1);
+		const client = new WpClient({ baseUrl: 'https://fixture.test', fetchImpl });
+
+		await client.fetchAll('wp/v2/posts', { fields: ['id', 'slug'] });
+
+		const url = new URL(requests[0].url);
+		expect(url.searchParams.get('_fields')).toBe('id,slug');
+		expect(url.searchParams.get('_embed')).toBeNull();
 	});
 });
 
@@ -240,6 +255,24 @@ describe('WpClient discovery', () => {
 	it('builds from a site profile', () => {
 		const client = WpClient.fromProfile(PROFILE);
 		expect(client).toBeInstanceOf(WpClient);
+	});
+
+	it('honours the profile fetch.timeoutMs on a profile-built client', async () => {
+		// A profile declares its transport cap (a slow CMS — staging.nugl.com —
+		// needs 45s). A profile-built client must use it rather than the 15s
+		// default, or a preflight slug walk times out while the build does not.
+		const slowProfile: SiteProfile = { ...PROFILE, fetch: { timeoutMs: 25 } };
+		// A `fetch` that never answers, but honours the abort signal (as real
+		// fetch does): the client's `AbortSignal.timeout` must reject it at the
+		// profile's 25ms cap, not the 15s default.
+		const hanging = ( _input: string | URL | Request, init?: RequestInit ): Promise<Response> =>
+			new Promise<Response>( ( _resolve, reject ) => {
+				init?.signal?.addEventListener( 'abort', () => reject( init.signal?.reason ?? new Error( 'aborted' ) ) );
+			} );
+		const client = WpClient.fromProfile(slowProfile, { fetchImpl: hanging as unknown as typeof fetch });
+		const started = Date.now();
+		await expect(client.root()).rejects.toThrow();
+		expect(Date.now() - started).toBeLessThan(2000);
 	});
 });
 

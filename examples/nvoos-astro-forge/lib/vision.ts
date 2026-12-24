@@ -343,3 +343,144 @@ export function mergeStructureVerdicts< T extends { type: string; source?: strin
 		} as unknown as T,
 	];
 }
+
+/**
+ * The design-review rubric (Proposal 228 §3.2).
+ *
+ * Eight criteria a band is judged on — identical for every site: the axes a
+ * design-fidelity review checks (layout, media, typography, colour, spacing,
+ * components, content, motion). Each criterion scores a DISCRETE level 0-3:
+ *
+ *   0 = absent  (the element/behaviour is not there at all)
+ *   1 = wrong   (it is there but does not match the design)
+ *   2 = close   (a minor divergence)
+ *   3 = matches
+ *
+ * Discrete levels, not a free-form 0-100: a free-form score averages a missing
+ * band away, while a level names the defect ("band 'wire': media 0 — the
+ * design shows 3-up image cards; the build shows text-only cards"). The model
+ * names the visible cue per criterion; the caller decides whether to gate.
+ */
+export const REVIEW_CRITERIA = [
+	'layout',
+	'media',
+	'typography',
+	'colour',
+	'spacing',
+	'components',
+	'content',
+	'motion',
+] as const;
+
+export type ReviewCriterion = ( typeof REVIEW_CRITERIA )[ number ];
+
+/** The rubric prompt — strict JSON, one band (one viewport) per call. */
+export const RUBRIC_PROMPT = [
+	'You are a web design-review assistant. One screenshot of a website BAND is attached.',
+	'Score it on these 8 criteria, each a DISCRETE level 0-3:',
+	'  0 = absent (the element/behaviour is not there at all)',
+	'  1 = wrong (it is there but does not match the design)',
+	'  2 = close (a minor divergence)',
+	'  3 = matches',
+	'Criteria:',
+	'  layout     — order, alignment and proportion of the band\'s parts',
+	'  media      — image/video present, loaded, not a broken box',
+	'  typography — hierarchy: display vs body, weight/size ratio',
+	'  colour     — field / accent / text roles (a tint field, not only a small accent)',
+	'  spacing    — rhythm and balance, padding, dead space',
+	'  components — the component vocabulary (card, pill, tag, button) matches the design',
+	'  content    — copy, eyebrow, link, publisher/time parity',
+	'  motion     — the band animates (when the design animates it)',
+	'For each criterion answer a level and ONE line of concrete visual evidence (the cue you saw).',
+	'Do not invent defects; a 3 with no note is valid.',
+	'Answer as strict JSON:',
+	'{',
+	'  "criteria": [',
+	'    { "criterion": "layout", "level": 0-3, "note": "<concrete cue>" },',
+	'    { "criterion": "media", "level": 0-3, "note": "<concrete cue>" },',
+	'    … all 8 criteria …',
+	'  ],',
+	'  "score": <number 0-1>,',
+	'  "summary": "<one line>"',
+	'}',
+].join( '\n' );
+
+export interface RubricCriterionScore {
+	criterion: ReviewCriterion;
+	level: 0 | 1 | 2 | 3;
+	note?: string;
+}
+
+export interface RubricVerdict {
+	criteria: RubricCriterionScore[];
+	score: number;
+	summary?: string;
+}
+
+/** Clamp a criterion level to its discrete 0-3 band; non-numbers are rejected. */
+function clampLevel( value: unknown ): 0 | 1 | 2 | 3 | undefined {
+	const n = typeof value === 'number' ? value : Number( value );
+	if ( ! Number.isFinite( n ) ) {
+		return undefined;
+	}
+	return Math.max( 0, Math.min( 3, Math.round( n ) ) ) as 0 | 1 | 2 | 3;
+}
+
+/**
+ * Parse a rubric verdict (tolerates fenced JSON + the prose fallback in
+ * `parseVerdict`). Only the closed REVIEW_CRITERIA list is kept; a criterion
+ * with no parseable level is DROPPED (never defaulted to 3). The score is
+ * derived from the levels (sum / (3 × count)), so a missing criterion cannot
+ * inflate it.
+ */
+export function parseRubricVerdict( text: string ): RubricVerdict {
+	const parsed = parseVerdict( text );
+	const rawCriteria = Array.isArray( ( parsed as { criteria?: unknown } ).criteria )
+		? ( ( parsed as { criteria: unknown[] } ).criteria )
+		: [];
+	const byName = new Map< ReviewCriterion, RubricCriterionScore >();
+	for ( const entry of rawCriteria ) {
+		if ( ! entry || typeof entry !== 'object' ) {
+			continue;
+		}
+		const e = entry as { criterion?: unknown; level?: unknown; note?: unknown };
+		const name = typeof e.criterion === 'string' ? e.criterion.trim().toLowerCase() : '';
+		if ( ! ( REVIEW_CRITERIA as readonly string[] ).includes( name ) ) {
+			continue;
+		}
+		const level = clampLevel( e.level );
+		if ( level === undefined ) {
+			continue;
+		}
+		const note = typeof e.note === 'string' && e.note.trim() ? e.note.trim().slice( 0, 240 ) : undefined;
+		byName.set( name as ReviewCriterion, { criterion: name as ReviewCriterion, level, ...( note ? { note } : {} ) } );
+	}
+	const criteria = [ ...byName.values() ];
+	const score = criteria.length > 0 ? criteria.reduce( ( sum, c ) => sum + c.level, 0 ) / ( 3 * criteria.length ) : 0;
+	const summary = typeof ( parsed as { summary?: unknown } ).summary === 'string'
+		? ( ( parsed as { summary: string } ).summary ).trim().slice( 0, 400 )
+		: undefined;
+	return { criteria, score, ...( summary ? { summary } : {} ) };
+}
+
+/**
+ * Score one band's screenshot against the rubric.
+ *
+ * Opt-in / advisory by contract (same as `visionCompare`): the caller decides
+ * whether to gate on the result. Never throws.
+ */
+export async function visionRubric(
+	config: VisionConfig,
+	image: VisionImage,
+	context: { bandName?: string; viewport?: string } = {},
+	fetchImpl: typeof fetch = fetch,
+	timeoutMs: number = 120_000
+): Promise< { ok: true; verdict: RubricVerdict; raw: string } | { ok: false; error: string } > {
+	const label = [ context.bandName, context.viewport ].filter( Boolean ).join( ' · ' );
+	const prompt = label ? `${ RUBRIC_PROMPT }\nBand: ${ label }` : RUBRIC_PROMPT;
+	const outcome = await visionRun( config, [ image ], prompt, fetchImpl, timeoutMs, 1200 );
+	if ( ! outcome.ok ) {
+		return outcome;
+	}
+	return { ok: true, verdict: parseRubricVerdict( outcome.raw ), raw: outcome.raw };
+}

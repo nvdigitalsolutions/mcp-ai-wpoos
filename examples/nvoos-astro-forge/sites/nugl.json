@@ -1,0 +1,622 @@
+{
+  "url": "https://staging.nugl.com",
+  "name": "NUGL",
+  "seo": {
+    "description": "Independent minds. Emerging worlds. Original NUGL stories on cannabis business, culture, wellness, growing and recipes, plus a live news wire from NUGL.ai."
+  },
+  "content": {
+    "snapshot": true
+  },
+  "deploy": {
+    "runtime": "managed",
+    "publicOrigin": "https://nodejs-1695560-6832307.cloudwaysnodeapps.com"
+  },
+  "routes": {
+    "posts": "flat",
+    "latest": true
+  },
+  "a11y": {
+    "headingLevels": true
+  },
+  "home": {
+    "layout": "nugl-wire",
+    "cover": {
+      "source": "feed",
+      "name": "wire"
+    },
+    "wire": {
+      "source": "feed",
+      "name": "wire"
+    },
+    "archive": {
+      "source": "posts",
+      "limit": 6,
+      "title": "From the NUGL Archive"
+    }
+  },
+  "review": {
+    "bands": [
+      {
+        "name": "cover",
+        "selector": ".cover",
+        "media": true
+      },
+      {
+        "name": "wire",
+        "selector": "#wire",
+        "media": true
+      },
+      {
+        "name": "archive",
+        "selector": ".home-archive",
+        "media": true
+      },
+      {
+        "name": "culture",
+        "selector": ".home-culture",
+        "media": true
+      },
+      {
+        "name": "shop",
+        "selector": ".shop-band"
+      },
+      {
+        "name": "recipes",
+        "selector": ".home-recipes",
+        "media": true
+      },
+      {
+        "name": "newsletter",
+        "selector": ".newsletter-band"
+      },
+      {
+        "name": "footer",
+        "selector": ".site-footer"
+      }
+    ],
+    "viewports": [
+      "desktop",
+      "mobile"
+    ],
+    "motion": true
+  },
+  "sections": [
+    {
+      "slug": "business",
+      "category": "business",
+      "title": "Business",
+      "description": "The policies, people and businesses shaping the cannabis industry.",
+      "leadCount": 4
+    },
+    {
+      "slug": "culture",
+      "category": "culture",
+      "title": "Culture",
+      "description": "The communities, creative minds and shared experiences behind the movement."
+    },
+    {
+      "slug": "wellness",
+      "category": "wellness",
+      "title": "Wellness",
+      "description": "A closer look at the plant, the science and the questions worth asking.",
+      "leadCount": 4
+    },
+    {
+      "slug": "grow",
+      "category": "grow",
+      "title": "Grow",
+      "description": "The knowledge behind the plant. From the first seed to the next frontier.",
+      "leadCount": 2
+    },
+    {
+      "slug": "recipes",
+      "category": "cooking",
+      "title": "Recipes",
+      "description": "Good food and cannabis culture meet in the Ganja Eats kitchen."
+    }
+  ],
+  "collections": [
+    {
+      "slug": "posts",
+      "restBase": "wp/v2/posts",
+      "fields": [
+        "id",
+        "date_gmt",
+        "modified_gmt",
+        "slug",
+        "link",
+        "title",
+        "excerpt",
+        "content",
+        "featured_media",
+        "categories",
+        "tags",
+        "author"
+      ],
+      "embed": true,
+      "kind": "post",
+      "exclude": [
+        "re-up-supply-mel-nugl-tv-live-kushstock-2021%ef%bf%bc"
+      ]
+    },
+    {
+      "slug": "pages",
+      "restBase": "wp/v2/pages",
+      "fields": [
+        "id",
+        "date_gmt",
+        "modified_gmt",
+        "slug",
+        "link",
+        "title",
+        "excerpt",
+        "content",
+        "featured_media"
+      ],
+      "embed": true,
+      "kind": "page"
+    },
+    {
+      "slug": "categories",
+      "restBase": "wp/v2/categories",
+      "fields": [
+        "id",
+        "slug",
+        "name",
+        "parent",
+        "count"
+      ],
+      "passthrough": [
+        "parent",
+        "count"
+      ],
+      "basePath": "/category",
+      "canonicalPath": "slug",
+      "optional": true,
+      "perPage": 100,
+      "maxPages": 5
+    },
+    {
+      "slug": "products",
+      "restBase": "https://nugl.com/api/v1/products",
+      "source": "products-api",
+      "kind": "product",
+      "fields": [],
+      "perPage": 60,
+      "maxPages": 10,
+      "optional": true
+    }
+  ],
+  "feeds": [
+    {
+      "name": "wire",
+      "url": "https://nugl.ai/api/news",
+      "ttl": 300,
+      "maxItems": 120,
+      "shape": "envelope",
+      "fields": [
+        "id",
+        "content",
+        "title",
+        "category",
+        "publisher_name",
+        "publisher_url",
+        "source_url",
+        "image_url",
+        "published_at"
+      ],
+      "topics": [
+        "cannabis",
+        "crypto",
+        "ai",
+        "market",
+        "psychedelics"
+      ],
+      "imageHosts": [
+        "images.mktw.net",
+        "cdn.cointelegraph.com",
+        "images.coindesk.com",
+        "ichef.bbci.co.uk",
+        "www.jamaicaobserver.com",
+        "s3-images.ctmedia.io"
+      ]
+    },
+    {
+      "name": "section-business",
+      "url": "https://nugl.com/api/v1/section-feed?section=business",
+      "ttl": 300,
+      "maxItems": 120,
+      "shape": "envelope",
+      "fields": [
+        "id",
+        "title",
+        "summary",
+        "publisher",
+        "url",
+        "published_at",
+        "image_url",
+        "categories",
+        "label",
+        "section"
+      ],
+      "imageHosts": [
+        "customer-assets-jt897jd0.emergentagent.net",
+        "ml.globenewswire.com",
+        "customer-assets-gfyr7b9c.emergentagent.net",
+        "manilatimes.net",
+        "briefglance.com",
+        "jamaica-gleaner.com",
+        "www.jamaicaobserver.com"
+      ]
+    },
+    {
+      "name": "section-culture",
+      "url": "https://nugl.com/api/v1/section-feed?section=culture",
+      "ttl": 300,
+      "maxItems": 120,
+      "shape": "envelope",
+      "fields": [
+        "id",
+        "title",
+        "summary",
+        "publisher",
+        "url",
+        "published_at",
+        "image_url",
+        "categories",
+        "label",
+        "section"
+      ],
+      "imageHosts": []
+    },
+    {
+      "name": "section-wellness",
+      "url": "https://nugl.com/api/v1/section-feed?section=wellness",
+      "ttl": 300,
+      "maxItems": 120,
+      "shape": "envelope",
+      "fields": [
+        "id",
+        "title",
+        "summary",
+        "publisher",
+        "url",
+        "published_at",
+        "image_url",
+        "categories",
+        "label",
+        "section"
+      ],
+      "imageHosts": [
+        "projectcbd.org"
+      ]
+    },
+    {
+      "name": "section-grow",
+      "url": "https://nugl.com/api/v1/section-feed?section=grow",
+      "ttl": 300,
+      "maxItems": 120,
+      "shape": "envelope",
+      "fields": [
+        "id",
+        "title",
+        "summary",
+        "publisher",
+        "url",
+        "published_at",
+        "image_url",
+        "categories",
+        "label",
+        "section"
+      ],
+      "imageHosts": []
+    },
+    {
+      "name": "section-recipes",
+      "url": "https://nugl.com/api/v1/section-feed?section=recipes",
+      "ttl": 300,
+      "maxItems": 120,
+      "shape": "envelope",
+      "fields": [
+        "id",
+        "title",
+        "summary",
+        "publisher",
+        "url",
+        "published_at",
+        "image_url",
+        "categories",
+        "label",
+        "section"
+      ],
+      "imageHosts": [
+        "cdn.shopify.com"
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "from": "examples/nvoos-astro-forge/sites/nugl.assets/topic-art/ai-2.webp",
+      "to": "topic-art/ai-2.webp"
+    },
+    {
+      "from": "examples/nvoos-astro-forge/sites/nugl.assets/topic-art/cannabis-2.webp",
+      "to": "topic-art/cannabis-2.webp"
+    },
+    {
+      "from": "examples/nvoos-astro-forge/sites/nugl.assets/topic-art/crypto-2.webp",
+      "to": "topic-art/crypto-2.webp"
+    },
+    {
+      "from": "examples/nvoos-astro-forge/sites/nugl.assets/topic-art/market-2.webp",
+      "to": "topic-art/market-2.webp"
+    },
+    {
+      "from": "examples/nvoos-astro-forge/sites/nugl.assets/topic-art/psychedelics-2.webp",
+      "to": "topic-art/psychedelics-2.webp"
+    }
+  ],
+  "design": {
+    "mode": "rebuild",
+    "source": {
+      "url": "https://nugl.com",
+      "analyzedAt": "2026-12-22T04:44:03.158Z"
+    },
+    "concept": "neutral accent over light neutrals, manrope display / manrope body, compact spacing rhythm.",
+    "palette": {
+      "roles": {
+        "text": "#171916",
+        "accent": "#c2ff36",
+        "surface": "#ffffff",
+        "field.border": "#d9ddd3"
+      },
+      "unassigned": [
+        "#6c7168",
+        "#173e2d",
+        "#fcfcf9",
+        "#000000",
+        "#f0f2ec",
+        "#59712a",
+        "#aeb7a4",
+        "#2f4a2a",
+        "#598c00",
+        "#04160d",
+        "#4b5146",
+        "#d0d7c6"
+      ],
+      "confidence": {
+        "text": "high",
+        "accent": "medium",
+        "surface": "medium",
+        "field.border": "medium"
+      }
+    },
+    "typography": {
+      "display": "manrope",
+      "body": "manrope",
+      "scalePx": [
+        6.5,
+        7,
+        7.5,
+        13,
+        28,
+        49,
+        83,
+        125
+      ]
+    },
+    "spacing": {
+      "scalePx": [
+        1,
+        4,
+        10,
+        17,
+        32,
+        70,
+        80
+      ]
+    },
+    "radii": {
+      "valuesPx": [
+        2,
+        3,
+        9,
+        10,
+        18,
+        20,
+        22,
+        30
+      ]
+    },
+    "shadows": {
+      "count": 16
+    },
+    "components": {
+      "footer": 1,
+      "button": 1,
+      "card": 18,
+      "nav": 3
+    },
+    "modes": {
+      "dark": "auto",
+      "contrast": "auto"
+    },
+    "sections": [
+      {
+        "id": "046ffb4"
+      },
+      {
+        "id": "81c7c3f",
+        "anchor": "wire"
+      },
+      {
+        "id": "046ffb6"
+      }
+    ],
+    "bandSource": "outline",
+    "bandParity": false,
+    "outline": [
+      {
+        "id": "046ffb4",
+        "via": "semantic"
+      },
+      {
+        "id": "81c7c3f",
+        "via": "semantic",
+        "anchor": "wire"
+      },
+      {
+        "id": "046ffb6",
+        "via": "semantic"
+      }
+    ],
+    "chrome": {
+      "tagline": "Cannabis. Culture.",
+      "taglineEm": "What's next.",
+      "brandMark": "®",
+      "headerActions": [
+        {
+          "action": "search",
+          "label": "Search NUGL",
+          "icon": "search",
+          "variant": "icon"
+        },
+        {
+          "action": "saved",
+          "label": "Saved stories",
+          "icon": "bookmark",
+          "text": "Saved",
+          "variant": "outline"
+        },
+        {
+          "action": "cart",
+          "label": "Shopping bag",
+          "icon": "bag",
+          "variant": "icon"
+        },
+        {
+          "action": "brief",
+          "label": "The NUGL Brief",
+          "text": "The NUGL Brief +",
+          "variant": "black"
+        }
+      ],
+      "nav": [
+        {
+          "label": "The Edit",
+          "href": "/"
+        },
+        {
+          "label": "All news",
+          "href": "/news/"
+        },
+        {
+          "label": "Markets",
+          "href": "/news/?topic=market"
+        },
+        {
+          "label": "Cannabis",
+          "href": "/news/?topic=cannabis"
+        },
+        {
+          "label": "Digital assets",
+          "href": "/news/?topic=crypto"
+        },
+        {
+          "label": "AI & tech",
+          "href": "/news/?topic=ai"
+        },
+        {
+          "label": "Psychedelics",
+          "href": "/news/?topic=psychedelics"
+        },
+        {
+          "label": "Business",
+          "href": "/section/business/"
+        },
+        {
+          "label": "Culture",
+          "href": "/section/culture/"
+        },
+        {
+          "label": "Wellness",
+          "href": "/section/wellness/"
+        },
+        {
+          "label": "Grow",
+          "href": "/section/grow/"
+        },
+        {
+          "label": "Recipes",
+          "href": "/section/recipes/"
+        },
+        {
+          "label": "The Shop",
+          "href": "/shop/"
+        }
+      ],
+      "navStyle": {
+        "weight": "700",
+        "size": "14px",
+        "transform": "none",
+        "letterSpacing": "normal"
+      },
+      "navInk": "#171916",
+      "headerInk": "#171916",
+      "headerTransparent": true,
+      "favicon": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23c2ff36'/%3E%3Ctext x='16' y='77' font-size='82' font-family='Arial' font-weight='900'%3EN%3C/text%3E%3C/svg%3E",
+      "chromeSize": "16px",
+      "utilityLinks": [
+        {
+          "text": "Investor relations",
+          "href": "https://nugl.ai/investors"
+        },
+        {
+          "text": "Kaya Herb House",
+          "href": "https://kayaherbhouse.com"
+        }
+      ]
+    },
+    "behavior": {
+      "headerSticky": false,
+      "entries": []
+    },
+    "elementCss": [],
+    "adaptation": {
+      "keep": [
+        "The palette roles, type pairing, and spacing rhythm â€” the design language, not the pixels.",
+        "Component vocabulary hints (buttons, cards, nav) as a checklist, not as markup."
+      ],
+      "replace": [
+        "All copy, imagery, logos, and distinctive artwork with the customer's own content.",
+        "Fonts with licensed equivalents unless the source font is verifiably self-hostable."
+      ],
+      "remix": [
+        "Shift the accent hue by roughly 10 degrees and pick the customer's own brand neutrals â€” visibly theirs, not a copy.",
+        "Let the customer's real content (products, posts, pages) drive the layout; apply the language to it."
+      ],
+      "licensingNote": "Inspired-by analysis: no source CSS, HTML, copy, or assets were copied. Verify the source license before any closer adaptation.",
+      "attribution": [
+        "Source: https://nugl.com"
+      ]
+    }
+  },
+  "tokens": {
+    "muted": "#4b5146",
+    "line-strong": "#6c7168",
+    "measure": "82.5rem",
+    "scale-h1": "3.25rem",
+    "scale-h2": "2.5rem",
+    "scale-h3": "1.25rem",
+    "scale-body": "1rem",
+    "scale-small": "0.75rem"
+  },
+  "media": {
+    "hosts": [
+      "cdn.shopify.com"
+    ]
+  },
+  "fetch": {
+    "timeoutMs": 45000
+  }
+}

@@ -1,0 +1,87 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview One item of a live feed (Proposal 223).
+ *
+ * Feed data is TEXT, never HTML: every field is escaped on render and the
+ * component never uses `set:html` for a feed value. An item with no image —
+ * or an image whose host is not in the feed's `imageHosts` — renders as a
+ * text-only card (never a broken image, never a hotlink to an unlisted host).
+ */
+interface Props {
+	item: {
+		title?: string;
+		url?: string;
+		/** Some upstreams (nugl.ai) carry the article link as `source_url`. */
+		source_url?: string;
+		category?: string;
+		publisher_name?: string;
+		publisher_url?: string;
+		image_url?: string | null;
+		published_at?: string;
+	};
+	/** The feed's allowlisted image hosts. */
+	imageHosts?: string[];
+}
+
+const { item, imageHosts = [] } = Astro.props;
+
+const title = ( item.title ?? '' ).trim();
+const publisher = ( item.publisher_name ?? '' ).trim();
+const publisherUrl = ( item.publisher_url ?? '' ).trim();
+const category = ( item.category ?? '' ).trim();
+const publishedAt = ( item.published_at ?? '' ).trim();
+const itemUrl = ( item.url || item.source_url || '' ).trim();
+
+// An image only renders when its host is explicitly allowlisted for this feed.
+const imageUrl = ( () => {
+	const raw = ( item.image_url ?? '' ).trim();
+	if ( raw === '' ) {
+		return null;
+	}
+	try {
+		const host = new URL( raw ).hostname.toLowerCase();
+		return imageHosts.some( ( allowed ) => allowed.toLowerCase() === host ) ? raw : null;
+	} catch {
+		return null;
+	}
+} )();
+
+const formattedDate = ( () => {
+	if ( publishedAt === '' ) {
+		return '';
+	}
+	const date = new Date( publishedAt );
+	return Number.isNaN( date.getTime() )
+		? ''
+		: date.toLocaleDateString( 'en-US', { year: 'numeric', month: 'short', day: 'numeric' } );
+} )();
+---
+
+<article class="feed-card">
+	{
+		imageUrl ? (
+			<figure class="feed-card__media">
+				<img class="feed-card__image" src={ imageUrl } alt="" loading="lazy" decoding="async" />
+			</figure>
+		) : null
+	}
+	<div class="feed-card__body">
+		{ category ? <span class="feed-card__category">{ category }</span> : null }
+		{
+			itemUrl ? (
+				<h3 class="feed-card__title">
+					<a class="feed-card__link" href={ itemUrl } rel="noopener">
+						{ title }
+					</a>
+				</h3>
+			) : (
+				<h3 class="feed-card__title">{ title }</h3>
+			)
+		}
+		<p class="feed-card__meta">
+			{ publisherUrl ? <a class="feed-card__publisher" href={ publisherUrl } rel="noopener">{ publisher }</a> : <span class="feed-card__publisher">{ publisher }</span> }
+			{ formattedDate ? <time class="feed-card__date" datetime={ publishedAt }>{ formattedDate }</time> : null }
+		</p>
+	</div>
+</article>

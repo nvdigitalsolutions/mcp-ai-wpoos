@@ -1,0 +1,70 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The archive index — `/latest/` + `/latest/page/N/`
+ * (Proposal 227 §A). The design's `nugl.com` serves its "All original
+ * stories." index at `/latest`; the forge serves the same content as
+ * crawlable static pages (path-based paging, self-canonical per page — never
+ * the SPA's `?page=N`).
+ *
+ * The route exists only when the profile opts in (`routes.latest: true`); the
+ * scaffold prunes `src/pages/latest` otherwise. All helpers live in imported
+ * modules because Astro hoists `getStaticPaths` out of the component scope.
+ */
+import Base from '../../layouts/Base.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import PageToolbar from '../../components/PageToolbar.astro';
+import StoryGrid from '../../components/StoryGrid.astro';
+import Pagination from '../../components/Pagination.astro';
+import manifest from '../../../nvoos.json';
+import { getCollection } from 'astro:content';
+import { jsonLdFor, renderJsonLd } from '../../lib/seo.ts';
+import { buildGraph, homeCrumb } from '../../lib/seo-graph.ts';
+import { latestPagePath, latestTitle, LATEST_PAGE_SIZE } from '../../lib/latest-paths.ts';
+import { paginate } from '../../lib/pagination.ts';
+
+export async function getStaticPaths() {
+	const posts = (await getCollection('posts')).filter((post) => post.data.date);
+	const sorted = posts.sort((a, b) => (b.data.date ?? '').localeCompare(a.data.date ?? ''));
+	const pages = paginate(sorted, LATEST_PAGE_SIZE);
+	return pages.map((_slice, index) => {
+		const page = index + 1;
+		return {
+			params: { parts: page > 1 ? `page/${page}` : undefined },
+			props: { page, totalPages: pages.length },
+		};
+	});
+}
+
+const { page, totalPages } = Astro.props as { page: number; totalPages: number };
+
+const posts = (await getCollection('posts'))
+	.filter((post) => post.data.date)
+	.sort((a, b) => (b.data.date ?? '').localeCompare(a.data.date ?? ''));
+const current = paginate(posts, LATEST_PAGE_SIZE)[page - 1] ?? [];
+
+const title = latestTitle(page);
+const description = 'Every original story, newest first.';
+const pageUrl = Astro.site ? new URL(latestPagePath(page), Astro.site).href : undefined;
+const jsonLd = buildGraph(
+	Astro.site,
+	jsonLdFor('WebPage', { url: pageUrl, title, description }),
+	[ ...homeCrumb(Astro.site), ...(pageUrl ? [ { name: title, url: pageUrl } ] : []) ]
+);
+const hrefFor = (target: number) => latestPagePath(target);
+---
+
+<Base title={title} description={description} canonical={pageUrl}>
+	<article class="latest-index">
+		<PageHeader eyebrow="Archive" title={title} lede={description}>
+			<PageToolbar slot="toolbar" count={posts.length} page={page} totalPages={totalPages} />
+		</PageHeader>
+		{current.length === 0 ? (
+			<p class="notice">No stories yet.</p>
+		) : (
+			<StoryGrid posts={current as any} />
+		)}
+		<Pagination page={page} totalPages={totalPages} hrefFor={hrefFor} />
+	</article>
+	<script type="application/ld+json" set:html={renderJsonLd(jsonLd)} />
+</Base>

@@ -1,0 +1,858 @@
+# Proposal 229 — Forge visual-parity closure: layout system, shop rail (Shopify), header template, missing components
+
+- **Status:** implemented (2026-12-23) — layout system, header template, shop rail + products source, news topic filter
+- **Date:** 2026-12-23
+- **Branch:** `feat/shedcloud-client-tier`
+- **Depends on:** 226 (NUGL design conversion), 227 (parity close-out), 228 (vision review)
+- **Acceptance fixture:** NUGL (`sites/nugl.json`) — design at `https://nugl.com/` (a React SPA), forged site at the managed app
+
+## 1. Why
+
+The 2026-12-23 hydrated band-by-band comparison (design vs forged home) closed the
+*content* gaps (header ink, cover hero, wire band chrome, archive filters, culture
+strips, newsletter copy) but left **three structural classes of drift**:
+
+1. **Layout system** — the forge renders every home band boxed at one measure; the
+   design mixes boxed and **full-bleed** bands with a wider container.
+2. **Missing components** — the design has a hero sidebar (`aside.wire-panel`), a
+   **product rail / "hanger" carousel** fed by the Shopify store, a richer
+   masthead/actions row, and page-level components (story card actions, quick view,
+   search/saved/cart affordances) absent from the forge.
+3. **External data** — the shop band reads products from **`shop.nugl.com`** (a
+   Shopify storefront), which the forge has no integration for.
+
+## 2. Industry research (standards used)
+
+| Area | Standard / finding | Source |
+|---|---|---|
+| Carousel accessibility | WAI-ARIA APG **Carousel pattern**: rotation control with an accessible name, auto-rotation stops on hover/focus and never restarts unless asked; `aria-live` used for **manual** changes only (never during auto-rotation) | W3C WAI APG carousel pattern |
+| Carousel UX | CSS **scroll-snap** (`overflow-x:auto`, `scroll-snap-type: x mandatory`, `scroll-snap-align`) for product rows; `scroll-snap-stop: always` stops fast flicks skipping items; native scroll buttons via `scrollBy`; snap generally a win for horizontal card rows | Insiteful (Shopify CSS carousels), scroll-snap 2026, MDN |
+| Shopify integration | Every Shopify storefront exposes **`/products.json`** (public, no key, `?limit=` up to 250, `?page=`, hard cap ~25,000 offset). The Storefront API (GraphQL) is the official path (public token) for richer data; `/products.json` is the sanctioned public feed | Shopify Storefront API docs, products.json limit write-ups |
+| Headless checkout | Keep **checkout on Shopify**: link "Buy" to the product URL or use a cart permalink; the Storefront access token is public-safe (read + cart) | Shopify Storefront API, headless guides |
+| Astro remote images | **Allowlist the CDN host** in `image.domains` / `remotePatterns`; images on non-allowlisted hosts fall back to a plain `<img>` | Astro Images docs, remote image allowlist guide |
+| Boxed vs full-width | A **max-width container** (1200–1280px) for readability with **full-bleed** bands for impact; product grids use the container width, product text 600–800px; use `grid-template-columns: minmax()` for fluid layouts | LADS layout width, MDN responsive design, iShadeed |
+| Full-bleed technique | A full-bleed band is a full-width element whose inner content is re-constrained (`.wrap { max-width: 1320px; margin-inline: auto }`) | MDN responsive design |
+
+## 3. Gaps (measured 2026-12-23, viewport 1440)
+
+### 3.1 Layout system — boxed vs full-bleed
+
+| Band | Design width | Design bg | Forge width | Forge bg |
+|---|---|---|---|---|
+| hero (`hero-layout`) | 1320 (cover 990 + panel 302) | — | 1136 (cover 818 + 302) | — |
+| wire (`#wire`) | **1440 full-bleed**, inner 1320 | `#171916` dark | 1136 boxed | transparent |
+| archive (`home-edit`) | 1320 boxed | transparent | 1136 boxed | transparent |
+| culture | 1320 boxed | transparent | 1136 boxed | transparent |
+| shop (`home-shop`) | **1440 full-bleed**, inner 1320 | radial gradient | 1136 boxed | transparent |
+| recipes | 1320 boxed | transparent | 1136 boxed | transparent |
+| newsletter | 1320 boxed | `#c2ff36` | 1136 boxed | `#c2ff36` |
+
+**Gap A — container measure:** 1136 vs 1320 (the forge `--forge-measure` is 75rem = 1200
+with padding; the design's `.wrap` is 1320).
+
+**Gap B — full-bleed bands:** the design's wire and shop bands are full-bleed
+(1440) with their own background, and the inner content is boxed at 1320. The forge
+has no full-bleed band concept; every band is boxed.
+
+**Gap C — band backgrounds:** wire = dark `#171916`; shop = radial gradient. The
+forge has neither.
+
+### 3.2 Header template (masthead)
+
+Design's `header.masthead` (rendered, hydrated):
+
+```
+header.masthead.wrap
+├ a.brand  "NUGL" + span.brand-mark "®"
+├ div.masthead-tagline  "Cannabis. Culture.<br><strong>What's next.</strong>"
+└ div.masthead-actions
+   ├ button.icon-button (search)
+   ├ button.outline-button (Saved + bookmark icon)
+   ├ button.icon-button.cart-button (cart)
+   └ button.black-button "The NUGL Brief +"
+```
+
+plus a **two-row nav** below: `.primary-nav` (The Edit, All news, Markets, Cannabis,
+Digital assets, AI & tech, Psychedelics, Business, Culture, Wellness, Grow, Recipes,
+The Shop).
+
+Forge header (current): `brand` (no ®), single-line tagline, 8-link nav, no actions.
+
+**Gap D — masthead actions row** (search / Saved / cart / The NUGL Brief).
+**Gap E — brand mark ® + two-line tagline** (Cannabis. Culture. / **What's next.**).
+**Gap F — nav**: design has 14 links incl. the `/news?topic=…` topic filters.
+
+### 3.3 Shop rail + Shopify (the "hanger" carousel)
+
+Design's `section.shop-section.rail-section[data-testid=home-shop]`:
+
+```
+.wrap.rail-heading
+  span.eyebrow "The NUGL store" · span.rail-divider · h2 "Wear what you're about."
+.shop-rail
+  .rail-filters
+    button.rail-chip.new-chip "New" + count
+    .rail-chip-row[role=radiogroup "Collection"] All / Kaya / Skillibeng / Tyson 2.0 / NUGL (+ counts)
+    .rail-chip-row[role=radiogroup "Type"] All / Tees / Hoodies / Hats (+ counts)
+    span.rail-count "137 pieces"
+  .rail-stage
+    span.rail-bar
+    button.rail-arrow.prev / .next
+    .rail-track[role=region][aria-label="… arrow keys to browse"]
+      button.rail-item[aria-label="Name, $45.00. Open quick view"]
+        .garment
+          svg.garment-ph (hanger silhouette)
+          span.garment-wire
+          span.swing-tag (svg.swing-string + span.swing-card: strong.swing-now price)
+          img[src=cdn.shopify.com/…?width=420]
+```
+
+Data source: **`https://shop.nugl.com/products.json`** (public; fields: `id, title,
+handle, body_html, vendor, product_type, tags, variants[price, compare_at_price,
+available, sku], images[src], options`). Collection/type counts derive from
+`product_type` / `tags` / vendor or via `collections.json`.
+
+**Gap G — shop rail component** (hanger styling, swing tags, filter chips + counts,
+rail-count, prev/next arrows, arrow-key browsing, quick view).
+**Gap H — Shopify data source** (no integration; NUGL staging has no `products`
+collection).
+**Gap I — Shopify CDN image allowlist** (`cdn.shopify.com` must be an authorized
+Astro image host).
+
+### 3.4 Other missing components (design pages, beyond the home)
+
+Spotted across the design (home + section + story pages):
+
+- **Story card actions**: bookmark button ("Save story", `aria-pressed`), image label
+  chip ("Ganja Eats" play label), reading-time/eye count.
+- **Search** overlay (masthead search button) + **Saved** panel (outline button).
+- **Cart** + **quick view** (rail item opens quick view).
+- **Shop page** (`/shop`) with collection/type filters and the rail.
+- **Topic-filtered news** (`/news?topic=…`).
+
+## 4. Approach
+
+### 4.1 Layout system (Gaps A–C)
+
+Introduce a **band-width contract** on the home (and template) rather than ad-hoc
+widths:
+
+- Widen the container measure for the designed-home layout to **1320px**
+  (`--forge-measure: 82.5rem`) — via a profile token override, not a template-wide
+  change (other sites keep 1200).
+- Add a **band modifier** `.band--full` / `.band--boxed`:
+  - `.band--full` → full-bleed (`width: 100vw; margin-inline: calc(50% - 50vw)`)
+    with a viewport-wide background; inner content constrained by `.band__inner`
+    (`max-width: var(--forge-measure); margin-inline: auto`).
+  - `.band--boxed` → stays in the measure.
+- Give the wire band and shop band `band--full` + their design backgrounds
+  (wire `#171916` dark + light ink; shop radial gradient).
+- Keep boxed bands as they are (they inherit the widened measure).
+
+### 4.2 Header template (Gaps D–F)
+
+- **Brand mark**: add optional `chrome.brandMark` (`"®"`) rendered in a
+  `span.brand-mark` after the brand text.
+- **Two-line tagline**: allow `chrome.tagline` to carry a newline (already typed for
+  the topbar "embedded newline is the source's own `<br>`"); render `Cannabis.
+  Culture.<br><strong>What's next.</strong>` — model as `tagline` + `taglineEm`
+  (the emphasised second line).
+- **Masthead actions**: use the existing `chrome.headerActions` (already typed) to
+  render search / Saved / cart / "The NUGL Brief" buttons; add a `black-button`
+  variant. Actions that need JS (search/saved/cart) render as buttons; the design's
+  behaviour is an enhancement (a panel) — ship the buttons + a minimal accessible
+  dialog.
+- **Nav topic links**: add the `/news?topic=…` links (the `/news` page already reads
+  the wire; topic filtering is a client filter on `?topic=`).
+
+### 4.3 Shop rail + Shopify (Gaps G–I)
+
+- **Shopify adapter**: a build-time fetch of `https://shop.nugl.com/products.json`
+  (paginated `?limit=250&page=n`) → a `products` collection (or a `shop` block on
+  the profile) with `id, title, handle, price, compareAt, available, type, tags,
+  vendor, images[]`. Keep a **snapshot** fallback (the existing media/content
+  snapshot pattern) so a Shopify outage degrades to the last committed catalogue.
+- **Image allowlist**: add `cdn.shopify.com` to the profile's `imageHosts`
+  (bake into `astro.config.mjs` image domains via the manifest).
+- **Rail component**: `ShopRail.astro` — semantic: `<section>` + `.rail-filters`
+  (radiogroup chips with counts), `.rail-stage` (prev/next buttons + `.rail-track`
+  with `role=region`, `aria-label`, arrow-key + scroll-snap, `tabindex=0`),
+  `.rail-item` buttons (aria-label "Name, $price. Open quick view") with the
+  hanger/swing-tag styling and a `img` (Shopify CDN).
+- **Accessibility** (APG): no auto-rotation; `aria-pressed`/`aria-checked` on chips;
+  prev/next have `aria-label`; keyboard left/right; focus-visible ring; the track
+  is a `role=region` with a label and `aria-live` only for manual changes.
+- **Quick view**: a minimal `<dialog>` (product image, name, price, "View on
+  shop.nugl.com" link) — checkout stays on Shopify.
+- **Checkout**: link to the Shopify product URL (`https://shop.nugl.com/products/
+  <handle>`) or use a cart permalink; never copy the cart into the forge.
+
+### 4.4 Other missing components (incremental)
+
+1. Story card: bookmark button (`aria-pressed`), image label chip.
+2. Search overlay + Saved panel (masthead actions).
+3. `/shop` page with the rail + filters.
+4. `/news?topic=` filtered view.
+5. Quick view dialog.
+
+## 5. Acceptance
+
+- **Layout**: the forged home at 1440 shows wire + shop bands full-bleed (1440) with
+  inner 1320, boxed bands 1320, cover 990 + panel 302 in a 1320 hero-layout.
+- **Header**: renders `NUGL®`, two-line tagline, the 4 actions, and the 14-link nav.
+- **Shop rail**: renders the rail with chips+counts, rail-count, prev/next, hanger
+  items from Shopify products (or the snapshot), keyboard + snap, quick view.
+- **Gates**: `forge verify --minimal` (class coverage, page structure, feeds)
+  passes; `forge review` structural bands all present; `forge compose` reports no
+  new errors.
+- **No regressions**: full unit suite green; other sites unchanged (the layout
+  measure change is profile-scoped; the header additions are opt-in).
+
+## 6. Risks
+
+| Risk | Mitigation |
+|---|---|
+| Widen measure globally | profile-scoped token override; default stays 1200 |
+| Full-bleed breaks a parent's measure | a band is a direct child of `main` (`main` must not constrain the band; inner `.band__inner` carries the measure) |
+| Shopify outage at build | committed product snapshot + degrade to the last catalogue |
+| CDN images blocked | allowlist `cdn.shopify.com`; non-allowlisted falls back to plain `<img>` |
+| Carousel a11y | APG carousel pattern; no auto-rotate; keyboard + ARIA state |
+| Shop data changes shape | adapter validates and ignores unknown fields; snapshot pins |
+
+## 7. Order
+
+1. Layout system (measure token + `.band--full` + wire/shop backgrounds).
+2. Header (brand mark, two-line tagline, actions, topic nav).
+3. Shopify adapter + product snapshot.
+4. Shop rail component (hanger carousel) + quick view.
+5. Story card actions, search/saved panels, `/shop`, `/news?topic=`.
+
+## 8. Implementation record (2026-12-23)
+
+### 8.1 Data source discovered — the design's normalized product feed
+
+`shop.nugl.com/products.json` (Shopify) rate-limits a busy IP with HTTP 429
+(`local_rate_limited`) and exposes only raw Shopify fields. The design itself
+reads a **normalized product feed** at **`https://nugl.com/api/v1/products`**
+(public, no key):
+
+```json
+{ "items": [ { "source_id", "handle", "title", "vendor", "product_type",
+  "collection", "garment_type", "image", "url", "price_min", "price_max",
+  "available", "is_new", "currency" } ],
+  "total": 165, "page": 1, "page_size": 24, "has_more": true,
+  "collections": [{ "name": "Kaya", "count": 135 }, …],
+  "types": [{ "name": "Tees", "count": 101 }, …] }
+```
+
+`limit` is capped at **60** (422 above). It carries the collection/garment_type
+facets and `is_new` the rail's chips and "New" chip need, and `url` points at
+the Shopify product page (checkout stays on Shopify).
+
+### 8.2 Shipped
+
+| Area | What changed |
+|---|---|
+| **Layout system** | Profile token `tokens.measure: 82.5rem` (1320px). `.band--full` (full-bleed background) + `.band__inner` (re-constrained to the measure); `:has(> .band--full)` releases the `main` measure and re-constrains every boxed sibling. Wire band = `.band--full.band--wire` (`#171916`, light ink, lime active pill); shop band = `.band--full.band--shop` (radial gradient). |
+| **Header** | `chrome.brandMark` (`®`), `chrome.taglineEm` (`<br><strong>What's next.</strong>`), `chrome.headerActions` now render as `<button data-action>` when they have no `href` (search / saved / cart / brief) with `header-cta--black` / `header-cta--outline` / `header-action--icon` skins; nav carries the `/news/?topic=…` links. Types + `chrome.generated.ts` interface + scaffold literal extended. |
+| **Products source** | New `source: 'products-api'` collection (loader `loadProductsApiEntries`) reading `{items,total,has_more}`; mapping → the wc/v3 product entry shape (price, stock, images, categories = collection + garment_type, `shopUrl`, `vendor`, `isNew`). `cdn.shopify.com` added to `media.hosts`. A committed snapshot (`sites/<name>.products/<slug>.json` → `src/content/<slug>.snapshot.json`) is the fallback when the feed is unreachable (`--products-snapshot`). |
+| **Shop rail** | `components/shop/ShopRail.astro` — the design's "hanger" rail: heading + `rail-divider`, `New` chip, collection/type `role=radiogroup` chips with counts, `rail-count`, rail bar, prev/next arrows, `role=region` track with scroll-snap + arrow-key scroll, `.rail-item` buttons (hanger silhouette, wire, swing-tag with price, Shopify CDN image), shared quick-view `<dialog>` whose "View on the store" is the Shopify product URL. APG carousel pattern: no auto-rotation. Home renders `ShopRail` when products exist, `ShopBand` note otherwise. |
+| **News topic filter** | `/news/?topic=<topic>` filters `.feed-card[data-category]` client-side (MutationObserver re-applies after the feed island fills). |
+
+### 8.3 Verified
+
+- `forge verify --minimal` → **13/16 gates pass**, class coverage **152/152**
+  (the 3 skipped are the hand-designed-front-page facts that do not apply).
+- Hydrated home at 1440: header 1440, wire 1440 full-bleed, shop 1440
+  full-bleed, rail item 178px, brand mark `®`, four header actions
+  (`search/saved/cart/brief`).
+- Shop rail renders 165 products with images, swing tags, chips + counts
+  (New 51, Tees 101, Accessories 28, Hats 23, Hoodies 13), "165 pieces".
+- Product detail route `/products/<id>/<slug>/` is on-demand (SSR) — the
+  managed runtime serves it; the static prerender covers `/products/` only.
+
+### 8.4 Not changed
+
+- Story-card bookmark button, masthead search overlay / saved panel (the four
+  masthead actions ship as buttons with `data-action`; their overlay panels are
+  the next increment).
+- `/shop` landing keeps its `ShopLanding` list; the rail is the home's band.
+
+### 8.5 Second increment (2026-12-23)
+
+| Area | What changed |
+|---|---|
+| **Masthead dialogs** | `components/HeaderDialogs.astro` — native `<dialog>`s for the four actions: Search ("Find your next read." + input + Pagefind results), Saved ("Your reading list." + localStorage list), Brief ("Meet the NUGL Brief." + newsletter form), Cart ("Your bag." empty state). The `[data-action]` buttons open them with `showModal()`; Escape/backdrop closes. |
+| **Search** | `components/SearchIndex.astro` — lazy-loads the post-build Pagefind runtime (`/pagefind/pagefind.js`), debounced search rendering up to 10 results into the dialog. |
+| **Saved / bookmarks** | `components/BookmarkButton.astro` (`aria-pressed`, localStorage `forge:saved`) on StoryCard (glyph) and the PostDetail header (`Save` outline). The Saved dialog lists the bookmarks; toggling reflects on every button. |
+| **`/shop`** | now renders `ShopRail` (chips, counts, quick view) when products exist, `ShopLanding`'s coming-soon note otherwise. |
+| **Gates** | `chrome-fact-audit` accepts `header-action` as the `headerActions` rendered marker; CSS for `header-action--saved`/`--brief` + bookmark + dialog styles. |
+
+Verified: `forge verify --minimal` → **13/16**, class coverage 171/171, chrome
+facts ✓; dialogs open (Playwright), bookmark toggles `aria-pressed`, search
+returns Pagefind results; vitest 54 + 12 (chrome-fact-audit) pass.
+
+### 8.6 Third increment — band rhythm, type scale, hero grid, rail focus (2026-12-23)
+
+| Area | What changed |
+|---|---|
+| **Hero grid fix** | `.hero-layout` had the cover's inline hydration `<script>` as a grid child (a `<script>` with no computed `display:none` consumes a grid cell), so the cover stretched to 1125px and `.wire-panel` dropped to a second row at 0px width. The cover is now wrapped in `.hero-layout__cover` (script is out of the grid's flow) and the single-column base grid is explicit. Verified 990px cover + 302px panel, 28px gap — exactly the design. |
+| **Type scale** | `sites/nugl.json` `tokens` pins the measured reading scale (`scale-body: 1rem`, `scale-h3: 1.25rem`, `scale-h2: 2.5rem`, `scale-h1: 3.25rem`, `scale-small: 0.75rem`) — the generated ladder was derived from px declarations only (`[6.5,7,7.5,13,28,49,83,125]`, so body read 13px against a real 16px and h2 49px against 38–42px). Explicit `profile.tokens` overrides always win (`mergeTokens`). |
+| **Band rhythm** | The design's boxed bands use an asymmetric rhythm: `padding-top: 58px; padding-bottom: 7px`, a `26px` heading bottom margin, eyebrow `12px/800` `letter-spacing: .1em` with `12px` bottom margin, h2 `38px` at `line-height: 1` with `-0.065em` tracking. `.home-archive`, `.home-culture`, `.home-recipes` + `.section-heading` now match. |
+| **Shop rail** | The band is now full-bleed: heading, filters and foot re-constrain with `.wrap`, the stage spans the viewport (`.rail-track` padded `calc(50% - 89px)` so the first/last piece can centre — the design's 600/600 at 1440). `<section>` padding `46/38`. Added the design's **coverflow focus** (`is-focus` scale 1.32, `is-near` 1.1; nearest item to the track centre, transform-only so snap geometry never reflows), and the **rail foot** — focused title + price, a progress bar (index/total), the type copy and `Shop the Collection`. The rail heading's h2 is the design's 11px uppercase caption. |
+
+**Measured bands after this increment (1440, local build; feed bands need the
+live runtime):** archive 1055 (design 1063), culture 643 (632), recipes 447
+(463), shop **580 (= 580)**, cover 990×720 after the hero fix.
+
+`forge verify --minimal` → **13/16** (3 skipped = hand-designed front page),
+class coverage **187/187**, token block ✓, feeds ✓; design-language 76%
+(threshold 0.6). Remaining §4 items: the rail's rail-progress bar is present
+but non-interactive (drag/scrub) and the coverflow is discrete (focus/near)
+not continuous; newsletter + wire heights are verified against the live
+deployment since the static build has no feed.
+
+### 8.7 Fourth increment — cover overlay, wire panel + wire band, newsletter (2026-12-23)
+
+| Area | What changed |
+|---|---|
+| **Cover hero** | The cover's copy was in flow, so a long headline stretched the band (848px vs the design's 720). `.cover--has-image .cover__content` is now absolutely positioned bottom-left (32/30) with an `overflow: hidden` band; the 1400/1000 aspect ratio sets the height and the title is the design's 47.5px `clamp(2.25rem,3.3vw,2.97rem)` / 1.06 / −0.05em display face. **Live: 990×719 vs 990×720.** |
+| **Wire panel (hero sidebar)** | The design's panel is 3 items in a 720px column: `padding: 22px 22px 19px`, 21px NUGL.ai wordmark, 25px `On our radar.` title (19/8 margins), 14px deck, 3 `wire-mini` rows at 14px vertical padding with 72px square thumbs, the `Updated …` note (11px/700), the third-party disclaimer (10px) and the `Load More` + `All news` bottom row. The script now defaults to **3** items and `Load More` reveals three more; `Updated …` uses the first item's relative time. |
+| **Wire band** | Full-bleed `.live-section.band--wire` padding `43/47`, the feed grid's own margin zeroed, 24px band gap, and the **wire foot** — the freshness/attribution sentence plus `Open the full wire`. `Live wire foot ✓`. |
+| **Newsletter** | Heading to the design's 46px display face (clamp max 2.875rem) at 1.02, column gap 50, `padding-block: 44px`, and the `What's inside the digest` sample button (56px, full-width outline). |
+
+**Live bands after the cover + wire panel increment (1440):** cover **719**
+(design 720), archive 1055 (1063), culture 643 (632), shop **580 (= 580)**,
+recipes 447 (463). Wire and newsletter are feed-dependent; the wire band and
+newsletter changes are in the next deploy. Remaining micro-diffs: archive card
+copy is 14px shorter (story-card body order/eyebrow 13px vs 12px), newsletter
+column ratio 1.1/1 vs the design's 619/563, culture/recipes ±16px.
+
+`forge verify --minimal` → **13/16**, class coverage **194**, token block ✓,
+feeds ✓; design-language 76% (threshold 0.6).
+
+### 8.8 Fifth increment — wire band composition, card order, newsletter, gutter (2026-12-23)
+
+| Area | What changed |
+|---|---|
+| **Wire cards** | The feed card now carries the design's order: a `tiny-meta` row (topic · relative time) **above** the 19px title, then the attached source link (publisher) below. `FeedIsland` emits the meta row + `.source-link`; `.live-section .feed-card` gets the design's 22/18 padding. |
+| **Wire row composition** | The design's `.wire-band` / `.wire-col` rows are replicated client-side after the feed fills: **row 1** = a feature column (image card) beside two `.wire-col.is-stack` text columns; **row 2** = feature, stack, feature. Features are picked by `feed-card__media` presence, not feed order. This turns the previous 3-row flat grid (~953px) into the design's 2 rows. |
+| **Band gutter** | At ≥84rem the band inner and `.wrap` drop their inline gutter (the design's `.wrap` at 1440 is 1320 wide, padding 0) — the 420px wire columns and 1256→1320 content depend on it. |
+| **Newsletter** | 46px display heading (clamp 2.875rem / 1.02), 50px column gap, 44px padding, and the `What's inside the digest` sample button (56px). |
+| **Wire foot** | The freshness/attribution sentence plus `Open the full wire`; the footnote is capped at 34rem so it wraps to the design's three-line block. |
+
+**Live bands after this increment (1440):** cover ~707–736 (the aspect ratio
+follows the live photo's source aspect; the box is always 990 wide),
+**wire 1296** (design 1240; the grid 834 vs 830), archive 1055 (1063), culture
+643 (632), **shop 580 (= 580)**, recipes 447 (463), newsletter 843 (796).
+Remaining micro-diffs are content-length driven: the newsletter left column
+is 41px taller (digest rows), archive card copy is 14px shorter, and the
+wire band's 8 vs 9 cards (the feed returned 5 text items, so row 2 has no
+second feature).
+
+`forge verify --minimal` → **13/16** (3 skipped = hand-designed front page),
+class coverage **194**, token block ✓, feeds ✓; design-language 76%
+(threshold 0.6).
+
+### 8.9 Sixth increment — the three-row masthead, card copy order, feed card labels (2026-12-23)
+
+**The header was wrong, not just unfinished.** The generic template header is
+a single row (brand + nav + actions). The NUGL design's header is a static
+three-row block, and `chrome.headerTransparent: true` made that single row
+`position: absolute` over the cover — the nav collapsed to 0px and the
+masthead overlapped the hero. It was rebuilt as a real component.
+
+| Area | What changed |
+|---|---|
+| **Masthead** | New `components/NuglMasthead.astro` — the design's anatomy: `<div class="utility">` (35px, `#171916`, 12px/700 +0.12em; "INDEPENDENT MINDS. EMERGING WORLDS." left, Investor relations · Kaya Herb House right), `<header class="masthead">` (157px, gap 34, 125px/1000 Arial wordmark with the 20px `®`, the 19px two-line tagline, and the four `data-action` buttons: search icon 42, Saved outline 44, bag icon 42, The NUGL Brief black 50) and `<div class="nav-shell">` (60px, `#fcfcf9`, 1px `#171916` bottom border; 14px/700 nav at 27px gap with the active 3px underline at `bottom: 9px`; News is a disclosure button with an All news + 5-topic panel; `NUGL.ai News wire ↗` at the right). |
+| **Site-wide** | `Base.astro` renders the masthead instead of the generic topbar + `<header>` whenever `home.layout === 'nugl-wire'` (every page, not only `/`). The active nav item follows `Astro.url.pathname`. The dialogs are unchanged — `HeaderDialogs` still binds `[data-action]` by delegation. |
+| **Chrome-fact markers** | The masthead carries the audit's markers: `brand-tagline` beside `masthead-tagline`, `site-nav` on the nav, `header-action` on the four buttons (the design classes still win by specificity). |
+| **Utility links are data** | `chrome.utilityLinks` in `sites/nugl.json` drives the strip; `auditFeeds` gained `allowedLinkOrigins` (from those links) so the feed audit's upstream-origin leak check is not tripped by the brand's own Investor-relations link — a content link, not a feed read. |
+| **Story cards** | `StoryCard` copy order is the design's: eyebrow (12px/800 uppercase) → title → excerpt (16px, 2-line clamp — the design's `-webkit-line-clamp: 2`) → `tiny-meta` (12px). The eyebrow was previously inside the meta row and the meta sat above the title. |
+| **Feed cards** | The wire card's topic is the design's label (`market` → Markets, `ai` → AI & tech, `crypto` → Digital assets …) not the slug; the source link is real — the upstream's `publisher_name` is null, so the name is derived from the article host (known-host map: MarketWatch, Techmeme, Marijuana Moment, Psychedelic Alpha, CoinDesk, Cointelegraph, Reuters, Bloomberg, CNBC, FT; else a readable domain) and links to the article; `time` carries `datetime`. |
+| **Wire composition (fix)** | The row composition required 2+ image features; when the feed's image allowlist left only one the band fell back to a flat grid and the lone image card ballooned the section to 2887px. It now fills rows of three columns (a feature owns a column, two text cards stack in one) so 1 feature + 8 texts → 2 rows. |
+| **Panel minis** | The wire panel's mini items carry the design's square 72px thumb (`wire-thumb-square`) and a `datetime`. |
+
+**Live bands after this increment (1440):** cover **707** (design 696–720),
+**wire 1412** (1240–1264; rows 436/450 vs 403/427 — the 9 cards are taller
+because the source link and the meta row are now real), archive **1085**
+(1063), culture 643 (632), **shop 580 (= 580)**, recipes 471 (463),
+newsletter 843 (777–796). Header measured: utility 35, masthead 157, nav
+shell 59, brand 125px, gap 34, 13 nav links, active "The Edit".
+
+`forge verify --minimal` → **13/16** (3 skipped = hand-designed front page),
+class coverage **201/201**, chrome facts ✓, feeds ✓, token block ✓;
+design-language 68% (threshold 0.6); feed-audit + feeds-route tests 55 pass.
+
+### 8.10 Seventh increment — newsletter restyle, band gaps, /news, the section feed slice, shop grid (2026-12-24)
+
+**Newsletter band.** The band's gutter had been zeroed by a `.band--full`
+`:has()` rule; excluded `.newsletter-band` from it, so the band is 44px all
+round. Eyebrow `#4f601c` (was lime-on-lime), the digest is the design's
+outlined box (`#e4ff9e` bg, 1px `#9cc23a`, no radius, 16/18 padding), `li` a
+`96px 1fr` grid (topic col 1, title + meta col 2), titles 14px/750, meta 11px,
+the sample button a 56px outline `#627d22` with the envelope icon right, the
+consent row spacing and the design's "hasn't launched yet" note copy.
+
+**Band gaps restored.** From the design: wire `margin-top: 60px`, shop
+`margin-top: 57px`, newsletter `margin-block: 51px 56px`. Live: 60 / 0 / 0 /
+57 / 0 / 51.
+
+**`/news/` rebuilt.** `NewsPage.astro` = `.wrap` page-header (eyebrow "A wider
+perspective", 68px "The NUGL news wire.", lede, ink rule) + `WireBand` (extra
+pills: World Front Pages, World Business; `live-state` "Connected") +
+`NewsletterBand`. `news.astro` passes `showNewsletter` and `digestFeed`.
+
+**`PageHeader` design styling** scoped to `body.site--designed-masthead` (Base
+adds it when `home.layout === 'nugl-wire'`): padding 46/0/30, 1px `#171916`
+bottom rule, h1 `clamp(2.5rem,4.7vw,4.25rem)` 700 / -0.07em, lede 650px muted.
+
+**Section landing = a feed slice.** New `SectionWirePage.astro`: `.wrap`
+PageHeader (eyebrow "The NUGL collection", the 68px title + period, lede) →
+`.wrap.page-grid > section.section-feed` (`.section-feed-head` flex
+space-between, 2px `#171916` bottom rule, eyebrow "Fresh from the industry",
+count "N of M headlines") → `FeedIsland showSummary` (`.wire-grid-single`,
+3-col gap 0/1.875rem) → `.section-feed-foot` (note + 46px "Load more"
+`.outline-button`) → `NewsletterBand`. `[section].astro` branches on
+`home.layout === 'nugl-wire'`; other profiles keep the posts archive.
+`FeedIsland` gained `showSummary` (`.feed-summary` from `item.content`, 2-line
+clamp), `heading`, and `wire-grid-single`; the wire feed's `fields` gained
+`content` (the allowlist includes it).
+
+**Shop grid.** New `ShopGridPage.astro` — the design's `/shop/`: header
+(eyebrow "The NUGL store / All collections", h1 "Wear the culture.", lede),
+`.shop-meta-row` (count + checked date, sort `<select>`), `.shop-chips`
+(COLLECTION + TYPE radiogroups with counts) and a `.product-grid` (4 cols
+312.75px, gap 35/23) of `.product-card` (`.product-photo` with
+`.product-badge` + `.new-badge`, `.product-copy` title + `.price`,
+`.product-type`). Client script filters by collection/type and sorts;
+cards link to `shop.nugl.com/products/<handle>`. `shop.astro` branches on
+`designed` → `ShopGridPage`, else `ShopRail`.
+
+**Shop hanger cut-outs.** `ShopRail` marks a `.png` image `is-cutout` so the
+design's `drop-shadow` reads (idle 14/14 @13%, near 20/18, focus 26/22 @20%);
+non-cutout JPGs get a quiet tile (`object-fit: cover`, surface bg, no padding).
+
+**A11y fixes.** The shop grid's `.product-copy h3` sat directly under the h1
+(h1→h3 skip) — added a visually hidden `h2` ("All products") so the grid is
+h1 → h2 → h3. The designed home had no page heading at all — a visually
+hidden `h1` in `NuglWireHome`. `forge verify --minimal` → **13/16**; page
+structure: 731 pages, no heading gaps, every image described; the only
+advisories are the generic `/coming-soon/` + `/maintenance/` skip-link notes.
+
+**Live check:** `/shop/` 200 — `shop-grid-page`, 319 `product-card`, "Wear the
+culture.", "All products"; `/section/culture/` — `section-wire-page`,
+`section-feed`, `feed-summary`, "Fresh from the industry", Load more.
+
+### 8.11 Eighth increment — section pages read their own feed, the hanger rail, a CMS socket retry (2026-12-24)
+
+**The section pages were empty.** The design's `/section/<x>/` reads a
+**per-section feed**, `nugl.com/api/v1/section-feed?section=<slug>` — items
+carry `summary` / `publisher` / `url` / `categories` / `label` / `section`
+(and the section's own eyebrow: "Fresh from the industry", recipes
+"Fresh from the kitchen"). The forge had wired the page to the **wire** feed
+(`nugl.ai/api/news`, whose categories are `ai`/`crypto`/`market`) and then
+filtered cards by `data-category === 'culture'` — which never matches, so
+every section showed **0 of 15** cards. Fix: declare five feeds on the profile
+(`section-business`, `section-culture`, `section-wellness`, `section-grow`,
+`section-recipes`), point `SectionWirePage` at its own feed (no topic filter),
+make `FeedIsland` tolerate both item shapes (`summary`/`publisher`/`url` as
+well as `content`/`publisher_name`/`source_url`; `categories`/`label` as well
+as `category`), and paginate the section feed 6 at a time with Load more and
+the "N of M headlines" count. All five live: business 60, culture 27,
+wellness 60, grow 16, recipes 34 items.
+
+**The hanger rail.** `ShopRail` now shows **transparent PNGs only** (a JPG
+studio shot cannot hang on a pole — it renders as a rectangle with a shadow
+around the rectangle; the rail falls back to all products if a source has no
+PNGs). Geometry follows the design: `.rail-item` 240px, scale 0.74 → 0.84
+near → 1.22 focus, track padded half an item (120px) so the focused piece
+centres; the pole is a 2px `linear-gradient(#9aa096,#6d7369)` wire from the
+top with the design's hook curve (`:after`, bottom-right radius); the price
+tag hangs from the pole centre (`left: calc(50% + 1px); top: 14px; rotate(-3deg)`
+→ `rotate(5deg)` on hover) with the string (stroke `#b3a88f`) and the card
+(`#fbf6ea → #f1e8d3`, Georgia, price 13px/700) below it — the price sits on
+the tag.
+
+**A dropped CMS socket no longer fails the build.** `WpClient.get()` had no
+retry on a network error, so a single `ECONNRESET` on the WordPress REST
+fetch killed the whole forge run (deploy `515205581`, 30 s in). It now
+retries a non-abort network error 3× with backoff; an abort/timeout (the
+profile's `WP_FETCH_TIMEOUT_MS` bound) is never retried, so the timeout test
+stays green (18/18).
+
+**Wire filter.** Works as designed (15 → 10 visible on `ai`). Clicking a topic
+the live wire currently has no items for (`cannabis`, `psychedelics`)
+hides every card — correct given the data, no message yet (follow-up: an
+empty-filter note).
+
+### 8.12 Ninth increment — the cover carousel, the topic pill, the image label, the tagline (2026-12-24)
+
+**The cover is a five-slide carousel**, not a single hero. `CoverStory` now
+renders the design's deck: `.cover-slides` (aria-live) of `.cover-slide`
+(`is-active`, the rest `inert` + `aria-hidden`), each with `img.cover-image`
+(+ `.cover-topic-image` for the `/topic-art/<topic>-2.webp` illustration),
+`.cover-credit` ("Image: …" / "Illustration · NUGL topic art"), `.cover-top`
+(eyebrow "On the wire · AI & tech"), `.cover-content` (`p.cover-long` /
+`.cover-xlong` headline, the `.cover-description` publisher · time, the
+`.cover-bottom` lime "Read at …" CTA and the `.cover-caption`), and the
+`.cover-controls` (prev/next + `.cover-dots`). It rotates every ~7s and
+pauses on hover/focus; the slide headline is a `<p>` (the page's single `<h1>`
+stays the visually-hidden one from `NuglWireHome` — the slides had doubled it).
+`templates/blog/public/topic-art/<topic>-2.webp` now resolved through
+`sites/nugl.assets/topic-art/` + `profile.assets` (committed; live 200).
+
+**The topic pill.** `.wire-mini-topic` was bare accent text; it is the
+design's chip now: `#e2e7d6` background, 999px radius, `#171916` ink, 10px/800
+uppercase, `padding: 1px 6px`.
+
+**The image label.** `.image-label` moved to the image's top-left
+(`top/left 12px`, paper `#fcfcf9`, 10px/800, `.07em`, uppercase) — the design's
+placement, not the bottom-left dark chip.
+
+**The daily-edit tagline** now sits at the far right (`margin-left: auto`),
+the label + date leading.
+
+**Class-coverage gate bug.** The built-HTML scan read `class="…"` inside
+inline `<script>` bodies, so the island's template literals (`class="${cls}"`,
+`'is-current'`, `===`) were reported as unstyled classes (12 inert). `classesByBand`
+now strips `<script>` blocks first — 189/189 resolved, 13/16.
+
+**Deploy note.** Three forge runs failed on transient upstream errors (a
+`WpClient` ECONNRESET → fixed in §8.11, then a `localize-media` 20s image
+timeout on the slow staging host, then a build fetch timeout). Each was retried;
+the final run succeeded.
+
+### 8.13 Tenth increment — the hero cover fixed, filter pills as the design, the NUGL footer (2026-12-24)
+
+**The cover carousel collapsed to 0 height.** My §4.8 carousel made the slides
+`position: absolute` inside `.cover-slides`, which was `position: relative;
+inset: 0` with NO height — so the deck had no box and the hero showed nothing.
+Fix: the `.cover--carousel` box is the positioned parent (`position: relative;
+min-height: 560px; overflow: hidden`) and `.cover-slides` is
+`position: absolute; inset: 0`. Also the radius: the design's `.cover` is
+**square** (no border-radius) with `background: #173e2d` — the forge's 6px
+radius on `.cover.cover-wire` / `.cover--carousel` was wrong, so both are now
+`border-radius: 0`. Live: cover 819px tall, radius 0px, bg `rgb(23,62,45)`.
+
+**Filter pills.** The design's pill is square-cornered (`border-radius: 0`),
+`min-height: 36px`, `padding: 8px 14px`, `font-size: 12px`, `font-weight: 700`;
+the active pill is the ink block (`#171916`/white) and on the dark wire band the
+design overrides it to `border-color: #4b5146; color: #d0d7c6` with the active
+lime `#c2ff36`/ink. The forge's were 999px rounded and 13px/600 — fixed.
+And a pill whose topic currently has no headlines no longer empties the band:
+a `wire-filter-empty` note ("No headlines in this topic right now." + a
+Show all topics button) appears instead.
+
+**The NUGL footer** (`NuglFooter.astro`) — the design's own footer, rendered
+instead of the generic one for the designed home: `.wrap.footer-main` (4-col
+grid `1.35fr 1fr 1fr 1fr`, 40px gap, ink top rule, 48/40 padding) with the
+64px NUGL® logo + the two-line tagline and three link columns (Explore, The
+NUGL world, Stay connected); `.wrap.footer-bottom` (line rule, 10px muted,
+copyright · 18+/21+ note · legal links). Legal links use the live slugs
+(`/terms-of-use/`, `/privacy-policy/`; `/cookie-policy/` renders 404 today).
+Live: footer 340px, grid `372 276 276 276`.
+
+**Proposal 230** (`docs/project/proposals/230-forge-systematic-recursive-parity-loop-proposal.md`)
+records the next-phase plan: catalogue the missing fact families (padding,
+gaps, overlays, radius, z-index) and run a recursive Measure→Diff→Triage→Apply→
+Verify→Score loop with a math gate (SSIM per band + box delta + scale/radius
+checks) and AI as triage only.
+
+### 8.14 Eleventh increment — the home feature-strip band, and the band order (2026-12-24)
+
+Enumerated the design's home component order from the bundle
+(`daily-edit → hero-layout → feature-strip → live-section → edit (archive) →
+culture → shop-rail → recipes → newsletter → footer`) and found one band the
+forge did not have.
+
+**The feature-strip** (`.feature-strip` / `.strip-story`) — three editorial
+stories between the hero and the live wire: a 3-column grid
+(`repeat(3, minmax(0,1fr))`, `padding-bottom 26px`, a hairline bottom rule), each
+column a 92px thumb beside the eyebrow (the section, `#416b18`), the 16px
+headline and the relative time; the middle column carries the right border,
+the outer columns drop their padding. New `FeatureStrip.astro` (renders the
+first three posts from the same collection the archive reads) + CSS;
+wired into `NuglWireHome` between the hero and the wire band. Responsive:
+2 columns ≤ 63.99rem (3rd hidden), stacked ≤ 39.99rem.
+
+Live check: `feature-strip` present, band 148px, grid `440 440 440`,
+padding-bottom 26, item grid `92px 1fr`, and the home band order now reads
+`daily-edit → hero-layout → feature-strip → live-section → home-archive →
+home-culture → shop-section → recipes → newsletter → footer` — the design's
+own sequence. `forge verify --minimal` → **13/16**, class coverage 198/198.
+
+### 8.15 Twelfth increment — the section page's own stories, and the feed images (2026-12-24)
+
+The design's section page (`qi`) is **both** the feed slice and an archive: a
+page-header, then the `section-feed` ("Fresh from the industry"), then a
+`page-toolbar` ("N stories · dates shown as originally published" + a
+Newest/Oldest sort) and a 3-column `story-grid` of the section's own posts,
+with pagination, then the newsletter. The forge's `SectionWirePage` rendered
+only the header + feed slice — the **internal stories never appeared**.
+
+- **The section's own stories** now render below the feed: `SectionWirePage`
+takes the section `posts` + `hrefFor` (from `[section].astro`), renders the
+page-toolbar and a paginated `StoryGrid` (`section-stories`). The grid gets a
+`label` so `StoryGrid` emits its `<h2>` (the cards' `h3` must not skip the h1).
+- **The feed images** were blocked by an empty `imageHosts`: the section feeds
+carry a few real images (business 10, wellness 1, recipes 6) on hosts the
+profile did not allowlist. `sites/nugl.json` now lists them (business: 7
+hosts incl. `jamaica-gleaner.com`, `ml.globenewswire.com`; wellness
+`projectcbd.org`; recipes `cdn.shopify.com`).
+
+Live: `/section/culture/` → `section-stories`, `page-toolbar`, `story-grid`,
+96 `story-card`; `/section/business/` → 60 feed cards, **10 with images**,
+12 story cards, toolbar "27 stories · dates shown as originally published".
+`forge verify --minimal` → **13/16**, class coverage 198/198.
+
+### 8.16 Thirteenth increment — the wire band ("The world, in motion.") measured against the design (2026-12-24)
+
+A side-by-side Playwright probe of the design's `#wire` band and the forge's
+found both type mismatches and a **structural** one.
+
+**The structural bug: the band composition never ran.** The island composes a
+band only when there is at least one image feature (`features >= 1 && texts >=
+4`). The wire feed's image allowlist was stale (`images.mktw.net`,
+`cdn.cointelegraph.com`, `images.coindesk.com`); the live feed's images now
+come from `ichef.bbci.co.uk`, `www.jamaicaobserver.com` and
+`s3-images.ctmedia.io`, so **every image was dropped** → 0 features → the cards
+stayed in a flat list (section 2246px, no `.wire-band` / `.wire-col`).
+Allowlisting the three hosts restored the 2-band × 3-column composition
+(420px columns).
+
+**Type/measurement fixes (design → forge):**
+
+| Prop | Design | Was | Now |
+|---|---|---|---|
+| wire h2 size / line / tracking | 42 / 42 / −2.73px | 40 / 40 / −2.6px | 42 / 42 / −2.73px |
+| subtitle size / colour / max-w | 16px / `#a9b09f` / 620px | 15px / rgba(255,255,255,.72) / 530px | 16 / `#a9b09f` / 620 |
+| `.live-topline` margin-bottom | 24px | 0 | 24px |
+| `.live-state` (Connected) | `.feed-state` 10px/800 `.07em` `#c5cfb9`, dot `#538600` + `#c2ff36` ring | 12px/700, white-72% | design values |
+| card title tracking | −0.665px (−.035em) | normal | −0.665px |
+| band row gap | none (one grid row) | 30px | `column-gap` only |
+| stacked column | two equal cards (`flex: 1 1`) | `space-between` gap | `flex: 1 1`, columns stretch |
+
+Live after: section 1468 (was 2246), band 1 **412** (design 403, ~2%), the
+stacked text cards even (194/194 in band 1). Remaining: band 2 499 vs 427 —
+its text stack stretches to the feature height (the design's text card is
+201px; ours 194–237 depending on a 3-line title) — a content-driven 60px, the
+same class as the earlier "wire band ~12% over" note. `forge verify --minimal`
+→ **13/16**, class coverage 198/198.
+
+### 8.17 Fourteenth increment — the /news page measured against the design (2026-12-24)
+
+The design's `/news` (`Ji`) is a page header + the **same wire band in full
+mode** (`Ca full`) + the newsletter. The band in full mode caps at **12 items**
+(`d = 12`) and renders the composed bands (3 × 403 in the design). Measured
+differences and fixes:
+
+| Property | Design | Was | Now |
+|---|---|---|---|
+| wire cards | 12 | 23 | **12** (`NewsPage` default `maxItems = 12`; the feed's 120 was passed through) |
+| bands | 3 | 5 | 3 |
+| band columns | 420px ×3 (1320) | 398.6px ×3 (1256) | **420px ×3** |
+| pill font | 14px | 12px | 14px |
+| pill height | 37 | 36 | 36 (1px border) |
+| h1 | 68px | 67.68 | ✓ |
+
+**The 1256 width had two causes:** (1) a full-bleed band's `.band__inner`
+kept its `clamp()` padding at ≥84rem (the `.wrap` drops it) — the padding rule
+now follows the measure at the wide breakpoint; (2) the `/news` wire band is
+**nested** inside `article.news-page`, so `.site-main:has( > .band--full )`
+never matched and the main kept its 2rem padding + 1320 max-width. The
+`:has( .news-page .band--full )` rule now releases the main and re-constrains
+the news-page wrap and newsletter to the 1320 measure.
+
+Live after: band 1320 with three 420px columns, heights 425 / 425 / 436 (design
+403 ×3 — content-driven), 12 cards, 8 pills at 14px, newsletter 1320.
+`forge verify --minimal` → **13/16**, class coverage 198/198.
+
+### 8.18 Fifteenth increment — the static/legal pages: real copy, and the `override` fix (2026-12-24)
+
+The static copy pages (`/about/`, `/contact/`, `/privacy-policy/`,
+`/terms-of-use/`, `/advertise/`) rendered **empty bodies** on the forge. The
+cause is structural: the staging WordPress pages for those slugs exist but carry
+**no `content`** (`about` `<p></p>`, `terms-of-use` / `privacy-policy` /
+`advertise` / `contact` empty) — the copy lives in the design's SPA bundle and
+its `/api/v1/legal/<slug>` endpoint, not in the CMS. So a build that reads only
+the CMS has nothing to render.
+
+**Where the real copy is:** `https://nugl.com/api/v1/legal/<slug>` returns
+`{ path, title, description, last_updated, body_html }` for `terms`
+(design's `/terms` → the forge's `/terms-of-use` slug), `privacy-policy` and
+`cookie-policy`; the SSR'd `/about/` and `/contact/` carry their body in the
+`static-body` div. The **hybrid-local** seam (`sites/nugl.content/`) already
+exists for this kind of gap-fill.
+
+**The seed (`sites/nugl.content/pages/`, 5 `.mdx` + `.html` pairs):**
+
+| Slug | Source | WP id | Note |
+|---|---|---|---|
+| `about` | design SSR `static-body` | 21280 | `override: true` |
+| `contact` | design SSR `static-body` | 73 | `override: true` |
+| `privacy-policy` | `/api/v1/legal/privacy-policy` | 21274 | `override: true`; `modified` = design's `last_updated` (2026-12-18) |
+| `terms-of-use` | `/api/v1/legal/terms` | 21276 | `override: true`; `modified` 2026-12-19 |
+| `cookie-policy` | `/api/v1/legal/cookie-policy` | — | **new route** (design's footer links to it; the forge served 404) |
+
+The profile gains `content: { snapshot: true }` so `resolveContentDir` copies
+`sites/nugl.content/` into `src/content/` (the scaffold **refuses** a snapshot
+profile it cannot find — the safety net is never silently absent).
+
+**Two real bugs surfaced by the override path — both fixed in `lib/wp-loader.ts`:**
+
+1. **`override` never survived the content schema.** `contentSchemaFor` declares
+   `override: z.boolean().optional()` but its `.transform()` built an explicit
+   object literal that **omitted `override`** — so `entry.data.override` was
+   always `undefined` and every override fell back to "WordPress wins". Fixed
+   by carrying `override: raw.override` through the projection (with a
+   regression test that parses through `contentSchema`).
+2. **The override branch skipped the a11y normalisation.** The normal `adoptLocal`
+   path passed `a11y` to `localStoreEntry`; the override branch did not — so
+   the override body's `h3`-first outline (the design's own, under the page
+   `<h1>`) tripped the heading-order gate on `/contact/`. The override branch
+   now passes `a11y` too; `headingLevels` shifts the body uniformly (contact's
+   `h3` → `h2`).
+
+**Build evidence:** the loader logs `pages: local "about.mdx" overrides
+WordPress "about" (id 21280)` for all four overrides; `/about/` body 3036 chars,
+`/contact/` 552, `/privacy-policy/` 6919, `/terms-of-use/` 6035,
+`/cookie-policy/` 1791 (new). `forge verify --minimal` → **13/16** (3 skipped =
+hand-designed front page), class coverage 198/198, page structure clean.
+
+**Still open for these pages:** `/advertise/` is SPA-rendered (a `page-grid` +
+`format-grid` cards from the bundle's `fs` map + `enquiry-panel` form) and its
+classes (`advertise-layout`, `format-grid`, `format-card`, `enquiry-panel`) do
+not exist in the forge CSS yet — so it is intentionally not seeded here; it
+needs the matching component + CSS before the copy lands.
+
+### 8.19 Sixteenth increment — the filters (wire topics, home archive, section sort) (2026-12-24)
+
+Three separate filters were inert or dropped content. The fixes follow the
+design's own semantics, read out of its SPA bundle.
+
+**What the design does (measured from `main.a400f807.js`):**
+
+- The wire band's topics are `["all","market","cannabis","crypto","ai",
+  "psychedelics","frontpages","business"]`, the last two labelled "World Front
+  Pages" / "World Business". It **filters the whole feed first, then slices**:
+  `k = "all"===c ? … : items.filter(e => e.category === c); N = k.slice(0, 12)`.
+- The home archive's pills are `["All stories","Business","Culture","Wellness","Grow"]`
+  and selecting one **swaps in that section's own list** (`edit_filters[name]`,
+  6 each, served by `/api/v1/edition`) — it does not hide cards.
+- The world pills are a **different source**: `/api/v1/front-pages?scope=world|business`
+  (a `frontpages` viewer with `publication`/`country`/`detail_url`, `fp-*`/`fpv-*`
+  classes), not the wire feed.
+
+**Bugs and fixes:**
+
+| Filter | Was | Now |
+|---|---|---|
+| Wire topic pills (`/` + `/news/`) | hid by `data-category` among the already-sliced 12 → `cannabis`/`psychedelics` read 0, `world-*` had no data | `FeedIsland` keeps the **whole list** and exposes `__feedAll` / `__feedRender`; the pill filters the full feed then slices + re-composes (design order) |
+| `?topic=` deep link (`/news/`) | same slice-only hide | uses the same full-list re-render hook |
+| Home archive pills | hid among 6 posts → `culture`/`grow` read 0 | one hidden `StoryGrid` **per section** (category-matched, 6 each), swapped on pill click (the design's `edit_filters`); new `.home-archive__panel` style |
+| Section page **Newest/Oldest** sort | `<select data-section-sort>` had **no handler** | `StoryCard` emits `data-date`; the sort reorders the grid's cards client-side |
+| World pills (`world-front`, `world-business`) | wrong values, no data | removed from `/news/` — every visible pill now works (the front-pages viewer is a separate feature, below) |
+
+**Verified in a local build (Playwright against `dist/client`):** `/news/`
+cannabis **1**, crypto 3, psychedelics 1, ai 12, market 9; home archive
+business/culture/wellness/grow each **6 cards**; the home wire band cannabis 1;
+section sort `oldest` flips the date order (2023-03-10 → 2021-08-06).
+`forge verify --minimal` → **13/16**, class coverage 199/199, page structure
+clean.
+
+**Follow-up (recorded, not built): the front-pages world viewer.** The design's
+`/news` swaps the wire band for a `frontpages` panel (`fp-card` / `fp-search` /
+`fpv-*`) fed by `/api/v1/front-pages?scope=world|business` (items:
+`{publication,country,image_url,detail_url,freshness}` — a different card shape
+than the wire list). It needs its own feed route + card + CSS before the two
+world pills can return.
+
+### 8.20 Seventeenth increment — the shop facets + filters (2026-12-24)
+
+Measuring the design's `/shop/` against the forge found the **Collection chip
+row empty** and the card badge gone.
+
+**What the design does (from the bundle):** the `/shop/` page filters and sorts
+**server-side** through `/products?collection=&type=&sort=&page=&limit=24`,
+reading the API's own facet arrays — `collections: [{name,count}]`
+(`Kaya 129`, `Skillibeng 14`, `Tyson 2.0 2`, `NUGL 14`) and `types`
+(`Tees 96`, `Hoodies 13`, `Hats 24`, `Accessories 26`) — with four sorts
+(`featured`, `price_asc`, `price_desc`, `title`).
+
+**The bug:** the products-api row sets `categories: [collection, garment_type]`
+as **plain label strings**, but `extractRaw`'s `wcCategories` only accepted
+`{ name }` objects (the wc/v3 shape) and its fallback `extractCategorySlugs`
+needs `_embedded['wp:term']` — neither matched, so every product's `categories`
+was `undefined`. The collection chips tallied `tags` (now empty), the badge
+never rendered, and `data-search` held only the garment type.
+
+**Fixes:**
+- `extractRaw` accepts a plain string category too (keeps `{ name }` objects).
+- The products-api mapping carries the API's **`collection`** as its own field
+  (schema + transform + `extractRaw` + the loader row), so the Collection facet
+  no longer mixes in garment types (`tees`/`hats` were showing as collections).
+- `ShopGridPage` and `ShopRail` derive the Collection facet from `collection`,
+  the Type facet from `type`, include the collection in `data-search`, and the
+  card badge reads `collection` first.
+- `ShopGridPage` gains the design's fourth sort option **Name: A–Z**.
+
+**Verified in a local build (Playwright):** the chips now match the design
+exactly — collections Kaya 129 / NUGL 14 / Skillibeng 14 / Tyson 2.0 2, types
+Tees 96 / Hoodies 13 / Hats 24 / Accessories 26; the badge shows "Kaya
+collection"; the title sort orders A–Z. `forge verify --minimal` → **13/16**,
+class coverage 199/199. New `extractRaw` regression tests (55 in wp-loader).
+
+**Follow-up (not built):** the design paginates the shop (24/page, server-side);
+the forge renders all 159 products in one page and filters/sorts client-side.
+
+### 8.21 Eighteenth increment — filtered/section feeds keep the composed band layout (2026-12-24)
+
+The user reported the **filtered** wire lists dropping to a flat list while "All
+topics" kept the composed bands; measuring confirmed it and it had one root
+cause plus one more instance.
+
+**The design's composition (from its bundle, `Sa()` / `pi()` / `Na()`):**
+
+- `Sa(items, hasImg, cols)` always composes **bands** — walking the items six
+  at a time, choosing each band's kind from the window (`img` all thumbs,
+  `text` none, `mixed` some), one item per column for img/text, image-then-
+  paired-text for mixed. Every band is `.wire-band` with `--cols` (3/2/1 at
+  the design's 900px/680px breaks).
+- A section feed adds `pi(items, leadCount, hasImg, cols)`: the first
+  `leadCount` items form a **lead band** (one per column), the rest `Sa()`.
+- So the design NEVER falls back to a flat list — an all-text filtered list is
+  `wire-band-text` bands, still a 3-column band.
+
+**Bugs:**
+- The forge's `compose()` required `features >= 1 && texts >= 4`. A filter that
+  left no image items (the AI, Cannabis topics) skipped composition → 0
+  `.wire-band`, flat flex list (measured: `bands: 0, gridDisplay: flex`).
+- The section feed (`.section-wire-page`) was a flat `wire-grid-single` list —
+  the design composes it too, with a per-section `lead_count`
+  (business 4, wellness 4, grow 2, culture 0, recipes 0).
+
+**Fixes:**
+- `FeedIsland.compose()` is the design's `Sa()`: always composes, band kinds
+  `img`/`text`/`mixed`, `--cols` from the viewport (3/2/1), and a resize
+  handler recomposes at the 900px/680px breakpoints.
+- Section mode: `pi()` with a per-section `leadCount` (new `sections[].leadCount`
+  in the profile → manifest; the design's `lead_count`).
+- CSS: `.wire-band` uses `repeat(var(--cols), minmax(0,1fr))` (the design's rule);
+  the CSS media column overrides are gone (they fought `--cols`); the section's
+  items container becomes `display:block` once it holds bands (the design's
+  `.wire-grid.wire-bands`), and the section page's main measure is released so
+  its `.wrap` is the 1320 measure (columns 420px, was 398px).
+- Section "Load more" now re-renders the first `shown` items and recomposes
+  (the design's `f.slice(0, i)`) and hides emptied band/col wrappers.
+
+**Verified in a local build (Playwright):**
+- filtered wire views keep bands: `ai` 3× `wire-band-text`, `market` 1×
+  `wire-band-img`, `cannabis` 1× `wire-band-text`, `crypto` 1× `wire-band-mixed`,
+  all `--cols:3` at 420px columns; `/news/?topic=ai` same.
+- section feeds compose: `culture` 2× `wire-band-text` — **exactly the design's
+  output** (6 cards, "6 of 27 headlines", 420px columns); `business` 2 bands,
+  `wellness` mixed + text, `grow` 3 text, `recipes` 2 text.
+- mobile 390px: `--cols:1`, single column, no horizontal overflow.
+- `forge verify --minimal` → **13/16**, class coverage 199/199; unit tests
+  (wp-loader, class-audit, feeds, scaffold, story-components) → 242 passed.

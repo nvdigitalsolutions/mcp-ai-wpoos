@@ -1,0 +1,110 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The home hero's "On our radar." sidebar — the `aside.wire-panel`
+ * that sits beside the cover story in the design's `hero-layout` grid.
+ *
+ * The list is an island over the same wire feed seam (`/api/feed/<name>`) the
+ * wire band and `/news` read — never a second fetch path. The shell renders the
+ * heading + deck; the list fills after load. A feed outage leaves the shell.
+ */
+interface Props {
+	/** The feed name whose items become the radar list. */
+	feed?: string;
+	/** How many items. */
+	limit?: number;
+	/** The panel heading. */
+	title?: string;
+	/** The deck under the heading. */
+	deck?: string;
+}
+
+const {
+	feed,
+	limit = 3,
+	title = 'On our radar.',
+	deck = 'The latest from the market, cannabis, digital assets, AI, and psychedelics wire.',
+} = Astro.props;
+---
+
+<aside class="wire-panel" aria-label="Latest news across topics" data-wire-panel={ feed ? feed : undefined }>
+	<div class="wire-panel__top">
+		<span class="wire-logo">NUGL<span>.ai</span></span>
+		<span class="mini-wire-status"><span class="feed-state live"><span class="feed-dot"></span>Connected</span></span>
+	</div>
+	<h2 class="wire-panel__title">{ title }</h2>
+	<p class="wire-deck">{ deck }</p>
+	<div class="wire-mini-list" data-wire-panel-list></div>
+	<p class="mini-wire-note" data-wire-panel-note>Updated a moment ago</p>
+	<p class="mini-fin-note">Market and digital-asset headlines are third-party news, not investment advice.</p>
+	<div class="wire-panel__bottom">
+		<button class="mini-wire-more" type="button" data-wire-panel-more>Load More</button>
+		<a class="wire-mini-all" href="/news/">All news</a>
+	</div>
+	{ feed && (
+		<script is:inline define:vars={{ feed, limit }}>
+			(function () {
+				const root = document.querySelector( `.wire-panel[data-wire-panel="${ CSS.escape( feed ) }"]` );
+				if ( ! root ) return;
+				const list = root.querySelector( '[data-wire-panel-list]' );
+				if ( ! list ) return;
+				const esc = ( v ) => String( v == null ? '' : v ).replace( /[&<>"']/g, ( c ) => (
+					{ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ c ]
+				) );
+				const labels = { market: 'Markets', cannabis: 'Cannabis', crypto: 'Digital assets', ai: 'AI & tech', psychedelics: 'Psychedelics' };
+				const relative = ( iso ) => {
+					const t = Date.parse( iso || '' );
+					if ( ! t ) return '';
+					const mins = Math.round( ( Date.now() - t ) / 60000 );
+					if ( mins < 60 ) return Math.max( 1, mins ) + 'm ago';
+					if ( mins < 1440 ) return Math.round( mins / 60 ) + 'h ago';
+					return Math.round( mins / 1440 ) + 'd ago';
+				};
+				fetch( '/api/feed/' + encodeURIComponent( feed ) )
+					.then( ( r ) => ( r.ok ? r.json() : null ) )
+					.then( ( data ) => {
+						const items = ( data && ( data.items || data ) ) || [];
+						const all = Array.isArray( items ) ? items : [];
+						let shown = Math.max( 1, Number( limit ) || 3 );
+						const render = () => {
+							const slice = all.slice( 0, shown );
+							list.innerHTML = slice.map( ( item ) => {
+							const url = item.source_url || item.url || '#';
+							const raw = String( item.category || item.topic || '' ).toLowerCase();
+							const topic = labels[ raw ] || item.category || item.topic || '';
+							const pub = item.publisher_name || item.publisher || '';
+							const when = relative( item.published_at );
+							const meta = '<div class="tiny-meta">'
+								+ ( topic ? '<span class="wire-mini-topic">' + esc( topic ) + '</span>' : '' )
+								+ ( pub ? '<span>' + esc( pub ) + '</span>' : '' )
+								+ ( pub && when ? '<span>·</span>' : '' )
+								+ ( when ? '<time datetime="' + esc( item.published_at || '' ) + '">' + esc( when ) + '</time>' : '' )
+								+ '</div>';
+							// The thumbnail is conditional (only when the item carries one), as
+							// in the design's panel — a 72px square.
+							const thumb = item.image_url
+								? '<span class="wire-thumb wire-thumb-square"><img alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc( item.image_url ) + '"></span>'
+								: '';
+							return '<a class="wire-mini" href="' + esc( url ) + '" target="_blank" rel="noopener noreferrer">'
+								+ '<span class="wire-mini-text">' + meta + '<h3>' + esc( item.title || '' ) + '</h3></span>'
+								+ thumb + '</a>';
+							} ).join( '' );
+							const note = root.querySelector( '[data-wire-panel-note]' );
+							if ( note ) {
+								const when = items[ 0 ] ? relative( items[ 0 ].published_at ) : '';
+								note.textContent = when ? 'Updated ' + when : 'Updated just now';
+							}
+							const more = root.querySelector( '[data-wire-panel-more]' );
+							if ( more ) more.hidden = shown >= all.length;
+						};
+						render();
+						root.querySelector( '[data-wire-panel-more]' )?.addEventListener( 'click', () => {
+							shown += 3;
+							render();
+						} );
+					} )
+					.catch( () => {} );
+			})();
+		</script>
+	) }
+</aside>

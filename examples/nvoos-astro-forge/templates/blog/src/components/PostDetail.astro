@@ -1,0 +1,84 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview One post detail page — shared by the two post route shapes
+ * (Proposal 223 §8b.8).
+ *
+ * The default shape serves `/posts/<id>/<slug>/` from `pages/posts/[...parts]`;
+ * a `routes.posts: "flat"` profile serves `/<slug>/` from `pages/[slug].astro`
+ * (where `[slug]` out-prioritises the catch-all, so the page route must own the
+ * post in flat mode). Both call this component so the markup, JSON-LD and
+ * canonical cannot drift.
+ */
+import Base from '../layouts/Base.astro';
+import SmartImage from './SmartImage.astro';
+import BookmarkButton from './BookmarkButton.astro';
+import DesignRenderer from './design/DesignRenderer.astro';
+import { render } from 'astro:content';
+import { jsonLdFor, renderJsonLd } from '../lib/seo.ts';
+import { buildGraph, homeCrumb } from '../lib/seo-graph.ts';
+import manifest from '../../nvoos.json';
+import { postMarkdownPath, postPath, type PostRouteShape } from '../lib/post-routes.ts';
+
+interface Props {
+	post: any;
+	body?: string;
+	postShape: PostRouteShape;
+}
+
+const { post, body, postShape } = Astro.props;
+const { Content } = await render(post);
+const pageUrl = Astro.site ? new URL(postPath(post, postShape), Astro.site).href : undefined;
+// SEO meta from the source (Rank Math → Yoast → the WP title/excerpt, 106 §1.2).
+const seoTitle = post.data.seoTitle ?? post.data.title;
+const seoDescription = post.data.seoDescription ?? post.data.excerpt;
+const jsonLd = buildGraph(
+	Astro.site,
+	jsonLdFor('BlogPosting', {
+		url: pageUrl,
+		headline: seoTitle,
+		description: seoDescription,
+		datePublished: post.data.date,
+		dateModified: post.data.modified,
+		author: post.data.author,
+		image: post.data.featuredImage,
+	}),
+	[
+		...homeCrumb(Astro.site),
+		...(Astro.site ? [ { name: 'Posts', url: new URL('/posts/', Astro.site).href } ] : []),
+		...(pageUrl ? [ { name: seoTitle, url: pageUrl } ] : []),
+	]
+);
+// og:image points at the build-time card when the ogImages surface is on.
+const ogImage =
+	manifest.surfaces?.ogImages && Astro.site
+		? new URL(`/og/${post.data.slug}.png`, Astro.site).href
+		: undefined;
+---
+
+<Base title={seoTitle} description={seoDescription} canonical={pageUrl} ogImage={ogImage} seo={post.data.seo} markdownHref={postMarkdownPath(post, postShape)}>
+	<article class="post">
+		{/* Pagefind: stories are the other half of the directory's filter vocabulary
+		    (type=Story), so one search UI can separate them from places. */}
+		<span hidden aria-hidden="true" data-pagefind-ignore data-pagefind-filter="type:Story" data-pagefind-meta="type">Story</span>
+		<header>
+			<h1>{post.data.title}</h1>
+			<time datetime={post.data.date}>{post.data.date.slice(0, 10)}</time>
+			{post.data.author && <span> by {post.data.author}</span>}
+			<div class="article-tools">
+				<BookmarkButton href={postPath(post, postShape)} title={post.data.title ?? ''} label="Save" variant="outline" />
+			</div>
+		</header>
+		{post.data.featuredImage && (
+			<SmartImage class="featured" src={post.data.featuredImage} sizes="(min-width: 48rem) 72ch, 100vw" />
+		)}
+		{body ? (
+			<DesignRenderer html={body} />
+		) : (
+			<div class="post-body">
+				<Content />
+			</div>
+		)}
+	</article>
+	<script type="application/ld+json" set:html={renderJsonLd(jsonLd)} />
+</Base>

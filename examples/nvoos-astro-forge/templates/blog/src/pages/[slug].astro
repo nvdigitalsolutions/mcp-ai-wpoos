@@ -1,94 +1,62 @@
 ---
 // SPDX-License-Identifier: MIT
 /**
- * @fileoverview One WordPress page (or a local MDX page from src/content/pages/).
+ * @fileoverview One WordPress page (or a local MDX page from src/content/pages/),
+ * plus the post detail in a `routes.posts: "flat"` profile (Proposal 223 §8b.8).
  *
  * The static front page (manifest.frontPage) renders at `/` instead, so it is
  * skipped here to keep one canonical URL.
+ *
+ * A `routes.posts: "flat"` profile serves its post detail pages at `/<slug>/` —
+ * this route (a dynamic single segment) out-prioritises the `posts/[...parts]`
+ * catch-all, so it owns the flat slug. A page always wins over a post on a
+ * slug collision, but the scaffold refuses the collision up front
+ * (`assertFlatPostRoutes`), so a flat profile never builds with one.
  */
-import Base from '../layouts/Base.astro';
+import PageDetail from '../components/PageDetail.astro';
+import PostDetail from '../components/PostDetail.astro';
 import manifest from '../../nvoos.json';
-import { getCollection, render } from 'astro:content';
-import DesignRenderer from '../components/design/DesignRenderer.astro';
-import { pageBands } from '../lib/pages.generated.ts';
-import { jsonLdFor, renderJsonLd } from '../lib/seo.ts';
-import { buildGraph, homeCrumb } from '../lib/seo-graph.ts';
+import { getCollection } from 'astro:content';
+import { resolvePostRouteShape } from '../lib/post-routes.ts';
 
 import { entryKey } from '../lib/cache-keys.ts';
 
 export async function getStaticPaths() {
+	// NOTE: Astro hoists `getStaticPaths` into its own module chunk; the shape
+	// must be read INSIDE it (a module-level const is not in scope there).
+	const postShape = resolvePostRouteShape((manifest as { routes?: { posts?: string } }).routes?.posts);
 	const pages = await getCollection('pages');
-	return pages
+	const pagePaths = pages
 		.filter((page) => page.data.slug !== manifest.frontPage)
 		.map((page) => ({
 			params: { slug: page.data.slug },
 			// The sanitized body HTML is extracted HERE (server context) —
 			// getStaticPaths props are serialized and the store's `rendered`
 			// object does not survive that trip; a plain string prop does.
-			props: { page, body: page.rendered?.html },
+			props: { kind: 'page' as const, page, body: page.rendered?.html },
 			cacheKey: entryKey(page),
 		}));
-}
 
-const { page, body } = Astro.props;
-const { Content } = await render(page);
-const pageUrl = Astro.site ? new URL(`/${page.data.slug}/`, Astro.site).href : undefined;
-// A REBUILT page's own markup already carries its heading (Flatsome's
-// single-page-nav templates render no `.page-title` element at all, and the
-// hero heading may be an `<h3>` for design reasons). Rendering the template's
-// `<h1>` on top of it invented a visible title the source never had — and, with
-// an overlay header, pushed the whole band down by the title's height. A page
-// whose body carries its own heading keeps a VISUALLY HIDDEN `<h1>` so the
-// document outline still has one; only a page with no heading at all shows the
-// template title.
-const bandHeading = /<h[1-6][\s>]/i.test( body ?? '' );
-const showTitle = ! bandHeading;
-const srTitle = bandHeading && ! /<h1[\s>]/i.test( body ?? '' );
-// SEO meta from the source (Rank Math → Yoast → the WP title/excerpt, 106 §1.2).
-const seoTitle = page.data.seoTitle ?? page.data.title;
-
-/**
- * Description fallback for source pages that carry neither a Rank Math
- * description nor an excerpt (Proposal 131 gate: `meta-description-missing`).
- * Derive one from the sanitized body first — that keeps it UNIQUE per page —
- * and only then fall back to the site description. Duplicating the site
- * description across every page would satisfy the gate and hurt the SEO it is
- * meant to protect.
- */
-function derivedDescription( html: string | undefined, site: string | undefined ): string | undefined {
-	const text = ( html ?? '' ).replace( /<[^>]+>/g, ' ' ).replace( /\s+/g, ' ' ).trim();
-	if ( ! text ) {
-		return site;
+	if (postShape !== 'flat') {
+		return pagePaths;
 	}
-	return text.length > 155 ? `${ text.slice( 0, 152 ).replace( /\s+\S*$/, '' ) }…` : text;
+	const pageSlugs = new Set(pages.map((page) => page.data.slug));
+	const posts = (await getCollection('posts')).filter((post) => !pageSlugs.has(post.data.slug));
+	return [
+		...pagePaths,
+		...posts.map((post) => ({
+			params: { slug: post.data.slug },
+			props: { kind: 'post' as const, post, body: post.rendered?.html },
+			cacheKey: entryKey(post),
+		})),
+	];
 }
 
-const seoDescription =
-	page.data.seoDescription ??
-	page.data.excerpt ??
-	derivedDescription( body, manifest.seoDescription );
-const jsonLd = buildGraph(
-	Astro.site,
-	jsonLdFor('WebPage', {
-		url: pageUrl,
-		title: seoTitle,
-		description: seoDescription,
-	}),
-	[ ...homeCrumb(Astro.site), ...(pageUrl ? [ { name: seoTitle, url: pageUrl } ] : []) ]
-);
+const props = Astro.props;
 ---
 
-<Base title={seoTitle} description={seoDescription} canonical={pageUrl} seo={page.data.seo} markdownHref={`/${page.data.slug}/index.md`}>
-	<article class="post">
-		{showTitle && <h1 class="page-head-title">{page.data.title}</h1>}
-		{srTitle && <h1 class="visually-hidden">{page.data.title}</h1>}
-		{body ? (
-			<DesignRenderer html={body} bandThemes={pageBands[page.data.slug]} />
-		) : (
-			<div class="post-body">
-				<Content />
-			</div>
-		)}
-	</article>
-	<script type="application/ld+json" set:html={renderJsonLd(jsonLd)} />
-</Base>
+{props.kind === 'post' ? (
+	<PostDetail post={props.post} body={props.body} postShape={resolvePostRouteShape((manifest as { routes?: { posts?: string } }).routes?.posts)} />
+) : (
+	<PageDetail page={props.page} body={props.body} />
+)}

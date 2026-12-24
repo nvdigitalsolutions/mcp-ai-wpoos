@@ -1,0 +1,21 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The home archive band's heading ("From the NUGL Archive").
+ *
+ * Kept as its own component so the heading level (`h2`) and the class can be
+ * pinned independently of `StoryGrid` (which owns the card grid only).
+ */
+interface Props {
+	title: string;
+	/** Optional eyebrow above the heading. */
+	eyebrow?: string;
+}
+
+const { title, eyebrow } = Astro.props;
+---
+
+<header class="home-archive__header">
+	{ eyebrow && <span class="home-archive__eyebrow">{ eyebrow }</span> }
+	<h2 class="home-archive__title">{ title }</h2>
+</header>

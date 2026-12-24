@@ -1,0 +1,41 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The contributors list — avatar, name, role, link. Used by
+ * `/contributors/` (and a contributor detail when the source exposes one).
+ *
+ * Server-rendered; the data is a plain list of author records.
+ */
+interface Contributor {
+	name: string;
+	/** Optional profile URL (author archive or the site's own detail route). */
+	url?: string;
+	/** Optional avatar image URL (goes through SmartImage when present). */
+	avatar?: string;
+	/** Optional role/description. */
+	role?: string;
+}
+
+interface Props {
+	contributors: Contributor[];
+}
+
+const { contributors } = Astro.props;
+---
+
+{ contributors.length > 0 ? (
+	<ul class="contributors">
+		{ contributors.map( ( person ) => (
+			<li class="contributor">
+				<div class="contributor__body">
+					<h2 class="contributor__name">
+						{ person.url ? <a href={person.url}>{person.name}</a> : person.name }
+					</h2>
+					{ person.role && <p class="contributor__role">{person.role}</p> }
+				</div>
+			</li>
+		) ) }
+	</ul>
+) : (
+	<p class="notice">No contributors yet.</p>
+) }

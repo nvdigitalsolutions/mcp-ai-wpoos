@@ -1,0 +1,96 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview `/shop/` (Proposal 226 §1.3, 229 §4.4) — the design's shop landing.
+ *
+ * When the profile declares a products collection the page renders the
+ * `ShopRail` (the design's "hanger" rail — chips, counts, quick view); without
+ * a product source it falls back to `ShopLanding`'s coming-soon note.
+ */
+import Base from '../layouts/Base.astro';
+import ShopLanding from '../components/ShopLanding.astro';
+import ShopRail from '../components/shop/ShopRail.astro';
+import ShopGridPage from '../components/shop/ShopGridPage.astro';
+import { getCollection } from 'astro:content';
+import manifest from '../../nvoos.json';
+
+interface ShopProduct {
+	title?: string;
+	slug?: string;
+	price?: string;
+	regularPrice?: string;
+	salePrice?: string;
+	images?: string[];
+	productType?: string;
+	categories?: string[];
+	shopUrl?: string;
+	vendor?: string;
+	isNew?: boolean;
+	collection?: string;
+}
+
+const productsCollection = (
+	manifest.collections as Array<{ slug?: string; restBase?: string; source?: string }>
+).find((collection) => collection.slug === 'products');
+const hasProducts = Boolean(productsCollection);
+
+let railProducts: Array<{
+	title: string;
+	slug?: string;
+	price?: string;
+	image?: string;
+	shopUrl?: string;
+	type?: string;
+	tags?: string[];
+	vendor?: string;
+	isNew?: boolean;
+	/** The product's collection label (e.g. Kaya) — kept apart from the garment type. */
+	collection?: string;
+}> = [];
+if (hasProducts) {
+	try {
+		const entries = (await getCollection('products' as never)) as unknown as Array<{ data?: ShopProduct }>;
+		railProducts = entries
+			.map((entry) => entry.data)
+			.filter((data): data is ShopProduct => Boolean(data?.title))
+			.map((p) => ({
+				title: p.title as string,
+				slug: p.slug,
+				price: p.price,
+				image: p.images?.[0],
+				shopUrl: p.shopUrl,
+				type: p.productType,
+				tags: p.categories,
+				vendor: p.vendor,
+				collection: p.collection,
+				isNew: p.isNew === true,
+			}));
+	} catch {
+		railProducts = [];
+	}
+}
+const title = 'The Shop';
+const description = 'NUGL merch and curated finds.';
+const pageUrl = Astro.site ? new URL('/shop/', Astro.site).href : undefined;
+// The designed site's /shop is the product GRID page (header, count + sort,
+// collection/type chips, 4-column cards); other sites keep the rail.
+const designed = (manifest as { home?: { layout?: string } } ).home?.layout === 'nugl-wire';
+const checked = new Date().toLocaleDateString( 'en-US', { year: 'numeric', month: 'long', day: 'numeric' } );
+---
+
+<Base title={title} description={description} canonical={pageUrl}>
+	{railProducts.length > 0 ? (
+		designed ? (
+			<ShopGridPage products={railProducts} storeOrigin={productsCollection?.restBase} checked={checked} />
+		) : (
+			<ShopRail
+				products={railProducts}
+				title="Wear what you’re about."
+				eyebrow="The NUGL store"
+				storeOrigin={productsCollection?.restBase}
+			/>
+		)
+	) : (
+		<ShopLanding title={title} intro={description} products={[]} />
+	)}
+</Base>
