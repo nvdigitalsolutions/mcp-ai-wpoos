@@ -79,6 +79,7 @@ Classes 14–20 were added from the media-studio 1.0.0 wp.org first review
 | 18 | **Unnecessary core admin include** | `require_once ABSPATH . 'wp-admin/includes/file.php'` for `wp_upload_bits()` | delete; keep only includes whose function lives there (`image.php` for attachment metadata) |
 | 19 | **Outbound step defaults ON** | AI alt text / remote enrichment runs unless the caller opts out | opt-in by default; update REST schema, service, Pro callers and the readme |
 | 20 | **Dynamic gettext in registries** | `__( $row['label'], 'slug' )` | literal `labels()` map keyed by id; never `__()` a variable |
+| 21 | **Nested interactive elements** (`<button>` in `<button>`, `<a>` in `<a>`, `<button>` in `<a>`) | browser ejects the inner element, so a delegated handler scoped to the parent never fires; controls dead in a real browser while phpcs/PCP/`php -l`/PHPUnit stay green | use a non-interactive container (`<div role="group">`, `<span>`) for the wrapper; probe `document.querySelectorAll('#parent [data-action]').length` > 0 |
 
 Fast triage of the code-level ones:
 
@@ -100,13 +101,16 @@ grep -rnE "function [a-zA-Z_]+\([^)]*[A-Za-z_]+ \$[a-zA-Z_]+ *= *null" includes/
 grep -rn "wp-admin/includes/file.php" includes/ --include="*.php"         # 18
 grep -rn "'default' *=> *true" includes/ --include="*.php"               # 19
 grep -rnE "(^|[^a-zA-Z_])(__|_e|_x|esc_html__|esc_attr__)\(\s*\$" includes/  # 20
+grep -rnE "<button[^>]*>.*<button|<a [^>]*>.*<a |<a [^>]*>.*<button" includes/ --include="*.php"  # 21
 ```
 
 **Four of these are invisible to PCP *and* to a green suite** (1, 2, 11 and
-13), and they are the ones that broke shipped features. If a plugin stores
-HTML in a post type, shows success/error messages after `admin-post.php`,
-swaps another plugin's hooks, or validates URL-bearing HTML, write the Docker
-tests for those **before** the first review upload — not after.
+13) — plus class 21 (invalid DOM nesting), which a real browser silently
+"fixes" by ejecting the inner control. They are the ones that broke shipped
+features. If a plugin stores HTML in a post type, shows success/error messages
+after `admin-post.php`, swaps another plugin's hooks, renders nested
+interactive markup, or validates URL-bearing HTML, write the Docker tests for
+those **before** the first review upload — not after.
 
 ## The 18 official wp.org guidelines (with repo mapping)
 
@@ -667,6 +671,17 @@ Run these against the BUILT ZIP / its extracted tree, never the working copy:
 4. **Version sweep on EVERY increment**, including patch versions created by a
    feature commit: header, constant, `Stable tag`, changelog, POT, and the
    `.wordpress-org/README.md` runbook examples.
+   **The constant and POT drift in practice** — content-graph 1.1.0 shipped
+   with `NVOOS_CONTENT_GRAPH_VERSION` still at `1.0.13` and
+   `Project-Id-Version: … 1.0.13` while the header and `Stable tag` were 1.1.0;
+   no gate compares them. Sweep once with a grep before tagging:
+   `grep -rn "<VERSION_CONSTANT>\|Version:\|Stable tag\|Project-Id-Version"`
+   over the plugin + readme + `.pot` + `.wordpress-org/README.md`.
+   A plugin with no pot script regenerates via `wp i18n make-pot` (Docker
+   `wordpress:cli-php8.2`); confirm msgid count never drops.
+   Adding a file to `.distignore` is a **tri-sync** job too — mirror it in the
+   build script's rsync `--exclude` list and the CI workflow's rsync list
+   (e.g. `changelog.txt`).
 5. **PHP 8.4 deprecation lint** — `php:8.4-cli` over every shipped `.php`, fail
    on any `Deprecated:` output. This is the only gate that catches implicit
    nullables; 8.2/8.3 lint and PCP are silent about them.

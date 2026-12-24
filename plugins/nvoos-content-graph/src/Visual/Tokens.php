@@ -298,24 +298,101 @@ final class Tokens {
 	 */
 	public static function visual_defaults(): array {
 		return array(
-			'visual_theme'           => 'dark',
-			'visual_preset'          => 'default',
-			'visual_color_by'        => 'type',
-			'visual_show_icons'      => 1,
-			'visual_icon_mode'       => 'filled',
-			'visual_node_shapes'     => 0,
-			'visual_show_legend'     => 1,
-			'visual_min_label_zoom'  => 0.35,
-			'visual_edge_style'      => 'plain',
-			'visual_edge_labels'     => 'hover',
-			'visual_size_min'        => 12,
-			'visual_size_max'        => 60,
-			'visual_label_font_size' => 10,
-			'visual_anim_enabled'    => 1,
-			'visual_hover_focus'     => 1,
-			'visual_edge_flow'       => 0,
-			'visual_type_colors'     => array(),
-			'visual_type_icons'      => array(),
+			'visual_theme'                  => 'dark',
+			'visual_preset'                 => 'default',
+			'visual_color_by'               => 'type',
+			'visual_show_icons'             => 1,
+			'visual_icon_mode'              => 'filled',
+			'visual_node_shapes'            => 0,
+			'visual_show_legend'            => 1,
+			'visual_min_label_zoom'         => 0.35,
+			'visual_edge_style'             => 'plain',
+			'visual_edge_labels'            => 'hover',
+			'visual_size_min'               => 12,
+			'visual_size_max'               => 60,
+			'visual_label_font_size'        => 10,
+			'visual_anim_enabled'           => 1,
+			'visual_hover_focus'            => 1,
+			'visual_edge_flow'              => 0,
+			'visual_lens_enabled'           => 1,
+			'visual_depth_focus'            => 1,
+			'visual_cluster_mode'           => 'off',
+			'visual_cluster_collapse_below' => 0.5,
+			'visual_cluster_expand_above'   => 0.8,
+			'visual_tour_enabled'           => 0,
+			'visual_tour_interval_ms'       => 2500,
+			'visual_type_colors'            => array(),
+			'visual_type_icons'             => array(),
+		);
+	}
+
+	/**
+	 * Default exploration views (perspectives): a named bundle of layout,
+	 * encoding, edge style, legend, and label zoom. One click switches the
+	 * whole lens. Extensible via `nvoos_content_graph/views`; personal views
+	 * live in user meta (see ViewStore).
+	 *
+	 * @since 1.1.0
+	 *
+	 * @return array<string,array<string,mixed>>
+	 */
+	public static function default_views(): array {
+		$views = array(
+			'explore'     => array(
+				'label'          => __( 'Explore', 'nvoos-content-graph' ),
+				'layout'         => 'fcose-balanced',
+				'color_by'       => 'type',
+				'edge_style'     => 'plain',
+				'show_legend'    => true,
+				'show_edges'     => true,
+				'min_label_zoom' => 0.35,
+			),
+			'communities' => array(
+				'label'          => __( 'Communities', 'nvoos-content-graph' ),
+				'layout'         => 'concentric',
+				'color_by'       => 'community',
+				'edge_style'     => 'plain',
+				'show_legend'    => true,
+				'show_edges'     => true,
+				'min_label_zoom' => 0.35,
+			),
+			'density'     => array(
+				'label'          => __( 'Density', 'nvoos-content-graph' ),
+				'layout'         => 'fcose-compact',
+				'color_by'       => 'type',
+				'edge_style'     => 'density',
+				'show_legend'    => true,
+				'show_edges'     => true,
+				'min_label_zoom' => 0.55,
+			),
+		);
+
+		return (array) apply_filters( 'nvoos_content_graph/views', $views );
+	}
+
+	/**
+	 * Sanitize a single view bundle (used for site views and user meta).
+	 *
+	 * @since 1.1.0
+	 *
+	 * @param array<string,mixed> $raw Raw bundle.
+	 * @return array<string,mixed> Clean bundle.
+	 */
+	public static function sanitize_view( array $raw ): array {
+		$colorBy   = isset( $raw['color_by'] ) ? sanitize_key( (string) $raw['color_by'] ) : 'type';
+		$edgeStyle = isset( $raw['edge_style'] ) ? sanitize_key( (string) $raw['edge_style'] ) : 'plain';
+		$layout    = isset( $raw['layout'] ) ? sanitize_key( (string) $raw['layout'] ) : 'fcose-balanced';
+		$minZoom   = isset( $raw['min_label_zoom'] ) ? (float) $raw['min_label_zoom'] : 0.35;
+
+		return array(
+			'id'             => isset( $raw['id'] ) ? sanitize_key( (string) $raw['id'] ) : '',
+			'label'          => isset( $raw['label'] ) ? sanitize_text_field( (string) $raw['label'] ) : '',
+			'layout'         => $layout,
+			'color_by'       => in_array( $colorBy, array( 'type', 'community', 'degree', 'monochrome' ), true ) ? $colorBy : 'type',
+			'edge_style'     => in_array( $edgeStyle, array( 'plain', 'arrows', 'tapered', 'density', 'auto' ), true ) ? $edgeStyle : 'plain',
+			'show_legend'    => ! empty( $raw['show_legend'] ),
+			'show_edges'     => ! empty( $raw['show_edges'] ),
+			'min_label_zoom' => max( 0.0, min( 1.0, $minZoom ) ),
 		);
 	}
 
@@ -548,37 +625,60 @@ final class Tokens {
 		$animEnabled = isset( $settings['visual_anim_enabled'] ) ? $settings['visual_anim_enabled'] : $defaults['visual_anim_enabled'];
 		$hoverFocus  = isset( $settings['visual_hover_focus'] ) ? $settings['visual_hover_focus'] : $defaults['visual_hover_focus'];
 		$edgeFlow    = isset( $settings['visual_edge_flow'] ) ? $settings['visual_edge_flow'] : $defaults['visual_edge_flow'];
+		$lensEnabled = isset( $settings['visual_lens_enabled'] ) ? $settings['visual_lens_enabled'] : $defaults['visual_lens_enabled'];
+		$depthFocus  = isset( $settings['visual_depth_focus'] ) ? $settings['visual_depth_focus'] : $defaults['visual_depth_focus'];
+
+		$clusterMode = isset( $settings['visual_cluster_mode'] ) && is_string( $settings['visual_cluster_mode'] ) ? sanitize_key( $settings['visual_cluster_mode'] ) : $defaults['visual_cluster_mode'];
+		if ( ! in_array( $clusterMode, array( 'off', 'label', 'compound' ), true ) ) {
+			$clusterMode = 'off';
+		}
+		$collapseBelow = isset( $settings['visual_cluster_collapse_below'] ) ? (float) $settings['visual_cluster_collapse_below'] : (float) $defaults['visual_cluster_collapse_below'];
+		$expandAbove   = isset( $settings['visual_cluster_expand_above'] ) ? (float) $settings['visual_cluster_expand_above'] : (float) $defaults['visual_cluster_expand_above'];
+		$collapseBelow = max( 0.0, min( 1.0, $collapseBelow ) );
+		$expandAbove   = max( 0.0, min( 1.0, $expandAbove ) );
+
+		$tourEnabled  = isset( $settings['visual_tour_enabled'] ) ? $settings['visual_tour_enabled'] : $defaults['visual_tour_enabled'];
+		$tourInterval = isset( $settings['visual_tour_interval_ms'] ) ? absint( $settings['visual_tour_interval_ms'] ) : (int) $defaults['visual_tour_interval_ms'];
+		$tourInterval = max( 1500, min( 6000, $tourInterval ) );
 
 		$typeColors = self::sanitize_type_colors( isset( $settings['visual_type_colors'] ) && is_array( $settings['visual_type_colors'] ) ? $settings['visual_type_colors'] : array() );
 		$typeIcons  = self::sanitize_type_icons( isset( $settings['visual_type_icons'] ) && is_array( $settings['visual_type_icons'] ) ? $settings['visual_type_icons'] : array() );
 
 		$visual = array(
-			'version'           => '1',
-			'theme'             => $theme,
-			'color_by'          => $colorBy,
-			'show_icons'        => ! empty( $showIcons ),
-			'icon_mode'         => $iconMode,
-			'node_shapes'       => ! empty( $nodeShapes ),
-			'show_legend'       => ! empty( $showLegend ),
-			'min_label_zoom'    => $minZoom,
-			'edge_style'        => $edgeStyle,
-			'edge_labels'       => $edgeLabels,
-			'size_min'          => $sizeMin,
-			'size_max'          => $sizeMax,
-			'label_font_size'   => $fontSize,
-			'anim_enabled'      => ! empty( $animEnabled ),
-			'hover_focus'       => ! empty( $hoverFocus ),
-			'edge_flow'         => ! empty( $edgeFlow ),
-			'type_colors'       => (object) $typeColors,
-			'type_icons'        => (object) $typeIcons,
-			'type_palette'      => (object) self::type_palette(),
-			'type_icon_map'     => (object) self::type_icon_map(),
-			'community_palette' => self::community_palette(),
-			'degree_ramp'       => self::degree_ramp(),
-			'fallback_palette'  => self::fallback_palette(),
-			'themes'            => self::themes(),
-			'edge_families'     => self::edge_families(),
-			'shape_map'         => self::shape_map(),
+			'version'                => '1',
+			'theme'                  => $theme,
+			'color_by'               => $colorBy,
+			'show_icons'             => ! empty( $showIcons ),
+			'icon_mode'              => $iconMode,
+			'node_shapes'            => ! empty( $nodeShapes ),
+			'show_legend'            => ! empty( $showLegend ),
+			'min_label_zoom'         => $minZoom,
+			'edge_style'             => $edgeStyle,
+			'edge_labels'            => $edgeLabels,
+			'size_min'               => $sizeMin,
+			'size_max'               => $sizeMax,
+			'label_font_size'        => $fontSize,
+			'anim_enabled'           => ! empty( $animEnabled ),
+			'hover_focus'            => ! empty( $hoverFocus ),
+			'edge_flow'              => ! empty( $edgeFlow ),
+			'lens_enabled'           => ! empty( $lensEnabled ),
+			'depth_focus'            => ! empty( $depthFocus ),
+			'cluster_mode'           => $clusterMode,
+			'cluster_collapse_below' => $collapseBelow,
+			'cluster_expand_above'   => $expandAbove,
+			'tour_enabled'           => ! empty( $tourEnabled ),
+			'tour_interval_ms'       => $tourInterval,
+			'type_colors'            => (object) $typeColors,
+			'type_icons'             => (object) $typeIcons,
+			'type_palette'           => (object) self::type_palette(),
+			'type_icon_map'          => (object) self::type_icon_map(),
+			'community_palette'      => self::community_palette(),
+			'degree_ramp'            => self::degree_ramp(),
+			'fallback_palette'       => self::fallback_palette(),
+			'themes'                 => self::themes(),
+			'edge_families'          => self::edge_families(),
+			'shape_map'              => self::shape_map(),
+			'views'                  => (object) self::default_views(),
 		);
 
 		return (array) apply_filters( Schema::FILTER_VISUAL_CONFIG, $visual, $settings );

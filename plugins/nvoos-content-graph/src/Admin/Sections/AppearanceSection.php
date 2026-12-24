@@ -78,14 +78,14 @@ class AppearanceSection extends Section {
 		}
 
 		return array(
-			'visual_preset'          => array(
+			'visual_preset'                 => array(
 				'type'        => 'select',
 				'label'       => __( 'Preset', 'nvoos-content-graph' ),
 				'description' => __( 'One-click style presets. Choosing one fills the fields below — review, then Save Changes.', 'nvoos-content-graph' ),
 				'options'     => $presetOptions,
 				'default'     => '',
 			),
-			'visual_theme'           => array(
+			'visual_theme'                  => array(
 				'type'        => 'select',
 				'label'       => __( 'Theme', 'nvoos-content-graph' ),
 				'description' => __( 'Dark, light, follow the OS setting, or follow the WordPress admin color scheme.', 'nvoos-content-graph' ),
@@ -97,7 +97,7 @@ class AppearanceSection extends Section {
 				),
 				'default'     => 'dark',
 			),
-			'visual_color_by'        => array(
+			'visual_color_by'               => array(
 				'type'        => 'select',
 				'label'       => __( 'Color nodes by', 'nvoos-content-graph' ),
 				'description' => __( 'Type (default), detected community, connection degree, or a single accent color.', 'nvoos-content-graph' ),
@@ -109,13 +109,13 @@ class AppearanceSection extends Section {
 				),
 				'default'     => 'type',
 			),
-			'visual_show_icons'      => array(
+			'visual_show_icons'             => array(
 				'type'        => 'checkbox',
 				'label'       => __( 'Show icons', 'nvoos-content-graph' ),
 				'description' => __( 'Render a glyph inside each node (a redundant, colorblind-friendly encoding). Unknown types fall back to a monogram.', 'nvoos-content-graph' ),
 				'default'     => 1,
 			),
-			'visual_icon_mode'       => array(
+			'visual_icon_mode'              => array(
 				'type'    => 'select',
 				'label'   => __( 'Icon style', 'nvoos-content-graph' ),
 				'options' => array(
@@ -125,19 +125,19 @@ class AppearanceSection extends Section {
 				),
 				'default' => 'filled',
 			),
-			'visual_node_shapes'     => array(
+			'visual_node_shapes'            => array(
 				'type'        => 'checkbox',
 				'label'       => __( 'Shape mode', 'nvoos-content-graph' ),
 				'description' => __( 'Encode top-level categories as node shapes (posts as rounded squares, entities as diamonds, …). Alternative to icons.', 'nvoos-content-graph' ),
 				'default'     => 0,
 			),
-			'visual_show_legend'     => array(
+			'visual_show_legend'            => array(
 				'type'        => 'checkbox',
 				'label'       => __( 'Show legend', 'nvoos-content-graph' ),
 				'description' => __( 'Auto-generated legend panel with swatches, icons, and node counts. Click a row to filter.', 'nvoos-content-graph' ),
 				'default'     => 1,
 			),
-			'visual_edge_style'      => array(
+			'visual_edge_style'             => array(
 				'type'        => 'select',
 				'label'       => __( 'Edge style', 'nvoos-content-graph' ),
 				'description' => __( 'Plain lines, arrowheads, tapered by strength, or the fast haystack mode for dense graphs. Auto switches to density above 500 edges.', 'nvoos-content-graph' ),
@@ -150,7 +150,7 @@ class AppearanceSection extends Section {
 				),
 				'default'     => 'plain',
 			),
-			'visual_edge_labels'     => array(
+			'visual_edge_labels'            => array(
 				'type'    => 'select',
 				'label'   => __( 'Edge labels', 'nvoos-content-graph' ),
 				'options' => array(
@@ -160,28 +160,28 @@ class AppearanceSection extends Section {
 				),
 				'default' => 'hover',
 			),
-			'visual_size_min'        => array(
+			'visual_size_min'               => array(
 				'type'    => 'number',
 				'label'   => __( 'Node size — minimum (px)', 'nvoos-content-graph' ),
 				'min'     => 8,
 				'max'     => 40,
 				'default' => 12,
 			),
-			'visual_size_max'        => array(
+			'visual_size_max'               => array(
 				'type'    => 'number',
 				'label'   => __( 'Node size — maximum (px)', 'nvoos-content-graph' ),
 				'min'     => 40,
 				'max'     => 120,
 				'default' => 60,
 			),
-			'visual_label_font_size' => array(
+			'visual_label_font_size'        => array(
 				'type'    => 'number',
 				'label'   => __( 'Label font size (px)', 'nvoos-content-graph' ),
 				'min'     => 9,
 				'max'     => 16,
 				'default' => 10,
 			),
-			'visual_min_label_zoom'  => array(
+			'visual_min_label_zoom'         => array(
 				'type'        => 'decimal',
 				'label'       => __( 'Label zoom threshold', 'nvoos-content-graph' ),
 				'description' => __( 'Hide labels below this zoom level (0–1). Lower values show labels sooner; 0 always shows them.', 'nvoos-content-graph' ),
@@ -189,23 +189,72 @@ class AppearanceSection extends Section {
 				'max'         => 1,
 				'default'     => 0.35,
 			),
-			'visual_anim_enabled'    => array(
+			'visual_anim_enabled'           => array(
 				'type'        => 'checkbox',
 				'label'       => __( 'Animate layouts', 'nvoos-content-graph' ),
 				'description' => __( 'Animate node positions during layout. Always disabled when the OS requests reduced motion.', 'nvoos-content-graph' ),
 				'default'     => 1,
 			),
-			'visual_hover_focus'     => array(
+			'visual_hover_focus'            => array(
 				'type'        => 'checkbox',
 				'label'       => __( 'Hover focus', 'nvoos-content-graph' ),
 				'description' => __( 'Dim the rest of the graph and show a quick-info tooltip while hovering a node, so its neighborhood stands out. Disabled during reduced motion.', 'nvoos-content-graph' ),
 				'default'     => 1,
 			),
-			'visual_edge_flow'       => array(
+			'visual_edge_flow'              => array(
 				'type'        => 'checkbox',
 				'label'       => __( 'Edge flow animation', 'nvoos-content-graph' ),
 				'description' => __( 'Animate dashes along arrowed or tapered edges to show direction. Off by default — the continuous redraw is heavier on dense graphs (applies up to 300 edges).', 'nvoos-content-graph' ),
 				'default'     => 0,
+			),
+			'visual_lens_enabled'           => array(
+				'type'        => 'checkbox',
+				'label'       => __( 'Lens (present) mode', 'nvoos-content-graph' ),
+				'description' => __( 'Show the explorer full-bleed with the admin chrome hidden (press F to toggle, Esc to exit). A floating pill keeps fit and exit reachable.', 'nvoos-content-graph' ),
+				'default'     => 1,
+			),
+			'visual_depth_focus'            => array(
+				'type'        => 'checkbox',
+				'label'       => __( 'Depth-field focus', 'nvoos-content-graph' ),
+				'description' => __( 'When a node is selected, keep its neighborhood bright and fade the rest to a faint starfield. The selected node and its labels stay above the 3:1 contrast floor.', 'nvoos-content-graph' ),
+				'default'     => 1,
+			),
+			'visual_cluster_mode'           => array(
+				'type'        => 'select',
+				'label'       => __( 'Cluster level-of-detail', 'nvoos-content-graph' ),
+				'description' => __( 'When zoomed out, dim community members so clusters read clearly; expand automatically on zoom-in. Uses the detected community id.', 'nvoos-content-graph' ),
+				'options'     => array(
+					'off'   => __( 'Off', 'nvoos-content-graph' ),
+					'label' => __( 'Label (dim members)', 'nvoos-content-graph' ),
+				),
+				'default'     => 'off',
+			),
+			'visual_cluster_collapse_below' => array(
+				'type'    => 'decimal',
+				'label'   => __( 'Collapse below zoom', 'nvoos-content-graph' ),
+				'min'     => 0,
+				'max'     => 1,
+				'default' => 0.5,
+			),
+			'visual_cluster_expand_above'   => array(
+				'type'    => 'decimal',
+				'label'   => __( 'Expand above zoom', 'nvoos-content-graph' ),
+				'min'     => 0,
+				'max'     => 1,
+				'default' => 0.8,
+			),
+			'visual_tour_enabled'           => array(
+				'type'        => 'checkbox',
+				'label'       => __( 'Auto-pilot tour', 'nvoos-content-graph' ),
+				'description' => __( 'Focus each top-degree node in turn, updating the sidebar. Off by default; disabled under reduced motion and cancelled on any input.', 'nvoos-content-graph' ),
+				'default'     => 0,
+			),
+			'visual_tour_interval_ms'       => array(
+				'type'    => 'number',
+				'label'   => __( 'Tour interval (ms)', 'nvoos-content-graph' ),
+				'min'     => 1500,
+				'max'     => 6000,
+				'default' => 2500,
 			),
 		);
 	}

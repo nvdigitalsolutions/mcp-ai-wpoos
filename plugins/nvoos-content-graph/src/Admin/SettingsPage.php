@@ -327,6 +327,14 @@ class SettingsPage {
 						<option value="monochrome"><?php esc_html_e( 'Color: Monochrome', 'nvoos-content-graph' ); ?></option>
 					</select>
 					<select id="nvoos-content-graph-layout-select" title="<?php esc_attr_e( 'Layout algorithm', 'nvoos-content-graph' ); ?>"></select>
+					<select id="nvoos-content-graph-view-select" title="<?php esc_attr_e( 'View preset — switches layout, encoding and edge style together (V cycles)', 'nvoos-content-graph' ); ?>">
+						<option value=""><?php esc_html_e( 'View: —', 'nvoos-content-graph' ); ?></option>
+					</select>
+					<span id="nvoos-content-graph-basis-chips" class="nvoos-cg-basis-chips" role="group" aria-label="<?php esc_attr_e( 'Sort and color basis', 'nvoos-content-graph' ); ?>">
+						<button type="button" class="button nvoos-cg-basis-chip" data-basis="type" aria-pressed="true"><?php esc_html_e( 'Type', 'nvoos-content-graph' ); ?></button>
+						<button type="button" class="button nvoos-cg-basis-chip" data-basis="community" aria-pressed="false"><?php esc_html_e( 'Community', 'nvoos-content-graph' ); ?></button>
+						<button type="button" class="button nvoos-cg-basis-chip" data-basis="degree" aria-pressed="false"><?php esc_html_e( 'Degree', 'nvoos-content-graph' ); ?></button>
+					</span>
 					<select id="nvoos-content-graph-edge-style" title="<?php esc_attr_e( 'Edge style — live preview, saved in Appearance settings', 'nvoos-content-graph' ); ?>">
 						<option value="plain"><?php esc_html_e( 'Edges: Plain', 'nvoos-content-graph' ); ?></option>
 						<option value="arrows"><?php esc_html_e( 'Edges: Arrows', 'nvoos-content-graph' ); ?></option>
@@ -359,6 +367,8 @@ class SettingsPage {
 						<option value="3">3×</option>
 					</select>
 					<button id="nvoos-content-graph-export-png-btn" class="button"><?php esc_html_e( 'Export PNG', 'nvoos-content-graph' ); ?></button>
+					<button id="nvoos-content-graph-lens-btn" class="button" aria-expanded="false" title="<?php esc_attr_e( 'Toggle lens (present) mode — F', 'nvoos-content-graph' ); ?>"><?php esc_html_e( 'Lens', 'nvoos-content-graph' ); ?></button>
+					<button id="nvoos-content-graph-tour-btn" class="button" aria-pressed="false" title="<?php esc_attr_e( 'Auto-pilot tour (reduced-motion gated)', 'nvoos-content-graph' ); ?>"><?php esc_html_e( 'Tour', 'nvoos-content-graph' ); ?></button>
 					<button id="nvoos-content-graph-fullscreen-btn" class="button" title="<?php esc_attr_e( 'Toggle fullscreen', 'nvoos-content-graph' ); ?>">⛶</button>
 				</div>
 				<div class="nvoos-cg-explorer-body">
@@ -371,6 +381,11 @@ class SettingsPage {
 						<div id="nvoos-content-graph-minimap" class="nvoos-cg-minimap" hidden><canvas id="nvoos-content-graph-minimap-canvas" width="160" height="100"></canvas></div>
 					</div>
 					<div id="nvoos-content-graph-sidebar" class="nvoos-content-graph-sidebar" style="display:none;"></div>
+					<div id="nvoos-content-graph-lens-pill" class="nvoos-cg-lens-pill" hidden role="group" aria-label="<?php esc_attr_e( 'Lens mode controls', 'nvoos-content-graph' ); ?>">
+						<span class="nvoos-cg-lens-pill-label"><?php esc_html_e( 'Lens', 'nvoos-content-graph' ); ?></span>
+						<button type="button" class="nvoos-cg-lens-pill-btn" data-lens-action="fit" title="<?php esc_attr_e( 'Fit graph to view', 'nvoos-content-graph' ); ?>"><?php esc_html_e( 'Fit', 'nvoos-content-graph' ); ?></button>
+						<button type="button" class="nvoos-cg-lens-pill-btn" data-lens-action="exit" title="<?php esc_attr_e( 'Exit lens mode — Esc', 'nvoos-content-graph' ); ?>"><?php esc_html_e( 'Exit', 'nvoos-content-graph' ); ?></button>
+					</div>
 				</div>
 			</div>
 			<?php endif; ?>
@@ -557,69 +572,69 @@ class SettingsPage {
 				'buyer_email'       => sanitize_email( (string) wp_get_current_user()->user_email ),
 				'eu_countries'      => \NvoosContentGraph\Commerce\Payments::euCountryCodes(),
 				'i18n'              => array(
-					'title'                  => __( 'Get NV oOS Complete', 'nvoos-content-graph' ),
-					'pay'                    => __( 'Pay', 'nvoos-content-graph' ),
-					'cancel'                 => __( 'Cancel', 'nvoos-content-graph' ),
-					'close'                  => __( 'Close', 'nvoos-content-graph' ),
-					'secure_note'            => __( 'Payments are processed securely by Stripe. Your card never touches this server.', 'nvoos-content-graph' ),
-					'stripe_setup_error'     => __( 'The payment form could not be started. Please reload the page and try again.', 'nvoos-content-graph' ),
-					'payment_loading'        => __( 'Loading secure payment form…', 'nvoos-content-graph' ),
-					'free_option'            => __( 'Get the free NV oOS base version — no payment required', 'nvoos-content-graph' ),
-					'dev_status'             => __( 'NV oOS is still in active development and testing. Your purchase includes updates and email support — and is covered by our 30-day money-back guarantee.', 'nvoos-content-graph' ),
-					'price_one_time'         => __( 'One-time payment — no subscription', 'nvoos-content-graph' ),
-					'price_subject_change'   => __( 'Introductory price — prices are subject to change.', 'nvoos-content-graph' ),
-					'price_vat_note'         => __( 'VAT may be added at checkout based on your country.', 'nvoos-content-graph' ),
-					'price_license_scope'    => __( 'Includes 1 year of updates and email support on this site.', 'nvoos-content-graph' ),
-					'trust_guarantee'        => __( 'Try it risk-free — 30-day money-back guarantee', 'nvoos-content-graph' ),
-					'trust_instant'          => __( 'Instant download and automatic install', 'nvoos-content-graph' ),
-					'includes_title'         => __( 'Included in NV oOS Complete', 'nvoos-content-graph' ),
-					'includes_full'          => __( 'The full NV oOS plugin — base + Pro', 'nvoos-content-graph' ),
-					'includes_updates'       => __( '1 year of updates', 'nvoos-content-graph' ),
-					'includes_support'       => __( 'Email support directly from the developer', 'nvoos-content-graph' ),
-					'includes_roadmap'       => __( 'Access to the NV oOS Content Graph ecosystem when it launches — included at no extra cost', 'nvoos-content-graph' ),
-					'roadmap_funded'         => __( 'Your purchase directly funds the next features. Owners like you shape the roadmap — tell us what to build next.', 'nvoos-content-graph' ),
-					'roadmap_link_label'     => __( 'Share your ideas', 'nvoos-content-graph' ),
-					'terms_eu_withdrawal'    => __( 'Delivery starts immediately. By downloading, you acknowledge that you lose your EU right of withdrawal for this digital content.', 'nvoos-content-graph' ),
-					'success_steps_title'    => __( 'What happens next', 'nvoos-content-graph' ),
-					'success_step_receipt'   => __( 'A receipt is on its way to your email.', 'nvoos-content-graph' ),
-					'success_step_installed' => __( 'NV oOS Complete is installed and activated.', 'nvoos-content-graph' ),
+					'title'                        => __( 'Get NV oOS Complete', 'nvoos-content-graph' ),
+					'pay'                          => __( 'Pay', 'nvoos-content-graph' ),
+					'cancel'                       => __( 'Cancel', 'nvoos-content-graph' ),
+					'close'                        => __( 'Close', 'nvoos-content-graph' ),
+					'secure_note'                  => __( 'Payments are processed securely by Stripe. Your card never touches this server.', 'nvoos-content-graph' ),
+					'stripe_setup_error'           => __( 'The payment form could not be started. Please reload the page and try again.', 'nvoos-content-graph' ),
+					'payment_loading'              => __( 'Loading secure payment form…', 'nvoos-content-graph' ),
+					'free_option'                  => __( 'Get the free NV oOS base version — no payment required', 'nvoos-content-graph' ),
+					'dev_status'                   => __( 'NV oOS is still in active development and testing. Your purchase includes updates and email support — and is covered by our 30-day money-back guarantee.', 'nvoos-content-graph' ),
+					'price_one_time'               => __( 'One-time payment — no subscription', 'nvoos-content-graph' ),
+					'price_subject_change'         => __( 'Introductory price — prices are subject to change.', 'nvoos-content-graph' ),
+					'price_vat_note'               => __( 'VAT may be added at checkout based on your country.', 'nvoos-content-graph' ),
+					'price_license_scope'          => __( 'Includes 1 year of updates and email support on this site.', 'nvoos-content-graph' ),
+					'trust_guarantee'              => __( 'Try it risk-free — 30-day money-back guarantee', 'nvoos-content-graph' ),
+					'trust_instant'                => __( 'Instant download and automatic install', 'nvoos-content-graph' ),
+					'includes_title'               => __( 'Included in NV oOS Complete', 'nvoos-content-graph' ),
+					'includes_full'                => __( 'The full NV oOS plugin — base + Pro', 'nvoos-content-graph' ),
+					'includes_updates'             => __( '1 year of updates', 'nvoos-content-graph' ),
+					'includes_support'             => __( 'Email support directly from the developer', 'nvoos-content-graph' ),
+					'includes_roadmap'             => __( 'Access to the NV oOS Content Graph ecosystem when it launches — included at no extra cost', 'nvoos-content-graph' ),
+					'roadmap_funded'               => __( 'Your purchase directly funds the next features. Owners like you shape the roadmap — tell us what to build next.', 'nvoos-content-graph' ),
+					'roadmap_link_label'           => __( 'Share your ideas', 'nvoos-content-graph' ),
+					'terms_eu_withdrawal'          => __( 'Delivery starts immediately. By downloading, you acknowledge that you lose your EU right of withdrawal for this digital content.', 'nvoos-content-graph' ),
+					'success_steps_title'          => __( 'What happens next', 'nvoos-content-graph' ),
+					'success_step_receipt'         => __( 'A receipt is on its way to your email.', 'nvoos-content-graph' ),
+					'success_step_installed'       => __( 'NV oOS Complete is installed and activated.', 'nvoos-content-graph' ),
 					'success_step_installed_addon' => __( 'Your NV oOS Content Graph — AI addon is installed and activated.', 'nvoos-content-graph' ),
-					'success_step_license'   => __( 'Your license key is saved — keep it safe.', 'nvoos-content-graph' ),
-					'success_step_roadmap'   => __( 'Watch the changelog for updates — your Content Graph ecosystem access arrives with the launch, at no extra cost.', 'nvoos-content-graph' ),
-					'changelog_link'         => __( 'View changelog', 'nvoos-content-graph' ),
-					'support_line'           => sprintf(
+					'success_step_license'         => __( 'Your license key is saved — keep it safe.', 'nvoos-content-graph' ),
+					'success_step_roadmap'         => __( 'Watch the changelog for updates — your Content Graph ecosystem access arrives with the launch, at no extra cost.', 'nvoos-content-graph' ),
+					'changelog_link'               => __( 'View changelog', 'nvoos-content-graph' ),
+					'support_line'                 => sprintf(
 						/* translators: %s: support email address. */
 						__( 'Questions? Email %s', 'nvoos-content-graph' ),
 						\NvoosContentGraph\Commerce\Payments::supportEmail()
 					),
-					'generic_error'          => __( 'Something went wrong. Please try again.', 'nvoos-content-graph' ),
-					'stripe_load_error'      => __( 'Stripe failed to load. Check your network connection and try again.', 'nvoos-content-graph' ),
-					'installing'             => __( 'Recording your license and installing NV oOS Complete…', 'nvoos-content-graph' ),
-					'success_title'          => __( 'You’re all set!', 'nvoos-content-graph' ),
-					'refresh'                => __( 'Reload page', 'nvoos-content-graph' ),
-					'license_label'          => __( 'License key', 'nvoos-content-graph' ),
-					'test_mode'              => __( 'Test mode — no real payment will be taken.', 'nvoos-content-graph' ),
-					'pending_retry'          => __( 'Check again', 'nvoos-content-graph' ),
-					'pending_new'            => __( 'Start a new purchase', 'nvoos-content-graph' ),
-					'fallback_note'          => __( 'The checkout service is unavailable right now. Redirecting you to the product page to complete your purchase…', 'nvoos-content-graph' ),
-					'verify'                 => __( 'Verify', 'nvoos-content-graph' ),
-					'payment_processing'     => __( 'Payment is still processing. Click Verify once it completes.', 'nvoos-content-graph' ),
-					'payment_incomplete'     => __( 'Payment did not complete. Status: ', 'nvoos-content-graph' ),
-					'download_zip'           => __( 'Download ZIP manually', 'nvoos-content-graph' ),
-					'terms_consent'          => __( 'I have read and agree to the Terms of Service and the Refund Policy, including the 30-day money-back guarantee.', 'nvoos-content-graph' ),
-					'terms_link'             => __( 'Terms of Service', 'nvoos-content-graph' ),
-					'refund_link'            => __( 'Refund Policy', 'nvoos-content-graph' ),
-					'terms_required'         => __( 'Please agree to the Terms of Service and Refund Policy to continue.', 'nvoos-content-graph' ),
-					'email_label'            => __( 'Email for receipt and refunds', 'nvoos-content-graph' ),
-					'email_placeholder'      => __( 'you@example.com', 'nvoos-content-graph' ),
-					'email_invalid'          => __( 'Please enter a valid email address for your receipt.', 'nvoos-content-graph' ),
-					'manual_install_note'    => __( 'Prefer to install manually? Download the ZIP and upload it via Plugins → Add New Plugin → Upload Plugin.', 'nvoos-content-graph' ),
-					'country_label'          => __( 'Country (for VAT records)', 'nvoos-content-graph' ),
-					'country_other'          => __( 'Other / Non-EU', 'nvoos-content-graph' ),
-					'address_line1_label'    => __( 'Street address', 'nvoos-content-graph' ),
-					'address_city_label'     => __( 'City', 'nvoos-content-graph' ),
-					'address_postal_label'   => __( 'Postal code (optional)', 'nvoos-content-graph' ),
-					'address_required'       => __( 'EU purchases require a billing address. Please complete the address fields.', 'nvoos-content-graph' ),
+					'generic_error'                => __( 'Something went wrong. Please try again.', 'nvoos-content-graph' ),
+					'stripe_load_error'            => __( 'Stripe failed to load. Check your network connection and try again.', 'nvoos-content-graph' ),
+					'installing'                   => __( 'Recording your license and installing NV oOS Complete…', 'nvoos-content-graph' ),
+					'success_title'                => __( 'You’re all set!', 'nvoos-content-graph' ),
+					'refresh'                      => __( 'Reload page', 'nvoos-content-graph' ),
+					'license_label'                => __( 'License key', 'nvoos-content-graph' ),
+					'test_mode'                    => __( 'Test mode — no real payment will be taken.', 'nvoos-content-graph' ),
+					'pending_retry'                => __( 'Check again', 'nvoos-content-graph' ),
+					'pending_new'                  => __( 'Start a new purchase', 'nvoos-content-graph' ),
+					'fallback_note'                => __( 'The checkout service is unavailable right now. Redirecting you to the product page to complete your purchase…', 'nvoos-content-graph' ),
+					'verify'                       => __( 'Verify', 'nvoos-content-graph' ),
+					'payment_processing'           => __( 'Payment is still processing. Click Verify once it completes.', 'nvoos-content-graph' ),
+					'payment_incomplete'           => __( 'Payment did not complete. Status: ', 'nvoos-content-graph' ),
+					'download_zip'                 => __( 'Download ZIP manually', 'nvoos-content-graph' ),
+					'terms_consent'                => __( 'I have read and agree to the Terms of Service and the Refund Policy, including the 30-day money-back guarantee.', 'nvoos-content-graph' ),
+					'terms_link'                   => __( 'Terms of Service', 'nvoos-content-graph' ),
+					'refund_link'                  => __( 'Refund Policy', 'nvoos-content-graph' ),
+					'terms_required'               => __( 'Please agree to the Terms of Service and Refund Policy to continue.', 'nvoos-content-graph' ),
+					'email_label'                  => __( 'Email for receipt and refunds', 'nvoos-content-graph' ),
+					'email_placeholder'            => __( 'you@example.com', 'nvoos-content-graph' ),
+					'email_invalid'                => __( 'Please enter a valid email address for your receipt.', 'nvoos-content-graph' ),
+					'manual_install_note'          => __( 'Prefer to install manually? Download the ZIP and upload it via Plugins → Add New Plugin → Upload Plugin.', 'nvoos-content-graph' ),
+					'country_label'                => __( 'Country (for VAT records)', 'nvoos-content-graph' ),
+					'country_other'                => __( 'Other / Non-EU', 'nvoos-content-graph' ),
+					'address_line1_label'          => __( 'Street address', 'nvoos-content-graph' ),
+					'address_city_label'           => __( 'City', 'nvoos-content-graph' ),
+					'address_postal_label'         => __( 'Postal code (optional)', 'nvoos-content-graph' ),
+					'address_required'             => __( 'EU purchases require a billing address. Please complete the address fields.', 'nvoos-content-graph' ),
 				),
 			)
 		);

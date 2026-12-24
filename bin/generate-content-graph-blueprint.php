@@ -6,8 +6,11 @@
  * Reads plugins/nvoos-content-graph/blueprints/seed-content.php and emits:
  *
  *   1. plugins/nvoos-content-graph/.wordpress-org/blueprints/blueprint.json
- *      The wp.org Live Preview blueprint. The plugin is pre-installed by the
- *      preview loader, so this file intentionally does NOT install it.
+ *      The wp.org Live Preview blueprint. It carries a self-install step for
+ *      the plugin slug so the seed/build steps run AFTER the plugin is active
+ *      (the directory appends its own fallback installPlugin step after every
+ *      other step, so a blueprint with seed steps but no self-install would
+ *      seed against a plugin that does not exist yet).
  *      Mirrors the SVN path assets/blueprints/blueprint.json.
  *
  *   2. plugins/nvoos-content-graph/blueprints/demo.json
@@ -157,6 +160,19 @@ $installStep = array(
 	),
 );
 
+// The wp.org preview blueprint installs the plugin by slug from the directory
+// (the preview loader does NOT pre-install it before the seed steps run).
+$previewInstallStep = array(
+	'step'       => 'installPlugin',
+	'pluginData' => array(
+		'resource' => 'wordpress.org/plugins',
+		'slug'     => 'nvoos-content-graph',
+	),
+	'options'    => array(
+		'activate' => true,
+	),
+);
+
 // ─── Blueprint metadata ─────────────────────────────────────────
 $meta = array(
 	'$schema'            => 'https://playground.wordpress.net/blueprint-schema.json',
@@ -174,7 +190,7 @@ $meta = array(
 $previewBlueprint = array_merge(
 	$meta,
 	array(
-		'steps' => array( $loginStep, $optionsStep, $seedStep, $buildStep ),
+		'steps' => array( $loginStep, $previewInstallStep, $optionsStep, $seedStep, $buildStep ),
 	)
 );
 

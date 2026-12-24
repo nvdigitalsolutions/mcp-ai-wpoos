@@ -441,6 +441,7 @@
 		cy.on( 'tap', function ( e ) {
 			if ( e.target === cy ) {
 				cy.elements().removeClass( 'faded highlighted hover-dimmed hover-focus hover-strong' );
+				clearDepthFocus();
 				cy.edges().removeClass( 'edge-label-on' );
 				$( '#nvoos-content-graph-sidebar' ).hide();
 			}
@@ -449,6 +450,7 @@
 		// Click node: show info and highlight connections.
 		cy.on( 'tap', 'node', function ( e ) {
 			hideTooltip();
+			applyDepthFocus( e.target );
 			loadNodeDetails( e.target.id() );
 		} );
 
@@ -481,6 +483,7 @@
 			$( '#nvoos-content-graph-zoom-badge' ).text( Math.round( cy.zoom() * 100 ) + '%' );
 			hideTooltip();
 			markMinimapDirty();
+			updateClusterLoD();
 			scheduleViewSave();
 		} );
 
@@ -1085,6 +1088,346 @@
 	} );
 
 	// -------------------------------------------------------------------------
+	// Lens (present) mode + depth-field focus.
+	// -------------------------------------------------------------------------
+
+	var lensActive = false;
+
+	/**
+	 * Whether Lens mode is available for this visual config.
+	 */
+	function lensEnabled() {
+		return visual.lens_enabled !== false;
+	}
+
+	/**
+	 * Resize the Cytoscape viewport after a layout change (lens enter/exit).
+	 * Debounced so a fast toggle doesn't thrash the renderer.
+	 */
+	function settleViewport( delay ) {
+		if ( ! cy ) {
+			return;
+		}
+		if ( settleViewport._t ) {
+			clearTimeout( settleViewport._t );
+		}
+		settleViewport._t = setTimeout( function () {
+			if ( ! cy ) {
+				return;
+			}
+			cy.resize();
+			cy.fit( undefined, 24 );
+			markMinimapDirty();
+		}, typeof delay === 'number' ? delay : 80 );
+	}
+
+	/**
+	 * Toggle Lens mode: hide the admin chrome and let the graph fill the
+	 * viewport. Keeps the floating pill reachable; focus returns to the
+	 * toolbar toggle on exit.
+	 */
+	function setLensMode( on ) {
+		if ( ! lensEnabled() ) {
+			return;
+		}
+		on = !! on;
+		if ( lensActive === on ) {
+			return;
+		}
+		lensActive = on;
+		document.body.classList.toggle( 'nvoos-cg-lens-active', on );
+		$( '#nvoos-content-graph-lens-pill' ).prop( 'hidden', ! on );
+		$( '#nvoos-content-graph-lens-btn' ).attr( 'aria-expanded', on ? 'true' : 'false' );
+		settleViewport( on ? 60 : 120 );
+		if ( ! on ) {
+			try {
+				$( '#nvoos-content-graph-lens-btn' ).trigger( 'focus' );
+			} catch ( err ) {
+				/* noop */
+			}
+		}
+	}
+
+	function toggleLensMode() {
+		setLensMode( ! lensActive );
+	}
+
+	$( document ).on( 'click', '#nvoos-content-graph-lens-btn', function () {
+		toggleLensMode();
+	} );
+
+	$( document ).on( 'click', '#nvoos-content-graph-lens-pill [data-lens-action]', function ( e ) {
+		e.preventDefault();
+		var action = $( this ).data( 'lens-action' );
+		if ( action === 'exit' ) {
+			setLensMode( false );
+			return;
+		}
+		if ( action === 'fit' && cy ) {
+			cy.fit( undefined, 24 );
+			markMinimapDirty();
+		}
+	} );
+
+	/**
+	 * Depth-field focus: on a selected node, dim everything outside its
+	 * ego-neighborhood into a faint starfield while keeping the neighborhood
+	 * (and the focused node's ring) bright. Disabled under reduced motion or
+	 * for very small graphs (everything is foreground when <= 30 nodes).
+	 */
+	function applyDepthFocus( node ) {
+		if ( ! cy || ! node || ! node.length ) {
+			return;
+		}
+		if ( visual.depth_focus === false || cy.nodes().length <= 30 ) {
+			return;
+		}
+		var near = node.closedNeighborhood();
+		cy.batch( function () {
+			cy.elements().addClass( 'cg-dim' ).removeClass( 'cg-near cg-focus' );
+			near.removeClass( 'cg-dim' ).addClass( 'cg-near' );
+			node.addClass( 'cg-focus' );
+		} );
+	}
+
+	function clearDepthFocus() {
+		if ( ! cy ) {
+			return;
+		}
+		cy.batch( function () {
+			cy.elements().removeClass( 'cg-dim cg-near cg-focus' );
+		} );
+	}
+
+	// -------------------------------------------------------------------------
+	// View presets (perspectives): one named bundle switches layout + encoding
+	// + edge style + legend + label zoom together.
+	// -------------------------------------------------------------------------
+
+	var viewOrder = [];
+
+	/**
+	 * Populate the view selector from the config-provided views.
+	 */
+	function populateViewSelect() {
+		var $select = $( '#nvoos-content-graph-view-select' );
+		if ( ! $select.length || ! theme ) {
+			return;
+		}
+		var views = ( config.visual && config.visual.views ) || {};
+		viewOrder = [];
+		var html = '<option value="">' + ( ( config.i18n && config.i18n.view_placeholder ) || 'View: —' ) + '</option>';
+		$.each( views, function ( slug, view ) {
+			viewOrder.push( slug );
+			var label = view.label || humanizeSlug( slug );
+			html += '<option value="' + $( '<div/>' ).text( slug ).html() + '">' +
+				$( '<div/>' ).text( label ).html() + '</option>';
+		} );
+		$select.html( html );
+	}
+
+	/**
+	 * Apply a named view: set layout, color_by, edge style, label zoom and
+	 * edge visibility to the bundle, then re-run the layout.
+	 */
+	function applyView( slug ) {
+		if ( ! cy || ! slug ) {
+			return;
+		}
+		var views = ( config.visual && config.visual.views ) || {};
+		var view = views[ slug ];
+		if ( ! view ) {
+			return;
+		}
+		if ( view.color_by ) {
+			visual.color_by = view.color_by;
+			$( '#nvoos-content-graph-color-by' ).val( view.color_by );
+			restyleNodes();
+		}
+		if ( view.edge_style ) {
+			visual.edge_style = view.edge_style;
+			$( '#nvoos-content-graph-edge-style' ).val( view.edge_style );
+			applyEdgeStyle();
+		}
+		if ( typeof view.min_label_zoom === 'number' ) {
+			visual.min_label_zoom = view.min_label_zoom;
+		}
+		if ( view.show_edges === false ) {
+			cy.edges().style( 'display', 'none' );
+		} else {
+			cy.edges().style( 'display', 'element' );
+		}
+		$( '#nvoos-content-graph-view-select' ).val( slug );
+		if ( view.layout ) {
+			applyLayout( view.layout );
+		}
+	}
+
+	/**
+	 * Cycle to the next view preset (V key / selector).
+	 */
+	function cycleView() {
+		if ( ! viewOrder.length ) {
+			return;
+		}
+		var $select = $( '#nvoos-content-graph-view-select' );
+		var current = $select.val();
+		var idx = viewOrder.indexOf( current );
+		var next = viewOrder[ ( idx + 1 ) % viewOrder.length ];
+		applyView( next );
+	}
+
+	function applyLayout( slug ) {
+		if ( ! cy || ! theme ) {
+			return;
+		}
+		var presets = theme.layoutPresets( visual );
+		var preset = presets[ slug ] || presets[ 'fcose-balanced' ];
+		if ( preset && cy.layout ) {
+			var layout = cy.layout( preset.options );
+			layout.run();
+		}
+		$( '#nvoos-content-graph-layout-select' ).val( slug );
+		scheduleViewSave();
+	}
+
+	$( document ).on( 'change', '#nvoos-content-graph-view-select', function () {
+		applyView( $( this ).val() );
+	} );
+
+	// -------------------------------------------------------------------------
+	// Sort / encoding basis chips: one tap re-bases color + (where supported)
+	// layout. Basis ∈ type | community | degree.
+	// -------------------------------------------------------------------------
+
+	$( document ).on( 'click', '.nvoos-cg-basis-chip', function () {
+		if ( ! cy ) {
+			return;
+		}
+		var basis = $( this ).data( 'basis' );
+		$('.nvoos-cg-basis-chip').attr( 'aria-pressed', 'false' );
+		$( this ).attr( 'aria-pressed', 'true' );
+		visual.color_by = basis;
+		$( '#nvoos-content-graph-color-by' ).val( basis );
+		restyleNodes();
+		// Degree and community bases also re-run the layout where it helps.
+		if ( basis === 'degree' || basis === 'community' ) {
+			applyLayout( 'concentric' );
+		}
+	} );
+
+	// -------------------------------------------------------------------------
+	// Cluster level-of-detail: below the collapse threshold, dim member nodes
+	// and label the community so the graph reads as clusters; above the expand
+	// threshold show members again. Class toggles only (no per-node style).
+	// -------------------------------------------------------------------------
+
+	var clusterLoDActive = false;
+
+	function updateClusterLoD() {
+		if ( ! cy || ! visual.cluster_mode || visual.cluster_mode === 'off' ) {
+			return;
+		}
+		var zoom = cy.zoom();
+		var below = ( typeof visual.cluster_collapse_below === 'number' ) ? visual.cluster_collapse_below : 0.5;
+		var above = ( typeof visual.cluster_expand_above === 'number' ) ? visual.cluster_expand_above : 0.8;
+
+		if ( zoom < below && ! clusterLoDActive ) {
+			clusterLoDActive = true;
+			cy.batch( function () {
+				cy.nodes().forEach( function ( n ) {
+					if ( n.data( 'community_id' ) ) {
+						n.addClass( 'cg-cluster-member' );
+					}
+				} );
+			} );
+		} else if ( zoom > above && clusterLoDActive ) {
+			clusterLoDActive = false;
+			cy.batch( function () {
+				cy.nodes().removeClass( 'cg-cluster-member' );
+			} );
+		}
+	}
+
+	// -------------------------------------------------------------------------
+	// Auto-pilot tour: focus each top-degree node in turn, sidebar follows.
+	// Reduced-motion gated + off by default; cancels on any user input.
+	// -------------------------------------------------------------------------
+
+	var tourState = { active: false, timer: null, index: 0, nodes: [] };
+
+	function tourAllowed() {
+		return visual.tour_enabled === true && theme && theme.motionAllowed( visual );
+	}
+
+	function tourStop() {
+		if ( tourState.timer ) {
+			clearInterval( tourState.timer );
+		}
+		tourState.active = false;
+		tourState.timer = null;
+		tourState.index = 0;
+		var $btn = $( '#nvoos-content-graph-tour-btn' );
+		$btn.attr( 'aria-pressed', 'false' );
+		if ( cy ) {
+			cy.nodes().removeClass( 'cg-tour' );
+		}
+	}
+
+	function tourStep() {
+		if ( ! cy || ! tourState.nodes.length ) {
+			tourStop();
+			return;
+		}
+		if ( tourState.index >= tourState.nodes.length ) {
+			tourState.index = 0;
+		}
+		var node = cy.$( '#' + tourState.nodes[ tourState.index ] );
+		tourState.index++;
+		if ( node.length ) {
+			cy.nodes().removeClass( 'cg-tour' );
+			node.addClass( 'cg-tour' );
+			try {
+				cy.animate( { center: { eles: node }, zoom: Math.max( cy.zoom(), 0.9 ) }, { duration: 400 } );
+			} catch ( err ) {
+				cy.center( node );
+			}
+			loadNodeDetails( node.id() );
+		}
+	}
+
+	function tourStart() {
+		if ( ! tourAllowed() || ! cy ) {
+			return;
+		}
+		if ( tourState.active ) {
+			tourStop();
+			return;
+		}
+		tourState.nodes = cy.nodes().sort( function ( a, b ) {
+			return ( parseInt( b.data( 'degree' ), 10 ) || 0 ) - ( parseInt( a.data( 'degree' ), 10 ) || 0 );
+		} ).slice( 0, 12 ).map( function ( n ) {
+			return n.id();
+		} );
+		tourState.active = true;
+		tourState.index = 0;
+		$( '#nvoos-content-graph-tour-btn' ).attr( 'aria-pressed', 'true' );
+		tourStep();
+		tourState.timer = setInterval( tourStep, ( typeof visual.tour_interval_ms === 'number' ? visual.tour_interval_ms : 2500 ) );
+	}
+
+	$( document ).on( 'click', '#nvoos-content-graph-tour-btn', function () {
+		tourStart();
+	} );
+
+	// Any user input (pointer or key) cancels the tour.
+	$( document ).on( 'pointerdown keydown', function ( e ) {
+		if ( tourState.active && ! $( e.target ).is( '#nvoos-content-graph-tour-btn' ) ) {
+			tourStop();
+		}
+	} );
+
+	// -------------------------------------------------------------------------
 	// Keyboard navigation (arrow keys move focus, Enter opens details).
 	// -------------------------------------------------------------------------
 
@@ -1114,7 +1457,12 @@
 				}
 				break;
 			case 'Escape':
+				if ( lensActive ) {
+					setLensMode( false );
+					break;
+				}
 				cy.elements().removeClass( 'faded highlighted hover-dimmed hover-focus hover-strong' );
+				clearDepthFocus();
 				cy.elements().unselect();
 				hideTooltip();
 				$( '#nvoos-content-graph-sidebar' ).hide();
@@ -1130,6 +1478,17 @@
 				break;
 			case '0':
 				cy.fit( undefined, 20 );
+				break;
+			case 'f':
+			case 'F':
+				if ( lensEnabled() ) {
+					e.preventDefault();
+					toggleLensMode();
+				}
+				break;
+			case 'v':
+			case 'V':
+				cycleView();
 				break;
 		}
 	} );
@@ -1426,6 +1785,7 @@
 			// Live-preview controls start from the saved Appearance settings.
 			$( '#nvoos-content-graph-color-by' ).val( visual.color_by || 'type' );
 			$( '#nvoos-content-graph-edge-style' ).val( visual.edge_style || 'plain' );
+			populateViewSelect();
 
 			loadGraph();
 		}

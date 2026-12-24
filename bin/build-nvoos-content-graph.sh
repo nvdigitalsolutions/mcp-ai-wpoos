@@ -149,6 +149,7 @@ rsync -a "${PLUGIN_DIR}/" "${TMP_DIR}/${ARTIFACT}/nvoos-content-graph/" \
 	--exclude '.phpunit.result.cache' \
 	--exclude 'composer.lock' \
 	--exclude 'CHANGELOG.md' \
+	--exclude 'changelog.txt' \
 	--exclude 'README.md' \
 	--exclude 'WPORG-REVIEW-*.md' \
 	--exclude 'package.json' \

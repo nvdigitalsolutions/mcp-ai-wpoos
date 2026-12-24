@@ -5,7 +5,7 @@ Tags: knowledge graph, content visualization, cytoscape, content strategy, seman
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.0.13
+Stable tag: 1.1.0
 License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -13,45 +13,46 @@ Map your WordPress content into an interactive knowledge graph. See relationship
 
 == Description ==
 
-NV oOS Content Graph transforms your WordPress content into a visual knowledge graph — organized, searchable, and interactive. Every post, page, category, tag, and author becomes a node; every relationship becomes an edge.
+NV oOS Content Graph turns your WordPress content into a visual, searchable knowledge graph. Every post, page, category, tag, and author becomes a node; every relationship becomes an edge.
 
-**No API keys. No AI required.** The core graph engine runs entirely on your WordPress server using your existing content. Optional remote sources (like Wikidata) are opt-in — see External services below.
-
-
+**No API keys. No AI required.** The core engine runs entirely on your server using existing content. Optional remote sources (e.g. Wikidata) are opt-in — see External services.
 
 ### What You Get
 
 = One-Click Graph Builder =
-Click "Build Graph" and ~10-30 seconds later, your entire site becomes a visual graph. Supports incremental rebuilds and scheduled cron updates.
+Click "Build Graph" and in ~10-30 seconds your site becomes a visual graph. Supports incremental rebuilds and scheduled cron updates.
 
 = Interactive Graph Explorer =
-Explore your content visually using Cytoscape.js. Search for nodes by label, click for details, zoom and pan. Color-coded by content type (posts, pages, terms, users).
+Explore with Cytoscape.js — search by label, click for details, zoom and pan. Colour-coded by content type.
 
-= Visual Theming & Styling =
-Style the graph to match your brand from the new Appearance tab: dark, light, auto, and WordPress-admin themes; per-type colors and icons (colorblind-safe defaults with automatic WCAG 2.2 contrast correction); color-by-type/community/degree modes; an interactive legend; edge style presets; layout presets; a minimap; keyboard navigation; hover focus with quick-info tooltips; optional directional edge-flow animation; and theme-aware PNG export. See `docs/visual-theming.md`.
+= Focused Exploration (1.1.0) =
+A full-bleed **Lens mode** hides admin chrome (F toggles; Esc exits) with a floating pill. **Depth-field focus** keeps a selected node's neighbourhood bright and fades the rest. **View presets** (Explore / Communities / Density) switch layout and encoding in one click. **Basis chips** re-colour by Type, Community or Degree. **Cluster level-of-detail** dims community members when zoomed out. An optional **auto-pilot tour** (reduced-motion-gated) walks the top-degree nodes.
+
+= Visual Theming =
+Style the graph from the Appearance tab: dark/light/auto/admin themes; per-type colours and icons (WCAG 2.2 contrast-safe); legend, edge and layout presets; minimap; keyboard navigation; tooltips; edge-flow animation; PNG export. See `docs/visual-theming.md`.
 
 = Content Gap Analysis =
-Discover orphan content (no internal links), thin topic clusters, and missing link opportunities. Generate actionable content strategy recommendations.
+Find orphan content, thin clusters and missing link opportunities, with content-strategy recommendations.
 
 = Six Export Formats =
-Download your graph as JSON (NetworkX), GraphML (Gephi/yEd), CSV, Neo4j Cypher, Obsidian vault, or standalone HTML page.
+JSON (NetworkX), GraphML (Gephi/yEd), CSV, Neo4j Cypher, Obsidian vault, and standalone HTML.
 
 = Schema.org JSON-LD =
-Automatic structured data injection for SEO — taxonomy terms as `about` and internal links as `relatedLink`.
+Structured data for SEO — terms as `about`, internal links as `relatedLink`.
 
 = Related Content Widget =
-Appends graph-neighbor posts to your content based on knowledge graph proximity.
+Appends graph-neighbour posts by knowledge-graph proximity.
 
 = REST API =
-Full programmatic access with 19 endpoints. Read endpoints require the `read` capability (all logged-in users), a valid assistant credential (`Authorization: Bearer cred_XXXXX.SECRET`, issued by the NV oOS base plugin when installed), or a valid guest token (guest tokens are provided by the NV oOS base plugin when installed); write endpoints require `manage_options`.
+19 endpoints. Read routes require the `read` capability, an assistant credential (`Authorization: Bearer cred_XXXXX.SECRET`, from the NV oOS base plugin), or a guest token; write routes require `manage_options`.
 
 = Extensible Tool System =
-14 built-in tools for graph operations: query, search, traverse, analyze, export. Addon plugins can register their own tools.
+14 built-in tools for query, search, traverse, analyse and export. Addons can register more.
 
 ### Addon Ecosystem (all optional)
 
-- **nvoos-content-graph-ai** — AI chat assistant with 13 AI providers, AI tools, embeddings, RAG, and agent memory
-- **nvoos-content-graph-ai-platform** — agents, skills, slash-commands, professions, A2A, ACP, and federation
+- **nvoos-content-graph-ai** — AI chat assistant, AI tools, embeddings, RAG and agent memory
+- **nvoos-content-graph-ai-platform** — agents, skills, slash-commands, A2A, ACP and federation
 
 == Installation ==
 
@@ -118,34 +119,30 @@ This plugin does not collect, store, or transmit any personal data by default. T
 
 == External services ==
 
-This plugin does not require any external service for its core functionality. All graph data is computed and stored on your own WordPress server.
+This plugin requires no external service for its core functionality. All graph data lives on your own WordPress server.
 
 **Wikidata (wikidata.org)**
 
-The optional "Resolve External Entity" tool and the Wikidata remote-source driver query the Wikidata API (`https://www.wikidata.org/w/api.php`) — only when you explicitly request an entity lookup by QID (e.g. Q42) or configure a Wikidata source.
+The optional "Resolve External Entity" tool and the Wikidata remote-source driver query `https://www.wikidata.org/w/api.php` — only on an explicit QID lookup (e.g. Q42) or a configured Wikidata source.
 
-- **What is sent:** the QID or entity identifier you provide, plus standard HTTP request metadata (your server's IP address, user agent).
-- **When:** only on your explicit request; never automatically or in the background.
-- **What it is used for:** fetching the entity's label, description, and sitelinks so it can be ingested as a graph node.
-- **Service provider:** Wikimedia Foundation — Terms of Use: https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use — Privacy Policy: https://foundation.wikimedia.org/wiki/Policy:Privacy_policy
+- **What is sent:** the QID you provide, plus standard HTTP metadata (server IP, user agent).
+- **When:** only on explicit request; never automatic or in the background.
+- **Used for:** fetching the entity's label, description and sitelinks as a node.
+- **Service provider:** Wikimedia Foundation — Terms: https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use — Privacy: https://foundation.wikimedia.org/wiki/Policy:Privacy_policy
 
 **User-configured remote sources (opt-in only)**
 
-When you configure a remote source driver (REST API, RSS/Sitemap feed, SPARQL endpoint, webhook receiver, etc.) in Settings, the plugin sends HTTP requests to the URLs you provide. What is sent depends entirely on the endpoint you configure. These requests happen only when you manually trigger a sync, schedule one, or receive a webhook. Remote source credentials (API keys, tokens, passwords) are stored in the database encrypted with AES-256-GCM via the OpenSSL PHP extension.
+When you configure a remote source driver (REST API, RSS/Sitemap feed, SPARQL endpoint, webhook receiver, etc.) the plugin sends HTTP requests to the URLs you provide. What is sent depends on the endpoint; requests happen only on a manual sync, scheduled sync, or received webhook. Credentials are encrypted (AES-256-GCM via OpenSSL).
 
 **Stripe payments (opt-in only)**
 
-The "Get NV oOS Complete" buttons on the plugin's settings page open an optional checkout for the NV oOS Complete plugin bundle — the full NV oOS plugin (base + Pro) installed as a separate plugin. Card and payment details are entered directly on Stripe's servers (`js.stripe.com` iframe); the plugin never stores or transmits card data. Stripe.js is loaded only when the purchase modal is opened — merely visiting the settings page contacts no third party. The checkout is created and verified by the vendor's own server, operated by NV Digital Solutions on behalf of NV Digital Unlocked LLC (the seller of record); this plugin only sends the product name, your site URL, the Stripe payment ID, the purchasing administrator's email address, the buyer's declared country, and a timestamp recording your agreement to the Terms of Service to that service. For buyers in the EU, a billing address (street, city, optional postal code) is collected in the modal, attached to the payment for VAT records, and shown to the vendor on the license. A local purchase record (license key, payment ID, price paid, the purchasing administrator's email address, country, and the consent timestamp) is stored after the vendor confirms the payment. Payment is entirely optional — the core plugin is fully functional without it.
+The "Get NV oOS Complete" buttons open an optional checkout for the NV oOS Complete bundle — the full NV oOS plugin (base + Pro), installed as a separate plugin. Card details go directly to Stripe (`js.stripe.com` iframe); the plugin never stores or transmits card data. Stripe.js loads only when the purchase modal opens; visiting the settings page contacts no third party. The checkout is created and verified by the vendor's server (NV Digital Solutions for NV Digital Unlocked LLC, seller of record). The plugin sends the product name, site URL, Stripe payment ID, admin email, buyer's country, an optional EU billing address for VAT, and a consent timestamp. A local purchase record is stored after payment. Payment is optional — the core plugin works without it.
 
-- **Service provider:** Stripe, Inc. — Privacy Policy: https://stripe.com/privacy
+- **Service provider:** Stripe, Inc. — Privacy: https://stripe.com/privacy
 
-**Installing the NV oOS Complete bundle (manual install is the primary path)**
+**NV oOS Complete download**
 
-After a successful purchase you can download the NV oOS Complete ZIP and install it manually via **Plugins → Add New Plugin → Upload Plugin** — this is the recommended, fully transparent path. The plugin also offers an optional automatic installation (a convenience that downloads the ZIP and runs WordPress' built-in installer for you). Either way, the ZIP comes from a signed, short-lived URL provided by the vendor's checkout service (which serves the package from the project's GitHub release page, `github.com`). No data is sent to GitHub.
-
-**Free base version download**
-
-The purchase modal also offers a "Get the free NV oOS base version — no payment required" link. It opens the project's GitHub release page (`github.com/nvdigitalsolutions/mcp-ai-wpoos`) in a new browser tab so you can download the free base plugin yourself. The link is fetched entirely by your browser — the plugin sends no data to GitHub and contacts no server when the link is shown.
+After purchase the Complete ZIP is offered for manual install via **Plugins → Add New Plugin → Upload Plugin**; an optional auto-installer is also offered. The ZIP comes from a signed, short-lived URL served by the vendor (backed by the GitHub release page, `github.com`). No data is sent to GitHub. A "Get the free NV oOS base version" link opens that release page; the plugin sends nothing to GitHub.
 
 == Third-Party Libraries ==
 
@@ -166,101 +163,17 @@ All libraries are served locally from `assets/vendor/` and never loaded from thi
 4. Sources — choose which post types and content types are indexed
 5. Frontend embed — the [nvoos_graph] shortcode on any page
 6. Graph Explorer — interactive Cytoscape.js visualization with search and node details
+7. Lens mode — a full-bleed stage with the admin chrome hidden and a floating Fit/Exit pill
+8. View presets and basis chips — switch layout and encoding, re-colour by Type, Community or Degree
+9. Auto-pilot tour — focuses top-degree nodes in turn with the neighbourhood brightened and a depth-field focus
 
 == Changelog ==
 
-= 1.0.13 — 2026-12-15 =
-* Fixed: the Related Content widget no longer shows navigation links such as "Home" — the front page, the posts page, the site home URL, and unpublished entries are now excluded from related candidates, and the widget is no longer appended to the front page itself
-* Added: nvoos_content_graph_related_nodes filter for curating or reordering the rendered related entries
+= 1.1.0 — 2026-12-24 =
+* Added: "continuous lens" exploration — full-bleed Lens mode (F toggles, Esc exits) with a floating Fit/Exit pill, depth-field focus that keeps a selected node's neighbourhood bright and fades the rest, view presets (Explore / Communities / Density), basis chips (Type / Community / Degree), cluster level-of-detail on zoom, and an optional reduced-motion-gated auto-pilot tour
+* Added: new visual_* settings (lens_enabled, depth_focus, cluster_mode, cluster_collapse_below, cluster_expand_above, tour_enabled, tour_interval_ms) with defaults and sanitization; the GET /graph/visual-config route now returns these keys plus `views`
+* Added: shortcode/block attributes `lens` and `depth_focus`
+* Added: `nvoos_content_graph/views` filter for addons to register custom view presets
+* No new outbound call, no new CDN, no new bundled dependency (wp.org compliant)
 
-= 1.0.12 — 2026-10-24 =
-* Fixed: guest tokens are validated again on every read route — the check now reads the token from the X-WP-MCP-AI-Guest header (or guest_token parameter) and validates it through the base plugin's WP_MCP_AI_Shortcode::validate_guest_token(), so headless guest sessions no longer receive 401s
-* Added: the plugin now self-declares as the memory-graph bridge for the base plugin's memory provenance and RRF fusion streams, giving graph-backed memory provenance and hybrid recall when the base plugin is active (inert on standalone installs)
-
-= 1.0.11 — 2026-10-11 =
-* New read-only GET /graph/visual-config REST route returning the explorer's display and theme config (visual tokens, presets, height, node budget) for headless surfaces such as the NV oOS Pro SPA
-* Read routes (/graph, /nodes, /nodes/{id}, /edges, /search, /retrieve, /resolve, /graph/visual-config) now also accept NV oOS assistant credentials (Authorization: Bearer cred_XXXXX.SECRET) alongside logged-in users and guest tokens; write routes remain manage_options-only
-
-= 1.0.10 — 2026-10-09 =
-* Excluded sources are now removed from the graph on rebuild: un-checking a post type or JetEngine Custom Content Type on the Sources tab prunes its existing nodes and edges on the next Rebuild Graph run
-* Opt-in post types are now captured: post types checked on the Sources tab (e.g. JetEngine CPTs) are merged into detection instead of being silently ignored, and exclusions are honored
-* Auto-rebuild on post save no longer indexes posts of excluded post types
-
-= 1.0.9 — 2026-10-08 =
-* Loading indicator in the purchase modal: the pay area shows a spinner until Stripe's Payment Element mounts, so slower sites never present an empty card slot
-* Free base-version download link at the bottom of the checkout ("Get the free NV oOS base version — no payment required")
-* Development-status note in the purchase modal: NV oOS is still in active development and testing, and purchases are covered by the 30-day money-back guarantee
-* Remote source drivers overhauled: fixed config schemas and double-encoded lookup terms for Generic REST, Wikidata, SPARQL, and RSS/Sitemap sources; new pagination/auth options; inline Test Connection results; select-type schema fields
-* Rebuild cron scheduling moved from plugins_loaded to init, preventing the "translation loading triggered too early" notice when WooCommerce is active
-
-= 1.0.8 — 2026-09-13 =
-* Fixed Stripe checkout failing for non-EU buyers: the Payment Element no longer requires a billing-address country that the modal only collects from EU buyers
-* Already-licensed sites can no longer start a new payment: the purchase modal shows the existing license instead of a chargeable Stripe form
-
-= 1.0.7 — 2026-09-12 =
-* Checkout consent checkbox (Terms of Service + 30-day refund policy) and buyer-email collection with Stripe receipt delivery
-* Buyer country and conditional EU billing address (VAT records) collected in the purchase modal
-* Manual ZIP download offered after purchase alongside the automatic installer; manual install documented as the primary path
-* Roadmap link in the purchase modal; release-notes link and support email on the purchase success screen
-* Updated privacy disclosures (buyer email, country, EU billing address, and Terms consent timestamp sent to the checkout service)
-* Purchase modal price now syncs from the vendor's configured price (fallback default $34.99)
-* NV Digital Unlocked LLC named as the seller of record in checkout copy and disclosures
-* "Introductory price — prices are subject to change" note added to the purchase modal
-
-= 1.0.6 — 2026-09-08 =
-* Checkout now delivers the NV oOS Complete plugin bundle (base + Pro as a separate plugin) instead of the companion AI addon
-* The installer refuses to create a second copy of NV oOS when the base plugin is already installed on the site
-* Updated privacy disclosures for the checkout flow
-
-= 1.0.5 — 2026-09-08 =
-* Agent Memory Bridge: memories stored by the NV oOS base+Pro plugin (`wp_mcp_ai_memory_stored`) are now projected into the knowledge graph as `memory:*` nodes with agent/wing/room edges
-* Graph-ranked memory retrieval seam for the NV oOS `wake_up_context` tool (`wp_mcp_ai_wake_up_context_graph_retriever` filter)
-* New `Db::tablesInstalled()` schema probe; PHPUnit coverage for the bridge and its schema-absent degradation
-
-= 1.0.4 — 2026-09-05 =
-* New Appearance tab: themes (dark/light/auto/admin), per-type color and icon overrides, WCAG contrast report, and one-click style presets
-* Icon glyphs and legend panel in the graph explorer; color-by type/community/degree/monochrome modes
-* Relationship-aware edge styling (color families, arrowheads, tapered, haystack density mode) and edge labels
-* Minimap, zoom controls, layout presets, keyboard navigation, reduced-motion support, view persistence, and theme-aware PNG export
-* New `GET /edges` REST endpoint; front-end shortcode/block visual attributes (`theme`, `color_by`, `show_legend`, `show_icons`, `show_edges`, `edge_style`)
-* Stripe checkout for the AI addon (payments via the vendor checkout API; no Stripe keys ship in the plugin; Stripe.js loads only when the purchase modal opens)
-
-= 1.0.3 — 2026-08-20 =
-* Encrypt remote-source credentials (AES-256-GCM) before storing them
-* Fix `[nvoos_graph]` shortcode and block embed (invalid inline script)
-* Wire the Scheduled Rebuild setting to WP-Cron (new "Never" option)
-* Fix the admin Test button and REST /test endpoint (now use per-source credentials)
-* Reject unknown drivers and sanitize config in both source-creation paths
-* Re-validate redirects against the SSRF guard
-* Preserve external_id, source_slug, confidence, and expires_at on node updates
-* Remote Sources modal now renders schema field types correctly
-* Remove the unregistered Graph Explorer admin page (embedded in Settings)
-* Ship the Composer autoloader intact in distribution builds
-* Restrict tool-level auto-ingest to administrators
-* Add WordPress.org screenshot assets (.wordpress-org/assets)
-
-= 1.0.2 — 2026-08-18 =
-* Renamed from "NV oOS Graphify" to "NV oOS Content Graph" (new slug `nvoos-content-graph`)
-* Hardened Schema.org JSON-LD output against script-tag breakout
-* Restricted REST `/resolve` auto-ingest to administrators
-* Replaced inline admin JavaScript with enqueued asset
-* Added external-services disclosure (Wikidata terms and privacy policy)
-* Field-map validation is now self-contained (no legacy addon dependency)
-* Embeddings reindexing bridges to the AI addon's embedding service
-
-= 1.0.0 — 2026-06-05 =
-* Initial standalone release
-* PSR-4 architecture: `NvoosContentGraph\` namespace
-* 5 custom database tables with dbDelta() migrations
-* 14 built-in tools implementing `NvoosContentGraph\Contracts\Tool`
-* 14 REST API endpoints at `/wp-json/nvoos-content-graph/v1/`
-* Cytoscape.js graph explorer (admin + frontend)
-* Tabbed settings page with per-tab sanitisation
-* 6 export formats (JSON, GraphML, CSV, Neo4j, Obsidian, HTML)
-* Schema.org JSON-LD injection for SEO
-* Related content widget based on graph proximity
-* Louvain community detection + content gap analysis
-* `[nvoos_graph]` shortcode + Gutenberg block
-* JetEngine Custom Content Type (CCT) support
-* WordPress multisite compatible
-* PHP 8.1+, WordPress 6.5+, GPL-3.0-or-later
+Older changelog entries: see changelog.txt.
