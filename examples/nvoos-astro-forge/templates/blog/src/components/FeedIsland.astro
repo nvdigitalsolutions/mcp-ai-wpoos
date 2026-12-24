@@ -85,9 +85,13 @@ const Wrapper = tag;
 		fetch(route, { credentials: 'same-origin' })
 			.then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
 			.then((data) => {
-				const items = Array.isArray(data && data.items) ? data.items.slice(0, maxItems) : [];
-				if (!items.length) return;
-				itemsEl.innerHTML = items.map((item) => {
+				// Keep the WHOLE list so a topic filter can filter first and slice
+				// second (the design: `k = items.filter(category)` then `k.slice(0, n)`).
+				// Slicing at fetch time made every topic whose items sat beyond the
+				// first `maxItems` look empty (the wire has 1 cannabis item at ~#30).
+				const all = Array.isArray(data && data.items) ? data.items : [];
+				if (!all.length) return;
+				const cardHtml = (item) => {
 					const img = item.image_url && imageAllowed(item.image_url)
 						? `<figure class="feed-card__media"><img class="feed-card__image" src="${esc(item.image_url)}" alt="" loading="lazy" decoding="async"></figure>`
 						: '';
@@ -120,13 +124,14 @@ const Wrapper = tag;
 					// carries `summary` / `publisher` / `url`. Accept both.
 					const summary = item.summary || item.content || '';
 					return `<article class="feed-card" data-category="${esc(String(catRaw || '').toLowerCase())}">${img}<div class="feed-card__body">${metaRow}${titleText}${showSummary && summary ? `<p class="feed-summary">${esc(summary)}</p>` : ''}${sourceLink}</div></article>`;
-				}).join('');
-				// The wire band's composition (the design's `wire-band` / `wire-col`):
-				// row 1 is a feature column beside two stacked text columns; row 2 is a
-				// feature, a stacked text column and a second feature. A flat 3-column
-				// grid of nine image cards wraps into three rows (≈950px against the
-				// design's 830). Regroup only inside the wire band.
-				if (root.closest('#wire')) {
+				};
+				const compose = () => {
+					// The wire band's composition (the design's `wire-band` / `wire-col`):
+					// row 1 is a feature column beside two stacked text columns; row 2 is a
+					// feature, a stacked text column and a second feature. A flat 3-column
+					// grid of nine image cards wraps into three rows (≈950px against the
+					// design's 830). Regroup only inside the wire band.
+					if (!root.closest('#wire')) return;
 					const cards = [...itemsEl.children];
 					// The design's composition is image-led: a feature (the card with a
 					// thumbnail) beside text columns. Pick features first, then fill the
@@ -176,7 +181,17 @@ const Wrapper = tag;
 						}
 						itemsEl.replaceChildren(...rows);
 					}
-				}
+				};
+				const render = (list) => {
+					itemsEl.innerHTML = list.slice(0, maxItems).map(cardHtml).join('');
+					compose();
+				};
+				// The full list + a re-render hook, so the wire-band filter (and any
+				// other band filter) can filter the WHOLE feed and slice after — the
+				// design's order — instead of hiding among the already-sliced cards.
+				itemsEl.__feedAll = all;
+				itemsEl.__feedRender = (list) => render(list);
+				render(all);
 				emptyEl.hidden = true;
 			})
 			.catch(() => { /* progressive enhancement: the empty state stays */ });

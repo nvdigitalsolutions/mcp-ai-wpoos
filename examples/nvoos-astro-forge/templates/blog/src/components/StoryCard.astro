@@ -61,9 +61,12 @@ const href = postPath(post, shape);
 const excerpt = post.data.excerpt ?? post.data.seoDescription ?? '';
 const eyebrowText = eyebrow ?? post.data.categories?.[0];
 const categoriesAttr = (post.data.categories ?? []).join(' ').toLowerCase();
+// The post date as a sortable attribute (the section page's Newest/Oldest sort
+// reads it; the visible date in `tiny-meta` is a formatted <time>).
+const dateAttr = post.data.date ? String(post.data.date).slice(0, 10) : undefined;
 ---
 
-<article class:list={['story-card', featured && 'story-card--featured', aspect === '3:2' && 'story-card--ratio-32']} data-categories={categoriesAttr || undefined}>
+<article class:list={['story-card', featured && 'story-card--featured', aspect === '3:2' && 'story-card--ratio-32']} data-categories={categoriesAttr || undefined} data-date={dateAttr}>
 	<div class="story-card__image-wrap">
 		{post.data.featuredImage && (
 			<a class="story-card__media" href={href} tabindex="-1" aria-hidden="true">

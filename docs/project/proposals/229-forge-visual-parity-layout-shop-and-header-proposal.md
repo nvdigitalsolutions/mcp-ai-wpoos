@@ -725,3 +725,45 @@ hand-designed front page), class coverage 198/198, page structure clean.
 classes (`advertise-layout`, `format-grid`, `format-card`, `enquiry-panel`) do
 not exist in the forge CSS yet — so it is intentionally not seeded here; it
 needs the matching component + CSS before the copy lands.
+
+### 8.19 Sixteenth increment — the filters (wire topics, home archive, section sort) (2026-12-24)
+
+Three separate filters were inert or dropped content. The fixes follow the
+design's own semantics, read out of its SPA bundle.
+
+**What the design does (measured from `main.a400f807.js`):**
+
+- The wire band's topics are `["all","market","cannabis","crypto","ai",
+  "psychedelics","frontpages","business"]`, the last two labelled "World Front
+  Pages" / "World Business". It **filters the whole feed first, then slices**:
+  `k = "all"===c ? … : items.filter(e => e.category === c); N = k.slice(0, 12)`.
+- The home archive's pills are `["All stories","Business","Culture","Wellness","Grow"]`
+  and selecting one **swaps in that section's own list** (`edit_filters[name]`,
+  6 each, served by `/api/v1/edition`) — it does not hide cards.
+- The world pills are a **different source**: `/api/v1/front-pages?scope=world|business`
+  (a `frontpages` viewer with `publication`/`country`/`detail_url`, `fp-*`/`fpv-*`
+  classes), not the wire feed.
+
+**Bugs and fixes:**
+
+| Filter | Was | Now |
+|---|---|---|
+| Wire topic pills (`/` + `/news/`) | hid by `data-category` among the already-sliced 12 → `cannabis`/`psychedelics` read 0, `world-*` had no data | `FeedIsland` keeps the **whole list** and exposes `__feedAll` / `__feedRender`; the pill filters the full feed then slices + re-composes (design order) |
+| `?topic=` deep link (`/news/`) | same slice-only hide | uses the same full-list re-render hook |
+| Home archive pills | hid among 6 posts → `culture`/`grow` read 0 | one hidden `StoryGrid` **per section** (category-matched, 6 each), swapped on pill click (the design's `edit_filters`); new `.home-archive__panel` style |
+| Section page **Newest/Oldest** sort | `<select data-section-sort>` had **no handler** | `StoryCard` emits `data-date`; the sort reorders the grid's cards client-side |
+| World pills (`world-front`, `world-business`) | wrong values, no data | removed from `/news/` — every visible pill now works (the front-pages viewer is a separate feature, below) |
+
+**Verified in a local build (Playwright against `dist/client`):** `/news/`
+cannabis **1**, crypto 3, psychedelics 1, ai 12, market 9; home archive
+business/culture/wellness/grow each **6 cards**; the home wire band cannabis 1;
+section sort `oldest` flips the date order (2023-03-10 → 2021-08-06).
+`forge verify --minimal` → **13/16**, class coverage 199/199, page structure
+clean.
+
+**Follow-up (recorded, not built): the front-pages world viewer.** The design's
+`/news` swaps the wire band for a `frontpages` panel (`fp-card` / `fp-search` /
+`fpv-*`) fed by `/api/v1/front-pages?scope=world|business` (items:
+`{publication,country,image_url,detail_url,freshness}` — a different card shape
+than the wire list). It needs its own feed route + card + CSS before the two
+world pills can return.

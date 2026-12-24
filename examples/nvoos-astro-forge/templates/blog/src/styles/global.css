@@ -6374,6 +6374,17 @@ h3.legacy-heading {
 	gap: 0.5rem;
 }
 
+/* Each section pill swaps in its own story grid (the design's edit_filters).
+   `[hidden]` already hides the inactive panels; this rule exists so the panel
+   class is styled (the class-audit gate) and carries the section heading gap. */
+.home-archive__panel {
+	display: block;
+}
+
+.home-archive__panel[hidden] {
+	display: none;
+}
+
 .home-archive__more {
 	margin: 0;
 }

@@ -57,24 +57,38 @@ const pageUrl = Astro.site ? new URL('/news/', Astro.site).href : undefined;
 		if (!topic) return;
 		const list = document.querySelector('.news-page .feed-island');
 		if (!list) return;
+		const itemsEl = list.querySelector('[data-feed-items]');
 		const apply = () => {
-			let shown = 0;
-			for (const card of list.querySelectorAll('.feed-card')) {
-				const cat = (card.getAttribute('data-category') || '').toLowerCase();
-				const on = cat === topic.toLowerCase();
-				card.hidden = !on;
-				if (on) shown++;
+			const want = topic.toLowerCase();
+			// Proposal 229 §8.19 — filter the WHOLE feed then slice (the design's
+			// order), so a topic whose items sit beyond the first 12 still shows.
+			const all = itemsEl && itemsEl.__feedAll;
+			const render = itemsEl && itemsEl.__feedRender;
+			if (Array.isArray(all) && typeof render === 'function') {
+				const categoryOf = (item) => String(
+					item.category || (Array.isArray(item.categories) ? item.categories[0] : '') || item.label || ''
+				).toLowerCase();
+				const list2 = all.filter((item) => categoryOf(item) === want);
+				render(list2);
+				const empty = list.querySelector('[data-feed-empty]');
+				if (empty) {
+					empty.textContent = 'No headlines for this topic right now.';
+					empty.hidden = list2.length > 0;
+				}
+				return true;
 			}
-			const empty = list.querySelector('[data-feed-empty]');
-			if (!shown && empty) {
-				empty.textContent = 'No headlines for this topic right now.';
-				empty.hidden = false;
-			}
+			return false;
 		};
-		apply();
+		if (apply()) return;
 		// The island renders asynchronously after load — re-apply once it fills.
-		const observer = new MutationObserver(() => apply());
-		const items = list.querySelector('[data-feed-items]');
-		if (items) observer.observe(items, { childList: true });
+		let done = false;
+		const observer = new MutationObserver(() => {
+			if (done) return;
+			if (apply()) {
+				done = true;
+				observer.disconnect();
+			}
+		});
+		if (itemsEl) observer.observe(itemsEl, { childList: true, subtree: true });
 	})();
 </script>

@@ -83,6 +83,22 @@ const categoryOf = ( slug: string, fallback: string ): string =>
 const culturePosts = byCategory( categoryOf( 'culture', 'culture' ) );
 const recipePosts = byCategory( categoryOf( 'recipes', 'cooking' ) );
 
+// Proposal 229 §8.19 — the archive's section filter (the design's `edit_filters`):
+// each pill SWAPS IN that section's list (6 stories) instead of hiding one of
+// the 6 "All stories" cards. The design serves `edit_filters[name]` from
+// `/edition`; the forge renders one hidden StoryGrid per section from the same
+// post collection (the section's own posts, category-matched), so every pill
+// has content. The four pills match the design's `gi` array.
+const archiveFilterDefs = [
+	{ slug: 'business', label: 'Business' },
+	{ slug: 'culture', label: 'Culture' },
+	{ slug: 'wellness', label: 'Wellness' },
+	{ slug: 'grow', label: 'Grow' },
+].map( ( def ) => ( {
+	...def,
+	posts: byCategory( categoryOf( def.slug, def.slug ) ).slice( 0, archiveLimit ),
+} ) );
+
 // The archive index URL: `/latest/` when the profile opted into the design's
 // archive route (Proposal 227 §A), else the legacy `/posts/` index. Link the
 // canonical URL directly — never route the reader through a 301.
@@ -174,12 +190,22 @@ const storeOrigin = ( ( manifest as { collections?: Array< { slug?: string; rest
 			<PostArchiveHeading title={archiveTitle.endsWith('.') ? archiveTitle : `${archiveTitle}.`} eyebrow="Original NUGL stories · Dates as first published" />
 			<div class="filter-row home-archive__filters" role="group" aria-label="Filter NUGL stories">
 				<button class="filter-pill active" type="button" aria-pressed="true" data-archive-filter="all">All stories</button>
-				<button class="filter-pill" type="button" aria-pressed="false" data-archive-filter="business">Business</button>
-				<button class="filter-pill" type="button" aria-pressed="false" data-archive-filter="culture">Culture</button>
-				<button class="filter-pill" type="button" aria-pressed="false" data-archive-filter="wellness">Wellness</button>
-				<button class="filter-pill" type="button" aria-pressed="false" data-archive-filter="grow">Grow</button>
+				{ archiveFilterDefs.map( ( def ) => (
+					<button class="filter-pill" type="button" aria-pressed="false" data-archive-filter={def.slug}>{def.label}</button>
+				) ) }
 			</div>
-			<StoryGrid posts={archivePosts} heading={true} />
+			<div class="home-archive__panel" data-archive-panel="all">
+				<StoryGrid posts={archivePosts} heading={true} />
+			</div>
+			{ archiveFilterDefs.map( ( def ) => (
+				<div class="home-archive__panel" data-archive-panel={def.slug} hidden>
+					{ def.posts.length > 0 ? (
+						<StoryGrid posts={def.posts} heading={true} />
+					) : (
+						<p class="notice">No { def.label } stories yet.</p>
+					) }
+				</div>
+			) ) }
 			<p class="home-archive__more"><a href={allStoriesHref}>Explore the NUGL Archive</a></p>
 		</section>
 	)}
@@ -189,15 +215,17 @@ const storeOrigin = ( ( manifest as { collections?: Array< { slug?: string; rest
 			if ( ! band ) return;
 			const pills = [...band.querySelectorAll( '[data-archive-filter]' )];
 			if ( ! pills.length ) return;
+			const panels = [...band.querySelectorAll( '[data-archive-panel]' )];
 			const apply = ( value ) => {
 				for ( const pill of pills ) {
 					const on = pill.getAttribute( 'data-archive-filter' ) === value;
 					pill.classList.toggle( 'active', on );
 					pill.setAttribute( 'aria-pressed', on ? 'true' : 'false' );
 				}
-				for ( const card of band.querySelectorAll( '.story-card' ) ) {
-					const cats = ( card.getAttribute( 'data-categories' ) || '' ).split( ' ' );
-					card.hidden = value !== 'all' && ! cats.includes( value );
+				// Each pill swaps in that section's list (the design's edit_filters);
+				// the `all` panel holds the latest stories.
+				for ( const panel of panels ) {
+					panel.hidden = panel.getAttribute( 'data-archive-panel' ) !== value;
 				}
 			};
 			band.addEventListener( 'click', ( event ) => {

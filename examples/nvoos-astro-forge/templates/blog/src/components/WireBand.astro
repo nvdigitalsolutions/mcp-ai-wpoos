@@ -64,31 +64,48 @@ const titleRest = titleParts.length > 1 ? titleParts.slice( 1 ).join( ' ' ) : ti
 		</div>
 	</div>
 </section>
-<script is:inline>
-	(() => {
-		const band = document.getElementById( 'wire' );
-		if ( ! band ) return;
-		const pills = [...band.querySelectorAll( '[data-wire-filter]' )];
-		if ( ! pills.length ) return;
-		const apply = ( value ) => {
-			for ( const pill of pills ) {
-				const on = pill.getAttribute( 'data-wire-filter' ) === value;
-				pill.classList.toggle( 'active', on );
-				pill.setAttribute( 'aria-pressed', on ? 'true' : 'false' );
-			}
-			let visible = 0;
-			for ( const card of band.querySelectorAll( '.feed-card' ) ) {
-				const cat = card.getAttribute( 'data-category' ) || '';
-				const match = value === 'all' || cat === value;
-				card.hidden = ! match;
-				if ( match ) visible++;
-			}
-			const empty = band.querySelector( '[data-wire-filter-empty]' );
-			if ( empty ) empty.hidden = ! ( value !== 'all' && visible === 0 );
-		};
-		band.addEventListener( 'click', ( event ) => {
-			const pill = event.target.closest( '[data-wire-filter]' );
-			if ( pill ) apply( pill.getAttribute( 'data-wire-filter' ) );
-		} );
-	})();
-</script>
+	<script is:inline>
+		(() => {
+			const band = document.getElementById( 'wire' );
+			if ( ! band ) return;
+			const pills = [...band.querySelectorAll( '[data-wire-filter]' )];
+			if ( ! pills.length ) return;
+			const itemsEl = band.querySelector( '[data-feed-items]' );
+			const categoryOf = ( item ) => {
+				const raw = item.category || ( Array.isArray( item.categories ) ? item.categories[ 0 ] : '' ) || item.label || '';
+				return String( raw ).toLowerCase();
+			};
+			const apply = ( value ) => {
+				for ( const pill of pills ) {
+					const on = pill.getAttribute( 'data-wire-filter' ) === value;
+					pill.classList.toggle( 'active', on );
+					pill.setAttribute( 'aria-pressed', on ? 'true' : 'false' );
+				}
+				const all = itemsEl && itemsEl.__feedAll;
+				const render = itemsEl && itemsEl.__feedRender;
+				let visible = 0;
+				if ( Array.isArray( all ) && typeof render === 'function' ) {
+					// Filter the WHOLE list first, then slice/compose — the design's
+					// order (`k = items.filter(category)` then `k.slice(0, n)`). Filtering
+					// only the 12 rendered cards made a topic with few items look empty.
+					const list = value === 'all' ? all : all.filter( ( item ) => categoryOf( item ) === value );
+					visible = list.length;
+					render( list );
+				} else {
+					// Progressive enhancement: the island has not filled yet (or failed)
+					// — fall back to hiding among whatever cards exist.
+					for ( const card of band.querySelectorAll( '.feed-card' ) ) {
+						const match = value === 'all' || ( card.getAttribute( 'data-category' ) || '' ) === value;
+						card.hidden = ! match;
+						if ( match ) visible++;
+					}
+				}
+				const empty = band.querySelector( '[data-wire-filter-empty]' );
+				if ( empty ) empty.hidden = ! ( value !== 'all' && visible === 0 );
+			};
+			band.addEventListener( 'click', ( event ) => {
+				const pill = event.target.closest( '[data-wire-filter]' );
+				if ( pill ) apply( pill.getAttribute( 'data-wire-filter' ) );
+			} );
+		})();
+	</script>

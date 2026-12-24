@@ -26,6 +26,13 @@ interface Props {
 	digestFeed?: string;
 	/** Render the newsletter band under the wire (the design does). */
 	showNewsletter?: boolean;
+	/**
+	 * Extra topic pills beyond the five wire categories. The design's world pills
+	 * (`frontpages` / `business`) read a SEPARATE source (`/front-pages?scope=`),
+	 * not the wire feed — so they only render when a feed for that source is
+	 * declared. Passing none (the default) keeps every visible pill working.
+	 */
+	extraPills?: Array<{ value: string; label: string }>;
 }
 
 const {
@@ -39,6 +46,7 @@ const {
 	maxItems = 12,
 	digestFeed,
 	showNewsletter = false,
+	extraPills = [],
 } = Astro.props;
 ---
 
@@ -46,6 +54,6 @@ const {
 	<div class="wrap news-page__head">
 		<PageHeader eyebrow={eyebrow} title={title} lede={lede} />
 	</div>
-	<WireBand name={name} imageHosts={imageHosts} maxItems={maxItems} extraPills={[ { value: 'world-front', label: 'World Front Pages' }, { value: 'world-business', label: 'World Business' } ]} />
+	<WireBand name={name} imageHosts={imageHosts} maxItems={maxItems} extraPills={extraPills} />
 	{showNewsletter && <NewsletterBand feed={digestFeed ?? name} />}
 </article>

@@ -138,3 +138,25 @@ const {
 		});
 	})();
 </script>
+<script is:inline>
+	// Proposal 229 §8.19 — the section page's Newest/Oldest sort. The <select>
+	// had no handler: it was inert. Reorder the story grid's cards by their
+	// `data-date` (StoryCard emits it); the grid is server-rendered so this is
+	// a DOM reorder, no fetch.
+	(() => {
+		const sort = document.querySelector('.section-wire-page [data-section-sort]');
+		if (!sort) return;
+		const grid = document.querySelector('.section-wire-page .section-stories .story-grid');
+		if (!grid) return;
+		const cards = [...grid.children];
+		sort.addEventListener('change', () => {
+			const oldest = sort.value === 'oldest';
+			const sorted = [...cards].sort((a, b) => {
+				const da = a.getAttribute('data-date') || '';
+				const db = b.getAttribute('data-date') || '';
+				return oldest ? da.localeCompare(db) : db.localeCompare(da);
+			});
+			sorted.forEach((card) => grid.appendChild(card));
+		});
+	})();
+</script>
