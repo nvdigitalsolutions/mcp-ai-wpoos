@@ -158,7 +158,7 @@ const Wrapper = tag;
 							return `<a class="dose-link" data-testid="recipe-dose-link" href="/tools/edible-dosage-calculator?${esc(q.toString())}">Check the dose →</a>`;
 						})()
 						: '';
-					return `<article class="feed-card" data-category="${esc(String(catRaw || '').toLowerCase())}">${img}<div class="feed-card__body">${metaRow}${titleText}${showSummary && summary ? `<p class="feed-summary">${esc(summary)}</p>` : ''}${sourceLink}</div>${dose}</article>`;
+					return `<article class="feed-card news-card ${img ? 'has-img' : 'is-text'}" data-category="${esc(String(catRaw || '').toLowerCase())}">${img}<div class="feed-card__body">${metaRow}${titleText}${showSummary && summary ? `<p class="feed-summary">${esc(summary)}</p>` : ''}${sourceLink}</div>${dose}</article>`;
 				};
 				const compose = () => {
 					// Proposal 229 §8.21 — the design's band composition, always run

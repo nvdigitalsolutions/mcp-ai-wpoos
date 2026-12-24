@@ -65,4 +65,14 @@ describe( 'parity follow-ups — archive newsletter, recipe dose link, advertise
 			expect( css ).toContain( cls );
 		}
 	} );
+
+	it( 'feed cards carry the design news-card alias and the has-img/is-text state', async () => {
+		const card = await readFile( path.join( src, 'components', 'FeedCard.astro' ), 'utf8' );
+		const island = await readFile( path.join( src, 'components', 'FeedIsland.astro' ), 'utf8' );
+		expect( card ).toContain( 'news-card' );
+		expect( card ).toContain( 'has-img' );
+		expect( card ).toContain( 'is-text' );
+		expect( island ).toContain( 'news-card' );
+		expect( island ).toContain( 'has-img' );
+	} );
 } );

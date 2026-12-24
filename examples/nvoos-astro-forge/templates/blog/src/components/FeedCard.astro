@@ -58,7 +58,7 @@ const formattedDate = ( () => {
 } )();
 ---
 
-<article class="feed-card">
+<article class={`feed-card news-card ${ imageUrl ? 'has-img' : 'is-text' }`}>
 	{
 		imageUrl ? (
 			<figure class="feed-card__media">
