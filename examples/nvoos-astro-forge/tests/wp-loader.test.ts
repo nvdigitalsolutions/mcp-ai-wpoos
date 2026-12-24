@@ -18,6 +18,7 @@ import {
 	contentSchema,
 	createWpLoader,
 	extractPayloadRaw,
+	extractRaw,
 	localEntryId,
 	payloadRestBase,
 	shopifyProductRow,
@@ -1231,5 +1232,32 @@ describe( 'slugify (D4 — limax, matches the velocity rule)', () => {
 	it( 'falls back to "item" for empty input', () => {
 		expect( slugify( '' ) ).toBe( 'item' );
 		expect( slugify( '---' ) ).toBe( 'item' );
+	} );
+} );
+
+describe( 'extractRaw — product category labels', () => {
+	it( 'keeps a products-api row\'s plain-string categories (collection + garment type)', () => {
+		// The products-api sets `categories: [collection, garment_type]` as plain
+		// label strings; the wc/v3 shape is `{ name }` objects. Accepting only the
+		// object shape dropped the labels, so the shop's collection chips and the
+		// card badge vanished (NUGL, 2026-12-24).
+		const raw = extractRaw( {
+			name: 'Kaya Botanical Tee',
+			slug: 'kaya-botanical-tee',
+			categories: [ 'Kaya', 'Tees' ],
+			type: 'Tees',
+		} );
+
+		expect( raw.categories ).toEqual( [ 'Kaya', 'Tees' ] );
+	} );
+
+	it( 'still reads wc/v3 `{ name }` category objects', () => {
+		const raw = extractRaw( {
+			name: 'Hoodie',
+			slug: 'hoodie',
+			categories: [ { name: 'Kaya' }, { name: 'Hoodies' } ],
+		} );
+
+		expect( raw.categories ).toEqual( [ 'Kaya', 'Hoodies' ] );
 	} );
 } );

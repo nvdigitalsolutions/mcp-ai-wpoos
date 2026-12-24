@@ -219,6 +219,8 @@ export function contentSchemaFor( passthrough: readonly string[] = [] ) {
 		shopUrl: z.string().optional(),
 		/** The product's vendor (Shopify's `vendor`; Woo's brand/collection label). */
 		vendor: z.string().optional(),
+		/** Proposal 229 — the product's collection label (a products-api row's `collection`, e.g. "Kaya"), kept separate from the garment type so the shop's Collection chips do not fill with types. */
+		collection: z.string().optional(),
 		/** Proposal 229 — "new" flag from a normalized product feed (`is_new`). */
 		isNew: z.boolean().optional(),
 		sku: z.string().optional(),
@@ -261,6 +263,7 @@ export function contentSchemaFor( passthrough: readonly string[] = [] ) {
 			productType: raw.productType,
 			shopUrl: raw.shopUrl,
 			vendor: raw.vendor,
+			collection: raw.collection,
 			isNew: raw.isNew,
 			sku: raw.sku,
 			categories: raw.categories,
@@ -988,6 +991,7 @@ interface RawEntry {
 	/** Proposal 229 — the Shopify product URL (Buy / quick-view links leave the forge). */
 	shopUrl?: string;
 	vendor?: string;
+	collection?: string;
 }
 
 /**
@@ -1029,7 +1033,14 @@ export function extractRaw(entry: Record<string, unknown>): RawEntry {
 		: [];
 	const wcCategories = Array.isArray(entry.categories)
 		? entry.categories
-				.map((category) => (category && typeof category === 'object' && 'name' in category ? String(category.name) : ''))
+				.map((category) => {
+					// A products-api row sets `categories` to plain label strings
+					// (`[collection, garment_type]`); a wc/v3 row sets `{ name }` objects.
+					// Accept both or the labels silently drop and the shop's collection
+					// chips + badges vanish.
+					if (typeof category === 'string') return category;
+					return category && typeof category === 'object' && 'name' in category ? String(category.name) : '';
+				})
 				.filter(Boolean)
 		: [];
 
@@ -1059,6 +1070,7 @@ export function extractRaw(entry: Record<string, unknown>): RawEntry {
 		images: wcImages.length > 0 ? wcImages : undefined,
 		shopUrl: typeof entry.permalink === 'string' ? entry.permalink : undefined,
 		vendor: typeof entry.vendor === 'string' ? entry.vendor : undefined,
+		collection: typeof entry.collection === 'string' ? entry.collection : undefined,
 	};
 }
 
@@ -1480,6 +1492,7 @@ async function loadProductsApiEntries(
 			// feed's URL in that shape so the product card gets its image.
 			images: (item.image ? [item.image] : item.images ?? []).map((src) => ({ src })),
 			vendor: item.vendor,
+			collection: item.collection,
 		};
 		const raw = extractRaw(row);
 		const modified = raw.modified || raw.date || '';
@@ -1505,6 +1518,7 @@ async function loadProductsApiEntries(
 				images: raw.images,
 				shopUrl: item.url,
 				vendor: item.vendor,
+				collection: item.collection,
 				isNew: item.is_new === true ? true : undefined,
 				truncated: truncated ? true : undefined,
 			},

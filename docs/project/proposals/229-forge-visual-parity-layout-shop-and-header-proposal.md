@@ -767,3 +767,41 @@ clean.
 `{publication,country,image_url,detail_url,freshness}` — a different card shape
 than the wire list). It needs its own feed route + card + CSS before the two
 world pills can return.
+
+### 8.20 Seventeenth increment — the shop facets + filters (2026-12-24)
+
+Measuring the design's `/shop/` against the forge found the **Collection chip
+row empty** and the card badge gone.
+
+**What the design does (from the bundle):** the `/shop/` page filters and sorts
+**server-side** through `/products?collection=&type=&sort=&page=&limit=24`,
+reading the API's own facet arrays — `collections: [{name,count}]`
+(`Kaya 129`, `Skillibeng 14`, `Tyson 2.0 2`, `NUGL 14`) and `types`
+(`Tees 96`, `Hoodies 13`, `Hats 24`, `Accessories 26`) — with four sorts
+(`featured`, `price_asc`, `price_desc`, `title`).
+
+**The bug:** the products-api row sets `categories: [collection, garment_type]`
+as **plain label strings**, but `extractRaw`'s `wcCategories` only accepted
+`{ name }` objects (the wc/v3 shape) and its fallback `extractCategorySlugs`
+needs `_embedded['wp:term']` — neither matched, so every product's `categories`
+was `undefined`. The collection chips tallied `tags` (now empty), the badge
+never rendered, and `data-search` held only the garment type.
+
+**Fixes:**
+- `extractRaw` accepts a plain string category too (keeps `{ name }` objects).
+- The products-api mapping carries the API's **`collection`** as its own field
+  (schema + transform + `extractRaw` + the loader row), so the Collection facet
+  no longer mixes in garment types (`tees`/`hats` were showing as collections).
+- `ShopGridPage` and `ShopRail` derive the Collection facet from `collection`,
+  the Type facet from `type`, include the collection in `data-search`, and the
+  card badge reads `collection` first.
+- `ShopGridPage` gains the design's fourth sort option **Name: A–Z**.
+
+**Verified in a local build (Playwright):** the chips now match the design
+exactly — collections Kaya 129 / NUGL 14 / Skillibeng 14 / Tyson 2.0 2, types
+Tees 96 / Hoodies 13 / Hats 24 / Accessories 26; the badge shows "Kaya
+collection"; the title sort orders A–Z. `forge verify --minimal` → **13/16**,
+class coverage 199/199. New `extractRaw` regression tests (55 in wp-loader).
+
+**Follow-up (not built):** the design paginates the shop (24/page, server-side);
+the forge renders all 159 products in one page and filters/sorts client-side.

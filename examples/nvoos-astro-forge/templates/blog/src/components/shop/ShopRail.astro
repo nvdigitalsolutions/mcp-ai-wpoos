@@ -31,6 +31,8 @@ interface Product {
 	tags?: string[];
 	vendor?: string;
 	isNew?: boolean;
+	/** The product's collection label (e.g. Kaya); the Collection facet reads this. */
+	collection?: string;
 }
 
 interface Props {
@@ -63,11 +65,12 @@ const norm = (value: string) => value.trim().toLowerCase();
 const collections: Record<string, { label: string; count: number }> = {};
 const types: Record<string, { label: string; count: number }> = {};
 for (const product of railProducts) {
-	for (const tag of product.tags ?? []) {
-		const key = norm(tag);
-		if (!key) continue;
-		collections[key] = collections[key] ?? { label: tag, count: 0 };
-		collections[key].count++;
+	if (product.collection) {
+		const key = norm(product.collection);
+		if (key) {
+			collections[key] = collections[key] ?? { label: product.collection, count: 0 };
+			collections[key].count++;
+		}
 	}
 	if (product.type) {
 		const key = norm(product.type);
@@ -181,7 +184,7 @@ const itemLabel = (product: Product): string => {
 						{railProducts.map((product, index) => {
 							const href = productHref(product);
 							const price = priceLabel(product.price);
-							const search = [product.type ?? '', ...(product.tags ?? [])].map(norm).join(' ');
+							const search = [product.type ?? '', product.collection ?? '', ...(product.tags ?? [])].map(norm).join(' ');
 							return (
 								<button
 									class="rail-item"

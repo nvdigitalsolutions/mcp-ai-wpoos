@@ -119,6 +119,7 @@ interface ShopProduct {
 	shopUrl?: string;
 	vendor?: string;
 	isNew?: boolean;
+	collection?: string;
 }
 const hasProductsCollection = ( manifest as { collections?: Array< { slug?: string } > } ).collections?.some(
 	( collection ) => collection.slug === 'products'
@@ -147,6 +148,7 @@ const railProducts = shopProducts
 		type: p.productType,
 		tags: p.categories,
 		vendor: p.vendor,
+		collection: p.collection,
 		isNew: (p as { isNew?: boolean }).isNew === true,
 	} ) );
 const storeOrigin = ( ( manifest as { collections?: Array< { slug?: string; restBase?: string; source?: string } > } ).collections ?? [] ).find(

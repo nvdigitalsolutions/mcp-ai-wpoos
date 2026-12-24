@@ -21,6 +21,8 @@ interface Product {
 	tags?: string[];
 	vendor?: string;
 	isNew?: boolean;
+	/** The product's collection label (e.g. Kaya); the Collection facet reads this. */
+	collection?: string;
 }
 
 interface Props {
@@ -67,7 +69,9 @@ const tally = ( values: string[] ): Array<{ key: string; label: string; count: n
 		.slice( 0, 6 )
 		.map( ( [ key, v ] ) => ( { key, label: v.label, count: v.count } ) );
 };
-const collections = tally( products.flatMap( ( p ) => p.tags ?? [] ) );
+const collections = tally(
+	products.map( ( p ) => p.collection ).filter( ( value ): value is string => Boolean( value ) )
+);
 const types = tally( products.flatMap( ( p ) => ( p.type ? [ p.type ] : [] ) ) );
 const total = products.length;
 ---
@@ -91,6 +95,7 @@ const total = products.length;
 					<option value="featured">Newest arrivals</option>
 					<option value="price-asc">Price: low to high</option>
 					<option value="price-desc">Price: high to low</option>
+					<option value="title">Name: A–Z</option>
 				</select>
 			</label>
 		</div>
@@ -121,7 +126,7 @@ const total = products.length;
 				{ products.map( ( product, index ) => {
 					const href = productHref( product );
 					const price = priceLabel( product.price );
-					const search = [ product.type ?? '', ...( product.tags ?? [] ) ].map( norm ).join( ' ' );
+					const search = [ product.type ?? '', product.collection ?? '', ...( product.tags ?? [] ) ].map( norm ).join( ' ' );
 					return (
 						<a
 							class="product-card"
@@ -137,7 +142,7 @@ const total = products.length;
 								{ product.image && (
 									<img src={ product.image } alt={ product.title } loading="lazy" decoding="async" width="350" height="350" />
 								) }
-								{ product.tags && product.tags[ 0 ] && <span class="product-badge">{ product.tags[ 0 ] } collection</span> }
+								{ ( product.collection ?? product.tags?.[ 0 ] ) && <span class="product-badge">{ product.collection ?? product.tags?.[ 0 ] } collection</span> }
 								{ product.isNew && <span class="new-badge">New</span> }
 							</div>
 							<div class="product-copy">
@@ -200,6 +205,9 @@ const total = products.length;
 				const pb = Number(b.getAttribute('data-price') || 0);
 				if (value === 'price-asc') return pa - pb;
 				if (value === 'price-desc') return pb - pa;
+				if (value === 'title') {
+					return (a.querySelector('h3')?.textContent || '').localeCompare(b.querySelector('h3')?.textContent || '');
+				}
 				return Number(a.getAttribute('data-index') || 0) - Number(b.getAttribute('data-index') || 0);
 			});
 			sorted.forEach((card) => grid.appendChild(card));

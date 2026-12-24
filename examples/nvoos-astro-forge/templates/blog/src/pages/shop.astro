@@ -26,6 +26,7 @@ interface ShopProduct {
 	shopUrl?: string;
 	vendor?: string;
 	isNew?: boolean;
+	collection?: string;
 }
 
 const productsCollection = (
@@ -43,6 +44,8 @@ let railProducts: Array<{
 	tags?: string[];
 	vendor?: string;
 	isNew?: boolean;
+	/** The product's collection label (e.g. Kaya) — kept apart from the garment type. */
+	collection?: string;
 }> = [];
 if (hasProducts) {
 	try {
@@ -59,6 +62,7 @@ if (hasProducts) {
 				type: p.productType,
 				tags: p.categories,
 				vendor: p.vendor,
+				collection: p.collection,
 				isNew: p.isNew === true,
 			}));
 	} catch {
