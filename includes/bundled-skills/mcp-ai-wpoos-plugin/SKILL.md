@@ -5,13 +5,13 @@ description: Operational guide for the NV oOS (Open Operator System) WordPress p
 license: Proprietary. See LICENSE.txt
 metadata:
   plugin: mcp-ai-wpoos
-  plugin-version: "1.2.40"
-  plugin-version-tested: "1.2.40"
-  last-updated: "2026-12-22"
+  plugin-version: "1.2.41"
+  plugin-version-tested: "1.2.41"
+  last-updated: "2026-12-25"
 ---
 # NV oOS Plugin — Docker/WSL2 Setup & Operational Guide
 
-> **Spec current as of v1.2.40** (last verified 2026-12-22). The console
+> **Spec current as of v1.2.41** (last verified 2026-12-25). The console
 > install at console.nvoos.cloud runs v1.2.15 with DeepSeek as the default
 > provider. Version-tagged facts are CI-enforced by
 > `tests/test-knowledge-base-facts-sync.php` for the shipped knowledge base.
@@ -917,7 +917,7 @@ Historical per-version release notes (v1.1.66 through v1.1.96) moved to
 [RELEASE-NOTES.md](RELEASE-NOTES.md) to keep SKILL.md under the Zed 100KB
 skill-size limit. Older quick notes (v1.1.93 through v1.2.34) moved to
 [reference/release-notes-archive.md](reference/release-notes-archive.md);
-the newest entries stay inline under `### v1.2.40` / `### v1.2.39` in
+the newest entries stay inline under `### v1.2.41` / `### v1.2.40` in
 Plugin Internals Reference. Append new version sections to
 [RELEASE-NOTES.md](RELEASE-NOTES.md), not here.
 
@@ -925,6 +925,35 @@ Plugin Internals Reference. Append new version sections to
 
 ## Plugin Internals Reference
 
+### v1.2.41 — Content Graph 1.0.14 continuous lens, ShedCloud client tier, gpt-6 research fix
+
+- **Content Graph 1.0.14 continuous lens exploration (Proposal 231, #9108/#9111)** —
+  six additive, opt-in explorer capabilities in the sub-project: `visual_lens_enabled`,
+  `visual_depth_focus`, `visual_color_by`, `visual_cluster_mode`, `visual_tour_enabled`
+  and `views` / `nvoos_content_graph/views`; shortcode atts `lens`, `depth_focus`,
+  new `visual_config()` keys. Two Proposal 065 npm packages (`nvoos-graph-theme`,
+  `nvoos-content-graph-client` 1.1.0). The release was briefly named 1.1.0 then
+  corrected to 1.0.14 per the wp.org live-version rule.
+- **ShedCloud client-app tier (Proposal 200, #9104)** — new `addons/shed-client`
+  0.1.0-alpha.1 (MIT MCP client, stdio→HTTP shim, tool-policy mirror + drift gate,
+  write gate requiring `confirmed: true`), `examples/nvoos-shed-pilot`; the MCP
+  Gateway rejects a tool name prefixed for an unbound site (Proposal 225, 3 tests,
+  no version bump under 0.6.0).
+- **`research_product` gpt-6 400 fix (#9102)** — the shared research-completion
+  trait matches `/^gpt-[5-9](?:\.|$)/` + o-series for the `max_completion_tokens`
+  rename; the OpenAI client gains a one-shot 400 `Unsupported parameter` self-heal.
+- **npm advisories (#9107/#9112/#9113)** — `parse5` 8.1.1, `es-toolkit` 1.53.1,
+  `sanitize-html` 2.18.2, `hono` 4.13.26, `domutils` 4.1.2, `postcss-selector-parser`
+  7.2.1, `axios` 1.23.0, `http-cache-semantics` 4.3.0; `saas-controller` npm 10 `ci`
+  fixed. **Media Studio** Live Preview blueprint + NV Digital palette (#9109/#9110);
+  WooCommerce `set_id()` attribute trap documented (#9103).
+- **Skills (#9100/#9105/#9106)** — `design-stitch-design-framework`,
+  `hermes-mcp-orchestration` + `hermes-bmad-context`, and the `skill-placement` guard.
+  Counts: tools unchanged (~413 base + ~1,471 Pro = ~1,884); addons 36 (new
+  `shed-client`); packages 30; skills 103; security classes 13; base REST controllers
+  37; catalog 2026.12.20 (266 models, 18 providers).
+
+### v1.2.40 — Robotics Mathematics Toolkit, Python media-worker sidecar, Docs Hub 0.17.2
 ### Bootstrap autoload & performance (v1.2.36+)
 
 - `includes/bootstrap/loader.php` skips loader-guarded class-only requires via
