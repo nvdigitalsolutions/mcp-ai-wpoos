@@ -43,16 +43,26 @@ interface Props {
 
 const {
 	products = [],
-	title = 'Wear what you’re about.',
+	title = 'Wear what’re you about.',
 	eyebrow = 'The NUGL store',
 	storeOrigin = '',
 } = Astro.props;
+
+// The hanger illusion needs a CUT-OUT product photo (a transparent PNG). The
+// design's rail is the transparent-PNG collection only: a JPG with a white
+// studio background is a rectangle and cannot hang on a pole. Filter the rail
+// to PNGs so every piece reads as a garment on a hanger; when a source has no
+// PNGs the rail falls back to all products (never an empty band).
+const isPng = ( product: Product ): boolean =>
+	/(?:^|\/)[^/?]+\.png(?:\?|$)/i.test( product.image ?? '' );
+const pngProducts = products.filter( isPng );
+const railProducts = pngProducts.length > 0 ? pngProducts : products;
 
 // Derive the collection (tag) and type facets the design exposes, with counts.
 const norm = (value: string) => value.trim().toLowerCase();
 const collections: Record<string, { label: string; count: number }> = {};
 const types: Record<string, { label: string; count: number }> = {};
-for (const product of products) {
+for (const product of railProducts) {
 	for (const tag of product.tags ?? []) {
 		const key = norm(tag);
 		if (!key) continue;
@@ -96,11 +106,11 @@ const itemLabel = (product: Product): string => {
 		<h2>{title}</h2>
 	</div>
 
-	{products.length > 0 ? (
+	{railProducts.length > 0 ? (
 		<div class="shop-rail" data-testid="shop-rail" data-shop-rail>
 			<div class="wrap rail-filters" data-testid="shop-rail-filters">
 					<button class="rail-chip new-chip" type="button" aria-pressed="false" data-rail-new>
-						New<span class="rail-chip-count">{products.filter((product) => product.isNew).length}</span>
+						New<span class="rail-chip-count">{railProducts.filter((product) => product.isNew).length}</span>
 					</button>
 					{collectionFacets.length > 0 && (
 						<div class="rail-chip-row" role="radiogroup" aria-label="Collection">
@@ -149,7 +159,7 @@ const itemLabel = (product: Product): string => {
 						</div>
 					)}
 					<span class="rail-count" data-testid="shop-rail-count" aria-live="polite">
-						{products.length} pieces
+						{railProducts.length} pieces
 					</span>
 				</div>
 
@@ -168,7 +178,7 @@ const itemLabel = (product: Product): string => {
 						tabindex="0"
 						data-testid="shop-rail-track"
 					>
-						{products.map((product, index) => {
+						{railProducts.map((product, index) => {
 							const href = productHref(product);
 							const price = priceLabel(product.price);
 							const search = [product.type ?? '', ...(product.tags ?? [])].map(norm).join(' ');
@@ -227,11 +237,11 @@ const itemLabel = (product: Product): string => {
 				<div class="wrap rail-foot" data-rail-foot>
 					<div class="rail-foot__focus">
 						<strong class="rail-focus__title" data-rail-focus-title>
-							{products[0]?.title ?? ''}
+							{railProducts[0]?.title ?? ''}
 						</strong>
-						{priceLabel(products[0]?.price) && (
+						{priceLabel(railProducts[0]?.price) && (
 							<span class="rail-focus__price" data-rail-focus-price>
-								{priceLabel(products[0]?.price)}
+								{priceLabel(railProducts[0]?.price)}
 							</span>
 						)}
 					</div>
@@ -239,7 +249,7 @@ const itemLabel = (product: Product): string => {
 						<span class="rail-progress__fill" data-rail-progress></span>
 					</div>
 					<div class="rail-foot__cta">
-						<p class="rail-foot__copy" data-rail-focus-copy>{products[0]?.type ?? 'Shop the collection on the NUGL store.'}</p>
+						<p class="rail-foot__copy" data-rail-focus-copy>{railProducts[0]?.type ?? 'Shop the collection on the NUGL store.'}</p>
 						<a class="rail-shop-link" href="/shop/">Shop the Collection</a>
 					</div>
 				</div>

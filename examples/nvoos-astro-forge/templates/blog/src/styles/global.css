@@ -6488,17 +6488,17 @@ h3.legacy-heading {
 	scroll-snap-type: x mandatory;
 	scroll-snap-stop: always;
 	padding: 1.25rem 0 5.625rem;
-	/* The design centres the focused piece: the track is padded half a
-	 * viewport so the first and last pieces can reach the middle. */
-	padding-inline: calc( 50% - 89px );
-	scroll-padding-inline: calc( 50% - 89px );
+	/* The design centres the focused piece: the track is padded half an item
+	 * (240px / 2 = 120px) so the first and last pieces can reach the middle. */
+	padding-inline: calc( 50% - 120px );
+	scroll-padding-inline: calc( 50% - 120px );
 	scrollbar-width: none;
 }
 .rail-track::-webkit-scrollbar {
 	display: none;
 }
 .rail-item {
-	flex: 0 0 178px;
+	flex: 0 0 240px;
 	scroll-snap-align: center;
 	border: 0;
 	padding: 0;
@@ -6506,18 +6506,22 @@ h3.legacy-heading {
 	color: inherit;
 	cursor: pointer;
 	position: relative;
-	transform-origin: center bottom;
-	transition: transform 0.28s ease, width 0.28s ease;
+	transform-origin: 50% 0;
+	transform: scale( 0.74 );
+	opacity: 0.88;
+	transition: transform 0.55s cubic-bezier( 0.2, 0.8, 0.2, 1 ), opacity 0.4s, filter 0.4s;
 }
 /* The design's coverflow focus: the piece nearest the track centre grows
    (is-near mid-step, is-focus at rest) and the rest settle at the base
-   178px. Scaling is transform-only so the scroll-snap geometry never
-   reflows mid-drag. */
+   240px/scaled 0.74. Scaling is transform-only so the scroll-snap geometry
+   never reflows mid-drag. */
 .rail-item.is-near {
-	transform: scale( 1.1 );
+	transform: scale( 0.84 );
+	opacity: 0.95;
 }
 .rail-item.is-focus {
-	transform: scale( 1.32 );
+	transform: scale( 1.22 );
+	opacity: 1;
 	z-index: 1;
 }
 .rail-item[hidden] {
@@ -6525,19 +6529,22 @@ h3.legacy-heading {
 }
 .garment {
 	position: relative;
-	display: flex;
-	justify-content: center;
-	padding-top: 44px;
+	display: block;
+	padding-top: 60px;
+	transform-origin: 50% 0;
 }
 .garment:not( .is-cutout ) {
 	padding-top: 0;
 }
 .garment img {
-	width: 178px;
-	height: 178px;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 1 / 1;
 	object-fit: contain;
+	margin-top: -18px;
 	position: relative;
 	z-index: 1;
+	pointer-events: none;
 }
 /* The design's hanger illusion needs a CUT-OUT product photo: the source's
  * transparent PNGs carry `filter: drop-shadow(...)` so the shadow follows the
@@ -6546,10 +6553,7 @@ h3.legacy-heading {
  * instead and the silhouette placeholder stays behind the photo. */
 .garment.is-cutout img {
 	filter: drop-shadow( 0 14px 14px rgba( 0, 0, 0, 0.133 ) );
-	transition: filter 0.28s ease;
-}
-.rail-item.is-near .garment.is-cutout img {
-	filter: drop-shadow( 0 20px 18px rgba( 0, 0, 0, 0.16 ) );
+	transition: filter 0.4s;
 }
 .rail-item.is-focus .garment.is-cutout img {
 	filter: drop-shadow( 0 26px 22px rgba( 0, 0, 0, 0.2 ) );
@@ -6565,63 +6569,103 @@ h3.legacy-heading {
 }
 .garment-ph {
 	position: absolute;
-	left: 50%;
+	left: 12%;
 	top: 44px;
-	width: 135px;
-	height: 135px;
-	transform: translateX( -50% );
+	width: 76%;
+	height: auto;
+	aspect-ratio: 1 / 1;
 	fill: none;
 	stroke: var( --forge-line, #e4e4e2 );
 	z-index: 0;
 }
+/* The hanger pole: a 2px wire from the top of the garment block, with the
+   design's hook curve at its foot (`:after`, a bottom-right radius). */
 .garment-wire {
 	position: absolute;
 	left: 50%;
-	top: 4px;
-	width: 1px;
-	height: 40px;
-	background: var( --forge-line-strong, #b9beb2 );
+	top: 0;
+	margin-left: -1px;
+	width: 2px;
+	height: calc( 44px + 9% );
+	background: linear-gradient( #9aa096, #6d7369 );
 	z-index: 2;
 }
-.swing-tag {
+.garment-wire:after {
+	content: '';
 	position: absolute;
-	top: 36px;
-	right: 8px;
+	bottom: -7px;
+	left: -8px;
+	width: 8px;
+	height: 8px;
+	border-style: solid;
+	border-width: 2px;
+	border-color: transparent #6d7369 #6d7369 transparent;
+	border-radius: 0 0 9px 0;
+}
+/* The price tag hangs from the pole: anchored at 50% of the garment, rotated
+   a touch, with the string from the pole and the card (price) below it. */
+.swing-tag {
+	display: block;
+	position: absolute;
+	left: calc( 50% + 1px );
+	top: 14px;
+	transform: rotate( -3deg );
+	transform-origin: 2px 0;
+	transition: transform 0.5s cubic-bezier( 0.3, 1.6, 0.5, 1 );
 	z-index: 3;
 	width: 30px;
 	height: 26px;
 }
+.rail-item:hover .swing-tag {
+	transform: rotate( 5deg );
+}
 .swing-string {
-	width: 100%;
-	height: 100%;
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 30px;
+	height: 26px;
+	overflow: visible;
 	fill: none;
-	stroke: var( --forge-line-strong, #b9beb2 );
+	stroke: #b3a88f;
+	stroke-width: 1.1;
 }
 .swing-card {
 	position: absolute;
-	inset: 8px 0 0;
-	border: 3px solid #d9ddd3;
+	top: 22px;
+	left: 10px;
+	min-width: 40px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 1px;
+	padding: 11px 8px 7px;
 	border-radius: 3px;
-	background: #fbfbf8;
+	background: linear-gradient( 165deg, #fbf6ea, #f1e8d3 );
+	clip-path: polygon( 9px 0, calc( 100% - 9px ) 0, 100% 9px, 100% 100%, 0 100%, 0 9px );
 	color: #3b3528;
-	padding: 0.125rem 0.25rem;
-	font-size: 0.75rem;
-	font-weight: 700;
-	box-shadow: 0 1px 2px rgba( 0, 0, 0, 0.08 );
+	font-family: Georgia, Times New Roman, serif;
+	line-height: 1.05;
+	white-space: nowrap;
+	filter: drop-shadow( 0 3px 4px rgba( 0, 0, 0, 0.133 ) );
 }
 .swing-hole {
 	position: absolute;
-	top: 3px;
+	top: 4px;
 	left: 50%;
-	width: 3px;
-	height: 3px;
+	margin-left: -2.5px;
+	width: 5px;
+	height: 5px;
 	border-radius: 50%;
-	background: #d9ddd3;
-	transform: translateX( -50% );
+	background: #d9d2bf;
+	box-shadow: inset 0 1px 1px rgba( 0, 0, 0, 0.2 );
 }
 .swing-now {
 	display: block;
 	text-align: center;
+	font-size: 13px;
+	font-weight: 700;
+	letter-spacing: -0.01em;
 }
 
 /* Quick view dialog — the rail item's product detail; checkout stays on the
