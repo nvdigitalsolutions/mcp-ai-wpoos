@@ -94,7 +94,7 @@ const {
 			</div>
 			{/* The section's own feed (the design's per-section feed): no topic filter —
 			    every item already belongs to this section. */}
-			<FeedIsland name={name} imageHosts={imageHosts} maxItems={60} tag="div" showSummary leadCount={leadCount} />
+			<FeedIsland name={name} imageHosts={imageHosts} maxItems={60} tag="div" showSummary leadCount={leadCount} doseLink={sectionSlug === 'recipes'} />
 			<div class="section-feed-foot">
 				<span>{ footBase }{ disclaimer && ( <><br /><span class="feed-disclaimer" data-testid="section-feed-disclaimer">{ disclaimer }</span></> ) }</span>
 				<button class="outline-button" type="button" data-section-load-more>Load more</button>

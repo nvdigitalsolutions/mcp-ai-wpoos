@@ -7911,6 +7911,24 @@ h3.legacy-heading {
 	letter-spacing: -0.02em;
 	color: var( --forge-ink, #171916 );
 }
+/* Proposal 229 §8.22 — the recipes "Check the dose →" link (a section-feed
+ * card in the recipes section and the recipe article). The design paints it a
+ * deep leaf green with a underline offset and keeps it tight to the copy. */
+.dose-link {
+	display: inline-block;
+	margin: 4px 0 14px;
+	color: #3d5a12;
+	font-size: 12px;
+	font-weight: 800;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+	align-self: flex-start;
+}
+.section-wire-page .feed-card .dose-link,
+.section-feed .feed-card .dose-link {
+	display: block;
+	margin-top: 8px;
+}
 .feed-summary {
 	display: -webkit-box;
 	-webkit-line-clamp: 2;

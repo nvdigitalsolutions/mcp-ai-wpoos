@@ -38,9 +38,15 @@ interface Props {
 	 * a `.section-wire-page`; absent / 0 → the whole list composes with `Sa()`.
 	 */
 	leadCount?: number;
+	/**
+	 * Append the design's recipe "Check the dose →" link to each card (the
+	 * recipes section page). The link opens the edible dosage calculator
+	 * prefilled from the recipe title + url (Proposal 229 §8.22).
+	 */
+	doseLink?: boolean;
 }
 
-const { name, imageHosts = [], title, maxItems = 120, tag = 'section', showSummary = false, heading, leadCount = 0 } = Astro.props;
+const { name, imageHosts = [], title, maxItems = 120, tag = 'section', showSummary = false, heading, leadCount = 0, doseLink = false } = Astro.props;
 const route = `/api/feed/${ encodeURIComponent( name ) }`;
 const hostsJson = JSON.stringify( imageHosts.map( ( host ) => host.toLowerCase() ) );
 const Wrapper = tag;
@@ -52,7 +58,7 @@ const Wrapper = tag;
 	<div class:list={['feed-list__items', showSummary && 'wire-grid-single']} data-feed-items></div>
 	<p class="feed-list__empty" data-feed-empty>No headlines right now.</p>
 </Wrapper>
-<script is:inline define:vars={{ route, hostsJson, maxItems, feedName: name, showSummary, leadCount }}>
+<script is:inline define:vars={{ route, hostsJson, maxItems, feedName: name, showSummary, leadCount, doseLink }}>
 	(() => {
 		const root = document.querySelector(`.feed-island[data-feed="${CSS.escape(feedName)}"]`);
 		if (!root) return;
@@ -142,7 +148,17 @@ const Wrapper = tag;
 					// `publisher_name` / `source_url`; the design's per-section feed
 					// carries `summary` / `publisher` / `url`. Accept both.
 					const summary = item.summary || item.content || '';
-					return `<article class="feed-card" data-category="${esc(String(catRaw || '').toLowerCase())}">${img}<div class="feed-card__body">${metaRow}${titleText}${showSummary && summary ? `<p class="feed-summary">${esc(summary)}</p>` : ''}${sourceLink}</div></article>`;
+					// The design's recipe "Check the dose →" link (recipes section only): the
+					// calculator prefilled from the recipe title + url (the same query the
+					// server-side doseHref builds).
+					const dose = doseLink && item.title
+						? (() => {
+							const oil = /oils?|gumm|tincture|coconut|olive|mct/i.test(item.title) && !/butter/i.test(item.title);
+							const q = new URLSearchParams({ tab: 'thc', ft: oil ? 'oil' : 'butter', fat: '1', fatu: 'cup', from: String(item.title).slice(0, 140), fromUrl: String(item.url || item.source_url || '') });
+							return `<a class="dose-link" data-testid="recipe-dose-link" href="/tools/edible-dosage-calculator?${esc(q.toString())}">Check the dose →</a>`;
+						})()
+						: '';
+					return `<article class="feed-card" data-category="${esc(String(catRaw || '').toLowerCase())}">${img}<div class="feed-card__body">${metaRow}${titleText}${showSummary && summary ? `<p class="feed-summary">${esc(summary)}</p>` : ''}${sourceLink}</div>${dose}</article>`;
 				};
 				const compose = () => {
 					// Proposal 229 §8.21 — the design's band composition, always run
