@@ -630,3 +630,43 @@ Non-image paths can 404 with `no-store`.
 Related data fact: legacy posts can have `featured_media: 0` (no featured
 image at all). Do not assume every record has an image; a search/card surface
 must degrade, and the media pipeline cannot localise what was never uploaded.
+
+## A designed page's heading hierarchy (2026-12-24)
+
+A hand-written component is NOT exempt from the page-structure contract. Two
+real defects shipped on the NUGL designed pages and the gate only whispered
+them (a count in the console, the detail in `verify-artifacts/a11y-pages.json`):
+
+- **A product-grid card`<h3>` directly under the page `<h1>`** — `h1→h3` is a
+  heading skip and an a11y ERROR. A designed card grid whose title is an `h3`
+  must sit under an `h2` level. Either make the card title `h2`, or add a
+  visually-hidden `h2` (e.g. "All products") before the grid so the order is
+  `h1 → h2 → h3`.
+- **A designed home with no page `<h1>` at all** — a banded wire home whose
+  hero is the cover headline (an `h2`) never carries a page heading. Add a
+  visually-hidden `<h1>` for assistive tech, per the one-`h1`-per-page rule
+  (WCAG 2.4.6 + axe `page-has-heading-one`).
+
+`verify --minimal` PASSES on these (the page-structure gate is advisory by
+default), so read the advisory lines: they now name the page and the reason.
+If the designed page is the site's front page (`design.bandParity: false`),
+still audit heading order — those gates are skipped, the a11y gate is not.
+
+## Re-scaffold before re-building the temp project (2026-12-24)
+
+`forge.mjs forge <site> --target <dir>` COPIES the template into `<dir>`. A
+template edit (`templates/blog/src/**`) is invisible to the temp build until
+you re-scaffold — running `npm run build` against a stale copy silently builds
+the old component. After any template change: `forge --target <dir>` again,
+then `npm install` (a re-scaffold can prune/re-materialise `node_modules`).
+
+A killed or timed-out build can leave `node_modules/.astro` (the image
+cache) half-written — the next build dies with
+`SyntaxError: Unexpected end of JSON input`. `rm -rf dist node_modules/.astro`
+and rebuild. A transient `TypeError: fetch failed` while generating images is
+a retry, not a broken build.
+
+A Playwright probe needs the static server in the SAME script (a background
+server dies with its shell), and the temp build has no Playwright — run probes
+from `examples/nvoos-astro-forge` (which does) against a `node:http` server
+serving `<dir>/dist/client`. Hydrate with `networkidle` + ~4s + a scroll.

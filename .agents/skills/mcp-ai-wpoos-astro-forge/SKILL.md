@@ -274,6 +274,14 @@ before touching the CLI, the scaffold or the sanitizer. The highest-traffic ones
 - **`sites/` is enumerated as site profiles**, so an artefact parked there is
   scaffolded as a site and fails `assertProfile`. `forge compare` specs live in
   `compare/<site>.json`.
+- **A designed page still owes the heading contract.** A card-grid `h3` under
+  the page `h1` is an `h1→h3` skip (error), and a banded home with no page
+  heading has no `<h1>` at all — add a visually-hidden `h2` before the grid
+  and an `<h1>` for the home. `verify --minimal` PASSES anyway (advisory), so
+  read the advisory lines: they name the page and the reason. Re-scaffold the
+  temp target after any template edit (`forge` copies the template; a stale
+  copy builds the old component), and `rm -rf dist node_modules/.astro` if a
+  killed build leaves the image cache with a JSON syntax error.
 
 ## Visual review + the ECA surface
 

@@ -3530,7 +3530,17 @@ async function runVerify( profileRef, options ) {
 					);
 				}
 				if ( audit.warnings.length > 0 ) {
+					// Name each advisory note on the console (capped like errors): a
+					// designed page can ship with no <h1> or a heading skip and the
+					// gate still PASSES, so a bare count buries the very defect a
+					// developer can fix in one line. The JSON report keeps the full list.
 					console.log( `  \u26a0 ${ audit.warnings.length } advisory note(s); see ${ reportPath }` );
+					for ( const line of audit.warnings.slice( 0, limit ) ) {
+						console.log( `    \u26a0 ${ line }` );
+					}
+					if ( audit.warnings.length > limit ) {
+						console.log( `    \u2026 ${ audit.warnings.length - limit } more advisory note(s); see ${ reportPath }` );
+					}
 				}
 				record(
 					'page structure',
