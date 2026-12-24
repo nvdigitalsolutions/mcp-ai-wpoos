@@ -5434,7 +5434,7 @@ h3.legacy-heading {
 	gap: var( --forge-space-lg, 2rem );
 	padding-block: var( --forge-space-lg, 2rem );
 	position: relative;
-	border-radius: 6px;
+	border-radius: 0;
 	overflow: hidden;
 	background: #173e2d;
 	color: #ffffff;
@@ -5583,12 +5583,17 @@ h3.legacy-heading {
    active slide fades in; inactive slides are `inert` (not focusable).
    ------------------------------------------------------------------------- */
 .cover--carousel {
+	/* The design's cover is the positioned box: 560px min-height, clipped. The
+	 * slide deck is absolutely filled inside it, so the box — not the slides —
+	 * defines the height. */
+	position: relative;
 	min-height: 560px;
+	overflow: hidden;
 	padding-block: 0;
-	border-radius: 6px;
+	border-radius: 0;
 }
 .cover-slides {
-	position: relative;
+	position: absolute;
 	inset: 0;
 }
 .cover-slide {
@@ -5836,8 +5841,8 @@ h3.legacy-heading {
 	color: color-mix( in srgb, var( --forge-band-ink-text, #ffffff ) 72%, transparent );
 }
 .band--wire .filter-pill {
-	border-color: color-mix( in srgb, var( --forge-band-ink-text, #ffffff ) 28%, transparent );
-	color: var( --forge-band-ink-text, #ffffff );
+	border-color: #4b5146;
+	color: #d0d7c6;
 }
 .band--wire .filter-pill.active,
 .band--wire .filter-pill[aria-pressed='true'] {
@@ -6111,26 +6116,50 @@ h3.legacy-heading {
 .filter-row {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0.5rem;
+	align-items: center;
+	gap: 6px;
 }
 
+/* The design's filter pill: a square-cornered 36px-min control, 12px/700,
+   transparent fill with the hairline border; the active pill is the ink
+   block (on the dark wire band the design overrides it with the lime). */
 .filter-pill {
-	padding: 0.35rem 0.85rem;
-	border: 1px solid var( --forge-line, #e4e4e2 );
-	border-radius: 999px;
+	display: inline-flex;
+	align-items: center;
+	min-height: 36px;
+	padding: 8px 14px;
+	border: 1px solid var( --forge-line, #d9ddd3 );
+	border-radius: 0;
 	background: transparent;
 	color: var( --forge-ink, currentColor );
 	font: inherit;
-	font-size: 0.8125rem;
-	font-weight: 600;
+	font-size: 0.75rem;
+	font-weight: 700;
+	line-height: 1.2;
 	cursor: pointer;
+	white-space: nowrap;
 }
 
 .filter-pill.active,
 .filter-pill[aria-pressed='true'] {
 	background: var( --forge-ink, #171916 );
 	border-color: var( --forge-ink, #171916 );
-	color: var( --forge-surface, #ffffff );
+	color: #fff;
+}
+/* A topic pill with no current headlines: say so instead of an empty band. */
+.wire-filter-empty {
+	margin: 0.5rem 0 0;
+	font-size: 0.8125rem;
+	color: color-mix( in srgb, var( --forge-band-ink-text, #ffffff ) 70%, transparent );
+}
+.wire-filter-empty .text-button {
+	background: none;
+	border: 0;
+	padding: 0;
+	color: var( --forge-accent, #c2ff36 );
+	font: inherit;
+	text-decoration: underline;
+	cursor: pointer;
 }
 
 /* The feed island's shell — the client refresh container (Proposal 223). */
@@ -7896,4 +7925,132 @@ h3.legacy-heading {
 	.product-grid {
 		grid-template-columns: repeat( 2, minmax( 0, 1fr ) );
 	}
+}
+
+/* -------------------------------------------------------------------------
+   Proposal 229 §4.9 — the NUGL designed footer (`NuglFooter.astro`): the
+   four-column grid with the logo + tagline, the ink top rule, and the
+   legal bottom row. Renders instead of the generic footer for the designed
+   home (`home.layout === 'nugl-wire'`).
+   ------------------------------------------------------------------------- */
+.nugl-footer {
+	background: var( --forge-paper, #fcfcf9 );
+	color: var( --forge-ink, #171916 );
+	margin-top: 0;
+}
+.nugl-footer .footer-main {
+	display: grid;
+	grid-template-columns: 1.35fr 1fr 1fr 1fr;
+	gap: 40px;
+	border-top: 1px solid #171916;
+	padding: 48px 0 40px;
+	align-items: start;
+}
+.nugl-footer .footer-logo {
+	display: inline-block;
+	font-family: Arial, sans-serif;
+	font-size: 64px;
+	font-weight: 1000;
+	letter-spacing: -0.11em;
+	line-height: 1;
+	color: var( --forge-ink, #171916 );
+	text-decoration: none;
+}
+.nugl-footer .footer-logo span {
+	font-size: 13px;
+	letter-spacing: 0;
+	margin-left: 7px;
+	position: relative;
+	top: 3px;
+	vertical-align: top;
+}
+.nugl-footer .footer-main p {
+	color: var( --forge-muted, #6c7168 );
+	font-size: 12px;
+	line-height: 1.7;
+	margin: 15px 0 0;
+}
+.nugl-footer .footer-col {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 13px;
+}
+.nugl-footer .footer-col .eyebrow {
+	color: #5a6351;
+	font-size: 10px;
+	margin-bottom: 6px;
+}
+.nugl-footer .footer-col a {
+	font-size: 12px;
+	line-height: 1.5;
+	padding: 0;
+	color: var( --forge-ink, #171916 );
+	text-decoration: none;
+}
+.nugl-footer .footer-col a:hover {
+	text-decoration: underline;
+}
+.nugl-footer .footer-bottom {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 20px;
+	border-top: 1px solid var( --forge-line, #d9ddd3 );
+	padding: 20px 0;
+	color: var( --forge-muted, #6c7168 );
+	font-size: 10px;
+	line-height: 1.6;
+}
+.nugl-footer .footer-legal {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 16px;
+}
+.nugl-footer .footer-legal a {
+	color: var( --forge-muted, #6c7168 );
+	text-decoration: none;
+}
+.nugl-footer .footer-legal a:hover {
+	text-decoration: underline;
+}
+@media ( max-width: 63.99rem ) {
+	.nugl-footer .footer-main {
+		gap: 30px 20px;
+		grid-template-columns: 1fr 1fr;
+		padding: 32px 0 27px;
+	}
+	.nugl-footer .footer-main > div:first-child {
+		align-items: center;
+		display: flex;
+		grid-column: 1 / -1;
+		justify-content: space-between;
+	}
+	.nugl-footer .footer-logo {
+		font-size: 60px;
+	}
+	.nugl-footer .footer-main p {
+		font-size: 10px;
+		margin-top: 0;
+		text-align: right;
+	}
+}
+@media ( max-width: 39.99rem ) {
+	.nugl-footer .footer-bottom {
+		display: block;
+		font-size: 9px;
+		line-height: 1.8;
+		padding: 18px 0;
+	}
+	.nugl-footer .footer-bottom > span {
+		display: block;
+	}
+	.nugl-footer .footer-legal {
+		margin-top: 4px;
+	}
+}
+
+.nugl-footer .footer-copyright,
+.nugl-footer .footer-age-note {
+	max-width: 46ch;
 }

@@ -24,6 +24,7 @@ import BuilderCarousel from '../components/BuilderCarousel.astro';
 import BuilderLightbox from '../components/BuilderLightbox.astro';
 import HeaderDialogs from '../components/HeaderDialogs.astro';
 import NuglMasthead from '../components/NuglMasthead.astro';
+import NuglFooter from '../components/NuglFooter.astro';
 import { generatedPolicy } from '../lib/theme/policy.generated.ts';
 import { chrome } from '../lib/chrome.generated.ts';
 import { footerLineSegments } from '../forge/footer-line.ts';
@@ -842,6 +843,7 @@ const forcedScheme =
 		<main class="site-main" id="main">
 			<slot />
 		</main>
+		{ designedMasthead ? <NuglFooter /> : (
 		<footer class:list={['site-footer', (chrome?.footerBg || chrome?.footerBarBg) && 'site-footer--themed']}>
 			{/* The sub-footer is a REAL strip only when it has something in it. An
 			 * empty one still carried its 24px padding, so a site with a copyright
@@ -943,6 +945,8 @@ const forcedScheme =
 				</div>
 			</div>
 		</footer>
+		) }
+		{/* end designed / generic footer switch */}
 		{/* Proposal 141 follow-up — builder accordions arrive CLOSED (the measured
 				resting state) with no way back open; this restores the toggle. */}
 		<BuilderAccordion />

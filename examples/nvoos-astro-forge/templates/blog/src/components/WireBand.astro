@@ -57,6 +57,7 @@ const titleRest = titleParts.length > 1 ? titleParts.slice( 1 ).join( ' ' ) : ti
 		<span class="live-state" aria-live="polite"><span class="live-state__dot" aria-hidden="true"></span>Connected</span>
 	</div>
 	<FeedIsland name={name} imageHosts={imageHosts} maxItems={maxItems} tag="div" />
+	<p class="wire-filter-empty" data-wire-filter-empty hidden>No headlines in this topic right now. <button type="button" class="text-button" data-wire-filter="all">Show all topics</button></p>
 		<div class="wire-foot">
 			<span>Fetched just now. Refreshes every 5 minutes. Headlines link directly to their original publishers. Dates are supplied by the feed. Market and digital-asset headlines are third-party news, not investment advice.</span>
 			<a class="text-button" href="/news/">Open the full wire</a>
@@ -75,10 +76,15 @@ const titleRest = titleParts.length > 1 ? titleParts.slice( 1 ).join( ' ' ) : ti
 				pill.classList.toggle( 'active', on );
 				pill.setAttribute( 'aria-pressed', on ? 'true' : 'false' );
 			}
+			let visible = 0;
 			for ( const card of band.querySelectorAll( '.feed-card' ) ) {
 				const cat = card.getAttribute( 'data-category' ) || '';
-				card.hidden = value !== 'all' && cat !== value;
+				const match = value === 'all' || cat === value;
+				card.hidden = ! match;
+				if ( match ) visible++;
 			}
+			const empty = band.querySelector( '[data-wire-filter-empty]' );
+			if ( empty ) empty.hidden = ! ( value !== 'all' && visible === 0 );
 		};
 		band.addEventListener( 'click', ( event ) => {
 			const pill = event.target.closest( '[data-wire-filter]' );
