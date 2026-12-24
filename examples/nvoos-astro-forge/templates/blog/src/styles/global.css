@@ -7525,7 +7525,13 @@ h3.legacy-heading {
 
 .nav-shell {
 	background: #fcfcf9;
+	border-top: 1px solid #171916;
 	border-bottom: 1px solid #171916;
+	/* The design's nav row sticks to the top of the viewport as the page
+	 * scrolls (z-index 30 — below the mobile menu's 60 and the overlays' 200). */
+	position: sticky;
+	top: 0;
+	z-index: 30;
 }
 .nav-inner {
 	display: flex;
