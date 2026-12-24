@@ -24,6 +24,7 @@ import NewsletterBand from './NewsletterBand.astro';
 import ShopBand from './ShopBand.astro';
 import ShopRail from '../shop/ShopRail.astro';
 import DailyEdit from './DailyEdit.astro';
+import FeatureStrip from './FeatureStrip.astro';
 import WirePanel from './WirePanel.astro';
 import manifest from '../../../nvoos.json';
 import { getCollection } from 'astro:content';
@@ -152,6 +153,10 @@ const storeOrigin = ( ( manifest as { collections?: Array< { slug?: string; rest
 	</div>
 	<WirePanel feed={coverFeed ? coverFeed.name : wireFeed ? wireFeed.name : undefined} />
 </div>
+
+{/* Band 1.5 — the feature strip (the design's .feature-strip): the latest
+    three stories beside the hero, before the live wire. */}
+<FeatureStrip posts={posts} />
 
 {/* Band 2 — the live wire ("The world, in motion."). */}
 {wireFeed && (
