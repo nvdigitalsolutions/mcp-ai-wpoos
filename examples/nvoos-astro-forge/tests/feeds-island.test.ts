@@ -54,4 +54,29 @@ describe( 'feeds — components (Phase 3)', () => {
 		expect( css ).toContain( '.feed-card' );
 		expect( css ).toContain( '.feed-card__title' );
 	} );
+
+	it( 'the feed band composes every list (filtered too) — no image guard, full-list filter hook', async () => {
+		const src = await readFile( path.join( components, 'FeedIsland.astro' ), 'utf8' );
+		// Proposal 229 §8.21 — the compose runs for filtered lists too. The old
+		// `features >= 1 && texts >= 4` guard skipped composition whenever a
+		// filter left no image items, dropping the filtered view to a flat list.
+		expect( src ).not.toMatch( /features\.length\s*>=\s*1/ );
+		// The full list + a re-render hook: a filter must filter the WHOLE feed
+		// then slice (the design's order), or a topic whose items sit past the
+		// slice reads empty.
+		expect( src ).toContain( '__feedAll' );
+		expect( src ).toContain( '__feedRender' );
+		// The band is `--cols` + a kind (img/text/mixed) — the design's shape.
+		expect( src ).toContain( "'--cols'" );
+		expect( src ).toContain( 'wire-band-' );
+		expect( src ).toContain( 'leadCount' );
+
+		const css = await readFile(
+			path.join( here, '..', 'templates', 'blog', 'src', 'styles', 'global.css' ),
+			'utf8'
+		);
+		// The band's columns come from --cols (the design's rule); a fixed
+		// `repeat(3, minmax(0,1fr))` on .wire-band would fight it.
+		expect( css ).toMatch( /\.wire-band\s*\{[^}]*grid-template-columns:\s*repeat\(\s*var\(\s*--cols/ );
+	} );
 } );

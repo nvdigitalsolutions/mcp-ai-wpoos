@@ -290,6 +290,15 @@ The two-pass screenshot protocol and the ECA page invariants moved to
 to stay under the skill load limit. Read it before reviewing a forged page
 or adding an ECA route.
 
+**Feed/list parity — read the design's algorithm, don't invent one.**
+[`reference/feed-band-composition.md`](reference/feed-band-composition.md)
+has the design's `Sa()` (wire band) and `pi()` (section feed, lead band) band
+composition, the filtered-list traps (filter the FULL list then slice; no
+`features >= 1` guard), the `--cols` CSS contract, and how to verify with the
+band count/kinds + `gridTemplateColumns` (420px) + the count line. The
+gotchas file also records the schema-transform `override` drop, the empty
+static pages, the products-api facet labels and the inert sort handler.
+
 ### `forge review` — per-band UX/UI + motion (Proposal 228, shipped 2026-12-23)
 
 The NUGL deploy (226) passed every deterministic gate while looking nothing
@@ -1417,6 +1426,11 @@ contracts, standards checklist, tests and rollout — is
   `repository_dispatch` consumer works; the forge is the reference
   consumer). Its wp.org submission track and review conventions live in
   the `mcp-ai-wpoos-wporg-submission` skill.
+- **Feed band composition** (2026-12-24):
+  [`reference/feed-band-composition.md`](reference/feed-band-composition.md)
+  — the design's `Sa()` / `pi()` band composition, the filtered-list traps
+  (filter the full list then slice; never a `features >= 1` guard), the
+  `--cols` CSS contract and the number-based verification.
 - Chrome + banded scales (Proposal 120):
   [`reference/proposal-120-chrome-banded-scales.md`](reference/proposal-120-chrome-banded-scales.md)
   — site-chrome extraction, banded type/space ladders, full-bleed layering,

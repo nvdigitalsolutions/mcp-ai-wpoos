@@ -225,3 +225,28 @@ This proposal adds:
   the scale check is advisory until the catalogue proves the exceptions.
 - **AI over-reach** — the vision/editor stages stay advisory; the math gate is
   the verdict (Proposal 228's rule).
+
+## 8. What the parity work (229 §8.15–§8.21) taught the loop (2026-12-24)
+
+These are inputs to the catalogue/loop, not a re-plan — the incremental NUGL
+passes found the missing-component class is wider than padding/gap/overlay:
+
+- **Band COMPOSITION is a catalogued fact family too.** The design's feed
+  bands are composed by its own `Sa()` / `pi()` (kind per six-item window;
+  `--cols` from the viewport; a per-section `lead_count`). A flat list where
+  the design composes is a missing element the box-diff can't see. The loop's
+  catalogue should record each feed band's composition (band count/kinds,
+  `--cols`, `leadCount`) and assert it — see
+  `.agents/skills/mcp-ai-wpoos-astro-forge/reference/feed-band-composition.md`.
+- **A filter must filter the FULL list then slice** (the design's order);
+  hiding inside an already-sliced list reads 0 for a topic whose items sit
+  past the slice.
+- **A per-page main MEASURE shrinks a composed band's columns** — a page whose
+  `.wrap` is 1256 gives 398px band columns where the design's 1320 gives 420;
+  the spacing-scale gate should measure the band's own column width, not just
+  padding.
+- **Missing CHROME/overlay elements** (live-refresh, feed-state, per-section
+  disclaimers, the recipes dose calculator) are named by a class-set diff
+  between the rendered design and the forged page — worth adding as a
+  "missing element" finding in `forge review` (the `review-bands` structural
+  stage already has the shape).
