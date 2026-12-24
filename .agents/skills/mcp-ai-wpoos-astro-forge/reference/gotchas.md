@@ -792,3 +792,25 @@ add `sections[].disclaimer` to `ForgeSectionLanding` (profile → manifest →
 and swap the base line for recipes ("Recipes link to their original
 creators.") on `sectionSlug === 'recipes'` — do not hardcode the copy in the
 component.
+
+## A designed article page is a component — the generic post detail is not it (2026-12-25)
+
+The designed layout (`home.layout === 'nugl-wire'`) renders stories through
+`NuglArticle.astro` (selected in `PostDetail`), not the generic h1 + date +
+featured-image page: reading-progress bar, breadcrumbs, article header with
+the byline (avatar initial + reading time + Save/Share) and hero, the
+two-column reading grid (article-content prose + the sticky brief aside) and
+the related "Keep exploring." grid. The design's `reading_minutes`,
+`medical_note` and press/sponsored flags come from the SPA API and the forge
+source does not carry them — derive reading time from the body word count
+(≈200 wpm) and default the label to "NUGL original" rather than inventing a
+field. The aside button reuses the existing brief dialog (`data-action="brief"`).
+
+## The archive toolbar's sort is a client-side reorder (the design sorts by ?sort=)
+
+The design's `qi()` bar is the count line + a `select-wrap` sort select.
+`PageToolbar`'s `sort` prop renders it; the static `/latest/` grid is
+server-rendered newest-first and the select reorders the cards by their
+`data-date` (StoryCard emits it) — the same approach as the section page's
+own-stories sort. Do NOT turn the sort into a query-string route: `?sort=` is
+the SPA's non-canonical URL, and the static pages must stay crawlable.

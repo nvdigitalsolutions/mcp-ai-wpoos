@@ -63,7 +63,7 @@ const hrefFor = (target: number) => latestPagePath(target);
 <Base title={title} description={description} canonical={pageUrl}>
 	<article class="latest-index">
 		<PageHeader eyebrow="Archive" title={title} lede={description}>
-			<PageToolbar slot="toolbar" count={posts.length} page={page} totalPages={totalPages} />
+			<PageToolbar slot="toolbar" count={posts.length} page={page} totalPages={totalPages} sort />
 		</PageHeader>
 		{current.length === 0 ? (
 			<p class="notice">No stories yet.</p>
@@ -73,5 +73,26 @@ const hrefFor = (target: number) => latestPagePath(target);
 		<Pagination page={page} totalPages={totalPages} hrefFor={hrefFor} />
 	</article>
 	<NewsletterBand feed={ wireFeed?.name } />
+	<script is:inline>
+		// Proposal 229 §8.23 — the design's archive sort (Newest first / Oldest
+		// first). The grid is server-rendered newest-first; the select reorders
+		// the cards by their data-date client-side (no query string, no re-fetch).
+		(() => {
+			const sort = document.querySelector( '.latest-index [data-archive-sort]' );
+			if ( ! sort ) return;
+			const grid = document.querySelector( '.latest-index .story-grid' );
+			if ( ! grid ) return;
+			const cards = [ ...grid.children ];
+			sort.addEventListener( 'change', () => {
+				const oldest = sort.value === 'oldest';
+				const sorted = [ ...cards ].sort( ( a, b ) => {
+					const da = a.getAttribute( 'data-date' ) || '';
+					const db = b.getAttribute( 'data-date' ) || '';
+					return oldest ? da.localeCompare( db ) : db.localeCompare( da );
+				} );
+				sorted.forEach( ( card ) => grid.appendChild( card ) );
+			} );
+		})();
+	</script>
 	<script type="application/ld+json" set:html={renderJsonLd(jsonLd)} />
 </Base>

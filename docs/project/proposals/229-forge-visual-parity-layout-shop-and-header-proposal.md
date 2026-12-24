@@ -962,3 +962,58 @@ archive sort `<select>` on `/latest/`, and the recipes `calc-promo` band
 **Verified:** `npm run typecheck` clean; unit tests `feeds-island` (7),
 `parity-followups` (4), `feeds`/`feed-audit` (35), `scaffold` +
 `story-components` + `feeds` + `feed-audit` (188) pass.
+
+### 8.23 Twentieth increment — the designed article template and the archive sort (2026-12-25)
+
+Two remaining design surfaces: the article READING page and the archive
+toolbar's sort select.
+
+**1. The designed article template (`NuglArticle.astro`)**
+
+The design's article route (`os()` in the bundle) is a full reading page the
+forge was still rendering through the generic `PostDetail` (h1 + date +
+featured image + body):
+
+- a fixed `.reading-progress` bar (the scroll fraction of `.article-reading`);
+- `.breadcrumbs` (The Edit / Section / story title);
+- `.article-header`: the eyebrow (`Section / NUGL original`), a 52px title, the
+  `.article-summary`, and the `.article-byline` (`.article-author` with the
+  `.avatar` initial + `By …` + `<time> · N min read`, and the `.article-tools`
+  Save + Share buttons);
+- the `.article-hero` image + the `.article-credit` line;
+- the `.article-reading` two-column grid: `.article-body` (`.article-content`
+  typography — drop-cap, h2/h3, blockquote, lists, tables, iframes — plus the
+  recipe `.dose-link` and the `.article-source` line) beside the sticky
+  `.article-aside` ("Keep an open mind. / Your next perspective." + the
+  `data-action="brief"` button that opens the existing brief dialog);
+- the `.more-stories` related grid (same-category posts, 3 max).
+
+Wired in `PostDetail` when `home.layout === 'nugl-wire'` (the designed layout
+gate the home uses); the generic post page stays for every other profile.
+Derived fields: reading time ≈ words / 200 (min 1), section title and category
+links from `manifest.sections` (a category that maps to a section links
+there, else `/category/<slug>/`), related from the post collection. The
+design's press/sponsored label flags and medical note are SPA-only fields the
+forge source does not carry — the label renders "NUGL original".
+
+CSS: the article classes (`.article-page`, `.article-reading`,
+`.article-header`, `.article-byline`, `.article-author`, `.avatar`,
+`.article-tools`, `.article-hero`, `.article-credit`, `.article-content`
+prose rules, `.article-aside`, `.article-source`, `.medical-note`,
+`.more-stories`, `.press-tag`, `.sponsored-tag`, `.reading-progress`) at the
+design's values, plus the 900px / 680px breakpoints.
+
+**2. The archive toolbar sort (`PageToolbar` + `/latest/`)**
+
+The design's `qi()` archive toolbar is the count line + the `select-wrap`
+sort select ("Newest first / Oldest first", chevron). `PageToolbar` gains a
+`sort` prop that renders that markup (`data-archive-sort`, `data-testid=
+"list-sort"`); `/latest/` passes it and an inline script reorders the
+server-rendered `.story-grid` by each card's `data-date` (the section sort's
+approach — no query string, no refetch). CSS: `.page-toolbar:has(.select-wrap)`
+and `.select-wrap`.
+
+**Verified:** `npm run typecheck` clean; full forge unit suite (excl. e2e)
+3067 passed; the `forge-e2e` designed-home test (scaffold → `astro check` →
+build with the `nugl-wire` layout, which now renders the article template for
+its flat posts) passes.
