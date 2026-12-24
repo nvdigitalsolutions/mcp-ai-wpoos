@@ -856,3 +856,109 @@ cause plus one more instance.
 - mobile 390px: `--cols:1`, single column, no horizontal overflow.
 - `forge verify --minimal` → **13/16**, class coverage 199/199; unit tests
   (wp-loader, class-audit, feeds, scaffold, story-components) → 242 passed.
+
+### 8.22 Nineteenth increment — the remaining chrome: wire live-refresh, section disclaimer, dose link, advertise, news-card (2026-12-25)
+
+The class-set diff between the rendered design (`nugl.com`) and the forged
+build named a final set of design elements the template did not carry yet.
+Each was measured against the SPA bundle (`main.a400f807.js` +
+`main.aab5f521.css`) before implementing.
+
+**1. Wire live-refresh + feed state (design `ya` / `ba` / `Sn`)**
+
+The design's wire top line carries a `.live-refresh` cluster: a `.feed-state`
+(`.feed-dot` + state label — Updating / Connected / Saved edition /
+Unavailable) and a `.refresh-button` (a rotate-cw icon, disabled while
+loading). The footer's first line is the status message
+("Fetched just now. Refreshes every 5 minutes." / "Last successful
+retrieval …" / "News wire temporarily unavailable.").
+
+- `WireBand.astro`: the old static `.live-state` span is replaced by
+  `.live-refresh` (`.feed-state` + `.refresh-button`), and the footer gains a
+  `[data-wire-status-note]` first line.
+- `FeedIsland.astro`: publishes its state (`data-feed-state`, a bubbling
+  `feed:state` CustomEvent) and exposes `itemsEl.__feedRefresh = load`; the
+  resize listener is bound once (`__resizeBound`) so a refetch never re-binds.
+- The update path sets `aria-busy` and disables the button; the spin is
+  `prefers-reduced-motion: no-preference` only.
+- CSS: `.live-refresh`, `.live-refresh .feed-state/.feed-dot/.feed-state.live
+  .feed-dot`, `.refresh-button`. Scoped under `.live-refresh` so the wire
+  panel's own `.feed-state` markup is untouched.
+
+**2. Per-section feed disclaimer (design `hi` map)**
+
+The design maps a section to a legal note in the section-feed footer:
+business "Market and company headlines are third-party news, not financial
+advice."; wellness "…not medical advice. Consult a qualified healthcare
+professional. Follow the laws where you live."; recipes "Know your dose,
+start low and go slow…". The footer base line also swaps for recipes
+("Recipes link to their original creators.").
+
+- `ForgeSectionLanding.disclaimer` (profile → manifest) and the matching
+  `SectionLanding.disclaimer`; `sites/nugl.json` carries the three notes.
+- `SectionWirePage.astro` renders `<span class="feed-disclaimer"
+  data-testid="section-feed-disclaimer">` under the base line, and swaps the
+  base line when `sectionSlug === 'recipes'`. CSS: `.feed-disclaimer`.
+
+**3. Archive newsletter on `/latest/` (design `qi` → `Nr`)**
+
+The design's archive page ends with the newsletter band. `latest/[...parts]
+.astro` now renders `<NewsletterBand feed={wireFeed} />` under the grid (the
+wire feed's name from the manifest; no feed declared → the band's copy-only
+state).
+
+**4. Recipe "Check the dose →" link (design `Jr` + `fi`/article)**
+
+The design appends `<a class="dose-link" data-testid="recipe-dose-link">
+Check the dose →</a>` to recipes-section feed cards and to recipe articles;
+the href is `/tools/edible-dosage-calculator?tab=thc&ft=<oil|butter>&fat=1
+&fatu=cup&from=<title 140>&fromUrl=<url>` (oil when the title reads
+oil/gummy/tincture/coconut/olive/mct and not butter).
+
+- `lib/dose-link.ts` (`doseHref`) is the pure helper; `FeedIsland` gains a
+  `doseLink` prop (set by `SectionWirePage` for `sectionSlug === 'recipes'`)
+  and appends the link on the card; `PostDetail` appends it when the post
+  carries the recipes section's category. CSS: `.dose-link`.
+- Note: the recipe article is still the generic `PostDetail` (the designed
+  article-reading template — `article-body` / `medical-note` /
+  `article-source` — is a separate, larger component gap, not in this
+  increment).
+
+**5. Advertise page (design `vs` + `gs`)**
+
+The source WordPress `/advertise/` page carries an empty body (`<p></p>`),
+while the design renders it from its SPA bundle: the header ("Partner with
+NUGL" / "Be part of the conversation."), the two-column `advertise-layout`
+(the 4-card `format-grid` + the "Who reads NUGL" `dialog-callout` on the
+left; the `enquiry-panel` with the enquiry form on the right), the interest
+options from `/api/v1/enquiries/options`.
+
+- `AdvertisePage.astro` carries the copy, the format cards, the callout and
+  the enquiry form (fields name/email/company/interest/budget/timing/message,
+  `hp-field` honeypot, `privacy_ack` consent, `field-error`, the receipt).
+  `PageDetail` selects it by slug via `DESIGNED_SLUGS` (same approach as
+  `LegalPage`).
+- The form posts through the forge's form transport when `manifest.forms`
+  is set (bridge or direct); with none configured it answers the submit
+  with "Enquiries are not connected yet" instead of posting to a dead URL.
+- CSS: `.advertise-layout`, `.format-grid`, `.format-card`, `.enquiry-panel`,
+  `.enquiry-form .form-grid`, `.form-field`, `.hp-field`, `.field-error`,
+  `.receipt`.
+
+**6. `news-card` alias + `has-img` / `is-text` state**
+
+The design's cards carry `news-card` (the wire `wa` and the section `fi`:
+`news-card feed-card has-img|is-text`). `FeedCard.astro` and the island's
+card HTML now carry the alias + state class (no CSS targets the state class
+in the forge — the alias is for class-set parity and future selectors).
+
+**Still open (larger, not this increment):** the front-pages world viewer
+(`/api/v1/front-pages?scope=world|business`, `fp-*` / `fpv-*` — a separate
+feed source and an interactive zoom/lightbox stage; the world pills were
+already removed from `/news/` in §8.19), the designed article template, the
+archive sort `<select>` on `/latest/`, and the recipes `calc-promo` band
+(the compact dosage calculator on the recipes section page).
+
+**Verified:** `npm run typecheck` clean; unit tests `feeds-island` (7),
+`parity-followups` (4), `feeds`/`feed-audit` (35), `scaffold` +
+`story-components` + `feeds` + `feed-audit` (188) pass.
