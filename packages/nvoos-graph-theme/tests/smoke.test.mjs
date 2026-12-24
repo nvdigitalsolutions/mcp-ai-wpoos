@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Smoke test for @nvdigitalsolutions/nvoos-graph-theme — no DOM, no deps.
 import assert from 'node:assert/strict';
 import {

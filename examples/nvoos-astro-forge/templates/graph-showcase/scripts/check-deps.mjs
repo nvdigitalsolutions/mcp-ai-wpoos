@@ -1,6 +1,7 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: MIT
 /**
- * Graph Showcase preflight — run by `npm run check` (before astro check).
+ * @fileoverview Graph Showcase preflight — run by `npm run check` (before astro check).
  *
  * Verifies the two Proposal 065 packages are:
  *   1. declared on a registry range (not a local `file:` path left over from

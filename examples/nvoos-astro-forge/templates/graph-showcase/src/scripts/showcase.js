@@ -1,5 +1,6 @@
+// SPDX-License-Identifier: MIT
 /**
- * Graph Showcase stage — a continuous, full-bleed lens over a Content Graph.
+ * @fileoverview Graph Showcase stage — a continuous, full-bleed lens over a Content Graph.
  *
  * Data:  @nvdigitalsolutions/nvoos-content-graph-client (read-only REST)
  * Style: @nvdigitalsolutions/nvoos-graph-theme (same engine as the plugin)

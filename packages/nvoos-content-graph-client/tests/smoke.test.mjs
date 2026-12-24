@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Smoke test for @nvdigitalsolutions/nvoos-content-graph-client — mock fetch, no deps.
 import assert from 'node:assert/strict';
 import { configure, getVisualConfig, listNodes, retrieve } from '../dist/nvoos-content-graph-client.js';

@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview Adapt the browser IIFE content-graph-theme.js into an ES module.
+ */
 // Adapt content-graph-theme.js (a browser IIFE that attaches
 // window.nvoosContentGraphTheme) into a dependency-free ES module.
 //

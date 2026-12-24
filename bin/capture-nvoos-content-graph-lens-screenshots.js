@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Capture wp.org screenshots for the 1.1.0 "continuous lens" features of the
+ * @fileoverview Capture wp.org screenshots for the 1.1.0 "continuous lens" features of the
  * standalone nvoos-content-graph plugin.
  *
  * Targets a clean WordPress install (e.g. a throwaway capture stack) where the

@@ -1,6 +1,7 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 /* jshint esversion: 6 */
 /**
+ * @fileoverview
  * NV oOS Content Graph — Icon Glyph Registry
  *
  * Stroke-based SVG glyph geometry (24x24 viewBox) for the visual

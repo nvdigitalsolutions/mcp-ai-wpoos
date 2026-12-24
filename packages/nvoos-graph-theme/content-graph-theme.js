@@ -1,6 +1,7 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 /* jshint esversion: 6 */
 /**
+ * @fileoverview
  * NV oOS Content Graph — Visual Theme Engine
  *
  * Shared by the admin explorer and the front-end embed. Consumes the
