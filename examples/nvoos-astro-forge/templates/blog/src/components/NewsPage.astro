@@ -34,7 +34,9 @@ const {
 	lede = 'Follow the stories moving emerging industries. Fresh headlines, original publishers and a clearer view.',
 	eyebrow = 'A wider perspective',
 	imageHosts = [],
-	maxItems = 60,
+	// The design's /news is the wire band in FULL mode, capped at 12 items
+	// (`d = 12`); the home wire band shows only the first 2 composed bands.
+	maxItems = 12,
 	digestFeed,
 	showNewsletter = false,
 } = Astro.props;

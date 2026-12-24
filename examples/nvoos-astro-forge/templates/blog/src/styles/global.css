@@ -784,6 +784,12 @@ body :is(a[href], button, [role='button'], summary, label[for]) {
 	.wrap {
 		padding-inline: 0;
 	}
+	/* A full-bleed band's inner follows the same measure rule as `.wrap`: at
+	 * the wide breakpoint its content is the 1320px measure with no padding,
+	 * so the wire band's 3 columns are 420px (design) not 398px. */
+	.band--full > .band__inner {
+		padding-inline: 0;
+	}
 }
 .header-action--icon svg,
 .header-action svg {
@@ -6156,7 +6162,7 @@ h3.legacy-heading {
 	background: transparent;
 	color: var( --forge-ink, currentColor );
 	font: inherit;
-	font-size: 0.75rem;
+	font-size: 0.875rem;
 	font-weight: 700;
 	line-height: 1.2;
 	cursor: pointer;

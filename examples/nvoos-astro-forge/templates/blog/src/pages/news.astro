@@ -34,7 +34,6 @@ const pageUrl = Astro.site ? new URL('/news/', Astro.site).href : undefined;
 			lede={description}
 			eyebrow="A wider perspective"
 			imageHosts={feed.imageHosts ?? []}
-			maxItems={feed.maxItems ?? 60}
 			digestFeed={feed.name}
 			showNewsletter
 		/>
