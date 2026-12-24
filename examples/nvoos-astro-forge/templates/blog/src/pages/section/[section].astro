@@ -87,6 +87,8 @@ const sectionTopic = designedFeed?.name === 'wire' ? section.category : '';
 			lede={section.description}
 			digestFeed={designedFeed.name}
 			showNewsletter
+			posts={posts}
+			hrefFor={hrefFor}
 		/>
 	) : (
 	<article class="section-landing">

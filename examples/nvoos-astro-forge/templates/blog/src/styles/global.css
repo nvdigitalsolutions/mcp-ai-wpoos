@@ -8146,3 +8146,43 @@ h3.legacy-heading {
 		display: grid;
 	}
 }
+
+/* -------------------------------------------------------------------------
+   Proposal 229 §4.11 — the SECTION PAGE's own stories: the page-toolbar
+   (count + sort) and a 3-column story-grid below the feed slice.
+   ------------------------------------------------------------------------- */
+.section-stories {
+	margin-top: 28px;
+}
+.section-stories .page-toolbar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 20px;
+	margin-bottom: 25px;
+}
+.section-stories .page-toolbar span,
+.section-stories .page-toolbar label {
+	color: var( --forge-muted, #6c7168 );
+	font-size: 13px;
+}
+.section-stories .select-wrap select {
+	height: 34px;
+	padding: 0 12px;
+	border: 1px solid var( --forge-line, #e4e4e2 );
+	border-radius: 0;
+	background: transparent;
+	color: var( --forge-ink, #171916 );
+	font: inherit;
+	font-size: 0.8125rem;
+	cursor: pointer;
+}
+@media ( max-width: 39.99rem ) {
+	.section-stories .page-toolbar {
+		gap: 12px;
+	}
+	.section-stories .page-toolbar span,
+	.section-stories .page-toolbar label {
+		font-size: 11px;
+	}
+}

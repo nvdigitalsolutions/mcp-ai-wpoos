@@ -15,7 +15,11 @@
  */
 import PageHeader from './PageHeader.astro';
 import FeedIsland from './FeedIsland.astro';
+import StoryGrid from './StoryGrid.astro';
+import Pagination from './Pagination.astro';
 import NewsletterBand from './home/NewsletterBand.astro';
+import { paginate } from '../lib/pagination.ts';
+import { SECTION_PAGE_SIZE } from '../lib/section-paths.ts';
 
 interface Props {
 	/** The feed name — its route is `/api/feed/<name>`. */
@@ -34,6 +38,10 @@ interface Props {
 	showNewsletter?: boolean;
 	/** The section's eyebrow (the design: "Fresh from the industry"/kitchen). */
 	eyebrow?: string;
+	/** The section's own stories (the design's story-grid below the feed slice). */
+	posts?: Array< { id: string | number; data: Record< string, unknown > } >;
+	/** Builds the href for a paginated section page (`/section/<slug>/page/N/`). */
+	hrefFor?: ( page: number ) => string;
 }
 
 const {
@@ -45,7 +53,15 @@ const {
 	digestFeed,
 	showNewsletter = false,
 		eyebrow,
+		posts = [],
+		hrefFor,
 	} = Astro.props;
+	// The design's section page carries its OWN stories below the feed slice: a
+	// page-toolbar ("N stories · dates shown as originally published" + sort) and
+	// a 3-column story-grid, paginated. `paginate` slices to the page size.
+	const sectionPages = paginate( posts as never, SECTION_PAGE_SIZE );
+	const sectionStories = ( sectionPages[ 0 ] ?? [] ) as never;
+	const totalPages = sectionPages.length;
 ---
 
 <article class="section-wire-page">
@@ -66,6 +82,22 @@ const {
 				<button class="outline-button" type="button" data-section-load-more>Load more</button>
 			</div>
 		</section>
+		{posts.length > 0 && (
+			<div class="section-stories" data-testid="section-stories">
+				<div class="page-toolbar">
+					<span data-testid="list-count">{ posts.length } stories · dates shown as originally published</span>
+					<label class="select-wrap">
+						<span class="visually-hidden">Sort stories</span>
+						<select data-section-sort>
+							<option value="latest">Newest first</option>
+							<option value="oldest">Oldest first</option>
+						</select>
+					</label>
+				</div>
+				<StoryGrid posts={sectionStories} label={`${ title } stories`} />
+				{totalPages > 1 && hrefFor && <Pagination page={1} totalPages={totalPages} hrefFor={hrefFor} />}
+			</div>
+		)}
 	</div>
 	{showNewsletter && <NewsletterBand feed={digestFeed ?? name} />}
 </article>
