@@ -4,6 +4,9 @@
   "seo": {
     "description": "Independent minds. Emerging worlds. Original NUGL stories on cannabis business, culture, wellness, growing and recipes, plus a live news wire from NUGL.ai."
   },
+  "content": {
+    "snapshot": true
+  },
   "deploy": {
     "runtime": "managed",
     "publicOrigin": "https://nodejs-1695560-6832307.cloudwaysnodeapps.com"

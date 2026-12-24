@@ -970,6 +970,20 @@ describe( 'hybrid local content (106 P2)', () => {
 			expect( logs.warn.join( '\n' ) ).toMatch( /matches no WordPress document/ );
 		} );
 
+		it( 'keeps the override flag through the content schema projection', () => {
+			// The merge reads `entry.data.override === true`, so the schema's
+			// `.transform()` must carry the flag — not just accept it. Dropping it
+			// silently reverts an override to "WordPress wins".
+			const parsed = contentSchema.parse( {
+				id: 21280,
+				title: 'About NUGL',
+				slug: 'about',
+				override: true,
+			} ) as Record< string, unknown >;
+
+			expect( parsed.override ).toBe( true );
+		} );
+
 		it( 'warns when WordPress itself publishes one slug twice', async () => {
 			const { entries, logs } = await run(
 				PAGE_COLLECTION,

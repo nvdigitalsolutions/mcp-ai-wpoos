@@ -667,3 +667,61 @@ the news-page wrap and newsletter to the 1320 measure.
 Live after: band 1320 with three 420px columns, heights 425 / 425 / 436 (design
 403 ×3 — content-driven), 12 cards, 8 pills at 14px, newsletter 1320.
 `forge verify --minimal` → **13/16**, class coverage 198/198.
+
+### 8.18 Fifteenth increment — the static/legal pages: real copy, and the `override` fix (2026-12-24)
+
+The static copy pages (`/about/`, `/contact/`, `/privacy-policy/`,
+`/terms-of-use/`, `/advertise/`) rendered **empty bodies** on the forge. The
+cause is structural: the staging WordPress pages for those slugs exist but carry
+**no `content`** (`about` `<p></p>`, `terms-of-use` / `privacy-policy` /
+`advertise` / `contact` empty) — the copy lives in the design's SPA bundle and
+its `/api/v1/legal/<slug>` endpoint, not in the CMS. So a build that reads only
+the CMS has nothing to render.
+
+**Where the real copy is:** `https://nugl.com/api/v1/legal/<slug>` returns
+`{ path, title, description, last_updated, body_html }` for `terms`
+(design's `/terms` → the forge's `/terms-of-use` slug), `privacy-policy` and
+`cookie-policy`; the SSR'd `/about/` and `/contact/` carry their body in the
+`static-body` div. The **hybrid-local** seam (`sites/nugl.content/`) already
+exists for this kind of gap-fill.
+
+**The seed (`sites/nugl.content/pages/`, 5 `.mdx` + `.html` pairs):**
+
+| Slug | Source | WP id | Note |
+|---|---|---|---|
+| `about` | design SSR `static-body` | 21280 | `override: true` |
+| `contact` | design SSR `static-body` | 73 | `override: true` |
+| `privacy-policy` | `/api/v1/legal/privacy-policy` | 21274 | `override: true`; `modified` = design's `last_updated` (2026-12-18) |
+| `terms-of-use` | `/api/v1/legal/terms` | 21276 | `override: true`; `modified` 2026-12-19 |
+| `cookie-policy` | `/api/v1/legal/cookie-policy` | — | **new route** (design's footer links to it; the forge served 404) |
+
+The profile gains `content: { snapshot: true }` so `resolveContentDir` copies
+`sites/nugl.content/` into `src/content/` (the scaffold **refuses** a snapshot
+profile it cannot find — the safety net is never silently absent).
+
+**Two real bugs surfaced by the override path — both fixed in `lib/wp-loader.ts`:**
+
+1. **`override` never survived the content schema.** `contentSchemaFor` declares
+   `override: z.boolean().optional()` but its `.transform()` built an explicit
+   object literal that **omitted `override`** — so `entry.data.override` was
+   always `undefined` and every override fell back to "WordPress wins". Fixed
+   by carrying `override: raw.override` through the projection (with a
+   regression test that parses through `contentSchema`).
+2. **The override branch skipped the a11y normalisation.** The normal `adoptLocal`
+   path passed `a11y` to `localStoreEntry`; the override branch did not — so
+   the override body's `h3`-first outline (the design's own, under the page
+   `<h1>`) tripped the heading-order gate on `/contact/`. The override branch
+   now passes `a11y` too; `headingLevels` shifts the body uniformly (contact's
+   `h3` → `h2`).
+
+**Build evidence:** the loader logs `pages: local "about.mdx" overrides
+WordPress "about" (id 21280)` for all four overrides; `/about/` body 3036 chars,
+`/contact/` 552, `/privacy-policy/` 6919, `/terms-of-use/` 6035,
+`/cookie-policy/` 1791 (new). `forge verify --minimal` → **13/16** (3 skipped =
+hand-designed front page), class coverage 198/198, page structure clean.
+
+**Still open for these pages:** `/advertise/` is SPA-rendered (a `page-grid` +
+`format-grid` cards from the bundle's `fs` map + `enquiry-panel` form) and its
+classes (`advertise-layout`, `format-grid`, `format-card`, `enquiry-panel`) do
+not exist in the forge CSS yet — so it is intentionally not seeded here; it
+needs the matching component + CSS before the copy lands.

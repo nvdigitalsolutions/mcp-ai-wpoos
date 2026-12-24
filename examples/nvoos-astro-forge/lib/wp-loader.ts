@@ -244,6 +244,11 @@ export function contentSchemaFor( passthrough: readonly string[] = [] ) {
 			draft: raw.draft,
 			link: raw.link,
 			slugRenamedFrom: raw.slugRenamedFrom,
+			// The hybrid-local override flag MUST survive the projection: the
+			// merge keys on `entry.data.override === true` to replace a
+			// colliding WordPress document, so dropping it here silently
+			// reverts to "WordPress wins" and the local override is ignored.
+			override: raw.override,
 			author: raw.author,
 			featuredImage: raw.featuredImage,
 			seoTitle: raw.seoTitle,
@@ -681,6 +686,10 @@ export function createWpLoader(options: WpLoaderOptions): Loader {
 								baseDir,
 								rootDir,
 								internalOrigins,
+								// The normal adopt path passes this too — an override body is
+								// the same local HTML and needs the same a11y normalisation
+								// (e.g. heading-level descent under the page's <h1>).
+								a11y,
 							} )
 						);
 						continue;
