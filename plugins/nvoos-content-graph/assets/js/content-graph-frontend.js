@@ -191,6 +191,16 @@
 		// Click node: open URL or highlight.
 		cy.on( 'tap', 'node', function ( e ) {
 			var url = e.target.data( 'url' );
+			// Depth-field focus (opt-in): fade the rest of the graph into a
+			// starfield while the node's neighborhood stays bright.
+			if ( visual.depth_focus !== false && cy.nodes().length > 30 ) {
+				var near = e.target.closedNeighborhood();
+				cy.batch( function () {
+					cy.elements().addClass( 'cg-dim' ).removeClass( 'cg-near cg-focus' );
+					near.removeClass( 'cg-dim' ).addClass( 'cg-near' );
+					e.target.addClass( 'cg-focus' );
+				} );
+			}
 			// Only allow http(s) URLs to neutralise javascript: / data: schemes that
 			// some browsers still execute via window.open().
 			if ( url && /^https?:\/\//i.test( String( url ) ) ) {
@@ -200,7 +210,7 @@
 
 		cy.on( 'tap', function ( e ) {
 			if ( e.target === cy ) {
-				cy.elements().removeClass( 'faded highlighted' );
+				cy.elements().removeClass( 'faded highlighted cg-dim cg-near cg-focus' );
 			}
 		} );
 	}

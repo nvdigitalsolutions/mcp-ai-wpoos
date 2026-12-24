@@ -274,6 +274,14 @@ before touching the CLI, the scaffold or the sanitizer. The highest-traffic ones
 - **`sites/` is enumerated as site profiles**, so an artefact parked there is
   scaffolded as a site and fails `assertProfile`. `forge compare` specs live in
   `compare/<site>.json`.
+- **A designed page still owes the heading contract.** A card-grid `h3` under
+  the page `h1` is an `h1→h3` skip (error), and a banded home with no page
+  heading has no `<h1>` at all — add a visually-hidden `h2` before the grid
+  and an `<h1>` for the home. `verify --minimal` PASSES anyway (advisory), so
+  read the advisory lines: they name the page and the reason. Re-scaffold the
+  temp target after any template edit (`forge` copies the template; a stale
+  copy builds the old component), and `rm -rf dist node_modules/.astro` if a
+  killed build leaves the image cache with a JSON syntax error.
 
 ## Visual review + the ECA surface
 
@@ -281,6 +289,32 @@ The two-pass screenshot protocol and the ECA page invariants moved to
 [`reference/visual-review-and-eca-surface.md`](reference/visual-review-and-eca-surface.md)
 to stay under the skill load limit. Read it before reviewing a forged page
 or adding an ECA route.
+
+### `forge review` — per-band UX/UI + motion (Proposal 228, shipped 2026-12-23)
+
+The NUGL deploy (226) passed every deterministic gate while looking nothing
+like `nugl.com` (cover without image/band, text-only wire cards, missing
+shop/store/newsletter bands, unreviewed motion). `forge review` is the
+deterministic-plus-vision review that catches that:
+
+```bash
+node scripts/forge.mjs review sites/<name>.json --target <proj> \
+  [--source <url>] [--viewports desktop,mobile] [--motion] \
+  [--baseline prev-review.json] [--strict --min-score 0.7] [--no-capture]
+```
+
+Stages (each fail-soft): **structural** (expected bands from `review.bands[]`
+or `design.outline`; `band-missing` / `band-no-media` / `heading-order` —
+**no model, no browser**, a client-rendered feed island is deferred to the
+capture not called no-media from raw HTML), **capture** (`clipSelector`
+band crops per viewport, `captureMotionFrame` rest/mid-scroll), **rubric**
+(`visionRubric`: 8 criteria × levels 0-3, named defects), **motion**
+(`motionVerdict`: source animates vs build static, WCAG reduced-motion).
+`review.json` + `review.md` in `<target>/review-artifacts/`. Advisory by
+default; `--strict` exits 1 on a structural fail or a band below the bar.
+The `review` block on the profile (`bands[]` with `selector` + `media`,
+`viewports`, `motion`) is the hand-designed page's inventory — after
+designing the home, list its bands or nothing gets coverage-checked.
 
 ## Template contract (FORGE markers)
 
@@ -1007,193 +1041,7 @@ on both sides:
 
 ## Template endpoints and the deploy-branch README (2026-11-09)
 
-Mirror branches are force-pushed every build, so a README there must be a
-**build artifact** (`src/pages/README.md.ts` → `dist/README.md`), never a
-hand-written file. Two traps when adding a template endpoint: `nvoos.json`
-**omits keys when they are unset** (`tracking`, `collections[].kind`), so the
-inferred JSON type must be read through an all-optional shape cast via
-`unknown`; and `getCollection` is typed per preset, so `'products'` is a type
-error on a blog-only site — widen the accessor and keep it in a `try`.
-
-Full notes: `reference/template-endpoints.md`.
-
-A one-pager's `shape` is a profile SETTING (`profile.shape`), not the
-`--inventory` verdict; the sanitizer strips `id` unless it is explicitly
-allowed, and that is what anchors ride on. Full notes:
-`reference/site-shape-and-anchors.md`.
-
-## Extra (CPT) collections get routes (2026-11-09)
-
-Any collection beyond `posts`/`pages`/`products` is a CPT: the scaffold
-generates a `/<basePath>/` route pair, keeps it through every preset, and
-emits it in sitemap/llms. The source needs `show_in_rest`. Notes:
-`reference/cpt-collections.md`.
-
-## Proposal 139 — media localization (2026-11-09)
-
-Moved to [`reference/media-localization.md`](reference/media-localization.md) — content unchanged
-(split out 2026-11-17 to keep this file under Zed's load limit).
-
-## Gated uploads — a remote image that answers text/html (2026-12-22)
-
-A source behind a holding page / login wall answers `200 text/html` for
-`/wp-content/uploads/…` (staging.nugl.com's Under Construction plugin gates
-every non-`/wp-json` path, uploads included). Astro's `inferSize` then throws
-`NoImageMetadata` and aborts the WHOLE build at the first gated image. The
-fix is a build-time content-type probe: `templates/blog/src/lib/image-host-probe.ts`
-(`probeRemoteImage`, memoized once per URL per process) is awaited by
-`SmartImage.astro` before `<Image>`; a definitive non-image content-type
-renders the plain `<img>` fallback and warns once, a transient probe failure
-is "unknown" (never strips a real image), and `NVOOS_FORGE_IMAGE_PROBE=off`
-disables it. The probe also reads the image head (ranged GET, bounded by a
-15 s timeout) and returns its dimensions so `<Image width height>` needs no
-`inferSize` — see the Section landings section for the `inferSize` abort.
-The post-build localizer applies the same rule
-(`isImageContentType` in `media-localize-lib.mjs`: a non-image answer in an
-image context is a failed download, not `<hash>.jpg` HTML). The fixture
-reproduces the shape with `WP_FIXTURE_GATE=holding WP_FIXTURE_GATE_UPLOADS=holding`
-(`/wp-content/uploads/*` behind the holding page); the e2e leg
-**`forge e2e — gated uploads build`** asserts the build exits 0, the post
-detail keeps the plain `<img>` URL, and the log names the rejected URL.
-
-## Flat post routes — `routes.posts: "flat"` (2026-12-22)
-
-A source whose permalinks are flat (`/%postname%/`, e.g. NUGL: staging and
-the new nugl.com SPA both serve `/<slug>/`) opts into the source's URL shape:
-
-```json
-"routes": { "posts": "flat" }
-```
-
-Default stays `id-slug` (`/posts/<id>/<slug>/`); the manifest emits `routes`
-only for flat, so existing profiles are unchanged. Pure helpers live in
-`lib/post-routes.ts` and the template copy `templates/blog/src/lib/post-routes.ts`
-(`postPath`, `postRouteParts`, `postMarkdownPath`, `remapPostRedirectTarget`).
-In the template, `[slug].astro` is a dispatcher (`PageDetail.astro` /
-`PostDetail.astro`) and owns the flat post (the dynamic segment out-prioritises
-`posts/[...parts]`, which returns `[]`); `[slug]/index.md.ts` serves the flat
-markdown. Sitemap, feed, llms.txt, redirects, both index pages and the
-post/markdown routes read the shape. A stored/operator redirect whose target
-still carries `/posts/<id>/<slug>/` is remapped to `/<slug>/` (a 301 to a 404
-otherwise). `assertFlatPostRoutes` runs before `forge forge` and on `--check`:
-a flat slug colliding with a page (`<slug>/`), a template route
-(`RESERVED_FLAT_POST_SLUGS`), or a duplicate post slug fails with the full
-list. `verify`'s `route keys` gate reads the shape too. The fixture e2e leg
-**`forge e2e — flat post routes`** pins it. NUGL: `sites/nugl.json` opts in
-(536 post slugs, no collision; `redirects.json` 0 rows — URL preserved).
-
-## Section landings — `/section/<topic>` (2026-12-22)
-
-A design with topic landing pages (NUGL: `business`, `culture`, `wellness`,
-`grow`, `recipes`) declares them on the profile:
-
-```json
-"sections": [
-  { "slug": "recipes", "category": "cooking", "title": "Recipes", "description": "…" }
-]
-```
-
-`slug` is the public `/section/<slug>/` segment, `category` is the **WP
-category slug** the landing filters posts by (NUGL's `recipes` maps to the
-source's `cooking`). `lib/scaffold.ts` normalizes `declaredSections` (throws on
-`RESERVED_SECTION_SLUGS`), emits `sections` in the manifest only when
-non-empty and prunes `src/pages/section` when the profile declares none.
-`templates/blog/src/pages/section/[section].astro` builds every landing from
-`manifest.sections`; it filters posts by `post.data.categories.includes(category)`
-and renders the list with `postPath(post, postShape)` (flat `/<slug>/` on a
-flat profile); `section/[section]/index.md.ts` is the markdown variant;
-sitemap adds `/section/<slug>/` and `llms.txt` a Sections block.
-
-**Category slugs need `_embedded['wp:term']`.** A wp/v2 entry's own
-`categories` field is an array of term **IDs** — the landing needs slugs.
-`extractCategorySlugs(entry)` reads `_embedded['wp:term']` (only
-`taxonomy: 'category'` terms). **Gotcha:** WordPress only attaches `_embedded`
-when `_links` is in `_fields` — with `_fields` pruning + `_embed=1` but no
-`_links` the payload is absent (probed 2026-12-22); `WpClient.fetchAll` now
-appends `_links` and `_embedded` to `_fields` whenever `embed` is on. JSON-LD
-uses the supported `WebPage` kind (`CollectionPage` is not a `jsonLdFor`
-kind).
-
-**Image probing now returns dimensions too (the `inferSize` abort).**
-`astro`'s `inferRemoteSize` streams a remote image with no timeout and no
-retry; one slow image in a 536-post build threw
-`FailedToFetchRemoteImageDimensions` and killed the build (nugl.com,
-2026-12-22). `SmartImage` no longer uses `inferSize`: `probeRemoteImage` reads
-the image head once (ranged GET, 15 s timeout), `parseImageDimensions` parses
-JPEG SOF / PNG IHDR / GIF / WebP, and `<Image width height>` is passed
-instead. No dimensions → plain `<img>` fallback (a transient probe failure
-costs optimization, never the build). `WP_FETCH_TIMEOUT_MS` raises the
-content-layer fetch timeout for a slow source (default stays 15 s).
-
-**`forge e2e — flat post routes`** also declares two sections and asserts the
-section HTML lists the right post at its flat URL and the sitemap carries the
-route. NUGL: five landings built with their post lists (27 / 74 / 79 / 45 / 19).
-
-## Tiny brochure sites — the raw-band hand layer (2026-11-20)
-
-A four-page film-production site (one 350px wordmark stage, one 650px stage, a
-white film page with a full-measure still and two credit columns) exposed a
-third path beside "design renderer" and "hand-built holding page": **the
-forge pipeline + a hand-owned page layer**, locked and regenerable-in-part.
-The design renderer classified its hero as a CTA and demoted the `h1` to `h2`;
-that is the classifier being honest about a layout that carries no sections.
-
-- **Keep the pipeline, own the composition.** Content (`wp/v2` loader),
-sanitizer, SEO head/graph, sitemap, media localization and the chrome facts
-stay generated; the page composition becomes a site stylesheet + a small
-`src/lib/<site>.ts` page table (layout kind, and the exact `<head>`
-title/description the source's SEO plugin keeps out of REST). Then `forge lock`.
-- **Render the sanitized body RAW** inside a measured stage. The sanitizer
-keeps `elementor-element-<id>` classes, so the band id is recovered from the
-class and re-attached with its surface facts by the page route — never
-re-derived by hand.
-- **The band gates addressed a `<div>` wrapper; a raw band is a `<section>`.**
-`builtBandBlocks` (band-audit) and `builtBandsOf` (design/band flow) matched
-`<div` only, so every raw band reported "missing from the build" while its
-geometry and colour both passed. Both accept any element carrying
-`data-section-id`.
-- **A band must STATE its facts.** `data-section-id`, the advisory
-`data-section` kind, and `background`/`padding`/`--ds-measure` inline are what
-band flow, the per-band audit and the fact audit read; a stylesheet-only
-surface reads as "background none". `SectionTheme` carries `kind` so the
-scaffold can emit it, and the page route merges the facts into the source's tag
-(sanitisation dropped them).
-- **A single inline `padding` lies when the source re-pads at a breakpoint**
-(the stage is flush on desktop, 25px under 768px). Leave that page's profile
-section `padding` unset and keep the per-device value in CSS.
-- **Nav links need separating whitespace.** `<a>A</a><a>B</a>` extracts as
-`AB`: text parity then reports `projectscontact` and loses every 3-gram across
-the nav (68.8% coverage on a page whose copy was byte-identical). `Base.astro`
-renders the links with a literal space between them (a whitespace-only flex
-item is suppressed by the spec, so the layout is unchanged).
-- **`title.rendered` and `excerpt.rendered` are HTML fragments; every sink is
-text.** They arrive entity-encoded, so `<title>` rendered `We Didn&#8217;t` and
-`<meta name="description">` shipped a literal `<p>`. `plainText()` decodes the
-title, and `excerpt` goes through the same `plainContentText()` the derived
-description uses — the dek, story card, week spread, collection index and
-`llms.txt` all print it as text, so an un-stripped wrapper shows up as literal
-tags mid-page (535 pages on one directory). A surface that genuinely wants the
-excerpt as markup has to be handed rendered HTML explicitly; do not assume the
-field is safe to interpolate.
-- **A body copy difference of one NBSP changes the wrap.** The source's footer
-is `Productions.&nbsp; All rights reserved`; with two plain spaces the line
-fits at 390px and the footer is 121px instead of 148px. Copy source strings
-verbatim — normalised text hides this.
-- **The source's computed header colour can be a lie.** This theme's
-`<header>` computes `#ffffff` and a child layer paints the black band over it,
-so `analyze --colors` records white for a header that renders black. Verify
-with a screenshot/pixel sample and pin the PAINTED value. Reproducing the
-white-then-cover stack to satisfy the raw computed value was tried and
-reverted: the covering pseudo-element is what the gate reads, so it reports
-black anyway, and it did not change the nav's antialiasing.
-- **Pixel parity that is not zero is still a pass** when it is explained: the
-WebP re-encode of a hero still measured mean 2.8/255 channel delta (p99 = 9,
-max 25) and the source's grayscale nav AA costs 0.07% of the desktop page.
-Record the source screenshots (`--pixel-record-source`) and set a site
-threshold with the reason, rather than dropping the gate.
-- **A very small site can pass 18/19 gates.** The remaining advisory is class
-coverage — a raw band keeps the vendor's class names without restating its
-stylesheet, which is the point of the path.
+Moved to [`reference/template-endpoints-and-deploy-branch-readme.md`](reference/template-endpoints-and-deploy-branch-readme.md) — template endpoints, README-as-build-artifact, deploy-branch conventions.
 
 ## External-source vetting gate (2026-12-04)
 
@@ -1486,3 +1334,38 @@ Clearing `wp-content/cache/breeze` is not enough — `curl -X PURGE` the path
 against Varnish. Full matrix and traps:
 [`reference/cms-frontend-redirect.md`](reference/cms-frontend-redirect.md)
 (also covers Cloudflare Bot Fight Mode on the CMS admin, the `/wp-admin` trailing-slash `http://` redirect, the headless cleanup checklist and dead CMS plugin asset references, updated 2026-12-14).
+
+## Graph Showcase template (Proposal 231 Track B, 2026-12-24)
+
+`templates/graph-showcase/` is a lightweight, data-driven Astro template — a
+single full-bleed stage that renders a Content Graph from the
+`nvoos-content-graph/v1` REST. It is **not** the content pipeline (`templates/blog`
++ `wp-loader`); it is a data app built on the two Proposal 065 npm packages:
+`@nvdigitalsolutions/nvoos-graph-theme` + `@nvdigitalsolutions/nvoos-content-graph-client`
+(both published 1.1.0). Select it with an explicit template path:
+
+```sh
+node scripts/forge.mjs site.json --template templates/graph-showcase --target ./showcase
+```
+
+- **Config** is PUBLIC env injected into `window.NVOOS_GRAPH_SHOWCASE`:
+  `PUBLIC_CONTENT_GRAPH_ENDPOINT`, `PUBLIC_CONTENT_GRAPH_TOKEN` (read-only,
+  site-scoped credential — never `manage_options`), `PUBLIC_CONTENT_GRAPH_TOUR`.
+  Data is fetched at runtime (client island), so the showcase is never stale.
+- `npm run check` runs `scripts/check-deps.mjs` (both 065 packages declared,
+  installed, and exporting what the stage imports — warns locally on a `file:`
+  pin, **fails** under `CI=true`) then `astro check`.
+- **Astro script-bundling gotcha (cost a silent no-op):** a
+  `<script src="../scripts/showcase.js">` relative `src` is NOT bundled — the
+  build emits only `index.html` and the stage script silently vanishes (no
+  error, no `_astro/` JS). Use a static module import inside a `<script>` block
+  so Vite bundles it and its npm imports (Cytoscape + the two packages):
+
+  ```astro
+  <script>
+    import '../scripts/showcase.js';
+  </script>
+  ```
+
+  Verify the build with `find dist -type f` — a correct build lists
+  `dist/_astro/*.js`. Expect a Vite “>500 kB chunk” warning (Cytoscape is the bulk).

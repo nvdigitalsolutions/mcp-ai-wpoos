@@ -137,6 +137,8 @@ class TokensTest extends WP_UnitTestCase {
 		$this->assertTrue( $config['show_icons'] );
 		$this->assertTrue( $config['hover_focus'] );
 		$this->assertFalse( $config['edge_flow'] );
+		$this->assertTrue( $config['lens_enabled'] );
+		$this->assertTrue( $config['depth_focus'] );
 		$this->assertArrayHasKey( 'type_palette', $config );
 		$this->assertArrayHasKey( 'community_palette', $config );
 		$this->assertArrayHasKey( 'degree_ramp', $config );
@@ -190,6 +192,75 @@ class TokensTest extends WP_UnitTestCase {
 		$this->assertLessThanOrEqual( 40, $config['size_min'] );
 		$this->assertGreaterThanOrEqual( $config['size_min'], $config['size_max'] );
 		$this->assertLessThanOrEqual( 1.0, $config['min_label_zoom'] );
+	}
+
+	/**
+	 * The continuous-lens config keys ship with the documented defaults and
+	 * the default views bundle is present.
+	 *
+	 * @return void
+	 */
+	public function test_continuous_lens_defaults(): void {
+		$config = Tokens::visual_config( array() );
+
+		$this->assertTrue( $config['lens_enabled'] );
+		$this->assertTrue( $config['depth_focus'] );
+		$this->assertSame( 'off', $config['cluster_mode'] );
+		$this->assertSame( 0.5, $config['cluster_collapse_below'] );
+		$this->assertSame( 0.8, $config['cluster_expand_above'] );
+		$this->assertFalse( $config['tour_enabled'] );
+		$this->assertSame( 2500, $config['tour_interval_ms'] );
+
+		$views = (array) $config['views'];
+		$this->assertArrayHasKey( 'explore', $views );
+		$this->assertArrayHasKey( 'communities', $views );
+		$this->assertArrayHasKey( 'density', $views );
+	}
+
+	/**
+	 * Invalid cluster/tour values are clamped to defaults.
+	 *
+	 * @return void
+	 */
+	public function test_continuous_lens_invalid_values_fall_back(): void {
+		$config = Tokens::visual_config(
+			array(
+				'visual_cluster_mode'           => 'bogus',
+				'visual_cluster_collapse_below' => 5,
+				'visual_cluster_expand_above'   => -2,
+				'visual_tour_interval_ms'       => 999999,
+			)
+		);
+
+		$this->assertSame( 'off', $config['cluster_mode'] );
+		$this->assertSame( 1.0, $config['cluster_collapse_below'] );
+		$this->assertSame( 0.0, $config['cluster_expand_above'] );
+		$this->assertSame( 6000, $config['tour_interval_ms'] );
+	}
+
+	/**
+	 * A view bundle is sanitized (allowlisted encodings, clamped zoom).
+	 *
+	 * @return void
+	 */
+	public function test_sanitize_view(): void {
+		$clean = Tokens::sanitize_view(
+			array(
+				'id'             => 'My View!',
+				'label'          => 'My <b>View</b>',
+				'color_by'       => 'nope',
+				'edge_style'     => 'nope',
+				'min_label_zoom' => 9,
+				'show_legend'    => 1,
+			)
+		);
+
+		$this->assertSame( 'myview', $clean['id'] );
+		$this->assertSame( 'My View', $clean['label'] );
+		$this->assertSame( 'type', $clean['color_by'] );
+		$this->assertSame( 'plain', $clean['edge_style'] );
+		$this->assertSame( 1.0, $clean['min_label_zoom'] );
+		$this->assertTrue( $clean['show_legend'] );
 	}
 
 	/**

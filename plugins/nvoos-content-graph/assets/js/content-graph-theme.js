@@ -520,6 +520,40 @@
 					'line-style': 'solid',
 					'line-dash-pattern': [ 6, 4 ]
 				}
+			},
+			{
+				// Depth-field focus: everything outside the selected node's ego
+				// neighborhood fades into a faint starfield. The dimmed layer
+				// stays visible (0.12) — never 0 — so the graph still reads.
+				selector: '.cg-dim',
+				style: { 'opacity': 0.12 }
+			},
+			{
+				selector: 'node.cg-near',
+				style: { 'opacity': 1 }
+			},
+			{
+				// The focused node keeps a visible ring so its contrast stays
+				// >= 3:1 against a dimmed backdrop.
+				selector: 'node.cg-focus',
+				style: {
+					'border-width': 2.5,
+					'border-color': t.selection
+				}
+			},
+			{
+				// Cluster LoD: member nodes dim when the graph is zoomed out so
+				// the community structure reads as clusters.
+				selector: 'node.cg-cluster-member',
+				style: { 'opacity': 0.2 }
+			},
+			{
+				// Auto-pilot tour focus ring.
+				selector: 'node.cg-tour',
+				style: {
+					'border-width': 3,
+					'border-color': t.accent
+				}
 			}
 		];
 	}

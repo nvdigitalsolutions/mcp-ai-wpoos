@@ -1212,10 +1212,12 @@ Solutions and MIT-licensed unless noted.
 | `@nvdigitalsolutions/nvoos-chat-memory-ui` | UI components for the chat memory bridge | MIT |
 | `@nvdigitalsolutions/nvoos-client-tools` | Browser-native AI tool registry (summarize, sentiment, translate, embed, image, audio) | MIT |
 | `@nvdigitalsolutions/nvoos-clipboard` | Clipboard management | MIT |
+| `@nvdigitalsolutions/nvoos-content-graph-client` | Typed REST client for the NV oOS Content Graph (`nvoos-content-graph/v1`) | MIT |
 | `@nvdigitalsolutions/nvoos-cron-status` | SSE-first cron/job status monitor with REST polling fallback | MIT |
 | `@nvdigitalsolutions/nvoos-design-import` | Design-import helpers | MIT |
 | `@nvdigitalsolutions/nvoos-dom-batcher` | DOM batching utilities | MIT |
 | `@nvdigitalsolutions/nvoos-events` | Event system helpers | MIT |
+| `@nvdigitalsolutions/nvoos-graph-theme` | Content Graph rendering-decision engine — theme tokens, WCAG contrast math, icon resolution, Cytoscape stylesheet, layout presets | MIT |
 | `@nvdigitalsolutions/nvoos-http-client` | Typed HTTP client with retry support | MIT |
 | `@nvdigitalsolutions/nvoos-llm-worker` | SharedWorker wrapper for in-browser LLM inference | MIT |
 | `@nvdigitalsolutions/nvoos-markdown` | Markdown rendering utilities | MIT |

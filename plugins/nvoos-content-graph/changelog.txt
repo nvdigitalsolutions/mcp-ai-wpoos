@@ -1,0 +1,98 @@
+== Changelog ==
+
+
+= 1.0.13 — 2026-12-15 =
+* Fixed: the Related Content widget no longer shows navigation links such as "Home" — the front page, the posts page, the site home URL, and unpublished entries are now excluded from related candidates, and the widget is no longer appended to the front page itself
+* Added: nvoos_content_graph_related_nodes filter for curating or reordering the rendered related entries
+
+= 1.0.12 — 2026-10-24 =
+* Fixed: guest tokens are validated again on every read route — the check now reads the token from the X-WP-MCP-AI-Guest header (or guest_token parameter) and validates it through the base plugin's WP_MCP_AI_Shortcode::validate_guest_token(), so headless guest sessions no longer receive 401s
+* Added: the plugin now self-declares as the memory-graph bridge for the base plugin's memory provenance and RRF fusion streams, giving graph-backed memory provenance and hybrid recall when the base plugin is active (inert on standalone installs)
+
+= 1.0.11 — 2026-10-11 =
+* New read-only GET /graph/visual-config REST route returning the explorer's display and theme config (visual tokens, presets, height, node budget) for headless surfaces such as the NV oOS Pro SPA
+* Read routes (/graph, /nodes, /nodes/{id}, /edges, /search, /retrieve, /resolve, /graph/visual-config) now also accept NV oOS assistant credentials (Authorization: Bearer cred_XXXXX.SECRET) alongside logged-in users and guest tokens; write routes remain manage_options-only
+
+= 1.0.10 — 2026-10-09 =
+* Excluded sources are now removed from the graph on rebuild: un-checking a post type or JetEngine Custom Content Type on the Sources tab prunes its existing nodes and edges on the next Rebuild Graph run
+* Opt-in post types are now captured: post types checked on the Sources tab (e.g. JetEngine CPTs) are merged into detection instead of being silently ignored, and exclusions are honored
+* Auto-rebuild on post save no longer indexes posts of excluded post types
+
+= 1.0.9 — 2026-10-08 =
+* Loading indicator in the purchase modal: the pay area shows a spinner until Stripe's Payment Element mounts, so slower sites never present an empty card slot
+* Free base-version download link at the bottom of the checkout ("Get the free NV oOS base version — no payment required")
+* Development-status note in the purchase modal: NV oOS is still in active development and testing, and purchases are covered by the 30-day money-back guarantee
+* Remote source drivers overhauled: fixed config schemas and double-encoded lookup terms for Generic REST, Wikidata, SPARQL, and RSS/Sitemap sources; new pagination/auth options; inline Test Connection results; select-type schema fields
+* Rebuild cron scheduling moved from plugins_loaded to init, preventing the "translation loading triggered too early" notice when WooCommerce is active
+
+= 1.0.8 — 2026-09-13 =
+* Fixed Stripe checkout failing for non-EU buyers: the Payment Element no longer requires a billing-address country that the modal only collects from EU buyers
+* Already-licensed sites can no longer start a new payment: the purchase modal shows the existing license instead of a chargeable Stripe form
+
+= 1.0.7 — 2026-09-12 =
+* Checkout consent checkbox (Terms of Service + 30-day refund policy) and buyer-email collection with Stripe receipt delivery
+* Buyer country and conditional EU billing address (VAT records) collected in the purchase modal
+* Manual ZIP download offered after purchase alongside the automatic installer; manual install documented as the primary path
+* Roadmap link in the purchase modal; release-notes link and support email on the purchase success screen
+* Updated privacy disclosures (buyer email, country, EU billing address, and Terms consent timestamp sent to the checkout service)
+* Purchase modal price now syncs from the vendor's configured price (fallback default $34.99)
+* NV Digital Unlocked LLC named as the seller of record in checkout copy and disclosures
+* "Introductory price — prices are subject to change" note added to the purchase modal
+
+= 1.0.6 — 2026-09-08 =
+* Checkout now delivers the NV oOS Complete plugin bundle (base + Pro as a separate plugin) instead of the companion AI addon
+* The installer refuses to create a second copy of NV oOS when the base plugin is already installed on the site
+* Updated privacy disclosures for the checkout flow
+
+= 1.0.5 — 2026-09-08 =
+* Agent Memory Bridge: memories stored by the NV oOS base+Pro plugin (`wp_mcp_ai_memory_stored`) are now projected into the knowledge graph as `memory:*` nodes with agent/wing/room edges
+* Graph-ranked memory retrieval seam for the NV oOS `wake_up_context` tool (`wp_mcp_ai_wake_up_context_graph_retriever` filter)
+* New `Db::tablesInstalled()` schema probe; PHPUnit coverage for the bridge and its schema-absent degradation
+
+= 1.0.4 — 2026-09-05 =
+* New Appearance tab: themes (dark/light/auto/admin), per-type color and icon overrides, WCAG contrast report, and one-click style presets
+* Icon glyphs and legend panel in the graph explorer; color-by type/community/degree/monochrome modes
+* Relationship-aware edge styling (color families, arrowheads, tapered, haystack density mode) and edge labels
+* Minimap, zoom controls, layout presets, keyboard navigation, reduced-motion support, view persistence, and theme-aware PNG export
+* New `GET /edges` REST endpoint; front-end shortcode/block visual attributes (`theme`, `color_by`, `show_legend`, `show_icons`, `show_edges`, `edge_style`)
+* Stripe checkout for the AI addon (payments via the vendor checkout API; no Stripe keys ship in the plugin; Stripe.js loads only when the purchase modal opens)
+
+= 1.0.3 — 2026-08-20 =
+* Encrypt remote-source credentials (AES-256-GCM) before storing them
+* Fix `[nvoos_graph]` shortcode and block embed (invalid inline script)
+* Wire the Scheduled Rebuild setting to WP-Cron (new "Never" option)
+* Fix the admin Test button and REST /test endpoint (now use per-source credentials)
+* Reject unknown drivers and sanitize config in both source-creation paths
+* Re-validate redirects against the SSRF guard
+* Preserve external_id, source_slug, confidence, and expires_at on node updates
+* Remote Sources modal now renders schema field types correctly
+* Remove the unregistered Graph Explorer admin page (embedded in Settings)
+* Ship the Composer autoloader intact in distribution builds
+* Restrict tool-level auto-ingest to administrators
+* Add WordPress.org screenshot assets (.wordpress-org/assets)
+
+= 1.0.2 — 2026-08-18 =
+* Renamed from "NV oOS Graphify" to "NV oOS Content Graph" (new slug `nvoos-content-graph`)
+* Hardened Schema.org JSON-LD output against script-tag breakout
+* Restricted REST `/resolve` auto-ingest to administrators
+* Replaced inline admin JavaScript with enqueued asset
+* Added external-services disclosure (Wikidata terms and privacy policy)
+* Field-map validation is now self-contained (no legacy addon dependency)
+* Embeddings reindexing bridges to the AI addon's embedding service
+
+= 1.0.0 — 2026-06-05 =
+* Initial standalone release
+* PSR-4 architecture: `NvoosContentGraph\` namespace
+* 5 custom database tables with dbDelta() migrations
+* 14 built-in tools implementing `NvoosContentGraph\Contracts\Tool`
+* 14 REST API endpoints at `/wp-json/nvoos-content-graph/v1/`
+* Cytoscape.js graph explorer (admin + frontend)
+* Tabbed settings page with per-tab sanitisation
+* 6 export formats (JSON, GraphML, CSV, Neo4j, Obsidian, HTML)
+* Schema.org JSON-LD injection for SEO
+* Related content widget based on graph proximity
+* Louvain community detection + content gap analysis
+* `[nvoos_graph]` shortcode + Gutenberg block
+* JetEngine Custom Content Type (CCT) support
+* WordPress multisite compatible
+* PHP 8.1+, WordPress 6.5+, GPL-3.0-or-later

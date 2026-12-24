@@ -911,3 +911,98 @@
 	font-size: 12px;
 	word-break: break-word;
 }
+
+/* ---- Lens (present) mode ---- */
+.nvoos-cg-lens-active {
+	overflow: hidden;
+}
+
+.nvoos-cg-lens-active .nvoos-content-graph-explorer-wrap {
+	position: fixed;
+	inset: 0;
+	z-index: 99999;
+	margin: 0;
+	max-width: none;
+	background: var( --nvoos-cg-canvas, #0f0f1a );
+	padding: 0;
+}
+
+.nvoos-cg-lens-active .nvoos-content-graph-explorer-toolbar,
+.nvoos-cg-lens-active .nvoos-content-graph-explorer-wrap > h2,
+.nvoos-cg-lens-active .nvoos-content-graph-sidebar {
+	display: none !important;
+}
+
+.nvoos-cg-lens-active .nvoos-cg-explorer-body {
+	height: 100vh;
+}
+
+.nvoos-cg-lens-active #nvoos-content-graph-explorer {
+	height: 100vh !important;
+	border-radius: 0;
+	border: 0;
+}
+
+/* The floating pill that keeps Fit + Exit reachable while chrome is hidden. */
+.nvoos-cg-lens-pill {
+	position: fixed;
+	top: 14px;
+	right: 14px;
+	z-index: 100000;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	background: var( --nvoos-cg-surface, #1a1a2e );
+	color: var( --nvoos-cg-label, #e0e0ff );
+	border: 1px solid var( --nvoos-cg-border, #2a2a4a );
+	border-radius: 999px;
+	padding: 4px 8px;
+	box-shadow: 0 2px 10px rgba( 0, 0, 0, 0.35 );
+	font-size: 12px;
+}
+
+.nvoos-cg-lens-pill[hidden] {
+	display: none;
+}
+
+.nvoos-cg-lens-pill-label {
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+	font-size: 10px;
+	opacity: 0.75;
+	padding-left: 2px;
+}
+
+.nvoos-cg-lens-pill-btn {
+	background: transparent;
+	border: 1px solid var( --nvoos-cg-border, #2a2a4a );
+	color: inherit;
+	border-radius: 999px;
+	padding: 2px 9px;
+	font-size: 11px;
+	cursor: pointer;
+}
+
+.nvoos-cg-lens-pill-btn:hover,
+.nvoos-cg-lens-pill-btn:focus-visible {
+	border-color: var( --nvoos-cg-accent, #7c9ff2 );
+	outline: none;
+}
+
+/* ---- Basis chips ---- */
+.nvoos-cg-basis-chips {
+	display: inline-flex;
+	gap: 2px;
+}
+
+.nvoos-cg-basis-chip {
+	font-size: 11px !important;
+	padding: 0 8px !important;
+	height: 28px;
+}
+
+.nvoos-cg-basis-chip[aria-pressed="true"] {
+	border-color: var( --nvoos-cg-accent, #7c9ff2 );
+	box-shadow: inset 0 0 0 1px var( --nvoos-cg-accent, #7c9ff2 );
+}

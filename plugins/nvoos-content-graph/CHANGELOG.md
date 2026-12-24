@@ -1,5 +1,19 @@
 # NV oOS Content Graph — Changelog
 
+## 1.1.0 — 2026-12-24
+
+### Added — "continuous lens" exploration (Proposal 231, Track A)
+
+- **Lens (present) mode** — full-bleed explorer with the admin chrome hidden (`F` toggles, `Esc` exits), plus a floating pill for Fit/Exit. Opt-in (`visual_lens_enabled`).
+- **Depth-field focus** — selecting a node keeps its ego-neighborhood bright and fades the rest to a faint starfield (≥3:1 contrast kept on the focused node); disabled for graphs of ≤30 nodes. Opt-in (`visual_depth_focus`).
+- **View presets** — Explore / Communities / Density bundles that switch layout, encoding, edge style and label zoom together (`V` cycles). Addon-registerable via the `nvoos_content_graph/views` filter (`Tokens::default_views()` / `sanitize_view()`).
+- **Basis chips** — re-color and (where supported) re-layout by Type / Community / Degree.
+- **Cluster level-of-detail** — dims community members below the collapse zoom and expands above the expand zoom (uses the detected `community_id`); off by default (`visual_cluster_mode` = `off|label`).
+- **Auto-pilot tour** — focuses the top-degree nodes in turn with the sidebar following; off by default, disabled under reduced motion, cancels on any input (`visual_tour_enabled`, `visual_tour_interval_ms`).
+- New `visual_*` settings defaults + sanitization; `visual_config()` gains `lens_enabled`, `depth_focus`, `cluster_mode`, `cluster_collapse_below`, `cluster_expand_above`, `tour_enabled`, `tour_interval_ms`, `views`.
+- Shortcode/block attributes: `lens`, `depth_focus`.
+- **wp.org:** no new outbound call, no new CDN; no new bundled dependency. Official release checklist: `.wordpress-org/WPORG-RELEASE-COMPLIANCE-CHECKLIST.md`.
+
 ## 1.0.13 — 2026-12-15
 
 ### Fixed — Related Content no longer leaks navigation links ("Home")
