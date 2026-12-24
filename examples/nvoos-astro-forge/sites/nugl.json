@@ -313,6 +313,28 @@
 			"imageHosts": []
 		}
 	],
+	"assets": [
+		{
+			"from": "examples/nvoos-astro-forge/sites/nugl.assets/topic-art/ai-2.webp",
+			"to": "topic-art/ai-2.webp"
+		},
+		{
+			"from": "examples/nvoos-astro-forge/sites/nugl.assets/topic-art/cannabis-2.webp",
+			"to": "topic-art/cannabis-2.webp"
+		},
+		{
+			"from": "examples/nvoos-astro-forge/sites/nugl.assets/topic-art/crypto-2.webp",
+			"to": "topic-art/crypto-2.webp"
+		},
+		{
+			"from": "examples/nvoos-astro-forge/sites/nugl.assets/topic-art/market-2.webp",
+			"to": "topic-art/market-2.webp"
+		},
+		{
+			"from": "examples/nvoos-astro-forge/sites/nugl.assets/topic-art/psychedelics-2.webp",
+			"to": "topic-art/psychedelics-2.webp"
+		}
+	],
 	"design": {
 		"mode": "rebuild",
 		"source": {

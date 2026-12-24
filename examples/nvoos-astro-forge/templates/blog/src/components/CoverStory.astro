@@ -1,28 +1,22 @@
 ---
 // SPDX-License-Identifier: MIT
 /**
- * @fileoverview The home's cover-story band — the `cover cover-wire` band of
- * the new design: an image-backed hero with a pill eyebrow, a headline, the
- * publisher, a relative time and a "Read at" link.
+ * @fileoverview The home's cover-story band — the design's `cover cover-wire`
+ * hero: a five-slide carousel of the wire's top stories (the design's
+ * `cover-slides` / `cover-slide`), with prev/next controls + dots, an image
+ * credit, the topic eyebrow, the headline (long/short scales), the publisher
+ * + relative time, the "Read at <publisher>" CTA and the "via the wire" caption.
  *
- * Two data paths, one seam:
- * - SSR: an `item` prop renders it immediately (the `/feeds/<name>/` page).
- * - Static home: no `item` — the band renders its lede and, when `feed` is
- *   given, an inline script fills it from the same `/api/feed/<name>` route the
- *   wire list reads. The feed is a progressive enhancement: the feed-down build
- *   renders the lede, never a failed build.
- *
- * The cover picks the FIRST feed item with an image (the design's cover shows a
- * photo, not a text-only lead); an image-less item falls back to the styled
- * dark band. A copy-only lead still renders the headline, so a photo-less wire
- * is never a blank band.
+ * Data: the feed seam (`/api/feed/<name>`), the same route the wire list reads.
+ * The SSR shell renders the fallback (the static lede or the `item` prop); the
+ * island fills the slides after load, rotating every ~7s until the reader
+ * interacts. A feed outage leaves the styled dark band, never a failed build.
  */
 interface Props {
 	/** A wire item (the feed projection's shape) — the SSR path. */
 	item?: {
 		title?: string;
 		url?: string;
-		/** Some upstreams (nugl.ai) carry the article link as `source_url`. */
 		source_url?: string;
 		category?: string;
 		publisher_name?: string;
@@ -34,19 +28,16 @@ interface Props {
 	lede?: string;
 	/** The eyebrow fallback ("On the wire"). */
 	eyebrow?: string;
-	/**
-	 * The declared feed name. When set (and no `item` is given), the band fills
-	 * itself from `/api/feed/<name>` after load — the same route the wire list
-	 * reads. Omitted -> the band is the static lede only.
-	 */
+	/** The declared feed name; when set the band fills from `/api/feed/<name>`. */
 	feed?: string;
+	/** How many slides the carousel carries (the design: 5). */
+	slides?: number;
 }
 
-const { item, lede = 'The world, in motion.', eyebrow = 'On the wire', feed } = Astro.props;
+const { item, lede = 'The world, in motion.', eyebrow = 'On the wire', feed, slides = 5 } = Astro.props;
 const title = ( item?.title ?? '' ).trim();
 const url = ( item?.url || item?.source_url || '' ).trim();
 const publisher = ( item?.publisher_name ?? '' ).trim();
-const publisherUrl = ( item?.publisher_url ?? '' ).trim();
 const category = ( item?.category ?? '' ).trim();
 const imageUrl = ( item?.image_url ?? '' ).trim();
 const eyebrowText = category ? `${ eyebrow } · ${ category }` : eyebrow;
@@ -54,91 +45,148 @@ const hydrated = ! title && typeof feed === 'string' && feed !== '';
 const route = hydrated ? `/api/feed/${ encodeURIComponent( feed ) }` : '';
 ---
 
-<section class:list={['cover cover-wire', title && imageUrl && 'cover--has-image']} aria-label="Cover story" data-cover-feed={ hydrated ? feed : undefined }>
-	{imageUrl && (
-		<img class="cover__image" src={ imageUrl } alt="" loading="eager" decoding="async" data-cover-image />
+<section class:list={['cover cover-wire', ( title || hydrated ) && 'cover--carousel']} aria-label="Cover story" data-cover-feed={ hydrated ? feed : undefined} data-cover-slides={ slides }>
+	{title ? (
+		<div class="cover-slide is-active" role="group" aria-roledescription="slide" aria-label="Cover story">
+			{imageUrl && <img class="cover-image" src={ imageUrl } alt="" loading="eager" decoding="async" />}
+			<div class="cover-top"><span class="eyebrow">{ eyebrowText }</span></div>
+			<div class="cover-content">
+				<p class={['cover-long', title.length > 110 && 'cover-xlong']}>
+					{url ? <a href={url} rel="noopener">{title}</a> : title}
+				</p>
+				{publisher && <p class="cover-description">{publisher}</p>}
+				{url && (
+					<div class="cover-bottom">
+						<a class="lime-button" href={url} rel="noopener">Read at {publisher || 'the source'} <span class="plus">↗</span></a>
+						<span class="cover-caption">Via the NUGL.ai news wire.<br>Opens the original publisher.</span>
+					</div>
+				)}
+			</div>
+		</div>
+	) : hydrated ? (
+		<div class="cover-slides" aria-live="polite" data-cover-slides>
+			<div class="cover-slide is-active" role="group" aria-roledescription="slide" aria-label="1 of 5">
+				<span class="cover-credit">Illustration · NUGL topic art</span>
+				<div class="cover-top"><span class="eyebrow">{ eyebrow }</span></div>
+				<div class="cover-content">
+					<p class="cover-long">{ lede }</p>
+				</div>
+			</div>
+		</div>
+	) : (
+		<div class="cover__content">
+			<div class="cover-top"><span class="eyebrow">{ eyebrowText }</span></div>
+			<p class="cover__lede">{ lede }</p>
+		</div>
 	)}
-	<div class="cover__content">
-		<span class="cover__eyebrow" data-cover-eyebrow>{ eyebrowText }</span>
-		{ title ? (
-			<h2 class="cover__title">
-				{ url ? <a href={url} rel="noopener">{ title }</a> : title }
-			</h2>
-		) : (
-			<p class="cover__lede" data-cover-lede>{ lede }</p>
-		) }
-		{ publisher && (
-			<p class="cover__meta" data-cover-meta>
-				{ publisherUrl ? <a href={publisherUrl} rel="noopener">{ publisher }</a> : publisher }
-			</p>
-		) }
-		{ url && (
-			<a class="lime-button cover__read" href={url} rel="noopener" data-cover-read>Read at { publisher || 'the source' } <span class="plus" aria-hidden="true">↗</span></a>
-		) }
-	</div>
 </section>
-{ hydrated && (
-	<script is:inline define:vars={{ route, eyebrow, feedName: feed }}>
+
+{hydrated && (
+	<script is:inline define:vars={{ route, eyebrow, feedName: feed, slideCount: slides }}>
 		(() => {
 			const root = document.querySelector(`.cover-wire[data-cover-feed="${CSS.escape(feedName)}"]`);
 			if (!root) return;
-			const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+			const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+			const TOPIC_LABELS = { market: 'Markets', cannabis: 'Cannabis', crypto: 'Digital assets', ai: 'AI & tech', psychedelics: 'Psychedelics' };
+			const SOURCE_NAMES = {
+				'marketwatch.com': 'MarketWatch', 'techmeme.com': 'Techmeme', 'marijuanamoment.net': 'Marijuana Moment',
+				'psychedelicalpha.com': 'Psychedelic Alpha', 'coindesk.com': 'CoinDesk', 'cointelegraph.com': 'Cointelegraph',
+				'reuters.com': 'Reuters', 'bloomberg.com': 'Bloomberg', 'cnbc.com': 'CNBC', 'ft.com': 'Financial Times',
+			};
+			const sourceName = (item) => {
+				if (item.publisher_name) return item.publisher_name;
+				let host = '';
+				try { host = new URL(item.source_url || item.url || '').hostname.toLowerCase().replace(/^www\./, ''); } catch { return ''; }
+				if (!host) return '';
+				if (SOURCE_NAMES[host]) return SOURCE_NAMES[host];
+				const base = host.split('.').slice(-2).join('.');
+				if (SOURCE_NAMES[base]) return SOURCE_NAMES[base];
+				return base.replace(/\.(com|net|org|co|uk|news|blog)$/i, '').split(/[.-]/).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+			};
 			const relative = (iso) => {
 				const t = Date.parse(iso || '');
 				if (!t) return '';
 				const mins = Math.round((Date.now() - t) / 60000);
-				if (mins < 60) return `${Math.max(1, mins)}m ago`;
+				if (mins < 60) return `${Math.max(1, mins)} min ago`;
 				if (mins < 1440) return `${Math.round(mins / 60)}h ago`;
 				return `${Math.round(mins / 1440)}d ago`;
+			};
+			// The design's topic art: the per-topic illustration the site ships in
+			// public/topic-art/<topic>-N.webp. Match the feed item's category.
+			const TOPIC_ART = { ai: ['ai-2.webp'], crypto: ['crypto-2.webp'], market: ['market-2.webp'], cannabis: ['cannabis-2.webp'], psychedelics: ['psychedelics-2.webp'] };
+			const topicArt = (cat) => {
+				const list = TOPIC_ART[String(cat || '').toLowerCase()];
+				return list && list.length ? `/topic-art/${list[0]}` : '';
 			};
 			fetch(route, { credentials: 'same-origin' })
 				.then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
 				.then((data) => {
-					const items = Array.isArray(data && data.items) ? data.items : [];
-					// Prefer the first item WITH an image (the design's cover is a photo).
-					const item = items.find((it) => it && it.image_url) || items[0] || null;
-					if (!item || !item.title) return;
-					const content = root.querySelector('.cover__content');
-					if (!content) return;
-					const itemUrl = (item.url || item.source_url || '').trim();
-					const publisher = (item.publisher_name || '').trim();
-					const publisherUrl = (item.publisher_url || '').trim();
-					const category = (item.category || '').trim();
-					const imageUrl = (item.image_url || '').trim();
-					// The image-backed hero: insert the image before the content.
-					if (imageUrl && !root.querySelector('[data-cover-image]')) {
-						const img = document.createElement('img');
-						img.className = 'cover__image';
-						img.src = imageUrl;
-						img.alt = '';
-						img.loading = 'eager';
-						img.decoding = 'async';
-						img.setAttribute('data-cover-image', '');
-						img.setAttribute('referrerpolicy', 'no-referrer');
-						root.insertBefore(img, root.firstChild);
-						root.classList.add('cover--has-image');
+					const items = (Array.isArray(data && data.items) ? data.items : [])
+						.filter((it) => it && it.title)
+						.slice(0, Number(slideCount) || 5);
+					if (!items.length) return;
+					const existing = root.querySelector('.cover-slides');
+					if (!existing) return;
+					const slides = items.map((item, i) => {
+						const cat = String(item.category || '').toLowerCase();
+						const label = TOPIC_LABELS[cat] || item.category || 'Wire';
+						const pub = sourceName(item);
+						const itemUrl = item.url || item.source_url || '';
+						const when = relative(item.published_at);
+						const art = topicArt(cat);
+						const image = item.image_url || art;
+						const isArt = !item.image_url && !!art;
+						const cls = ['cover-slide', i === 0 ? 'is-active' : ''].join(' ').trim();
+						const hidden = i === 0 ? '' : ' aria-hidden="true" inert';
+						const long = item.title.length > 110 ? ' cover-xlong' : '';
+						return `<div class="${cls}" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${items.length}"${hidden} data-cover-slide="${i}">`
+							+ (image ? `<img class="cover-image${isArt ? ' cover-topic-image' : ''}" alt="" loading="${i === 0 ? 'eager' : 'lazy'}" width="1400" height="1000" src="${esc(image)}">` : '')
+							+ `<span class="cover-credit">${isArt ? 'Illustration · NUGL topic art' : 'Image: ' + esc(pub)}</span>`
+							+ `<div class="cover-top"><span class="eyebrow">${esc(eyebrow)} · ${esc(label)}</span></div>`
+							+ `<div class="cover-content"><p class="cover-long${long}">${itemUrl ? `<a href="${esc(itemUrl)}" rel="noopener">${esc(item.title)}</a>` : esc(item.title)}</p>`
+							+ `<p class="cover-description">${esc(pub)}${when ? ` · <time datetime="${esc(item.published_at)}">${esc(when)}</time>` : ''}</p>`
+							+ `<div class="cover-bottom">${itemUrl ? `<a class="lime-button" href="${esc(itemUrl)}" target="_blank" rel="noopener noreferrer">Read at ${esc(pub || 'the source')} <span class="plus">↗</span></a>` : ''}<span class="cover-caption">Via the NUGL.ai news wire.<br>${cat === 'crypto' || cat === 'market' ? 'Third-party news, not financial advice.' : 'Opens the original publisher.'}</span></div>`
+							+ '</div></div>';
+					}).join('');
+					existing.innerHTML = slides;
+					// Controls + dots (the design's .cover-controls / .cover-dots).
+					if (items.length > 1) {
+						const controls = document.createElement('div');
+						controls.className = 'cover-controls';
+						controls.innerHTML = `<button type="button" aria-label="Previous story" data-cover-prev><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>`
+							+ `<div class="cover-dots" role="tablist">${items.map((_, i) => `<button type="button" class="${i === 0 ? 'is-current' : ''}" aria-label="Story ${i + 1}" data-cover-dot="${i}"></button>`).join('')}</div>`
+							+ `<button type="button" aria-label="Next story" data-cover-next><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>`;
+						root.appendChild(controls);
 					}
-					const eyebrowEl = content.querySelector('[data-cover-eyebrow]');
-					if (eyebrowEl && category) eyebrowEl.textContent = `${eyebrow} · ${category}`;
-					const meta = publisher
-						? `<p class="cover__meta" data-cover-meta>${publisherUrl ? `<a href="${esc(publisherUrl)}" rel="noopener">${esc(publisher)}</a>` : esc(publisher)}${relative(item.published_at) ? ` · ${esc(relative(item.published_at))}` : ''}</p>`
-						: '';
-					const read = itemUrl
-						? `<a class="lime-button cover__read" href="${esc(itemUrl)}" rel="noopener" data-cover-read>Read at ${esc(publisher || 'the source')} <span class="plus" aria-hidden="true">↗</span></a>`
-						: '';
-					const title = itemUrl
-						? `<h2 class="cover__title"><a href="${esc(itemUrl)}" rel="noopener">${esc(item.title)}</a></h2>`
-						: `<h2 class="cover__title">${esc(item.title)}</h2>`;
-					const old = content.querySelector('[data-cover-lede]');
-					if (old) old.outerHTML = title + meta + read;
-					else {
-						const t = content.querySelector('.cover__title');
-						if (t) t.outerHTML = title;
-						const m = content.querySelector('[data-cover-meta]');
-						if (m) m.outerHTML = meta;
-					}
+					const slideEls = [...root.querySelectorAll('.cover-slide')];
+					const dots = [...root.querySelectorAll('[data-cover-dot]')];
+					let current = 0;
+					let timer = null;
+					const show = (index) => {
+						current = (index + slideEls.length) % slideEls.length;
+						slideEls.forEach((el, i) => {
+							const on = i === current;
+							el.classList.toggle('is-active', on);
+							if (on) { el.removeAttribute('inert'); el.setAttribute('aria-hidden', 'false'); }
+							else { el.setAttribute('inert', ''); el.setAttribute('aria-hidden', 'true'); }
+						});
+						dots.forEach((d, i) => d.classList.toggle('is-current', i === current));
+					};
+					const start = () => { stop(); if (slideEls.length > 1) timer = setInterval(() => show(current + 1), 7000); };
+					const stop = () => { if (timer) { clearInterval(timer); timer = null; } };
+					root.querySelector('[data-cover-prev]')?.addEventListener('click', () => { show(current - 1); start(); });
+					root.querySelector('[data-cover-next]')?.addEventListener('click', () => { show(current + 1); start(); });
+					root.addEventListener('click', (event) => {
+						const dot = event.target.closest('[data-cover-dot]');
+						if (dot) { show(Number(dot.getAttribute('data-cover-dot'))); start(); }
+					});
+					root.addEventListener('mouseenter', stop);
+					root.addEventListener('mouseleave', start);
+					root.addEventListener('focusin', stop);
+					root.addEventListener('focusout', start);
+					start();
 				})
-				.catch(() => { /* progressive enhancement: the lede stays */ });
+				.catch(() => { /* progressive enhancement: the fallback slide stays */ });
 		})();
 	</script>
-) }
+)}
