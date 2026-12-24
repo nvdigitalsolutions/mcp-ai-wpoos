@@ -4996,7 +4996,8 @@ h3.legacy-heading {
 .wire-band {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: 1.875rem;
+	/* The design's band is a single grid ROW: column gap only (no row gap). */
+	column-gap: 30px;
 	align-items: start;
 }
 .wire-col {
@@ -5004,9 +5005,10 @@ h3.legacy-heading {
 	flex-direction: column;
 	min-width: 0;
 }
-.wire-col.is-stack {
-	justify-content: space-between;
-	gap: 1.5rem;
+/* The stacked column splits its height evenly between two text cards (the
+   design's `.wire-col.is-stack .news-card { flex: 1 1 }`). */
+.wire-col.is-stack .feed-card {
+	flex: 1 1;
 }
 .wire-col > .feed-card {
 	min-width: 0;
@@ -5072,6 +5074,7 @@ h3.legacy-heading {
 	font-size: 1.1875rem;
 	font-weight: 700;
 	line-height: 1.3;
+	letter-spacing: -0.035em;
 }
 .live-section .feed-card__category {
 	font-size: 0.75rem;
@@ -5838,7 +5841,7 @@ h3.legacy-heading {
 	color: inherit;
 }
 .band--wire .section-subtitle {
-	color: color-mix( in srgb, var( --forge-band-ink-text, #ffffff ) 72%, transparent );
+	color: #a9b09f;
 }
 .band--wire .filter-pill {
 	border-color: #4b5146;
