@@ -219,6 +219,7 @@ Step 5: (Optional) Convert to WebP → media worker /api/image/optimize
 - **Never stretch or distort** — always scale proportionally. Lock aspect ratio.
 - **Consistent asset naming** — `brand-logo-primary.svg`, `brand-logo-white.svg`, `brand-icon.svg`. Not `final-logo-v3-FINAL.svg`.
 - **Color values in multiple formats** — provide HEX (#2563EB), RGB (37,99,235), CMYK (85,60,0,0), and PMS for print.
+- **Re-skinning existing art beats regenerating it** — to move an already-approved asset (wordpress.org listing art, social grid, email header) onto a new brand palette, hue-rotate the old colour family in place while keeping saturation and value, so layout, text and contrast unchanged. Reserve fresh generation for new concepts. Walkthrough lives in the `mcp-ai-wpoos-wporg-submission` skill → "Recolouring an existing listing set to a new brand palette".
 
 ## Common mistakes
 

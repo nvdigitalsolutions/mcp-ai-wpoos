@@ -1,4 +1,4 @@
-# NV oOS Plugin Skill - Release Notes (v1.1.66 to v1.2.40)
+# NV oOS Plugin Skill - Release Notes (v1.1.66 to v1.2.41)
 
 Moved out of SKILL.md to stay under the Zed 100KB skill-size limit.
 Operational content stays in SKILL.md; append new per-version sections here.
@@ -9,6 +9,34 @@ Operational content stays in SKILL.md; append new per-version sections here.
 > Substitute the real values from the project settings when running commands.
 
 ---
+
+## Content Graph 1.0.14 continuous lens, ShedCloud client tier & gpt-6 research fix (v1.2.41)
+
+- **Content Graph 1.0.14 continuous lens exploration (Proposal 231, #9108/#9111)** —
+  six additive, opt-in explorer capabilities (`visual_lens_enabled`,
+  `visual_depth_focus`, `visual_color_by`, `visual_cluster_mode`,
+  `visual_tour_enabled`, `views` / `nvoos_content_graph/views`); shortcode atts
+  `lens`, `depth_focus`, new `visual_config()` keys; two Proposal 065 npm packages
+  (`nvoos-graph-theme`, `nvoos-content-graph-client` 1.1.0). The release was
+  briefly named 1.1.0 then corrected to 1.0.14 per the wp.org live-version rule.
+- **ShedCloud client-app tier (Proposal 200, #9104)** — new `addons/shed-client`
+  0.1.0-alpha.1 (MIT MCP client, stdio→HTTP shim, tool-policy mirror + drift gate,
+  write gate); `examples/nvoos-shed-pilot`. **MCP Gateway** rejects a tool name
+  prefixed for an unbound site (Proposal 225, 3 tests, no version bump).
+- **`research_product` gpt-6 `max_completion_tokens` 400 fix (#9102)** — the shared
+  research-completion trait matches `/^gpt-[5-9](?:\.|$)/` + o-series; the OpenAI
+  client gains a one-shot 400 `Unsupported parameter` self-heal.
+- **npm advisories (#9107/#9112/#9113)** — `parse5` 8.1.1, `es-toolkit` 1.53.1,
+  `sanitize-html` 2.18.2, `hono` 4.13.26, `domutils` 4.1.2, `postcss-selector-parser`
+  7.2.1, `axios` 1.23.0, `http-cache-semantics` 4.3.0; `saas-controller` npm 10 `ci`
+  fixed; Pro PDF/Word bundles rebuilt.
+- **Media Studio Live Preview blueprint + NV Digital palette (#9109/#9110)** —
+  wp.org Playground blueprint + seed; regenerated listing art; WooCommerce `set_id()`
+  attribute trap documented (#9103).
+- **Skills (#9100/#9105/#9106)** — `design-stitch-design-framework`,
+  `hermes-mcp-orchestration` + `hermes-bmad-context`, skill placement guard.
+  Counts: tools unchanged (~1,884); addons 36 (new `shed-client`); packages 30;
+  skills 103; security classes 13; base REST controllers 37; catalog 2026.12.20.
 
 ## Robotics Mathematics Toolkit, Python media-worker sidecar & Docs Hub 0.17.2 (v1.2.40)
 
