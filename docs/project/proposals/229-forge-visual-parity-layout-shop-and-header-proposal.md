@@ -522,3 +522,39 @@ now strips `<script>` blocks first — 189/189 resolved, 13/16.
 `WpClient` ECONNRESET → fixed in §8.11, then a `localize-media` 20s image
 timeout on the slow staging host, then a build fetch timeout). Each was retried;
 the final run succeeded.
+
+### 8.13 Tenth increment — the hero cover fixed, filter pills as the design, the NUGL footer (2026-12-24)
+
+**The cover carousel collapsed to 0 height.** My §4.8 carousel made the slides
+`position: absolute` inside `.cover-slides`, which was `position: relative;
+inset: 0` with NO height — so the deck had no box and the hero showed nothing.
+Fix: the `.cover--carousel` box is the positioned parent (`position: relative;
+min-height: 560px; overflow: hidden`) and `.cover-slides` is
+`position: absolute; inset: 0`. Also the radius: the design's `.cover` is
+**square** (no border-radius) with `background: #173e2d` — the forge's 6px
+radius on `.cover.cover-wire` / `.cover--carousel` was wrong, so both are now
+`border-radius: 0`. Live: cover 819px tall, radius 0px, bg `rgb(23,62,45)`.
+
+**Filter pills.** The design's pill is square-cornered (`border-radius: 0`),
+`min-height: 36px`, `padding: 8px 14px`, `font-size: 12px`, `font-weight: 700`;
+the active pill is the ink block (`#171916`/white) and on the dark wire band the
+design overrides it to `border-color: #4b5146; color: #d0d7c6` with the active
+lime `#c2ff36`/ink. The forge's were 999px rounded and 13px/600 — fixed.
+And a pill whose topic currently has no headlines no longer empties the band:
+a `wire-filter-empty` note ("No headlines in this topic right now." + a
+Show all topics button) appears instead.
+
+**The NUGL footer** (`NuglFooter.astro`) — the design's own footer, rendered
+instead of the generic one for the designed home: `.wrap.footer-main` (4-col
+grid `1.35fr 1fr 1fr 1fr`, 40px gap, ink top rule, 48/40 padding) with the
+64px NUGL® logo + the two-line tagline and three link columns (Explore, The
+NUGL world, Stay connected); `.wrap.footer-bottom` (line rule, 10px muted,
+copyright · 18+/21+ note · legal links). Legal links use the live slugs
+(`/terms-of-use/`, `/privacy-policy/`; `/cookie-policy/` renders 404 today).
+Live: footer 340px, grid `372 276 276 276`.
+
+**Proposal 230** (`docs/project/proposals/230-forge-systematic-recursive-parity-loop-proposal.md`)
+records the next-phase plan: catalogue the missing fact families (padding,
+gaps, overlays, radius, z-index) and run a recursive Measure→Diff→Triage→Apply→
+Verify→Score loop with a math gate (SSIM per band + box delta + scale/radius
+checks) and AI as triage only.
