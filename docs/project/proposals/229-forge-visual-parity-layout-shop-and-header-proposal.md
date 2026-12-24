@@ -605,3 +605,37 @@ Live: `/section/culture/` → `section-stories`, `page-toolbar`, `story-grid`,
 96 `story-card`; `/section/business/` → 60 feed cards, **10 with images**,
 12 story cards, toolbar "27 stories · dates shown as originally published".
 `forge verify --minimal` → **13/16**, class coverage 198/198.
+
+### 8.16 Thirteenth increment — the wire band ("The world, in motion.") measured against the design (2026-12-24)
+
+A side-by-side Playwright probe of the design's `#wire` band and the forge's
+found both type mismatches and a **structural** one.
+
+**The structural bug: the band composition never ran.** The island composes a
+band only when there is at least one image feature (`features >= 1 && texts >=
+4`). The wire feed's image allowlist was stale (`images.mktw.net`,
+`cdn.cointelegraph.com`, `images.coindesk.com`); the live feed's images now
+come from `ichef.bbci.co.uk`, `www.jamaicaobserver.com` and
+`s3-images.ctmedia.io`, so **every image was dropped** → 0 features → the cards
+stayed in a flat list (section 2246px, no `.wire-band` / `.wire-col`).
+Allowlisting the three hosts restored the 2-band × 3-column composition
+(420px columns).
+
+**Type/measurement fixes (design → forge):**
+
+| Prop | Design | Was | Now |
+|---|---|---|---|
+| wire h2 size / line / tracking | 42 / 42 / −2.73px | 40 / 40 / −2.6px | 42 / 42 / −2.73px |
+| subtitle size / colour / max-w | 16px / `#a9b09f` / 620px | 15px / rgba(255,255,255,.72) / 530px | 16 / `#a9b09f` / 620 |
+| `.live-topline` margin-bottom | 24px | 0 | 24px |
+| `.live-state` (Connected) | `.feed-state` 10px/800 `.07em` `#c5cfb9`, dot `#538600` + `#c2ff36` ring | 12px/700, white-72% | design values |
+| card title tracking | −0.665px (−.035em) | normal | −0.665px |
+| band row gap | none (one grid row) | 30px | `column-gap` only |
+| stacked column | two equal cards (`flex: 1 1`) | `space-between` gap | `flex: 1 1`, columns stretch |
+
+Live after: section 1468 (was 2246), band 1 **412** (design 403, ~2%), the
+stacked text cards even (194/194 in band 1). Remaining: band 2 499 vs 427 —
+its text stack stretches to the feature height (the design's text card is
+201px; ours 194–237 depending on a 3-line title) — a content-driven 60px, the
+same class as the earlier "wire band ~12% over" note. `forge verify --minimal`
+→ **13/16**, class coverage 198/198.
