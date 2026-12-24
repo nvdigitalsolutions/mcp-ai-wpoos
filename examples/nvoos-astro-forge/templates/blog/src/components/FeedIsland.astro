@@ -89,7 +89,19 @@ const Wrapper = tag;
 			if (SOURCE_NAMES[base]) return SOURCE_NAMES[base];
 			return base.replace(/\.(com|net|org|co|uk|news|blog)$/i, '').split(/[.-]/).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 		};
-		fetch(route, { credentials: 'same-origin' })
+		// Proposal 229 §8.22 — the design's wire status ("Connected" / "Saved
+		// edition" / "Unavailable") + the manual refresh button. The island owns the
+		// fetch; it publishes its state on itemsEl (data-feed-state /
+		// data-feed-retrieved) and a bubbling 'feed:state' event the wire band's
+		// status + refresh control listen to.
+		const setState = (state, retrievedAt) => {
+			itemsEl.setAttribute('data-feed-state', state);
+			if (retrievedAt) itemsEl.setAttribute('data-feed-retrieved', retrievedAt);
+			itemsEl.dispatchEvent(new CustomEvent('feed:state', { bubbles: true, detail: { state, retrievedAt: retrievedAt || '' } }));
+		};
+		const load = () => {
+			setState('updating');
+			fetch(route, { credentials: 'same-origin' })
 			.then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
 			.then((data) => {
 				// Keep the WHOLE list so a topic filter can filter first and slice
@@ -97,7 +109,7 @@ const Wrapper = tag;
 				// Slicing at fetch time made every topic whose items sat beyond the
 				// first `maxItems` look empty (the wire has 1 cannabis item at ~#30).
 				const all = Array.isArray(data && data.items) ? data.items : [];
-				if (!all.length) return;
+				if (!all.length) { setState('stale', (data && data.retrieved_at) || ''); return; }
 				const cardHtml = (item) => {
 					const img = item.image_url && imageAllowed(item.image_url)
 						? `<figure class="feed-card__media"><img class="feed-card__image" src="${esc(item.image_url)}" alt="" loading="lazy" decoding="async"></figure>`
@@ -228,11 +240,13 @@ const Wrapper = tag;
 				itemsEl.__feedRender = (list) => render(list);
 				render(all);
 				emptyEl.hidden = true;
+				setState(data && data.stale ? 'stale' : 'live', (data && data.retrieved_at) || '');
 				// The design recomputes the column count on resize (`Na()`); recompose
 				// the bands when the breakpoint (900px / 680px) changes. Re-run `compose`
 				// on the existing cards (the card DOM is reused; only the band wrap
 				// changes).
-				if (root.closest('#wire') || root.closest('.section-wire-page')) {
+				if ((root.closest('#wire') || root.closest('.section-wire-page')) && !itemsEl.__resizeBound) {
+					itemsEl.__resizeBound = true;
 					let lastCols = window.innerWidth <= 680 ? 1 : window.innerWidth <= 900 ? 2 : 3;
 					let resizeTimer = 0;
 					window.addEventListener('resize', () => {
@@ -248,6 +262,9 @@ const Wrapper = tag;
 					});
 				}
 			})
-			.catch(() => { /* progressive enhancement: the empty state stays */ });
+			.catch(() => { setState('error'); /* progressive enhancement: the empty state stays */ });
+		};
+		itemsEl.__feedRefresh = load;
+		load();
 	})();
 </script>

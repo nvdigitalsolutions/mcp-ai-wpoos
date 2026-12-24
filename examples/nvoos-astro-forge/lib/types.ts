@@ -662,6 +662,12 @@ export interface ForgeSectionLanding {
 	 * composes with the band algorithm.
 	 */
 	leadCount?: number;
+	/**
+	 * The section feed footer disclaimer (the design's per-section legality note —
+	 * e.g. wellness/business/recipes carry one). Rendered in the
+	 * section-feed-foot as a feed-disclaimer line; absent → no note.
+	 */
+	disclaimer?: string;
 }
 
 /**

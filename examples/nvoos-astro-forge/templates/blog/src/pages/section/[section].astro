@@ -35,6 +35,8 @@ interface SectionLanding {
 	description?: string;
 	/** The section feed's lead-band size (the feed API's `lead_count`). */
 	leadCount?: number;
+	/** The section feed footer disclaimer (the design's per-section legality note). */
+	disclaimer?: string;
 }
 
 const sections = (manifest as { sections?: SectionLanding[] }).sections ?? [];
@@ -92,6 +94,8 @@ const sectionTopic = designedFeed?.name === 'wire' ? section.category : '';
 			posts={posts}
 			hrefFor={hrefFor}
 			leadCount={section.leadCount ?? 0}
+			disclaimer={section.disclaimer}
+			sectionSlug={section.slug}
 		/>
 	) : (
 	<article class="section-landing">

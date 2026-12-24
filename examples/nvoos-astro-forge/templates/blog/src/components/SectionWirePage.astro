@@ -44,6 +44,14 @@ interface Props {
 	hrefFor?: ( page: number ) => string;
 	/** The feed's lead-band size (the feed API's `lead_count`); 0 → compose all. */
 	leadCount?: number;
+	/**
+	 * The section feed footer disclaimer (the design's per-section legality note:
+	 * business/wellness/recipes carry one). Rendered under the base footer line
+	 * as a `.feed-disclaimer` span; absent → no note.
+	 */
+	disclaimer?: string;
+	/** The section slug — decides the footer base line (recipes link to creators). */
+	sectionSlug?: string;
 }
 
 const {
@@ -58,7 +66,14 @@ const {
 		posts = [],
 		hrefFor,
 		leadCount = 0,
+		disclaimer,
+		sectionSlug = '',
 	} = Astro.props;
+	// The design's per-section footer base line (recipes credit their creators;
+	// every other section says headlines link to the original publisher).
+	const footBase = sectionSlug === 'recipes'
+		? 'Recipes link to their original creators.'
+		: 'Headlines and summaries link to their original publishers.';
 	// The design's section page carries its OWN stories below the feed slice: a
 	// page-toolbar ("N stories · dates shown as originally published" + sort) and
 	// a 3-column story-grid, paginated. `paginate` slices to the page size.
@@ -81,7 +96,7 @@ const {
 			    every item already belongs to this section. */}
 			<FeedIsland name={name} imageHosts={imageHosts} maxItems={60} tag="div" showSummary leadCount={leadCount} />
 			<div class="section-feed-foot">
-				<span>Headlines and summaries link to their original publishers.</span>
+				<span>{ footBase }{ disclaimer && ( <><br /><span class="feed-disclaimer" data-testid="section-feed-disclaimer">{ disclaimer }</span></> ) }</span>
 				<button class="outline-button" type="button" data-section-load-more>Load more</button>
 			</div>
 		</section>

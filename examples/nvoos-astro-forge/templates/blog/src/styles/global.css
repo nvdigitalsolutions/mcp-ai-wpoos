@@ -6182,6 +6182,70 @@ h3.legacy-heading {
 	background: #538600;
 	box-shadow: 0 0 0 3px #c2ff36;
 }
+
+/* Proposal 229 §8.22 — the wire live-refresh cluster (the design's
+ * `.live-refresh` in the top line): the feed status (`.feed-state` + the
+ * `.feed-dot`) and the manual refresh button (`.refresh-button`). The status
+ * reads "Updating" / "Connected" / "Saved edition" / "Unavailable"; the dot
+ * only lights lime when the feed is live or cached. */
+.live-refresh {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+.live-refresh .feed-state {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 10px;
+	font-weight: 800;
+	letter-spacing: 0.07em;
+	text-transform: uppercase;
+	color: #c5cfb9;
+}
+.live-refresh .feed-dot {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: #658047;
+}
+.live-refresh .feed-state.live .feed-dot {
+	background: #538600;
+	box-shadow: 0 0 0 3px var( --forge-accent, #c2ff36 );
+}
+.refresh-button {
+	display: flex;
+	padding: 7px;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	color: #d8e0d2;
+	cursor: pointer;
+}
+.refresh-button:hover {
+	color: var( --forge-accent, #c2ff36 );
+}
+.refresh-button svg {
+	width: 17px;
+	height: 17px;
+}
+.refresh-button:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+@media ( prefers-reduced-motion: no-preference ) {
+	.refresh-button:not( :disabled ) svg {
+		transition: transform 0.2s ease;
+	}
+	.refresh-button[aria-busy='true'] svg {
+		animation: feed-refresh-spin 0.9s linear infinite;
+	}
+	@keyframes feed-refresh-spin {
+		to {
+			transform: rotate( 360deg );
+		}
+	}
+}
 .news-page__head {
 	width: 100%;
 }
@@ -7869,6 +7933,11 @@ h3.legacy-heading {
 	padding-block: 14px;
 	font-size: 0.75rem;
 	color: var( --forge-muted, #6c7168 );
+}
+/* The design's per-section disclaimer line under the footer base copy
+ * (business/wellness/recipes carry one) — a quieter ink than the base line. */
+.section-feed-foot .feed-disclaimer {
+	color: var( --forge-muted, #3f443b );
 }
 .section-feed-foot .outline-button {
 	display: inline-flex;

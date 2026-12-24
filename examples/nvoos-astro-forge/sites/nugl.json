@@ -86,7 +86,8 @@
       "category": "business",
       "title": "Business",
       "description": "The policies, people and businesses shaping the cannabis industry.",
-      "leadCount": 4
+      "leadCount": 4,
+      "disclaimer": "Market and company headlines are third-party news, not financial advice."
     },
     {
       "slug": "culture",
@@ -99,7 +100,8 @@
       "category": "wellness",
       "title": "Wellness",
       "description": "A closer look at the plant, the science and the questions worth asking.",
-      "leadCount": 4
+      "leadCount": 4,
+      "disclaimer": "This content is for informational purposes only and is not medical advice. Consult a qualified healthcare professional. Follow the laws where you live."
     },
     {
       "slug": "grow",
@@ -112,7 +114,8 @@
       "slug": "recipes",
       "category": "cooking",
       "title": "Recipes",
-      "description": "Good food and cannabis culture meet in the Ganja Eats kitchen."
+      "description": "Good food and cannabis culture meet in the Ganja Eats kitchen.",
+      "disclaimer": "Know your dose, start low and go slow, and follow local laws. This content is for informational purposes only and is not medical advice. Consult a qualified healthcare professional."
     }
   ],
   "collections": [
