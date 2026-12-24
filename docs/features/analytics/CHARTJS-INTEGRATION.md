@@ -113,7 +113,7 @@ ls -lh assets/js/vendor/chart.min.js
 ```
 
 ### Method 3: CDN (Development/Testing Only)
-```
+```text
 
 ### Method 3: CDN (Development/Testing Only)
 
@@ -167,7 +167,7 @@ This prevents unnecessary script loading on other admin pages.
 
 ### Data Flow (Phase 3)
 
-```
+```text
 Admin Page Request
     ↓
 Chart.js Helper Enqueues Scripts

@@ -31,6 +31,11 @@ repo root for the full design).
 - **Optional AI polish** — Stage-2 pass via your NV oOS WordPress assistant
   (transcript text only, assistant credential in the OS keychain) or any
   OpenAI-compatible endpoint. A provider failure never blocks the paste.
+  Local providers: **LM Studio**, **Ollama**, and **Unsloth** (Unsloth Studio /
+  `unsloth run`, default `http://localhost:8888/v1`, bearer API key
+  `sk-unsloth-…` required) — e.g. `unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL`.
+  The Unsloth provider sends `enable_tools: false` on every request
+  (no host code execution) and `enable_thinking: false` by default.
 - **Live camera preview + object detection** (feature `camera`/`vision`) — a
   local webcam preview with on-device YOLO object detection and stable
   per-object tracking (SORT + click-to-pin). An opt-in **label-polish layer**
@@ -128,6 +133,13 @@ The default build ships the mock engine (full pipeline, no models) plus the
 `embedded` remote engine (no feature flag — it only needs the NV oOS site
 URL and a WP application password). Native engines are cargo features —
 build inside `src-tauri`:
+
+> **Note:** `npm run tauri build` / `npm run tauri dev` pass the full
+> feature union (`scripts/feature-union.txt`) to the Tauri CLI by default,
+> via `scripts/tauri.mjs`, so a hand-built app exe carries every engine and
+> opt-in surface. The cargo `default = []` stays toolchain-free for CI and
+> tests (plain `cargo build`/`test`/`clippy`). Pass your own
+> `--features`/`-f` to override, e.g. `npm run tauri -- build --features parakeet`.
 
 ```bash
 cargo build --release --features parakeet          # Parakeet TDT via official sherpa-onnx

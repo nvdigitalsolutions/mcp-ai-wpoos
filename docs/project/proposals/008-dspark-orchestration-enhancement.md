@@ -105,7 +105,7 @@ graph TD
 
 ### 4.1 Five-Pillar Enhancement Plan
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────────┐
 │                    DSpark Orchestration Layer                      │
 ├──────────────────────────────────────────────────────────────────┤
@@ -179,7 +179,7 @@ graph TD
 
 **Implementation:**
 
-```
+```text
 New Service: WP_MCP_AI_Speculative_Drafting_Service
 ├── draft_tool_chain( task_description, context ) → DraftChain
 │   ├── Uses Tool_Chain_Predictor to generate initial sequence
@@ -215,7 +215,7 @@ New Service: WP_MCP_AI_Speculative_Drafting_Service
 
 **Implementation:**
 
-```
+```text
 New Service: WP_MCP_AI_Confidence_Scheduler
 ├── compute_step_confidence( tool_slug, arguments, context ) → float (0.0–1.0)
 │   ├── Factors:
@@ -257,7 +257,7 @@ New Service: WP_MCP_AI_Confidence_Scheduler
 
 **Implementation:**
 
-```
+```text
 New Service: WP_MCP_AI_Acceptance_Tracker
 ├── record_step_acceptance( chain_id, step_index, accepted, confidence, latency_ms )
 ├── record_step_rejection( chain_id, step_index, reason, re_drafted_from )
@@ -296,7 +296,7 @@ New Service: WP_MCP_AI_Acceptance_Tracker
 
 **Implementation:**
 
-```
+```text
 New Service: WP_MCP_AI_Two_Tier_Router
 ├── select_draft_model( task_complexity, budget ) → model_config
 │   ├── Draft model criteria:
@@ -344,7 +344,7 @@ New Service: WP_MCP_AI_Two_Tier_Router
 
 **Implementation:**
 
-```
+```text
 New Service: WP_MCP_AI_Orchestration_Feedback_Engine
 ├── collect_feedback_event( event_type, payload ) → void
 │   ├── Event types:

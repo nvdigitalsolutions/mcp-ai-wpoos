@@ -195,7 +195,7 @@ provisioning end-to-end, not just generate a ZIP.
 **NV oOS Service Exchange** = three coupled surfaces plus the existing fleet
 infrastructure, all NV-authored:
 
-```
+```text
 Expert (the person IS the SaaS)
    │  browse → configure → deploy → publish
    ▼
@@ -245,7 +245,7 @@ Cloudways WP app                    Velocity app(s)          MCP Gateway
 A **Service Blueprint** extends the assistant-portability bundle with a
 provisioning manifest. Format v1 (`blueprint_version: 1`):
 
-```
+```text
 service-blueprint/
 ├── bundle.json          # assistant-portability format v1 (denylisted, no creds)
 ├── manifest.json        # provisioning + commerce manifest

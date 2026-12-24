@@ -24,7 +24,12 @@ const REPO_ROOT = fileURLToPath( new URL( '../../..', import.meta.url ) );
 
 const ROOTS = [
 	{ label: 'repo', dir: path.join( REPO_ROOT, '.agents/skills' ) },
-	{ label: 'global', dir: 'C:/Users/rasta/.agents/skills' },
+	// Global root is machine-local (not in CI). Resolve it from the home
+	// directory on Windows/macOS/Linux — never hardcode an operator path.
+	{
+		label: 'global',
+		dir: path.join( process.env.USERPROFILE || process.env.HOME || '', '.agents/skills' ),
+	},
 ];
 
 function extractFrontmatter( text ) {

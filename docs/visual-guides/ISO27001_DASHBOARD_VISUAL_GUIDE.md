@@ -19,7 +19,7 @@ The NV oOS Pro Dashboard now displays **real-time ISO 27001:2022 compliance data
 
 ### Layout (4-column grid, responsive)
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │  NV oOS Pro Dashboard  🛡️ PRO                          [↻ Refresh]             │
 ├──────────────────────────────────────────────────────────────────────────────┤
@@ -67,7 +67,7 @@ $percentage = round((55 / 82) * 100); // 67% (actual) vs 59% (target)
 
 ### Chart 1: Control Implementation (Doughnut Chart)
 
-```
+```text
 ┌─────────────────────────────────────────┐
 │  Control Implementation                  │
 ├─────────────────────────────────────────┤
@@ -94,7 +94,7 @@ $percentage = round((55 / 82) * 100); // 67% (actual) vs 59% (target)
 
 ### Chart 2: Security Metrics (Line Chart)
 
-```
+```text
 ┌─────────────────────────────────────────┐
 │  Security Metrics (Last 6 Months)       │
 ├─────────────────────────────────────────┤
@@ -123,7 +123,7 @@ $percentage = round((55 / 82) * 100); // 67% (actual) vs 59% (target)
 
 ### Chart 3: Risk Distribution (Bar Chart)
 
-```
+```text
 ┌─────────────────────────────────────────┐
 │  Risk Distribution by Severity          │
 ├─────────────────────────────────────────┤
@@ -156,7 +156,7 @@ $percentage = round((55 / 82) * 100); // 67% (actual) vs 59% (target)
 
 ## Compliance Status Card
 
-```
+```text
 ┌───────────────────────────────────────────────────────────┐
 │  ISO 27001 Compliance Status                               │
 ├───────────────────────────────────────────────────────────┤
@@ -182,7 +182,7 @@ $percentage = round((55 / 82) * 100); // 67% (actual) vs 59% (target)
 
 ## Quick Actions Panel
 
-```
+```text
 ┌───────────────────────────────────────────────────────────┐
 │  Quick Actions                                             │
 ├───────────────────────────────────────────────────────────┤
@@ -208,7 +208,7 @@ $percentage = round((55 / 82) * 100); // 67% (actual) vs 59% (target)
 
 ## Recent Security Events
 
-```
+```text
 ┌───────────────────────────────────────────────────────────┐
 │  Recent Security Events                                    │
 ├───────────────────────────────────────────────────────────┤
@@ -239,7 +239,7 @@ $percentage = round((55 / 82) * 100); // 67% (actual) vs 59% (target)
 
 ## ISMS Documentation Links
 
-```
+```text
 ┌───────────────────────────────────────────────────────────┐
 │  ISMS Documentation                                        │
 ├───────────────────────────────────────────────────────────┤
@@ -326,7 +326,7 @@ $percentage = round((55 / 82) * 100); // 67% (actual) vs 59% (target)
 
 ## Data Update Flow
 
-```
+```text
 ┌─────────────┐
 │   User      │
 │  Opens      │──▶ Dashboard PHP renders HTML

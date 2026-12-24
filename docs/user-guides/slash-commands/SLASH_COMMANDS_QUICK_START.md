@@ -10,13 +10,13 @@ window.wpMcpAiDebug = true;
 
 ### Step 2: Test a Command
 Type in chat and press Enter:
-```
+```text
 /help
 ```
 
 ### Step 3: Check Console Logs
 You should see:
-```
+```text
 [SlashCommands] ✅ Initialized successfully
 [SlashCommands] 🚀 Slash command detected: /help | ID: slash_1738707654_abc123
 [SlashCommands] ✅ Command executed successfully in 234ms | ID: slash_1738707654_abc123
@@ -42,7 +42,7 @@ You should see:
 - Only normal messages go to OpenAI/Gemini/Ollama
 
 **Test it:**
-```
+```text
 /help      → Handled by WordPress (not OpenAI)
 Hello AI   → Sent to OpenAI/Gemini/Ollama
 ```
@@ -74,7 +74,7 @@ Hello AI   → Sent to OpenAI/Gemini/Ollama
 ## 🔗 Correlation ID Tracing
 
 Every command gets a unique ID:
-```
+```text
 Client: slash_1738707654_abc123
 Server: slash_1738707654_abc123
 Database: slash_1738707654_abc123
@@ -159,7 +159,7 @@ curl -X POST https://your-site.com/wp-json/mcp-ai/v1/slash-command \
 ```
 
 **Check validation logs:**
-```
+```text
 [SlashCommands:REST] ✅ credential_validated | {"credential_id":"abc123","user_id":5}
 ```
 

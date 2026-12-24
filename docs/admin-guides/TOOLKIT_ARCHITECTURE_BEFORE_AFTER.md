@@ -2,7 +2,7 @@
 
 ## BEFORE: Old Architecture
 
-```
+```text
 Pro Dashboard Menu
 ├── Media Toolkit Settings (/wp-admin/admin.php?page=wp-mcp-ai-media-toolkit-settings)
 │   ├── Overview Tab
@@ -56,7 +56,7 @@ Documents Menu
 
 ## AFTER: New Architecture
 
-```
+```text
 Media Menu (/wp-admin/upload.php)
 ├── Media Library (WordPress default)
 ├── Add New (WordPress default)

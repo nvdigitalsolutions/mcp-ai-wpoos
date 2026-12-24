@@ -162,7 +162,7 @@ Re-running this scan after each Part-2 PR should monotonically shrink the Tier-A
 - [Unix Theory Compliance Enhancement Proposal](../UNIX_THEORY_COMPLIANCE_ENHANCEMENT_PROPOSAL.md) — proposal itself
 - [`docs/proposals/audits/P2-capability-fence-audit-2026-05.md`](./P2-capability-fence-audit-2026-05.md) — sibling audit (Phase P2)
 - [`.context/tool-registry.md`](../../../.context/tool-registry.md) — tool registration patterns
-- [`docs/hooks-reference.md`](../../hooks-reference.md) — lifecycle hook reference (`wp_mcp_ai_after_tool_execution` 5-arg form, Phase P4)
+- [`docs/hooks-reference.md`](../../../reference/hooks/hooks-reference.md) — lifecycle hook reference (`wp_mcp_ai_after_tool_execution` 5-arg form, Phase P4)
 - [`CLAUDE.md`](../../../CLAUDE.md) — coding conventions and tool pattern
 
 ---

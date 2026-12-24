@@ -508,6 +508,34 @@ class Test_Docs_Hub_Indexer extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Out-of-scope link targets can be excluded via filter.
+	 *
+	 * @return void
+	 */
+	public function test_broken_link_out_of_scope_filter() {
+		$indexer = new NV_oOS_Docs_Hub_Indexer();
+		$indexer->set_slug_map(array());
+
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Test fixture file write.
+		file_put_contents( $this->test_dir . '/page.md', '# Page' );
+
+		$content = '[Changelog](../CHANGELOG.md) and [Missing](does-not-exist.md).';
+		$filter  = static function ( $out_of_scope, $href_path ) {
+			return '..' === substr( (string) $href_path, 0, 2 ) ? true : $out_of_scope;
+		};
+		add_filter( 'nvoos_docs_hub_broken_link_out_of_scope', $filter, 10, 2 );
+
+		try {
+			$broken = $indexer->detect_broken_links( $content, $this->test_dir . '/page.md', 'features/page.md' );
+		} finally {
+			remove_filter( 'nvoos_docs_hub_broken_link_out_of_scope', $filter, 10 );
+		}
+
+		$this->assertCount( 1, $broken );
+		$this->assertEquals( 'does-not-exist.md', $broken[0]['target'] );
+	}
+
+	/**
 	 * Build a scanner-shaped entry for a file in the temp dir.
 	 *
 	 * @param string $filename Relative filename; its directory becomes the relative path.
@@ -654,6 +682,59 @@ class Test_Docs_Hub_Indexer extends WP_UnitTestCase {
 		$second = ( new NV_oOS_Docs_Hub_Indexer() )->build_manifest( $entries, false );
 
 		$this->assertNotSame( $first['cache_version'], $second['cache_version'] );
+	}
+
+	/**
+	 * A directory link with an indexed README resolves (not flagged broken).
+	 */
+	public function test_directory_link_resolves_to_readme_slug() {
+		$indexer = new NV_oOS_Docs_Hub_Indexer();
+		$indexer->set_slug_map(
+			array(
+				'getting-started/readme' => array(
+					'path'          => $this->test_dir . '/gs.md',
+					'title'         => 'Getting Started',
+					'source'        => 'base',
+					'plugin_name'   => 'plugin',
+					'relative_path' => 'docs/getting-started/README.md',
+				),
+			)
+		);
+
+		$broken = $indexer->detect_broken_links(
+			'[Start](getting-started/) and [Start2](getting-started).',
+			$this->test_dir . '/README.md',
+			'docs/README.md'
+		);
+
+		$this->assertEmpty( $broken );
+	}
+
+	/**
+	 * A directory link without an index page is flagged as broken.
+	 */
+	public function test_directory_link_without_index_is_broken() {
+		$indexer = new NV_oOS_Docs_Hub_Indexer();
+		$indexer->set_slug_map(
+			array(
+				'getting-started/readme' => array(
+					'path'          => $this->test_dir . '/gs.md',
+					'title'         => 'Getting Started',
+					'source'        => 'base',
+					'plugin_name'   => 'plugin',
+					'relative_path' => 'docs/getting-started/README.md',
+				),
+			)
+		);
+
+		$broken = $indexer->detect_broken_links(
+			'[Nowhere](nowhere/)',
+			$this->test_dir . '/README.md',
+			'docs/README.md'
+		);
+
+		$this->assertCount( 1, $broken );
+		$this->assertEquals( 'nowhere/', $broken[0]['target'] );
 	}
 
 	/**

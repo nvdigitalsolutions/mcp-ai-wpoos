@@ -911,7 +911,7 @@ The Pro addon for NV oOS provides 20 specialized toolkits with 300+ additional t
 
 Each toolkit has an independent checkbox:
 
-```
+```text
 ☐ Enable Media Toolkit
 ☐ Enable Document Generation Toolkit  
 ☐ Enable Project Management
@@ -1230,7 +1230,7 @@ Toolkits that create custom post types:
 
 ## Related Documentation
 
-- [Base Tools Reference](../tools/tool-reference.md)
+- [Base Tools Reference](../reference/tools/tool-reference.md)
 - [Settings Dashboard](../settings/README.md)
 - [Pro Addon Overview](../../addons/pro/README.md)
 - [JetEngine Integration](../../integrations/jetengine.md)

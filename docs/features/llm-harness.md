@@ -42,7 +42,7 @@ The plugin has **two** complementary AI infrastructure layers. They are sometime
 
 The harness sits **on top of** the orchestration layer, not beside it:
 
-```
+```text
 ┌───────────────────────── Chat request ─────────────────────────┐
 │                                                                │
 │  ┌─ Harness (per-assistant, opt-in) ─────────────────────────┐ │
@@ -82,7 +82,7 @@ The harness sits **on top of** the orchestration layer, not beside it:
 
 If you're new to either subsystem, start with whichever matches your problem:
 
-- Cost / scale / async / multi-agent / health → [`docs/ORCHESTRATION_REFERENCE.md`](ORCHESTRATION_REFERENCE.md).
+- Cost / scale / async / multi-agent / health → [`docs/ORCHESTRATION_REFERENCE.md`](../reference/orchestration/ORCHESTRATION_REFERENCE.md).
 - Answer quality / hallucination control / citations / reasoning depth → keep reading this document.
 
 ---
@@ -225,7 +225,7 @@ All seven tools are auto-registered via `wp_mcp_ai_register_tools` at priority 3
 
 ## Hooks
 
-See [`docs/hooks-reference.md` → LLM Harness Hooks](hooks-reference.md#llm-harness-hooks) for the full list:
+See [`docs/hooks-reference.md` → LLM Harness Hooks](../reference/hooks/hooks-reference.md#llm-harness-hooks) for the full list:
 
 - `wp_mcp_ai_register_prompt_cues` (action)
 - `wp_mcp_ai_select_prompt_cue` (filter)

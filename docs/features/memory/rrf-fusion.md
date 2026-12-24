@@ -11,7 +11,7 @@ It combines three independent candidate streams — BM25 keyword relevance,
 vector cosine similarity, and graph neighbourhood proximity — into a single
 ranked result list using the documented formula:
 
-```
+```text
 fused_score(d) = Σ_streams 1 / ( k + rank_stream(d) + 1 )
 ```
 
@@ -72,7 +72,7 @@ return them in these orders:
 
 With the default `k=60`:
 
-```
+```text
 score(A) = 1/(60+1) + 1/(60+2) + 1/(60+3)  ≈ 0.0489
 score(B) = 1/(60+2) + 1/(60+1) + 1/(60+2)  ≈ 0.0490
 score(C) = 1/(60+3) +     —    + 1/(60+1)  ≈ 0.0323
@@ -86,7 +86,7 @@ result set's top slots, and `D` appeared in only one stream.
 If `B`'s `confidence_score` were `0.5` (e.g. a Phase 5 decay-aware record),
 the final scores would become:
 
-```
+```text
 score(A) ≈ 0.0489 * 1.0 = 0.0489   ← new winner
 score(B) ≈ 0.0490 * 0.5 = 0.0245
 ```
@@ -269,6 +269,6 @@ designed so this filter is the single point of control.
 - [Phase 2 — CCT Schema v2](./cct-schema-v2.md)
 - [Active feature context](../../../.context/active/memory-layer-2026.md)
 - Upstream references documented in
-  [`docs/AGENT-MEMORY-COMPLETE-GUIDE.md`](../../AGENT-MEMORY-COMPLETE-GUIDE.md):
+  [`docs/AGENT-MEMORY-COMPLETE-GUIDE.md`](AGENT-MEMORY-COMPLETE-GUIDE.md):
   hybrid retrieval section + the booster system the legacy path is
   preserved for.

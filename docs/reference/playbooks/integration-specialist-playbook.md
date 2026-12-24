@@ -30,7 +30,7 @@
 Router directs integration requests to appropriate specialized agents based on the service type.
 
 **Router Logic:**
-```
+```text
 Integration Request
     ↓
 Skill Router

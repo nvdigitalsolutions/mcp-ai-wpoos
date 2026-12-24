@@ -7392,21 +7392,40 @@ if ( ! class_exists( 'WP_MCP_AI_REST' ) ) {
 				return $scoped_id;
 			}
 
-			$assistant_id = $scoped_id;
+			$assistant_id     = $scoped_id;
+			$assistant_config = array();
 
-			if ( ! $assistant_id ) {
+			if ( $assistant_id ) {
+				$assistant_post = $this->validate_assistant_access( $assistant_id );
+				if ( is_wp_error( $assistant_post ) ) {
+					return $assistant_post;
+				}
+
+				$assistant_config = WP_MCP_AI_Assistant_CPT::get_assistant_configuration( $assistant_id );
+			}
+
+			$raw_tool  = $request->get_param( 'tool' );
+			$arguments = $request->get_param( 'arguments' );
+
+			// The assistant's tool list gates execution for assistant-scoped requests.
+			// When no assistant resolves AND a caller (e.g. an external-operator
+			// credential whose allowlist is enforced by the wp_mcp_ai_pre_execute_tool
+			// filter instead) opts in, fall back to the full registry as the candidate
+			// pool — mirroring mcp_tools_list(), which returns the full registry when
+			// assistant_id is 0. Without the opt-in, an unresolvable assistant keeps
+			// the existing missing-assistant error (behavior preserved).
+			if ( ! $assistant_id && apply_filters( 'wp_mcp_ai_tool_call_full_registry_when_unscoped', false, $request ) ) {
+				$allowed_tools = array();
+				foreach ( $this->registry->get_tools() as $registered_tool ) {
+					if ( is_object( $registered_tool ) && method_exists( $registered_tool, 'get_slug' ) ) {
+						$allowed_tools[] = $registered_tool->get_slug();
+					}
+				}
+			} elseif ( $assistant_id ) {
+				$allowed_tools = isset( $assistant_config['tools'] ) ? $assistant_config['tools'] : array();
+			} elseif ( ! $assistant_id ) {
 				return new WP_Error( 'wp_mcp_ai_missing_assistant', __( 'No assistant was provided and no default assistant is configured.', 'mcp-ai-wpoos' ), array( 'status' => 400 ) );
 			}
-
-			$assistant_post = $this->validate_assistant_access( $assistant_id );
-			if ( is_wp_error( $assistant_post ) ) {
-				return $assistant_post;
-			}
-
-			$assistant_config = WP_MCP_AI_Assistant_CPT::get_assistant_configuration( $assistant_id );
-			$raw_tool         = $request->get_param( 'tool' );
-			$arguments        = $request->get_param( 'arguments' );
-			$allowed_tools    = isset( $assistant_config['tools'] ) ? $assistant_config['tools'] : array();
 
 			$tool_candidates = $this->generate_tool_slug_candidates( $raw_tool );
 
@@ -8180,6 +8199,22 @@ if ( ! class_exists( 'WP_MCP_AI_REST' ) ) {
 
 			$settings = WP_MCP_AI_Admin_Settings::get_settings();
 			$default  = isset( $settings['default_assistant'] ) ? absint( $settings['default_assistant'] ) : 0;
+
+			/**
+			 * Filter the default assistant resolved for an MCP request that did not
+			 * specify an assistant_id.
+			 *
+			 * External-operator credentials carry their own tool allowlist; they
+			 * should not be capped by the site's default assistant (the operator
+			 * allowlist is the authority). An addon can return 0 here to skip the
+			 * default-assistant fallback so the operator allowlist filter applies
+			 * to the full tool registry instead of the default assistant's toolset.
+			 *
+			 * @since 1.2.40
+			 *
+			 * @param int $default The default assistant ID (0 = none).
+			 */
+			$default = absint( apply_filters( 'wp_mcp_ai_default_assistant_for_request', $default ) );
 
 			return $default;
 		}

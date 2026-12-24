@@ -81,7 +81,7 @@ Key IdPs that support OIDC out of the box: Google, Microsoft Entra ID, Okta, Aut
 
 ### Authentication Pipeline
 
-```
+```text
 HTTP Request
     │
     ▼
@@ -98,7 +98,7 @@ WP_MCP_AI_REST_Authenticator::authenticate()
 
 ### What a Generic OIDC Step Would Add
 
-```
+```text
     ├── 4a. Generic OIDC Bearer (JWT validated via any OIDC IdP's JWKS)   ← NEW
     ├── 4b. Auth0 OIDC Bearer (existing — unchanged)
 ```
@@ -127,7 +127,7 @@ These are the pieces the new integration would add.
 
 ### Architecture Overview
 
-```
+```text
 NV oOS WordPress Plugin
     │
     ├── includes/integrations/
@@ -397,6 +397,6 @@ SAML is common in enterprise environments but significantly more complex than OI
 - [RFC 7519 — JSON Web Tokens](https://datatracker.ietf.org/doc/html/rfc7519)
 - [OpenID Connect Discovery 1.0](https://openid.net/specs/openid-connect-discovery-1_0.html)
 - [league/oauth2-client](https://github.com/thephpleague/oauth2-client) — already vendored
-- [Existing Auth0 integration](../reference/api/mcp-server-authentication.md)
-- [Existing authentication docs](../reference/api/authentication.md)
-- [OAuth compliance audit](../oauth-compliance.md)
+- [Existing Auth0 integration](../../reference/api/mcp-server-authentication.md)
+- [Existing authentication docs](../../reference/api/authentication.md)
+- [OAuth compliance audit](../../operations/security/oauth-compliance.md)

@@ -26,6 +26,7 @@ import DocPage from './routes/DocPage';
 import SearchResults from './routes/SearchResults';
 import AssistantButton from './components/AssistantButton';
 import AssistantPanel from './components/AssistantPanel';
+import { BrandFooter, BrandLink, getBrand } from './components/Brand';
 import { AssistantContext, type AssistantPageContext } from './assistant-context';
 
 // ---------------------------------------------------------------------------
@@ -231,6 +232,11 @@ export default function App() {
 	if ( topOffset ) {
 		styleVars['--dh-top-offset'] = topOffset;
 	}
+	// Brand accent override (0.17.0): only apply when it looks like a colour.
+	const brand = getBrand();
+	if ( typeof brand.accent === 'string' && /^(#[0-9a-fA-F]{3,8}|(rgba?|hsla?)\([^)]*\))$/.test( brand.accent.trim() ) ) {
+		styleVars['--dh-accent-brand'] = brand.accent.trim();
+	}
 
 	const rootAttrs = {
 		className: rootClassName,
@@ -292,7 +298,9 @@ export default function App() {
 					>
 						☰
 					</button>
-					<span className="dh-header-brand">{ __( 'Docs' ) }</span>
+					<span className="dh-header-brand-wrap">
+						<BrandLink href={ routerMode === 'browser' ? routeBasePath : '#/' } />
+					</span>
 					<div className="dh-header-search-wrap">
 						<SearchBox />
 					</div>
@@ -350,6 +358,7 @@ export default function App() {
 					<Route path="/*" element={ <DocPage slugSet={ slugSet } /> } />
 				</Routes>
 				</div>
+				<BrandFooter />
 		</>
 	);
 

@@ -123,7 +123,7 @@ This plan assumes **Option A**.
 1. **Add `examples/nvoos-dictate/LICENSE.txt`** — the proprietary terms (all
    rights reserved, NV Digital Solutions, no redistribution without license),
    with an SPDX header block so REUSE can read it:
-   ```
+   ```text
    Valid-License-Identifier: LicenseRef-Proprietary
    License-Text:
    …proprietary text…

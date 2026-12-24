@@ -36,7 +36,7 @@
 	--dh-bg-callout: #f0f4ff;
 
 	--dh-text-primary: var(--nds-color-text-primary, #1a1a2e);
-	--dh-text-secondary: #374151;
+	--dh-text-secondary: var(--nds-color-text-secondary, #374151);
 	--dh-text-muted: #6b7280;
 	--dh-text-link: var(--nds-color-accent, #2563eb);
 	--dh-text-link-hover: var(--nds-color-accent-hover, #1d4ed8);
@@ -47,7 +47,13 @@
 
 	--dh-accent-primary: var(--nds-color-accent, #2563eb);
 	--dh-accent-primary-hover: var(--nds-color-accent-hover, #1d4ed8);
+	--dh-accent-brand: var(--dh-accent-primary);
 	--dh-accent-secondary: #7c3aed;
+
+	/* Status colours (mapped to NDS semantic tokens when present) */
+	--dh-success: var(--nds-color-success, #16a34a);
+	--dh-warning: var(--nds-color-warning, #d97706);
+	--dh-danger: #dc2626;
 
 	/* Callout variants */
 	--dh-callout-note-bg: #eff6ff;
@@ -70,23 +76,24 @@
 	/* Spacing */
 	--dh-spacing-sm: var(--nds-space-sm, 0.5rem);
 	--dh-spacing-md: var(--nds-space-md, 1rem);
-	--dh-spacing-lg: 1.5rem;
-	--dh-spacing-xl: 2rem;
+	--dh-spacing-lg: var(--nds-space-lg, 1.5rem);
+	--dh-spacing-xl: var(--nds-space-xl, 2rem);
 
 	/* Typography */
 	--dh-font-sans: var(--nds-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
 	--dh-font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
-	--dh-font-size-sm: 0.875rem;
-	--dh-font-size-base: 1rem;
-	--dh-font-size-lg: 1.125rem;
-	--dh-line-height: 1.7;
+	--dh-font-size-sm: var(--nds-font-size-sm, 0.875rem);
+	--dh-font-size-base: var(--nds-font-size-base, 1rem);
+	--dh-font-size-lg: var(--nds-font-size-lg, 1.125rem);
+	--dh-line-height: var(--nds-line-height, 1.7);
 
 	/* Misc */
-	--dh-border-radius: 6px;
-	--dh-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-	--dh-shadow-md: 0 4px 6px rgba(0, 0, 0, 0.07);
+	--dh-border-radius: var(--nds-radius-md, 6px);
+	--dh-shadow-sm: var(--nds-shadow-card, 0 1px 2px rgba(0, 0, 0, 0.05));
+	--dh-shadow-md: var(--nds-shadow-card-hover, 0 4px 6px rgba(0, 0, 0, 0.07));
 	--dh-transition-speed: var(--nds-transition-fast, 150ms);
-	--dh-focus-ring: rgba(37, 99, 235, 0.2);
+	--dh-transition-normal: var(--nds-transition-normal, 250ms);
+	--dh-focus-ring: var(--nds-color-focus-ring, rgba(37, 99, 235, 0.2));
 	--dh-active-sidebar-bg: #dbeafe;
 	--dh-active-sidebar-text: #1e40af;
 	--dh-scrollbar-width: thin;
@@ -447,6 +454,63 @@ body.admin-bar .nvoos-docs-hub-root[data-layout="locked"] {
 	overflow-wrap: anywhere;
 }
 
+.dh-sidebar-list,
+.dh-sidebar-folder-children {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.dh-sidebar-folder {
+	margin: 0;
+}
+
+.dh-sidebar-folder-label {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+	width: 100%;
+	background: none;
+	border: none;
+	border-left: 3px solid transparent;
+	padding: 0.35rem var(--dh-spacing-md);
+	color: var(--dh-text-secondary);
+	font-family: inherit;
+	font-size: var(--dh-font-size-sm);
+	font-weight: 600;
+	text-align: left;
+	cursor: pointer;
+	transition: background-color var(--dh-transition-speed), color var(--dh-transition-speed);
+}
+
+.dh-sidebar-folder-label:hover {
+	background-color: var(--dh-bg-secondary);
+	color: var(--dh-text-primary);
+}
+
+.dh-sidebar-folder-label:focus-visible {
+	outline: 2px solid var(--dh-accent-primary);
+	outline-offset: -2px;
+}
+
+.dh-sidebar-folder-caret {
+	flex-shrink: 0;
+	width: 0.75em;
+	font-size: 0.7em;
+	line-height: 1;
+	opacity: 0.75;
+}
+
+.dh-sidebar-folder-name {
+	overflow-wrap: anywhere;
+}
+
+.dh-sidebar-folder-children {
+	margin-left: var(--dh-spacing-sm);
+	padding-left: 0.25rem;
+	border-left: 1px solid var(--dh-border-default);
+}
+
 /* =========================================================
    5. Content area — prose reset
    ========================================================= */
@@ -683,6 +747,77 @@ body.admin-bar .nvoos-docs-hub-root[data-layout="locked"] {
 	color: var(--dh-text-primary);
 	text-decoration: none;
 	flex-shrink: 0;
+}
+
+/* Branded header link (0.17.0): logo + wordmark, links home. */
+.dh-header-brand-wrap {
+	display: inline-flex;
+	align-items: center;
+	flex-shrink: 0;
+	min-width: 0;
+}
+.dh-header-brand-link {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--dh-spacing-sm);
+	min-width: 0;
+	color: var(--dh-text-primary);
+	text-decoration: none;
+	flex-shrink: 0;
+	font-weight: 700;
+	font-size: 1.1rem;
+	line-height: 1.2;
+}
+.dh-header-brand-link:hover {
+	color: var(--dh-accent-primary);
+}
+.dh-header-brand-logo {
+	height: 28px;
+	width: auto;
+	display: block;
+	flex-shrink: 0;
+}
+.dh-header-brand-wordmark {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* Light/dark logo swap: show the dark-mode asset only in dark theme. */
+.dh-header-brand-logo--dark {
+	display: none;
+}
+.nvoos-docs-hub-root[data-theme="dark"] .dh-header-brand-logo--light,
+.nvoos-docs-hub-root.dh-dark .dh-header-brand-logo--light {
+	display: none;
+}
+.nvoos-docs-hub-root[data-theme="dark"] .dh-header-brand-logo--dark,
+.nvoos-docs-hub-root.dh-dark .dh-header-brand-logo--dark {
+	display: block;
+}
+
+/* Branded footer (0.17.0). */
+.dh-brand-footer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--dh-spacing-sm) var(--dh-spacing-md);
+	padding: var(--dh-spacing-md) var(--dh-spacing-lg);
+	border-top: 1px solid var(--dh-border-default);
+	color: var(--dh-text-muted);
+	font-size: var(--dh-font-size-sm);
+}
+.dh-brand-footer a {
+	color: var(--dh-text-link);
+}
+.dh-brand-footer-name {
+	font-weight: 600;
+	color: var(--dh-text-secondary);
+}
+.dh-brand-footer-social {
+	display: inline-flex;
+	gap: var(--dh-spacing-sm);
+	margin-left: auto;
 }
 
 .dh-header-search-wrap {
@@ -1215,11 +1350,34 @@ transition-duration: 0.001ms !important;
 scroll-behavior: auto !important;
 }
 
-.nvoos-docs-hub-root .dh-spinner {
-/* Render the spinner as a static disc rather than animating it. */
-animation: none !important;
-border-top-color: var(--dh-text-link, #1d4ed8) !important;
+	.nvoos-docs-hub-root .dh-spinner {
+		/* Render the spinner as a static disc rather than animating it. */
+		animation: none !important;
+		border-top-color: var(--dh-text-link, #1d4ed8) !important;
+	}
 }
+
+/* =========================================================
+   Forced high-contrast: strengthen borders and focus ring
+   ========================================================= */
+@media (prefers-contrast: more) {
+	.nvoos-docs-hub-root {
+		--dh-border-default: #000000;
+		--dh-border-subtle: #000000;
+		--dh-focus-ring: #000000;
+	}
+
+	.nvoos-docs-hub-root[data-theme="dark"],
+	.nvoos-docs-hub-root.dh-dark {
+		--dh-border-default: #ffffff;
+		--dh-border-subtle: #ffffff;
+		--dh-focus-ring: #ffffff;
+	}
+
+	.nvoos-docs-hub-root a:focus-visible,
+	.nvoos-docs-hub-root button:focus-visible {
+		outline-width: 3px !important;
+	}
 }
 
 /* =========================================================

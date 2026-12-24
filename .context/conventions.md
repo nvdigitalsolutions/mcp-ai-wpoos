@@ -310,6 +310,36 @@ A separate `$sql = "… {$table} …";` carrying
 satisfy `WordPress.DB.PreparedSQL.NotPrepared`; the sniff fires on the
 `prepare()` call. Use `%i` only when the minimum WP version is raised to 6.2.
 
+## WooCommerce Product Attributes
+
+**`set_id()` is what makes a `WC_Product_Attribute` a taxonomy attribute.**
+Build it with only `set_name( 'pa_brand' )` and term-ID options and WooCommerce
+stores a *custom* attribute whose option strings are printed verbatim — the
+product page's Additional information table shows the **term IDs** (`1859`,
+`201`, `1851`) instead of the labels (Brand: Swarovski, Gender: Her, Type:
+Earrings).
+
+```php
+$attr = new WC_Product_Attribute();
+$attr->set_id( wc_attribute_taxonomy_id_by_name( 'brand' ) ); // required
+$attr->set_name( 'pa_brand' );
+$attr->set_options( array( (int) $term_id ) );                // term IDs
+$attr->set_visible( true );
+```
+
+- Mirror a reference product: `wc_get_product( $ref )->get_attributes()` must
+  report `is_taxonomy = y` and the attribute taxonomy id.
+- **Custom (local) attributes must carry option *names* as strings** — never
+  term IDs. The taxonomy path takes term IDs; the local path takes labels.
+- Checked in `includes/tools/class-wp-mcp-ai-tool-create-woo-product.php`
+  (`set_product_attributes()` sets `set_id()` + term IDs when
+  `taxonomy_exists()`).
+- **Known trap:**
+  `addons/pro/includes/tools/ecommerce/class-wp-mcp-ai-tool-create-product-advanced.php`
+  `process_attributes()` sets `set_name( $name )` on a taxonomy name with term-ID
+  options but never calls `set_id()` — the same ID-as-label bug. When touching
+  WooCommerce attribute code, assert the taxonomy flag in a test.
+
 ## Tool Implementation Pattern
 
 ```php

@@ -2,7 +2,7 @@
 
 **Version:** 1.0.0  
 **Last Updated:** December 23, 2025  
-**Companion To:** [Complete How-To Guide](../guides/features/HUGGINGFACE_DATASETS_HOW_TO.md)
+**Companion To:** [Complete How-To Guide](../features/HUGGINGFACE_DATASETS_HOW_TO.md)
 
 ## Table of Contents
 
@@ -11,8 +11,7 @@
 3. [REST API Examples](#rest-api-examples)
 4. [WordPress Integration Patterns](#wordpress-integration-patterns)
 5. [WooCommerce Examples](#woocommerce-examples)
-6. [Content Management Examples](#content-management-examples)
-7. [Complete Working Examples](#complete-working-examples)
+6. [Complete Working Examples](#complete-working-examples)
 
 ---
 
@@ -53,7 +52,7 @@ example_check_dataset();
 ```
 
 **Expected Output:**
-```
+```text
 Dataset: stanfordnlp/imdb
 ✓ Viewer API: Available
 ✓ Preview: Available
@@ -108,7 +107,7 @@ example_get_dataset_info();
 ```
 
 **Expected Output:**
-```
+```text
 === Dataset Information ===
 
 Name: rajpurkar/squad
@@ -167,7 +166,7 @@ example_preview_dataset_rows();
 ```
 
 **Expected Output:**
-```
+```text
 === Preview: stanfordnlp/imdb (train split) ===
 
 Row #0 [POSITIVE 😊]:
@@ -225,7 +224,7 @@ example_search_dataset( 'machine learning' );
 ```
 
 **Expected Output:**
-```
+```text
 === Search Results: 'machine learning' in rajpurkar/squad ===
 Found 5 matching results
 
@@ -287,7 +286,7 @@ example_filter_dataset();
 ```
 
 **Expected Output:**
-```
+```text
 === Filtered Results: Long Positive Reviews ===
 Criteria: label = 1 AND LENGTH(text) > 2000
 Order: Longest first
@@ -352,7 +351,7 @@ example_get_statistics();
 ```
 
 **Expected Output:**
-```
+```text
 === Dataset Statistics: stanfordnlp/imdb ===
 Total Examples: 25,000
 
@@ -376,13 +375,13 @@ Column: label (int)
 ### Example 1: Finding Relevant Datasets
 
 **User:**
-```
+```text
 I'm building a WordPress plugin for sentiment analysis of product reviews. 
 What datasets would be good for training?
 ```
 
 **Assistant Response:**
-```
+```text
 I'll help you find relevant datasets for product review sentiment analysis.
 
 [Uses: huggingface_recommended_datasets(use_case="product review sentiment", limit=5)]
@@ -423,12 +422,12 @@ most similar to WooCommerce product reviews. Would you like me to show you some 
 ### Example 2: Getting Dataset Examples
 
 **User:**
-```
+```text
 Yes, show me 5 examples from the Yelp dataset
 ```
 
 **Assistant Response:**
-```
+```text
 Let me preview some examples from the Yelp Reviews dataset.
 
 [Uses: huggingface_dataset_preview_rows(dataset="yelp_review_full", split="train", limit=5)]
@@ -463,12 +462,12 @@ These examples show clear sentiment patterns that you can use to train your clas
 ### Example 3: Searching for Specific Content
 
 **User:**
-```
+```text
 Search the SQuAD dataset for questions about "WordPress"
 ```
 
 **Assistant Response:**
-```
+```text
 Let me search the SQuAD dataset for questions about WordPress.
 
 [Uses: huggingface_dataset_search(dataset="rajpurkar/squad", split="train", query="WordPress", limit=10)]
@@ -498,12 +497,12 @@ These Q&A pairs could be useful for creating a WordPress FAQ or training a suppo
 ### Example 4: Filtering Dataset Results
 
 **User:**
-```
+```text
 Find all positive IMDB reviews that mention "outstanding performance"
 ```
 
 **Assistant Response:**
-```
+```text
 I'll search for positive IMDB reviews mentioning "outstanding performance".
 
 [Uses: huggingface_dataset_filter(
@@ -757,7 +756,7 @@ add_shortcode( 'hf_dataset_preview', 'wpoos_dataset_preview_shortcode' );
 ```
 
 **Usage in Post:**
-```
+```text
 [hf_dataset_preview dataset="stanfordnlp/imdb" split="train" limit="3"]
 ```
 
@@ -1257,7 +1256,7 @@ This document provides complete, working code examples for:
 ✅ Error handling and best practices
 
 For more information, see:
-- [Complete How-To Guide](../guides/features/HUGGINGFACE_DATASETS_HOW_TO.md)
+- [Complete How-To Guide](../features/HUGGINGFACE_DATASETS_HOW_TO.md)
 - [Quick Start Guide](../features/ai-providers/huggingface/HUGGINGFACE_DATASETS_QUICK_START.md)
 - [Dataset Catalog](../features/ai-providers/huggingface/HUGGINGFACE_TOP_DATASETS.md)
 

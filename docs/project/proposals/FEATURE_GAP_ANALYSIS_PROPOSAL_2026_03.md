@@ -1,4 +1,4 @@
-# ⚠️ HISTORICAL — SUPERSEDED
+> **⚠️ HISTORICAL — SUPERSEDED**
 
 > **This document has been retired as of June 29, 2026.** All gaps identified in March 2026 have been closed: Federation rate limiting (v1.1.1), SSE rate limiting (v1.1.x), Anthropic Claude (v1.1.3), PM task dependencies (v1.1.x), PM notifications (v1.1.x), threat model (v1.1.x), CORS allowlist (v1.1.x), and automated security tests (v1.1.x).
 >
@@ -111,7 +111,7 @@ They were **not listed** in any roadmap or TODO and represent undocumented capac
 - HS Code validation, INCI ingredient validation
 - Email notification configuration for expiry alerts and status changes
 
-**Documentation:** [`docs/regulatory-registration-tool-reference.md`](../regulatory-registration-tool-reference.md)
+**Documentation:** [`docs/regulatory-registration-tool-reference.md`](../../features/regulatory-registration-tool-reference.md)
 
 ### 2.2 Site Creator Toolkit (27 tools) 🆕
 
@@ -129,7 +129,7 @@ They were **not listed** in any roadmap or TODO and represent undocumented capac
 - Competitor site analysis
 - Architect integration bridge
 
-**Documentation:** [`docs/site-creator-theme-json-guide.md`](../site-creator-theme-json-guide.md)
+**Documentation:** [`docs/site-creator-theme-json-guide.md`](../../features/site-creator-theme-json-guide.md)
 
 ### 2.3 Vector Storage Integration 🆕
 
@@ -263,7 +263,7 @@ for v1.2.0 or v2.0.0.
 
 ### Architecture
 
-```
+```text
 WP_MCP_AI_Anthropic_Client extends WP_MCP_AI_Base_Client
 ├── chat() — /v1/messages endpoint, streaming via SSE
 ├── count_tokens() — /v1/messages (count_tokens preview)

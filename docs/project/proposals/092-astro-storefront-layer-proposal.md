@@ -150,7 +150,7 @@ written against **the contract only** — no WP-specific endpoints, no
 the proxy origin from WP to the Laravel funiq service, the Astro app needs
 **zero changes**.
 
-```
+```text
 Browser ──> Velocity app (nvoos-astro-velocity)
               ├── dist/                # Astro build output  ← NV-authored, MIT
               ├── /                    # SSR + prerendered catalog

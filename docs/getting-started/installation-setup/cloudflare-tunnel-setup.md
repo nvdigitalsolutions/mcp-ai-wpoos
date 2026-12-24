@@ -73,7 +73,7 @@ This command:
 - macOS/Linux: `~/.cloudflared/cert.pem`
 
 **Output:**
-```
+```text
 A browser window should have opened at the following URL:
 https://dash.cloudflare.com/argotunnel?aud=...
 
@@ -97,7 +97,7 @@ cloudflared tunnel create ollama-wp
 ```
 
 **Output:**
-```
+```text
 Tunnel credentials written to /path/to/.cloudflared/<tunnel-id>.json.
 cloudflared chose this file based on where your origin certificate was found.
 Keep this file secret. To revoke these credentials, delete the tunnel.
@@ -114,7 +114,7 @@ cloudflared update
 ```
 
 **Output:**
-```
+```text
 cloudflared has been updated to version 2025.X.X
 ```
 
@@ -145,7 +145,7 @@ cloudflared tunnel route dns ollama-wp lmstudio.yourdomain.com
 ```
 
 **Output:**
-```
+```text
 Added CNAME <subdomain.yourdomain.com> which will route to this tunnel tunnelID=<tunnel-id>
 ```
 
@@ -199,7 +199,7 @@ cloudflared tunnel run ollama-wp
 ```
 
 **Expected Output:**
-```
+```text
 2025-XX-XXTXX:XX:XXZ INF Starting tunnel tunnelID=<tunnel-id>
 2025-XX-XXTXX:XX:XXZ INF Version 2025.X.X
 2025-XX-XXTXX:XX:XXZ INF GOOS: linux, GOVersion: go1.21.5, GoArch: amd64

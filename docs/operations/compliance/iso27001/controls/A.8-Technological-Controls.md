@@ -524,7 +524,7 @@ if ( ! current_user_can( 'manage_mcp_ai_assistants' ) ) {
 - **CISO:** Define authentication requirements, approve methods
 - **Users:** Use strong passwords, enable MFA, protect credentials
 
-**Evidence:** [docs/reference/api/authentication.md](../../reference/api/authentication.md), authentication code, security configurations
+**Evidence:** [docs/reference/api/authentication.md](../../../../reference/api/authentication.md), authentication code, security configurations
 
 ---
 

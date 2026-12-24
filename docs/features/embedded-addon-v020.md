@@ -38,7 +38,7 @@ The Embedded Addon enables server-side and client-side LLM inference without ext
 
 ## Architecture
 
-```
+```text
 addons/embedded/
 ├── nvoos-embedded.php              # Entry point
 ├── README.md

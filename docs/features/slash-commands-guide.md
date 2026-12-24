@@ -135,6 +135,6 @@ The `execute( $args, $flags, $context )` method must return a `string`, `array` 
 
 ## Related docs
 
-- [`docs/SLASH_COMMANDS_GUIDE.md`](../../SLASH_COMMANDS_GUIDE.md) — original Phase 1 guide
-- [`docs/PRO_TOOLKIT_SLASH_COMMANDS.md`](../../PRO_TOOLKIT_SLASH_COMMANDS.md) — Pro toolkit commands (Phase 2)
-- [`docs/hooks-reference.md`](../../hooks-reference.md) — `wp_mcp_ai_default_slash_commands_loaded` hook
+- [`docs/SLASH_COMMANDS_GUIDE.md`](../user-guides/slash-commands/SLASH_COMMANDS_GUIDE.md) — original Phase 1 guide
+- [`docs/PRO_TOOLKIT_SLASH_COMMANDS.md`](../user-guides/slash-commands/PRO_TOOLKIT_SLASH_COMMANDS.md) — Pro toolkit commands (Phase 2)
+- [`docs/hooks-reference.md`](../reference/hooks/hooks-reference.md) — `wp_mcp_ai_default_slash_commands_loaded` hook

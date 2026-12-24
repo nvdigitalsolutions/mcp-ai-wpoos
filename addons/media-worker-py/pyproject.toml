@@ -1,0 +1,79 @@
+# SPDX-License-Identifier: LicenseRef-Proprietary
+#
+# NV oOS Python worker sidecar — Proposal 221.
+#
+# Licence: the tier decides the licence (Proposal 174 §2). This tree is a sold
+# product alongside addons/media-worker, so it is Proprietary — not MIT, not
+# GPL. PEP 639 form is used (no `License ::` classifier; the expression and
+# license-files pair is the modern mechanism).
+#
+# Packaging: uv-managed, and the lockfile IS committed — this is a deployable
+# SERVICE, not a library. (Proposal 174 §6: "a library does not commit a
+# lockfile" — the inverse applies here.)
+
+[build-system]
+requires = [ "hatchling>=1.27" ]
+build-backend = "hatchling.build"
+
+[project]
+name = "nvoos-media-worker-py"
+version = "0.1.0"
+description = "NV oOS Python worker sidecar — the heavy-lifting capability set that has no Node equivalent (2D geometry, CRS, barcode decode, audio analysis, audio metadata)."
+readme = "README.md"
+requires-python = ">=3.13"
+license = "LicenseRef-Proprietary"
+license-files = [ "LICENSE" ]
+authors = [ { name = "NV Digital Solutions", email = "dev@nvdigitalsolutions.com" } ]
+keywords = [ "nvoos", "media-worker", "sidecar", "fastapi", "geometry", "audio" ]
+classifiers = [
+	"Development Status :: 3 - Alpha",
+	"Operating System :: OS Independent",
+	"Programming Language :: Python :: 3",
+	"Programming Language :: Python :: 3 :: Only",
+	"Programming Language :: Python :: 3.13",
+	"Typing :: Typed",
+]
+
+# Runtime dependencies — Tier 1 (Pure-Python core, Proposal 221 §5.1).
+# No torch, no GPU, no model weights. See the proposal's ownership matrix
+# (§4.2): anything the Node worker already serves is OUT OF SCOPE here.
+dependencies = [
+	"fastapi>=0.115",
+	"uvicorn>=0.32",
+	"pydantic>=2.9",
+	"pydantic-settings>=2.5",
+	"python-multipart>=0.0.9",
+	"shapely>=2.1",
+	"pyproj>=3.6",
+	"pillow>=10",
+	"zxing-cpp>=2.2",
+	"librosa>=0.10",
+	"soundfile>=0.12",
+	"numpy>=1.26",
+	"mutagen>=1.47",
+]
+
+[project.urls]
+Homepage = "https://nvdigitalsolutions.com/wpoos"
+Repository = "https://github.com/nvdigitalsolutions/mcp-ai-wpoos"
+"Source" = "https://github.com/nvdigitalsolutions/mcp-ai-wpoos/tree/alpha-working/addons/media-worker-py"
+
+[project.optional-dependencies]
+transcribe = [
+    "faster-whisper>=1.2.1",
+]
+
+# PEP 735 dependency-groups — what uv installs by default for dev/test.
+[dependency-groups]
+dev = [
+	"pytest>=8",
+	"httpx>=0.27",
+	"qrcode>=8.3.1",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = [ "src" ]
+
+[tool.pytest.ini_options]
+testpaths = [ "tests" ]
+addopts = "-q"

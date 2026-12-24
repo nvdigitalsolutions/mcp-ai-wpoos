@@ -195,8 +195,8 @@ The following gaps were identified and addressed in v1.1.51:
 
 ## Related Documents
 
-- [Security Posture](../operations/security/SECURITY_POSTURE.md)
-- [Compliance Traceability](../operations/compliance/TRACEABILITY.md)
-- [SGI Transparency & Compliance](../features/sgi-transparency-compliance.md)
-- [Abilities API](../features/abilities-api.md)
-- [Architecture Overview](../developer/architecture/ARCHITECTURE.md)
+- [Security Posture](../../operations/security/SECURITY_POSTURE.md)
+- [Compliance Traceability](../../operations/compliance/TRACEABILITY.md)
+- [SGI Transparency & Compliance](../../features/sgi-transparency-compliance.md)
+- [Abilities API](../../features/abilities-api.md)
+- [Architecture Overview](../../developer/architecture/ARCHITECTURE.md)

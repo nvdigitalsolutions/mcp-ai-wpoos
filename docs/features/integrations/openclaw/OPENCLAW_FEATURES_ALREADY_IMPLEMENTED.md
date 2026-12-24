@@ -12,7 +12,7 @@ This document catalogs OpenClaw-inspired features that are **already implemented
 
 ✅ **Good News:** NV oOS already implements many OpenClaw-inspired patterns!
 
-The [PRO_PLUGIN_ENHANCEMENT proposals](../../proposals/PRO_PLUGIN_ENHANCEMENT_CHECKLIST.md) are **evolutionary enhancements** to an already-robust foundation.
+The [PRO_PLUGIN_ENHANCEMENT proposals](../../../project/proposals/PRO_PLUGIN_ENHANCEMENT_CHECKLIST.md) are **evolutionary enhancements** to an already-robust foundation.
 
 ### What's Already Built
 
@@ -28,7 +28,7 @@ The [PRO_PLUGIN_ENHANCEMENT proposals](../../proposals/PRO_PLUGIN_ENHANCEMENT_CH
 ## 1. Multi-Agent Orchestration System ✅ LIVE
 
 ### Access the Dashboard
-```
+```text
 https://your-site.com/wp-admin/admin.php?page=mcp-ai-multi-agent
 ```
 
@@ -43,7 +43,7 @@ https://your-site.com/wp-admin/admin.php?page=mcp-ai-multi-agent
 
 ### Sequential Workflow
 
-```
+```text
 User Request
     ↓
 The Orchestrator (delegates)
@@ -73,7 +73,7 @@ Result Returned
 ## 2. Orchestration Dashboard ✅ LIVE
 
 ### Access the Dashboard
-```
+```text
 https://your-site.com/wp-admin/admin.php?page=mcp-ai-orchestration
 ```
 
@@ -104,7 +104,7 @@ https://your-site.com/wp-admin/admin.php?page=mcp-ai-orchestration
 ## 3. Implementation Files
 
 ### Multi-Agent System
-```
+```text
 includes/admin/class-wp-mcp-ai-admin-multi-agent-dashboard.php
 includes/professions/class-wp-mcp-ai-profession-orchestration-seeder.php
 includes/professions/class-wp-mcp-ai-profession-orchestration-cli.php
@@ -113,7 +113,7 @@ assets/js/admin-multi-agent-dashboard.js
 ```
 
 ### Orchestration System
-```
+```text
 includes/admin/class-wp-mcp-ai-admin-orchestration-dashboard.php
 includes/services/class-wp-mcp-ai-orchestration-budget-enforcement-service.php
 includes/services/class-wp-mcp-ai-orchestration-preset-service.php
@@ -179,8 +179,8 @@ The multi-agent orchestration system is production-ready and accessible at:
 
 - [Multi-Agent Dashboard Preview](../../MULTI_AGENT_DASHBOARD_PREVIEW.md)
 - [Orchestration Dashboard Summary](../../ORCHESTRATION_DASHBOARD_IMPLEMENTATION_SUMMARY.md)
-- [PRO_PLUGIN_ENHANCEMENT_CHECKLIST](../../proposals/PRO_PLUGIN_ENHANCEMENT_CHECKLIST.md)
-- [PRO_PLUGIN_ENHANCEMENT_SLASH_COMMANDS](../../proposals/PRO_PLUGIN_ENHANCEMENT_SLASH_COMMANDS.md)
+- [PRO_PLUGIN_ENHANCEMENT_CHECKLIST](../../../project/proposals/PRO_PLUGIN_ENHANCEMENT_CHECKLIST.md)
+- [PRO_PLUGIN_ENHANCEMENT_SLASH_COMMANDS](../../../project/proposals/PRO_PLUGIN_ENHANCEMENT_SLASH_COMMANDS.md)
 
 ---
 

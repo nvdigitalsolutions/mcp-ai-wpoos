@@ -291,9 +291,10 @@ trait WP_MCP_AI_Tool_Research_Completion {
 	 *
 	 * DeepSeek-V4.1-Flash rejects `max_tokens` with
 	 * "Unsupported parameter: 'max_tokens' … Use 'max_completion_tokens'
-	 * instead", and the OpenAI o-series / gpt-5 family follow the same rule.
-	 * Tools in this family pass `max_tokens`; this helper renames the key for
-	 * the models that require it so the first request is accepted and the
+	 * instead", and the modern OpenAI family (o-series and the gpt-5+ line,
+	 * including the gpt-6 models the Pro tools default to) follows the same
+	 * rule. Tools in this family pass `max_tokens`; this helper renames the key
+	 * for the models that require it so the first request is accepted and the
 	 * budget-retry ladder scales the value that is actually sent.
 	 *
 	 * @since 1.2.24
@@ -316,7 +317,7 @@ trait WP_MCP_AI_Tool_Research_Completion {
 				|| 0 === strpos( $model_id, 'deepseek-v4-flash' )
 				|| 0 === strpos( $model_id, 'deepseek-v4.1' );
 		} elseif ( 'openai' === $provider ) {
-			$requires = 0 === strpos( $model_id, 'gpt-5' )
+			$requires = 1 === preg_match( '/^gpt-[5-9](?:\.|$)/', $model_id )
 				|| ( class_exists( 'WP_MCP_AI_OpenAI_Client' ) && WP_MCP_AI_OpenAI_Client::is_reasoning_model( $model_id ) );
 		}
 

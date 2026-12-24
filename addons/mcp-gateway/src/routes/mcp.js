@@ -34,9 +34,28 @@ import { evaluatePolicy } from '../policy/evaluator.js';
 import { resolveCountry } from '../policy/geo.js';
 import { emitAudit } from '../audit/sink.js';
 import { recorder } from '../admin/recorder.js';
+import { createBreakerStore } from '../routing/breaker.js';
+import { buildCandidates, capAttempts } from '../routing/ladder.js';
+import { isEligible } from '../routing/eligible.js';
+import { createDeadline } from '../routing/budget.js';
 
 const PROTOCOL_VERSION = '2026-07-28';
 const UPSTREAM_TIMEOUT_MS = Number( process.env.UPSTREAM_TIMEOUT_MS ) || 20000;
+
+/** Module-level circuit breaker store (one entry per site slug). */
+export const siteBreaker = createBreakerStore();
+
+/**
+ * Resolve the breaker store for a request. The per-app instance (built in
+ * createApp from config thresholds) is preferred; the module-level default
+ * is the fallback.
+ *
+ * @param {import('express').Request} [req] Request.
+ * @return {object} Breaker store.
+ */
+export function breakerFor( req ) {
+	return req?.app?.get( 'siteBreaker' ) || siteBreaker;
+}
 
 /** Module-level quota store (scoped per key × site × tool). */
 const quotaStore = createQuotaStore();
@@ -197,10 +216,36 @@ function policyDecision( ctx, slug, toolName, opts = {} ) {
  * @param {*} id      Request id (null for parse errors).
  * @param {number} code    JSON-RPC error code.
  * @param {string} message Error message.
+ * @param {object} [data]  Optional error data.
  * @return {object} Response envelope.
  */
-function rpcError( id, code, message ) {
-	return { jsonrpc: '2.0', id, error: { code, message } };
+function rpcError( id, code, message, data ) {
+	const error = { code, message };
+	if ( data && 'object' === typeof data ) {
+		error.data = data;
+	}
+	return { jsonrpc: '2.0', id, error };
+}
+
+/**
+ * Classify an upstream failure into a structured gateway error code.
+ *
+ * A 401 whose body matches the plugin's `wp_mcp_ai_mcp_auth_required`
+ * marker (gateway-ops runbook step 1) is `operator_token_stale` — the
+ * operator token on that site needs re-minting. Anything else is generic.
+ *
+ * @param {object} outcome Upstream outcome from callWithLadder.
+ * @return {string|null} Structured code, or null for a generic failure.
+ */
+function upstreamErrorCode( outcome ) {
+	if ( 401 !== Number( outcome?.status ) ) {
+		return null;
+	}
+	const body = JSON.stringify( outcome?.data || '' );
+	if ( body.includes( 'wp_mcp_ai_mcp_auth_required' ) ) {
+		return 'operator_token_stale';
+	}
+	return null;
 }
 
 /**
@@ -356,6 +401,119 @@ async function proxyToSite( ctx, slug, payload, timeoutMs = UPSTREAM_TIMEOUT_MS 
 }
 
 /**
+ * Call the tool through the route ladder (Proposal 215).
+ *
+ * Tries each candidate in order until one succeeds or the failure is not
+ * eligible for failover. A single deadline bounds the whole chain (never
+ * one timeout per attempt). Every attempt is recorded to the breaker and
+ * the health registry, and the attempt list is returned for `_meta`.
+ *
+ * @param {object}   ctx        Request context.
+ * @param {*}        id         JSON-RPC id.
+ * @param {string}   method     JSON-RPC method.
+ * @param {string}   toolName   Bare upstream tool name.
+ * @param {object}   params     Call params (minus the name re-add below).
+ * @param {string[]} candidates Ordered candidate slugs.
+ * @param {boolean}  allow401   Whether an upstream 401 is eligible.
+ * @return {Promise<{envelope: object, used: string|null, failover: boolean, attempts: object[]}>}
+ */
+async function callWithLadder( ctx, id, method, toolName, params, candidates, allow401 ) {
+	const attempts = [];
+	const deadline = createDeadline( toolCallTimeoutMs() );
+	let used = null;
+	let envelope = null;
+
+	for ( const candidateSlug of candidates ) {
+		if ( deadline.expired() && attempts.length ) {
+			break;
+		}
+		const site = ctx.cfg.sites.get( candidateSlug );
+		if ( ! site ) {
+			attempts.push( { slug: candidateSlug, status: null, eligible: false, skipped: 'unknown_site' } );
+			continue;
+		}
+
+		const payload = { jsonrpc: '2.0', id, method, params: { ...params, name: toolName } };
+		const outcome = await callUpstream( site, payload, deadline.remaining(), {
+			traceparent: ctx.req.traceparent,
+		} );
+
+		const rpcCode = outcome.data?.error?.code;
+		const eligibleOutcome = {
+			ok: outcome.ok && ! rpcCode,
+			status: outcome.status,
+			started: Boolean( outcome.started ),
+			rpcCode,
+		};
+		const retrySafe = Boolean(
+			ctx.cfg.retrySafeTools &&
+				ctx.cfg.retrySafeTools.some( ( matcher ) => matcher.test( toolName ) )
+		);
+		const eligible = isEligible( eligibleOutcome, { allow401, safe: retrySafe } );
+
+		recordSiteHealth( candidateSlug, outcome.ok && ! rpcCode, outcome.error || '' );
+		breakerFor( ctx.req ).record( candidateSlug, outcome.ok && ! rpcCode, eligible );
+
+		attempts.push( {
+			slug: candidateSlug,
+			status: outcome.status || null,
+			ms: outcome.ms || 0,
+			eligible,
+		} );
+
+		if ( outcome.ok && ! rpcCode ) {
+			used = candidateSlug;
+			envelope = null !== outcome.data
+				? outcome.data
+				: { jsonrpc: '2.0', id, result: {} };
+			break;
+		}
+
+		// Terminal failure: surface it exactly as the single-site path would.
+		if ( ! eligible ) {
+			used = candidateSlug;
+			const code = upstreamErrorCode( outcome );
+			if ( 'operator_token_stale' === code ) {
+				void emitAudit( ctx.cfg, {
+					kind: 'auth_expired',
+					traceId: ctx.req.traceId || null,
+					key: ctx.req.gatewayKeyId || 'unknown',
+					site: candidateSlug,
+					tool: toolName,
+				} );
+			}
+			envelope = rpcError(
+				id,
+				-32603,
+				`Upstream site "${ candidateSlug }" failed: ${
+					outcome.error || `HTTP ${ outcome.status }`
+				}`,
+				code ? { code } : undefined
+			);
+			break;
+		}
+
+		// Eligible failure: remember it and let the loop advance to the next
+		// candidate. Keep the last envelope as the fallback if we exhaust.
+		used = candidateSlug;
+		envelope = rpcError(
+			id,
+			-32603,
+			`Upstream site "${ candidateSlug }" failed: ${
+				outcome.error || `HTTP ${ outcome.status }`
+			}`
+		);
+	}
+
+	if ( ! envelope ) {
+		envelope = rpcError( id, -32603, 'No route candidate available for this tool.' );
+	}
+
+	const failover = attempts.length > 1;
+	return { envelope, used, failover, attempts };
+}
+
+/**
  * Dispatch one JSON-RPC message.
  *
  * @param {object} ctx Request context.
@@ -406,6 +564,18 @@ async function dispatch( ctx, msg ) {
 				slug = parts.slug;
 				toolName = parts.tool;
 			} else if ( 1 === ctx.sites.length ) {
+				// Single-site passthrough is for BARE names only. A name carrying
+				// a configured site's prefix that is not one of this key's
+				// bound sites must be rejected, not forwarded to the bound site
+				// (Proposal 225: name ownership / cross-site routing).
+				const foreign = splitToolName( name, new Set( ctx.cfg.sites.keys() ) );
+				if ( foreign && ! boundSlugs.has( foreign.slug ) ) {
+					return rpcError(
+						id,
+						-32602,
+						`Tool "${ name }" is bound to site "${ foreign.slug }", which this key cannot reach.`
+					);
+				}
 				slug = ctx.sites[ 0 ];
 			} else {
 				return rpcError(
@@ -544,20 +714,56 @@ async function dispatch( ctx, msg ) {
 				};
 			}
 
-			const envelope = await proxyToSite(
-				ctx,
-				slug,
-				{ jsonrpc: '2.0', id, method, params: { ...params, name: toolName } },
-				toolCallTimeoutMs()
+			// Route Ladder (Proposal 215). Candidate resolution is pure; the loop
+			// below is the only place it touches the network. With no
+			// GATEWAY_ROUTE_LADDER configured, the candidate list is the single
+			// name-derived slug — identical to pre-215 behaviour.
+			const ladder = ctx.cfg.routeLadder || null;
+			const breakers = breakerFor( ctx.req );
+			const resolved = buildCandidates( {
+				rules: ladder,
+				tool: toolName,
+				primary: slug,
+				boundSites: ctx.sites,
+				policyAllows: ( candidateSlug ) =>
+					'deny' !== policyDecision( ctx, candidateSlug, toolName, { shadow: true } ).effect,
+				breakerState: ( candidateSlug ) => breakers.state( candidateSlug ),
+			} );
+			const candidates = capAttempts(
+				resolved.candidates,
+				ctx.cfg.routeLadderMaxAttempts || 3
 			);
+
+			const route = await callWithLadder( ctx, id, method, toolName, params, candidates, resolved.allow401 );
+
 			void emitAudit( ctx.cfg, {
 				kind: 'call_ok',
 				traceId: ctx.req.traceId || null,
 				key: ctx.req.gatewayKeyId || 'unknown',
-				site: slug,
+				site: route.used || slug,
 				tool: toolName,
-				upstream_ok: ! envelope?.error,
+				upstream_ok: ! route.envelope?.error,
+				failover: route.failover,
+				attempts: route.attempts.length,
 			} );
+
+			// Attach the route metadata to the response envelope so a client
+			// (and a trace) can see which candidate answered and why.
+			const envelope = route.envelope;
+			if ( envelope && 'object' === typeof envelope ) {
+				envelope._meta = {
+					...( envelope._meta || {} ),
+					gateway: {
+						...( envelope._meta?.gateway || {} ),
+						route: {
+							requested: resolved.requested || null,
+							used: route.used,
+							failover: route.failover,
+							attempts: route.attempts,
+						},
+					},
+				};
+			}
 			return envelope;
 		}
 

@@ -218,14 +218,14 @@ OpenAI's latest model family is now fully supported with 6 variants:
 ### Try GPT-5.2 Models
 
 **For admins:**
-```
+```text
 1. Settings → NV oOS → Default Model
 2. Choose: gpt-5.2 (or variant)
 3. Save
 ```
 
 **For testing:**
-```
+```text
 1. Create test assistant
 2. Set model to gpt-5.2
 3. Try 400K context with large document
@@ -235,7 +235,7 @@ OpenAI's latest model family is now fully supported with 6 variants:
 ### Check Pro Tools
 
 **Verify Pro addon:**
-```
+```text
 1. Settings → NV oOS → Tools
 2. Look for "PRO" badges
 3. Count: Should see 38 pro tools
@@ -245,7 +245,7 @@ OpenAI's latest model family is now fully supported with 6 variants:
 ### Review New Settings
 
 **Federation & Mesh:**
-```
+```text
 1. Settings → NV oOS → Advanced
 2. Click "Federation & Mesh" tab
 3. Configure regional routing
@@ -259,15 +259,15 @@ OpenAI's latest model family is now fully supported with 6 variants:
 
 ### For Developers
 - [CODE_REVIEW_2025-12-16.md](../../implementation-history/2025/code-reviews/CODE_REVIEW_2025-12-16.md) - Latest code review
-- [CODE-REVIEW-MASTER.md](../../guides/developer/best-practices/CODE-REVIEW-MASTER.md) - Historical reviews
-- [ARCHITECTURE.md](../../architecture/ARCHITECTURE.md) - System architecture
-- [BUILD.md](../../../BUILD.md) - Build instructions
+- [CODE-REVIEW-MASTER.md](../../developer/best-practices/CODE-REVIEW-MASTER.md) - Historical reviews
+- [ARCHITECTURE.md](../../developer/architecture/ARCHITECTURE.md) - System architecture
+- [BUILD.md](../../project/releases/BUILD.md) - Build instructions
 
 ### For Users
 - [README.md](../README.md) - Main documentation (157KB)
 - [CHANGELOG.md](../../../CHANGELOG.md) - Version history
 - [DOCUMENTATION_INDEX.md](../../DOCUMENTATION_INDEX.md) - Complete doc map
-- [BEST_PRACTICES.md](../../guides/developer/best-practices/BEST_PRACTICES.md) - Usage recommendations
+- [BEST_PRACTICES.md](../../developer/best-practices/BEST_PRACTICES.md) - Usage recommendations
 
 ### For Administrators
 - [mcp-ai-plugin-setup-checklist.md](../../getting-started/installation-setup/mcp-ai-plugin-setup-checklist.md) - Setup guide

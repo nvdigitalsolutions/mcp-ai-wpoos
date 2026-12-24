@@ -52,24 +52,24 @@ The base plugin's foundational practices are solid:
 - **Telemetry is opt-in** — `class-wp-mcp-ai-activation-tracker.php` does not auto-phone-home.
 - **HMAC verifier available** — `class-wp-mcp-ai-federation-peer-verifier.php` exists; needs wiring into REST permission callbacks (F-AUTHZ-01).
 
-The audit's High-severity items are concentrated in **non-default code paths** (Pro shell-exec tools, healthcare addon, algorave live-coding) plus **two cross-cutting hardening items** (webhook signature placement, central SSRF wrapper). At the time the audit was concluded, **3 of the 5 Highs were already FIXED** (F-SQL-01, F-EXEC-01, F-PRIV-03) and **2 are PARTIALLY FIXED** (F-AUTHZ-01, F-AI-01) — see the [findings register](../audit/2026-04/findings-register.md) for the authoritative status.
+The audit's High-severity items are concentrated in **non-default code paths** (Pro shell-exec tools, healthcare addon, algorave live-coding) plus **two cross-cutting hardening items** (webhook signature placement, central SSRF wrapper). At the time the audit was concluded, **3 of the 5 Highs were already FIXED** (F-SQL-01, F-EXEC-01, F-PRIV-03) and **2 are PARTIALLY FIXED** (F-AUTHZ-01, F-AI-01) — see the [findings register](../../project/audits/2026-04/findings-register.md) for the authoritative status.
 
 ## 4. Top 10 findings (by remediation priority)
 
 | Rank | ID | Severity | Status | Title | Owner area |
 |---:|---|---|---|---|---|
-| 1 | [`F-AUTHZ-01`](../audit/2026-04/findings-register.md#f-authz-01--webhook-routes-use-__return_true-permission-callback-signature-must-be-verified-inside-route) | High | Partially fixed | 11 webhook routes use `__return_true` — move signature verification into the permission callback | `includes/rest/`, `addons/pro/includes/rest/` |
-| 2 | [`F-EXEC-01`](../audit/2026-04/findings-register.md) | High | Fixed | 11 `shell_exec` / `exec` calls in pro tools — switch to `proc_open` array form, gate behind capability + opt-in constant | `addons/pro/includes/tools/` |
-| 3 | [`F-PRIV-03`](../audit/2026-04/findings-register.md) | High | Fixed | Healthcare/DICOM addons need a documented HIPAA posture, PHI stripping, Privacy-API coverage | `addons/pro` health-wellness, `addons/cornerstone3d` |
-| 4 | [`F-AI-01`](../audit/2026-04/findings-register.md) | High | Partially fixed | Algorave live-coding `new Function(…)` runs in main JS context — sandbox + CSP required | `addons/algorave` |
-| 5 | [`F-SQL-01`](../audit/2026-04/findings-register.md) | High | Fixed | 7 unprepared SQL statements in graphify (table-name interpolation) | `addons/graphify` |
-| 6 | [`F-SSRF-01`](../audit/2026-04/findings-register.md) | Medium | Fixed | No SSRF allowlist on tool-driven outbound HTTP — central wrapper added | base, pro |
-| 7 | [`F-TLS-01`](../audit/2026-04/findings-register.md) | Medium | Fixed | `sslverify => false` in tool classes | base, pro |
-| 8 | [`F-PRIV-01` / `F-PRIV-02`](../audit/2026-04/findings-register.md) | Medium | Fixed | Pro CCT/CPT not covered by Privacy API; AI-provider data flows undisclosed in `readme.txt` | base, pro |
-| 9 | [`F-LINT-02`](../audit/2026-04/findings-register.md) | Low | Open | Pro tree (`addons/pro/*`) excluded from PHPCS — Wave 24 measurement: 5,806 errors / 8,141 warnings across 745 files (11,016 auto-fixable). Out of WP.org distribution scope. | tooling |
-| 10 | [`F-NPM-01` / `F-NPM-02`](../audit/2026-04/findings-register.md) | Low | F-NPM-01 Fixed / F-NPM-02 Accepted | Root advisories cleared via `npm audit fix` + `path-to-regexp` override; pro `exceljs → uuid` chain accepted as low-risk dev-only | tooling |
+| 1 | [`F-AUTHZ-01`](../../project/audits/2026-04/findings-register.md#f-authz-01--webhook-routes-use-__return_true-permission-callback-signature-must-be-verified-inside-route) | High | Partially fixed | 11 webhook routes use `__return_true` — move signature verification into the permission callback | `includes/rest/`, `addons/pro/includes/rest/` |
+| 2 | [`F-EXEC-01`](../../project/audits/2026-04/findings-register.md) | High | Fixed | 11 `shell_exec` / `exec` calls in pro tools — switch to `proc_open` array form, gate behind capability + opt-in constant | `addons/pro/includes/tools/` |
+| 3 | [`F-PRIV-03`](../../project/audits/2026-04/findings-register.md) | High | Fixed | Healthcare/DICOM addons need a documented HIPAA posture, PHI stripping, Privacy-API coverage | `addons/pro` health-wellness, `addons/cornerstone3d` |
+| 4 | [`F-AI-01`](../../project/audits/2026-04/findings-register.md) | High | Partially fixed | Algorave live-coding `new Function(…)` runs in main JS context — sandbox + CSP required | `addons/algorave` |
+| 5 | [`F-SQL-01`](../../project/audits/2026-04/findings-register.md) | High | Fixed | 7 unprepared SQL statements in graphify (table-name interpolation) | `addons/graphify` |
+| 6 | [`F-SSRF-01`](../../project/audits/2026-04/findings-register.md) | Medium | Fixed | No SSRF allowlist on tool-driven outbound HTTP — central wrapper added | base, pro |
+| 7 | [`F-TLS-01`](../../project/audits/2026-04/findings-register.md) | Medium | Fixed | `sslverify => false` in tool classes | base, pro |
+| 8 | [`F-PRIV-01` / `F-PRIV-02`](../../project/audits/2026-04/findings-register.md) | Medium | Fixed | Pro CCT/CPT not covered by Privacy API; AI-provider data flows undisclosed in `readme.txt` | base, pro |
+| 9 | [`F-LINT-02`](../../project/audits/2026-04/findings-register.md) | Low | Open | Pro tree (`addons/pro/*`) excluded from PHPCS — Wave 24 measurement: 5,806 errors / 8,141 warnings across 745 files (11,016 auto-fixable). Out of WP.org distribution scope. | tooling |
+| 10 | [`F-NPM-01` / `F-NPM-02`](../../project/audits/2026-04/findings-register.md) | Low | F-NPM-01 Fixed / F-NPM-02 Accepted | Root advisories cleared via `npm audit fix` + `path-to-regexp` override; pro `exceljs → uuid` chain accepted as low-risk dev-only | tooling |
 
-Severity counts taken from the executive summary; granular per-finding status (`OPEN` / `TRIAGED` / `FIXED` / `PARTIALLY FIXED`) is tracked in [`findings-register.md`](../audit/2026-04/findings-register.md).
+Severity counts taken from the executive summary; granular per-finding status (`OPEN` / `TRIAGED` / `FIXED` / `PARTIALLY FIXED`) is tracked in [`findings-register.md`](../../project/audits/2026-04/findings-register.md).
 
 ## 5. Posture per addon
 
@@ -86,7 +86,7 @@ Severity counts taken from the executive summary; granular per-finding status (`
 
 ## 6. WordPress.org submission readiness
 
-**Verdict:** ✅ **Submission-ready (base plugin v1.1.10).** All 9 submission gating items in [`wp-org-submission-checklist.md`](../audit/2026-04/wp-org-submission-checklist.md) are ✅ as of 2026-04-27:
+**Verdict:** ✅ **Submission-ready (base plugin v1.1.10).** All 9 submission gating items in [`wp-org-submission-checklist.md`](../../project/audits/2026-04/wp-org-submission-checklist.md) are ✅ as of 2026-04-27:
 
 | Item | Status |
 |---|---|
@@ -108,7 +108,7 @@ All 13 prior WP.org Plugin Directory Guideline items audited in [`WORDPRESS_ORG_
 
 ## 8. Test-coverage gaps
 
-Summary of [`test-coverage-gaps.md`](../audit/2026-04/test-coverage-gaps.md) (Phase 5):
+Summary of [`test-coverage-gaps.md`](../../project/audits/2026-04/test-coverage-gaps.md) (Phase 5):
 
 - ~365 `test-*.php` files across `tests/` (~210), `addons/pro/tests/` (~140), and minor addons.
 - REST `permission_callback` tests cover most of the 190 routes but not every controller has a negative permission test.
@@ -117,7 +117,7 @@ Summary of [`test-coverage-gaps.md`](../audit/2026-04/test-coverage-gaps.md) (Ph
 
 ## 9. Remediation status & effort
 
-The five High findings were estimated at **5–8 focused PRs**. As of 2026-04-27, **3 Highs are FIXED** (F-SQL-01, F-EXEC-01, F-PRIV-03) and **2 are PARTIALLY FIXED** (F-AUTHZ-01, F-AI-01). All 14–15 Mediums are FIXED. Of the Low items, 14 are FIXED, 4 CLOSED as false-positive, 1 ACCEPTED (F-NPM-02), 1 PARTIALLY FIXED (F-CMP-04), and 1 OPEN (F-LINT-02 — Pro tree, out of WP.org distribution scope). Remediation has materially exceeded the original estimate. The detailed roadmap with per-item status markers (✅ Done · 🟡 Partial · 🟠 Open · ⏭️ Accepted) is in [`remediation-roadmap.md`](../audit/2026-04/remediation-roadmap.md).
+The five High findings were estimated at **5–8 focused PRs**. As of 2026-04-27, **3 Highs are FIXED** (F-SQL-01, F-EXEC-01, F-PRIV-03) and **2 are PARTIALLY FIXED** (F-AUTHZ-01, F-AI-01). All 14–15 Mediums are FIXED. Of the Low items, 14 are FIXED, 4 CLOSED as false-positive, 1 ACCEPTED (F-NPM-02), 1 PARTIALLY FIXED (F-CMP-04), and 1 OPEN (F-LINT-02 — Pro tree, out of WP.org distribution scope). Remediation has materially exceeded the original estimate. The detailed roadmap with per-item status markers (✅ Done · 🟡 Partial · 🟠 Open · ⏭️ Accepted) is in [`remediation-roadmap.md`](../../project/audits/2026-04/remediation-roadmap.md).
 
 Two items are formally accepted as residual risk:
 
@@ -136,14 +136,14 @@ All nine deliverables under [`docs/audit/2026-04/`](../audit/2026-04/):
 
 1. [`README.md`](../audit/2026-04/README.md) — scope, standards, deliverable map.
 2. [`inventory.md`](../audit/2026-04/inventory.md) — file, tool, license, and dependency inventory.
-3. [`automated-scan-results.md`](../audit/2026-04/automated-scan-results.md) — PHPCS / PHPCompatibilityWP / `composer audit` / `npm audit` raw results.
-4. [`manual-review-checklist.md`](../audit/2026-04/manual-review-checklist.md) — manual review against WP, OWASP, GDPR / CCPA, MCP / SSE checklists.
-5. [`findings-register.md`](../audit/2026-04/findings-register.md) — full 50-finding register with CWE mapping and per-finding status.
-6. [`addon-deep-dives.md`](../audit/2026-04/addon-deep-dives.md) — per-addon analysis (algorave, canvas, cornerstone3d, embedded, fantasy-football, graphify, pro).
-7. [`test-coverage-gaps.md`](../audit/2026-04/test-coverage-gaps.md) — Phase 5 coverage report.
-8. [`remediation-roadmap.md`](../audit/2026-04/remediation-roadmap.md) — sequenced remediation PRs (R-S-*, R-A-*, R-T-*, R-D-*, R-Q-*).
-9. [`wp-org-submission-checklist.md`](../audit/2026-04/wp-org-submission-checklist.md) — WP.org Plugin Directory Guideline-by-guideline status.
-10. [`executive-summary.md`](../audit/2026-04/executive-summary.md) — Phase 6 executive summary (source for sections 3–7 above).
+3. [`automated-scan-results.md`](../../project/audits/2026-04/automated-scan-results.md) — PHPCS / PHPCompatibilityWP / `composer audit` / `npm audit` raw results.
+4. [`manual-review-checklist.md`](../../project/audits/2026-04/manual-review-checklist.md) — manual review against WP, OWASP, GDPR / CCPA, MCP / SSE checklists.
+5. [`findings-register.md`](../../project/audits/2026-04/findings-register.md) — full 50-finding register with CWE mapping and per-finding status.
+6. [`addon-deep-dives.md`](../../project/audits/2026-04/addon-deep-dives.md) — per-addon analysis (algorave, canvas, cornerstone3d, embedded, fantasy-football, graphify, pro).
+7. [`test-coverage-gaps.md`](../../project/audits/2026-04/test-coverage-gaps.md) — Phase 5 coverage report.
+8. [`remediation-roadmap.md`](../../project/audits/2026-04/remediation-roadmap.md) — sequenced remediation PRs (R-S-*, R-A-*, R-T-*, R-D-*, R-Q-*).
+9. [`wp-org-submission-checklist.md`](../../project/audits/2026-04/wp-org-submission-checklist.md) — WP.org Plugin Directory Guideline-by-guideline status.
+10. [`executive-summary.md`](../../project/audits/2026-04/executive-summary.md) — Phase 6 executive summary (source for sections 3–7 above).
 
 Related compliance documents:
 
@@ -162,4 +162,4 @@ Related compliance documents:
 
 ---
 
-**This document is a summary.** For any decision that depends on finding-level precision (severity, CWE, file paths, status), consult [`findings-register.md`](../audit/2026-04/findings-register.md) directly — it is the authoritative record.
+**This document is a summary.** For any decision that depends on finding-level precision (severity, CWE, file paths, status), consult [`findings-register.md`](../../project/audits/2026-04/findings-register.md) directly — it is the authoritative record.

@@ -147,6 +147,11 @@ class Test_Toolkit_Server_Limits extends WP_UnitTestCase {
 	}
 
 	/** Test rate limit blocks after threshold.
+	 *
+	 * The rate-limit bucket key embeds floor(time()/60), so three dispatches that
+	 * straddle a minute boundary start a fresh bucket and the third request is
+	 * (correctly) allowed. Clear the bucket and align to a fresh minute window
+	 * first so all three dispatches share one bucket.
 	 */
 	public function test_rate_limit_blocks_after_threshold() {
 		$server = WP_MCP_AI_Toolkit_Server_Registry::get_instance()->get( 'crm' );
@@ -156,6 +161,17 @@ class Test_Toolkit_Server_Limits extends WP_UnitTestCase {
 				'requests_per_minute' => 2,
 			)
 		);
+
+		// Drop any leftover bucket for this user/server and wait out a
+		// minute rollover so the three dispatches below land in one bucket.
+		global $wpdb;
+		if ( isset( $wpdb ) && method_exists( $wpdb, 'query' ) ) {
+			$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '_transient_wp_mcp_ai_tk_mcp_rl_%' OR option_name LIKE '_transient_timeout_wp_mcp_ai_tk_mcp_rl_%'" );
+		}
+		$seconds_left = 60 - ( time() % 60 );
+		if ( $seconds_left < 5 ) {
+			usleep( ( $seconds_left + 1 ) * 1000000 );
+		}
 
 		$dispatch = static function () {
 			$request = new WP_REST_Request( 'POST', '/mcp-ai-pro/v1/mcp/crm' );

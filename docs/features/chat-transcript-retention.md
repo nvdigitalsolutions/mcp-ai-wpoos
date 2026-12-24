@@ -142,7 +142,7 @@ wp mcp-ai retention set-days --type=memory --days=180
 
 Enable `WP_MCP_AI_DEBUG` for verbose logging:
 
-```
+```text
 [WP_MCP_AI] Transcript retention: 1,247 transcripts checked, 89 expired, 89 deleted
 [WP_MCP_AI] Memory retention: 3,402 memories checked, 156 expired, 89 low-relevance, 267 pruned
 ```

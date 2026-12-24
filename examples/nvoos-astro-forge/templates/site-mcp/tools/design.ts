@@ -74,7 +74,11 @@ export function wcagContrast(fgValue: string, bgValue: string) {
 	return { fg: fgValue, bg: bgValue, ...contrast(fg, bg) };
 }
 
-export function registerDesignTools(server: McpServer): void {
+export function registerDesignTools(
+	server: McpServer,
+	allow: (name: string) => boolean = () => true
+): void {
+	if (allow('tokens_get')) {
 	server.registerTool(
 		'tokens_get',
 		{
@@ -122,6 +126,8 @@ export function registerDesignTools(server: McpServer): void {
 		}
 	);
 
+	}
+	if (allow('contrast_check')) {
 	server.registerTool(
 		'contrast_check',
 		{
@@ -142,4 +148,5 @@ export function registerDesignTools(server: McpServer): void {
 			return text(JSON.stringify(result, null, 2), result);
 		}
 	);
+	}
 }

@@ -29,7 +29,7 @@ NV oOS implements the **Model Context Protocol (MCP) 2024-11-05** specification 
 ## Connection Details
 
 ### Endpoint
-```
+```text
 POST https://your-site.com/wp-json/mcp-ai/v1/mcp
 ```
 
@@ -38,13 +38,13 @@ POST https://your-site.com/wp-json/mcp-ai/v1/mcp
 The MCP endpoint supports multiple authentication methods:
 
 1. **Bearer Token** (Recommended for external clients)
-   ```
+   ```text
    Authorization: Bearer cred_xxxxx.SECRET
    ```
    - Issue credentials from WordPress admin: **Assistants → [Assistant] → Credentials**
 
 2. **Mesh API Key** (For mesh network integration)
-   ```
+   ```text
    X-WP-MCP-AI-Mesh-Key: your-mesh-key
    ```
 
@@ -240,7 +240,7 @@ List available prompt templates.
 
 For streaming responses, use the SSE endpoint:
 
-```
+```text
 GET https://your-site.com/wp-json/mcp-ai/v1/sse
 ```
 
@@ -280,7 +280,7 @@ Set the `Accept: text/event-stream` header for Server-Sent Events.
 
 Use the built-in diagnostic page:
 
-```
+```text
 https://your-site.com/wp-admin/tools.php?page=wp-mcp-ai-mcp-diagnostic
 ```
 

@@ -104,6 +104,65 @@ snapshots land in the source repo.
   the token never lands in a transcript. A prebuilt local `dist/` stages
   instantly: run the generated `scripts/mirror-push.mjs` with `MIRROR_URL`/
   `MIRROR_TOKEN`/`SITE_BRANCH` env.
+- **A `Forge Sites` job stuck `queued` with `runner: null` is an OFFLINE runner,
+  not a failure (2026-12-20).** The workflow needs `[self-hosted, forge-builder]`;
+  the only matching runner is `forge-builder-windows` at
+  `F:/GITHUB/actions-runner` on the dev box. Check before touching code:
+  `gh api repos/<o>/<r>/actions/runners --jq '.runners[]|{name,status,busy}'`
+  — `status:offline` = the machine is not running the listener. There is no
+  installed Windows service here (a `sc query actions.runner.*` returns 1060);
+  the runner was started with `run.cmd`, so it **stops on reboot/logoff**.
+  Start it detached: `powershell Start-Process -FilePath 'F:/GITHUB/actions-runner/run.cmd'
+  -WorkingDirectory 'F:/GITHUB/actions-runner' -WindowStyle Hidden` (the
+  `Runner.Listener` process appears within ~8s, GitHub flips to `online`, the
+  queued job resumes). Config lives in `F:/GITHUB/actions-runner/.runner`
+  (agent `forge-builder-windows`); `run.cmd` restarts itself on exit code 1.
+  To survive reboots, reinstall as a service (`config.cmd --service`), not run.
+- **A failed site never republishes — live stays on the old build.**
+  `verify-deploy-tree` exiting 1 (e.g. missing `/media/` proxy) fails that site
+  in the run, the mirror branch (`site/<name>`) is NOT pushed, and the live
+  site keeps serving the previous build. Confirm which build is live via the
+  page's `forge-build` meta before blaming a merge/deploy. The failure prints:
+  `verify-deploy-tree: the BFF is incomplete:` / `- media proxy: 404 HTML —
+  the route is missing from this build (GET /media/__forge_probe__.png)`. A
+  related common warning is `assets.dead-cms-path [<cms>/wp-content/...]` for a
+  `hello-world` post referencing a CMS asset not localized under `/media/` —
+  localize it in the profile. Also `The collection "products" does not exist`
+  and element-surface contrast failures are warnings, not run-failure.
+- **The media-proxy probe 404s on a gated CMS (fixed 2026-12-20, #9066).**
+  `verify-deploy-tree` probes `/media/__forge_probe__.png`; a CMS behind
+  maintenance/coming-soon answers that missing upload with `404` + `text/html`.
+  The media proxy now turns any upstream `>= 400` `text/html` into a clean
+  `404 text/plain` (no-store), so a *real* missing route is still `404 HTML`
+  and a gated CMS is a plain 404. If you still see `media proxy: 404 HTML — the
+  route is missing`, the route itself is absent, not the CMS gate.
+- **A Places preset build overwrites the blog template's `src/lib/cache-keys.ts`.**
+  That generated helper must export **both** `hashKey` and `entryKey` — the
+  `posts/products/[slug]` entry routes import `entryKey`. If it is missing the
+  Vite build fails with `MISSING_EXPORT "entryKey" is not exported by
+  "src/lib/cache-keys.ts"` (fixed #9067; assert it in the places scaffold test).
+- **`forms.turnstile.action` in a profile must be `nvoos_forge_form` or omitted.**
+  The bridge pins the Turnstile action (`class-nvoos-forge-bridge-forms.php:
+  verify_turnstile`), so `"action": "contact"` is refused at scaffold time
+  ("not accepted by the bridge"). Omit the field — the scaffold defaults it to
+  `nvoos_forge_form` (`scaffold.ts`, `action ?? 'nvoos_forge_form'`) (fixed
+  #9068).
+- **A `push` builds `site/<name>-preview`; production needs a dispatch, and the
+  dispatch must target `alpha-working`.** A merge to `alpha-working` writes the
+  preview mirror branch only. Promote with `gh workflow run "Forge Sites" --ref
+  alpha-working -f site=<name> -f preview=false` — without `--ref` the workflow
+  runs the **default branch** (`main`), which may lack the fix you just merged
+  (`main` was behind `alpha-working` on #9066). Verify the probe run's
+  `headSha` matches the merged commit before trusting the deploy.
+- **Dispatch production promotions ONE AT A TIME — a second queued dispatch
+  cancels the first.** The workflow has a `forge-sites` concurrency group with
+  `cancel-in-progress: false`, but GitHub still keeps **only one pending run per
+  group**: firing `gh workflow run … -f site=A` then `-f site=B` while A is
+  queued cancels A (the newest wins). A cancelled promotion shows
+  `conclusion=cancelled`, no jobs created, ~5–7 s after dispatch. Serialise:
+  dispatch the canary, wait for it to finish and confirm the live
+  build id, then dispatch the next site. Re-dispatch any site whose run was
+  `cancelled` (the mirror branch was not touched).
 - **Local preview of a built site** (a `dist/` exists): the Zed terminal
   reaps backgrounded children, so detach the server —
   `powershell.exe -NoProfile -Command "Start-Process -FilePath 'node' -ArgumentList 'node_modules/astro/bin/astro.mjs','preview','--port','4199' -WorkingDirectory '<abs target>' -WindowStyle Hidden"`.

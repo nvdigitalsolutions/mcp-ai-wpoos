@@ -607,7 +607,9 @@ class Test_Docs_Hub_Editor_REST extends WP_UnitTestCase {
 
 		$codes = wp_list_pluck( $data['lint']['items'], 'code' );
 		$this->assertContains( 'image_missing_alt', $codes );
-		$this->assertContains( 'missing_description', $codes );
+		// The body paragraph supplies a derived description, so the metadata
+		// warning asserted here is the missing owner instead.
+		$this->assertContains( 'missing_owner', $codes );
 	}
 
 	/**

@@ -534,7 +534,7 @@ WP_MCP_AI_SLA_Manager::get_dashboard_data();
 
 ## Related Documentation
 
-- [SLA-based Prioritization](../architecture/sla-prioritization.md)
+- [SLA-based Prioritization](../developer/architecture/sla-prioritization.md)
 - [Mesh Routing Guide](../features/federation/mesh-routing-guide.md)
 - [Job Notification System](../features/async-jobs/job-notification-system.md)
 - [Distributed Mesh Compute Pooling](../features/federation/mesh-compute-pooling.md)

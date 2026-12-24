@@ -84,6 +84,8 @@ class NV_oOS_Docs_Hub_Lint {
 				'path'          => $path,
 				'relative_path' => isset( $entry['relative_path'] ) ? (string) $entry['relative_path'] : (string) $slug,
 				'title'         => trim( $title ),
+				'description'   => isset( $entry['description'] ) ? (string) $entry['description'] : '',
+				'owner'         => isset( $entry['owner'] ) ? (string) $entry['owner'] : '',
 				'content'       => (string) $content,
 				'frontmatter'   => $frontmatter,
 				'errors'        => $parsed['errors'],
@@ -159,6 +161,8 @@ class NV_oOS_Docs_Hub_Lint {
 			'path'          => '',
 			'relative_path' => (string) $relative_path,
 			'title'         => $title,
+			'description'   => '',
+			'owner'         => '',
 			'content'       => (string) $content,
 			'frontmatter'   => $parsed['data'],
 			'errors'        => $parsed['errors'],
@@ -275,16 +279,19 @@ class NV_oOS_Docs_Hub_Lint {
 	 * @return array Lint items.
 	 */
 	private static function lint_page( $page, $title_counts, $default_interval ) {
-		$items = array();
-		$slug  = $page['slug'];
-		$rel   = $page['relative_path'];
-		$meta  = $page['meta'];
-		$raw   = $page['frontmatter'];
-		$body  = preg_replace( '/^-{3}[ \t]*\r?\n.*?\r?\n-{3}[ \t]*(?:\r?\n|$)/s', '', $page['content'] );
-		$body  = (string) $body;
+		$items         = array();
+		$slug          = $page['slug'];
+		$rel           = $page['relative_path'];
+		$meta          = $page['meta'];
+		$raw           = $page['frontmatter'];
+		$is_plain_text = 'txt' === strtolower( (string) pathinfo( $rel, PATHINFO_EXTENSION ) );
+		$body          = $is_plain_text
+			? (string) $page['content']
+			: (string) preg_replace( '/^-{3}[ \t]*\r?\n.*?\r?\n-{3}[ \t]*(?:\r?\n|$)/s', '', $page['content'] );
 
-		// Frontmatter parse errors.
-		foreach ( (array) $page['errors'] as $err ) {
+		// Frontmatter parse errors (Markdown pages only — plain-text files are
+		// not frontmatter documents, so YAML delimiters in them are prose).
+		foreach ( $is_plain_text ? array() : (array) $page['errors'] as $err ) {
 			$items[] = self::item(
 				'error',
 				'frontmatter_parse_error',
@@ -300,16 +307,32 @@ class NV_oOS_Docs_Hub_Lint {
 		}
 
 		// Heading/code/image scan (ignoring fenced code blocks for headings/images).
-		$scan          = self::scan_markdown( $body );
+		// Plain-text pages (.txt) are not Markdown — ASCII diagrams, narration
+		// scripts and config files have no heading, fence, image or anchor grammar.
+		$scan = $is_plain_text
+			? array(
+				'h1_count'           => 0,
+				'hierarchy_skips'    => array(),
+				'unlabeled_fences'   => 0,
+				'images_missing_alt' => 0,
+				'image_srcs'         => array(),
+				'broken_anchors'     => array(),
+				'headings'           => array(),
+				'anchors'            => array(),
+			)
+			: self::scan_markdown( $body );
+
 		$has_h1        = $scan['h1_count'] > 0;
 		$has_title_raw = isset( $raw['title'] ) && '' !== trim( (string) ( is_scalar( $raw['title'] ) ? $raw['title'] : '' ) );
 
-		if ( ! $has_title_raw && ! $has_h1 ) {
+		if ( ! $is_plain_text && ! $has_title_raw && ! $has_h1 ) {
 			$items[] = self::item( 'error', 'missing_title', $slug, $rel, 'Page has no frontmatter title and no H1 heading.' );
 		}
 
-		if ( '' === (string) $meta['description'] ) {
-			$items[] = self::item( 'warning', 'missing_description', $slug, $rel, 'Page has no frontmatter description.' );
+		// A page has a description when frontmatter declares one or the
+		// indexer can derive an excerpt from the opening paragraph.
+		if ( '' === self::resolve_description( $page, $meta, $body ) ) {
+			$items[] = self::item( 'warning', 'missing_description', $slug, $rel, 'Page has no description (frontmatter description or opening paragraph).' );
 		}
 
 		$type_raw = isset( $raw['type'] ) && is_scalar( $raw['type'] ) ? strtolower( trim( (string) $raw['type'] ) ) : '';
@@ -413,7 +436,26 @@ class NV_oOS_Docs_Hub_Lint {
 			);
 		}
 
-		if ( '' === (string) $meta['owner'] ) {
+		$owner = isset( $page['owner'] ) ? trim( (string) $page['owner'] ) : '';
+		if ( '' === $owner ) {
+			$owner = trim( (string) $meta['owner'] );
+		}
+		if ( '' === $owner ) {
+			/**
+			 * Filters the default page owner used when a page has no frontmatter owner.
+			 *
+			 * The indexer also applies this filter, so a value returned here is stored
+			 * on the manifest entry and reflected in audit/ownership surfaces too.
+			 *
+			 * @since 0.15.0
+			 *
+			 * @param string $owner Default owner (empty string).
+			 * @param string $slug  Page slug.
+			 * @param string $rel   Page relative path.
+			 */
+			$owner = trim( (string) apply_filters( 'nvoos_docs_hub_default_owner', '', $slug, $rel ) );
+		}
+		if ( '' === $owner ) {
 			$items[] = self::item( 'warning', 'missing_owner', $slug, $rel, 'Page has no owner.' );
 		}
 
@@ -431,15 +473,29 @@ class NV_oOS_Docs_Hub_Lint {
 			}
 		}
 
-		$words = self::word_count( $body );
-		if ( $words > self::MAX_WORDS ) {
-			$items[] = self::item(
-				'warning',
-				'page_too_long',
-				$slug,
-				$rel,
-				sprintf( 'Page has %d words (limit: %d).', $words, self::MAX_WORDS )
-			);
+		/**
+		 * Filters the word-count limit before a `page_too_long` warning is emitted.
+		 *
+		 * Return 0 to disable the length check for a page.
+		 *
+		 * @since 0.15.0
+		 *
+		 * @param int    $max_words Word limit (default self::MAX_WORDS).
+		 * @param string $slug      Page slug.
+		 * @param string $rel       Page relative path.
+		 */
+		$max_words = (int) apply_filters( 'nvoos_docs_hub_lint_max_words', self::MAX_WORDS, $slug, $rel );
+		if ( $max_words > 0 ) {
+			$words = self::word_count( $body );
+			if ( $words > $max_words ) {
+				$items[] = self::item(
+					'warning',
+					'page_too_long',
+					$slug,
+					$rel,
+					sprintf( 'Page has %d words (limit: %d).', $words, $max_words )
+				);
+			}
 		}
 
 		return $items;
@@ -526,24 +582,28 @@ class NV_oOS_Docs_Hub_Lint {
 				$anchors[]  = $anchor;
 			}
 
+			// Ignore inline code spans when detecting images so prose that
+			// mentions `<img>` or markdown image syntax is not flagged.
+			$line_no_inline_code = (string) preg_replace( '/``[^`]*``|`[^`]*`/', '', (string) $line );
+
 			// Markdown images without alt text.
-			if ( preg_match_all( '/!\[\s*\]\([^)]*\)/', $line, $im ) ) {
+			if ( preg_match_all( '/!\[\s*\]\([^)]*\)/', $line_no_inline_code, $im ) ) {
 				$images_missing += count( $im[0] );
 			}
 			// Raw HTML images without alt.
-			if ( preg_match_all( '/<img\b(?![^>]*\balt\s*=)[^>]*>/i', $line, $html_imgs ) ) {
+			if ( preg_match_all( '/<img\b(?![^>]*\balt\s*=)[^>]*>/i', $line_no_inline_code, $html_imgs ) ) {
 				$images_missing += count( $html_imgs[0] );
 			}
 
 			// Collect image sources for asset checks (Markdown + raw HTML).
-			if ( preg_match_all( '/!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/', $line, $ms ) ) {
+			if ( preg_match_all( '/!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/', $line_no_inline_code, $ms ) ) {
 				foreach ( $ms[1] as $src ) {
 					if ( count( $image_srcs ) < 50 ) {
 						$image_srcs[] = $src;
 					}
 				}
 			}
-			if ( preg_match_all( '/<img\b[^>]*\bsrc\s*=\s*["\']([^"\']+)["\'][^>]*>/i', $line, $hs ) ) {
+			if ( preg_match_all( '/<img\b[^>]*\bsrc\s*=\s*["\']([^"\']+)["\'][^>]*>/i', $line_no_inline_code, $hs ) ) {
 				foreach ( $hs[1] as $src ) {
 					if ( count( $image_srcs ) < 50 ) {
 						$image_srcs[] = $src;
@@ -551,8 +611,10 @@ class NV_oOS_Docs_Hub_Lint {
 				}
 			}
 
-			// In-page anchor links (skip `#/` route links).
-			if ( preg_match_all( '/\]\(#(?!\/)([^)\s]+)\)/', $line, $am ) ) {
+			// In-page anchor links (skip `#/` route links). Runs on the line
+			// with inline code removed so prose examples such as `](#...)`
+			// are not treated as real links.
+			if ( preg_match_all( '/\]\(#(?!\/)([^)\s]+)\)/', $line_no_inline_code, $am ) ) {
 				foreach ( $am[1] as $linked ) {
 					$anchor_links[] = rawurldecode( $linked );
 				}
@@ -708,6 +770,63 @@ class NV_oOS_Docs_Hub_Lint {
 		}
 
 		return $items;
+	}
+
+	/**
+	 * Resolve the page description: manifest-derived, frontmatter, or excerpt.
+	 *
+	 * Mirrors NV_oOS_Docs_Hub_Indexer::derive_description() so lint agrees with
+	 * the description shown on cards, search results and SEO tags.
+	 *
+	 * @since 0.15.0
+	 *
+	 * @param array  $page Page data (may carry the manifest `description`).
+	 * @param array  $meta Normalized frontmatter metadata.
+	 * @param string $body Page body (frontmatter removed).
+	 * @return string Resolved description, or '' when none can be found.
+	 */
+	private static function resolve_description( $page, $meta, $body ) {
+		if ( isset( $page['description'] ) && '' !== trim( (string) $page['description'] ) ) {
+			return trim( (string) $page['description'] );
+		}
+
+		if ( '' !== trim( (string) $meta['description'] ) ) {
+			return trim( (string) $meta['description'] );
+		}
+
+		$paragraphs = preg_split( '/\r?\n[ \t]*\r?\n/', (string) $body );
+		if ( ! is_array( $paragraphs ) ) {
+			$paragraphs = array( (string) $body );
+		}
+
+		foreach ( $paragraphs as $paragraph ) {
+			$paragraph = trim( (string) $paragraph );
+			if ( '' === $paragraph ) {
+				continue;
+			}
+			if ( preg_match( '/^#{1,6}\s/', $paragraph ) ) {
+				continue;
+			}
+			if ( preg_match( '/^(`{3,}|~{3,})/', $paragraph ) ) {
+				continue;
+			}
+			if ( preg_match( '/^([-*_]\s*){3,}$/', $paragraph ) ) {
+				continue;
+			}
+			if ( 0 === strpos( $paragraph, '<!--' ) ) {
+				continue;
+			}
+
+			$plain = preg_replace( '/^[ \t]*(?:[>\-*+]|\d+\.)[ \t]+/m', '', $paragraph );
+			$plain = self::strip_inline( (string) $plain );
+			$plain = preg_replace( '/\s+/', ' ', (string) $plain );
+			$plain = trim( (string) $plain );
+			if ( '' !== $plain ) {
+				return $plain;
+			}
+		}
+
+		return '';
 	}
 
 	/**

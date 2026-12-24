@@ -1,0 +1,9 @@
+{
+  "name": "nv-oos-webui-ops",
+  "version": "0.1.0",
+  "private": true,
+  "description": "NV oOS WebUI Ops — NV oOS operator panel + skin for the Hermes WebUI. Proprietary (LicenseRef-Proprietary); see LICENSE.",
+  "license": "UNLICENSED",
+  "author": "NV Digital Solutions",
+  "main": "assets/nv-oos-webui-ops.js"
+}

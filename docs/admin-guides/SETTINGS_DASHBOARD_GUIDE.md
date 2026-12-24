@@ -37,7 +37,7 @@ The NV oOS Settings Dashboard is a modern, tabbed interface for managing all plu
 
 ### Direct URL
 
-```
+```text
 https://yoursite.com/wp-admin/admin.php?page=wp-mcp-ai-dashboard
 ```
 
@@ -49,7 +49,7 @@ You must have the `manage_options` capability (typically Administrator role).
 
 ## Settings Dashboard Layout
 
-```
+```text
 ┌─────────────────────────────────────────────────────┐
 │  NV oOS Settings Dashboard              [Save All]  │
 ├──────┬──────────────────────────────────────────────┤
@@ -83,7 +83,7 @@ The Overview tab provides a high-level dashboard of your NV oOS installation.
 
 ### Quick Stats
 
-```
+```text
 ┌─────────────────────────────────────┐
 │ Active Assistants: 12               │
 │ Total Tools Available: 159          │
@@ -664,7 +664,7 @@ Advanced settings, federation, mesh networking, and experimental features.
 - **Field:** Textarea (one per line)
 - **Purpose:** Whitelist file types for uploads
 - **Default:** 
-  ```
+  ```text
   image/jpeg
   image/png
   image/gif
@@ -913,8 +913,8 @@ Click **Save All** (top right) to force-save all tabs.
 
 - [Token Management User Guide](../../features/performance/TOKEN_MANAGEMENT_GUIDE.md) - Deep dive on token limits
 - [Quick Reference Guide](../../QUICK_REFERENCE.md) - Fast access to common tasks
-- [Architecture Guide](../../architecture/core/COPILOT_ARCHITECTURE_GUIDE.md) - Technical implementation
-- [Settings Registry](../../architecture/core/ARCHITECTURE_QUICK_REFERENCE.md#settings-registry) - Developer reference
+- [Architecture Guide](../developer/architecture/core/COPILOT_ARCHITECTURE_GUIDE.md) - Technical implementation
+- [Settings Registry](../developer/architecture/core/ARCHITECTURE_QUICK_REFERENCE.md#settings-registry) - Developer reference
 - [Federation Guide](../../features/federation/federation-discovery.md) - Mesh networking details
 - [Security Hardening](../../features/security/SECURITY_HARDENING.md) - Security best practices
 

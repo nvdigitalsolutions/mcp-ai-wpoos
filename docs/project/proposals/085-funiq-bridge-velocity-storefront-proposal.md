@@ -149,7 +149,7 @@ for the bridge and its future admin surface.
 
 ### 3.2 Shape of the deployment
 
-```
+```text
 Browser ──> Velocity app (private mirror nvoos-funiq-velocity)
               ├── dist/storefront/     # purchased Funiq PWA bundle   ← licensed
               ├── /                    # storefront SPA

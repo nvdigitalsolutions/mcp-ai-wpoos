@@ -4,7 +4,7 @@
 
 The plugin uses a **hybrid architecture** where the modern Settings Dashboard UI delegates to the legacy Admin Settings class for OAuth functionality.
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │                     USER CLICKS "CONNECT"                        │
 │              (in Settings Dashboard → Tools → Gmail)             │
@@ -44,7 +44,7 @@ The plugin uses a **hybrid architecture** where the modern Settings Dashboard UI
 
 ## The Problem (Before Fix)
 
-```
+```text
 ❌ WP_MCP_AI_Admin_Settings was NEVER instantiated
    └─> Constructor never ran
        └─> OAuth hooks never registered
@@ -53,7 +53,7 @@ The plugin uses a **hybrid architecture** where the modern Settings Dashboard UI
 
 ## The Solution (After Fix)
 
-```
+```text
 ✅ Added to DI Container (includes/class-wp-mcp-ai-container.php)
    └─> 'admin.settings' service registered
 
@@ -150,7 +150,7 @@ The OAuth hooks are registered in `WP_MCP_AI_Admin_Settings` constructor because
 
 ## File Loading Order
 
-```
+```text
 1. mcp-ai-wpoos.php (main plugin file)
    │
    ├─> 2. includes/class-wp-mcp-ai-container.php

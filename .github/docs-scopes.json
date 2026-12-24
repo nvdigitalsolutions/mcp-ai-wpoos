@@ -22,7 +22,8 @@
       "name": "ts:extensions",
       "paths": ["extensions/**/*.{ts,tsx,js,jsx,mjs,cjs,astro}"],
       "manifest": "package.json",
-      "fallback": "GPL-3.0-or-later"
+      "fallback": "GPL-3.0-or-later",
+      "comment": "extensions/ is a developer-facing companion tree (excluded from the wp.org ZIP via .distignore), NOT a product tree in bin/check-license-boundary.sh. Default GPL to match the plugin. To relicense ONE bundle (e.g. a separately-sold NV oOS WebUI bundle), add a more specific scope BEFORE this entry (first-match wins) with the new fallback and update the file's SPDX header — see extensions/README.md > Licensing."
     },
     {
       "name": "ts:docs",
@@ -35,6 +36,12 @@
       "paths": ["docker/**/*.{ts,tsx,js,jsx,mjs,cjs,astro}"],
       "manifest": "package.json",
       "fallback": "LicenseRef-Proprietary"
+    },
+    {
+      "name": "ts:deploy",
+      "paths": ["deploy/**/*.{ts,tsx,js,jsx,mjs,cjs,astro}"],
+      "manifest": "package.json",
+      "fallback": "GPL-3.0-or-later"
     },
     {
       "name": "ts:repo-tooling",
@@ -125,6 +132,7 @@
     "addons/mcp-wordpress-gateway": "GPL-3.0-or-later",
     "addons/media-studio": "GPL-3.0-or-later",
     "addons/media-worker": "LicenseRef-Proprietary",
+    "addons/media-worker-py": "LicenseRef-Proprietary",
     "addons/nvoos-astro-bridge": "LicenseRef-Proprietary",
     "addons/nvoos-design-system": "GPL-3.0-or-later",
     "addons/nvoos-wifi": "GPL-3.0-or-later",
@@ -133,6 +141,7 @@
     "addons/saas-controller": "LicenseRef-Proprietary",
     "addons/schedule-anything-platform": "LicenseRef-Proprietary",
     "addons/schedule-anything-spa": "LicenseRef-Proprietary",
+    "addons/shed-client": "MIT",
     "addons/tenant-router": "LicenseRef-Proprietary",
     "addons/toolkit-shell": "GPL-3.0-or-later",
     "docker/laravel": "LicenseRef-Proprietary",
@@ -148,12 +157,14 @@
     "examples/nvoos-dictate": "LicenseRef-Proprietary",
     "examples/nvoos-frappe-bridge": "LicenseRef-Proprietary",
     "examples/nvoos-helpdesk-velocity": "MIT",
+    "examples/nvoos-shed-pilot": "MIT",
     "examples/nvoos-pro-spa-vite": "LicenseRef-Proprietary",
     "examples/nvoos-service-exchange": "LicenseRef-Proprietary",
     "examples/nvoos-vite-demo": "LicenseRef-Proprietary",
     "examples/qb-desktop-mcp": "MIT",
     "examples/qb-online-mcp": "LicenseRef-Proprietary",
-    "examples/schedule-anything-velocity": "LicenseRef-Proprietary"
+    "examples/schedule-anything-velocity": "LicenseRef-Proprietary",
+    "extensions/nv-oos-webui-ops": "LicenseRef-Proprietary"
   },
   "pending_licence": [],
   "folder_readmes": [

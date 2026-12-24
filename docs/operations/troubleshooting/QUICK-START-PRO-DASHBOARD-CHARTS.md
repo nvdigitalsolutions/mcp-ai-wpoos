@@ -3,14 +3,14 @@
 ## ⚡ 3 Steps to Diagnose
 
 ### Step 1: Run Diagnostic Tool (2 minutes)
-```
+```text
 1. Go to: WP Admin → NV oOS Pro → Charts Diagnostic
 2. Take screenshot
 3. Share with support
 ```
 
 ### Step 2: Check Browser Console (1 minute)
-```
+```text
 1. Open Pro Dashboard page
 2. Press F12
 3. Look at Console tab
@@ -18,7 +18,7 @@
 ```
 
 ### Step 3: Test REST API (30 seconds)
-```
+```text
 Visit: https://yoursite.com/wp-json/mcp-ai/v1/pro/compliance/status
 
 Expected: JSON data or 401/403 error
@@ -47,7 +47,7 @@ This means:
 ## 🎯 What Should Happen
 
 **Console should show:**
-```
+```text
 Pro Dashboard script loaded
 jQuery version: 3.x.x
 Initializing Pro Dashboard...

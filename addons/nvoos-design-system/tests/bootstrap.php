@@ -40,6 +40,7 @@ require_once NVOOS_DESIGN_SYSTEM_PATH . 'includes/base/class-nvoos-nds-data-pres
 require_once NVOOS_DESIGN_SYSTEM_PATH . 'includes/class-nvoos-nds-preset-minimal.php';
 require_once NVOOS_DESIGN_SYSTEM_PATH . 'includes/class-nvoos-nds-preset-ecommerce.php';
 require_once NVOOS_DESIGN_SYSTEM_PATH . 'includes/class-nvoos-nds-preset-directory.php';
+require_once NVOOS_DESIGN_SYSTEM_PATH . 'includes/class-nvoos-nds-preset-misk-example.php';
 require_once NVOOS_DESIGN_SYSTEM_PATH . 'includes/class-nvoos-nds-plugin.php';
 require_once NVOOS_DESIGN_SYSTEM_PATH . 'includes/class-nvoos-nds-token-registry.php';
 require_once NVOOS_DESIGN_SYSTEM_PATH . 'includes/class-nvoos-nds-css-generator.php';

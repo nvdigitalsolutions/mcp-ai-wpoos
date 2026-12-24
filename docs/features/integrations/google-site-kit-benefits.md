@@ -16,7 +16,7 @@ Integrating Google Site Kit into the **base version** of NV oOS provides signifi
 - Automatic insights generation without manual dashboard navigation
 
 **User Value:**
-```
+```text
 User: "How is my website traffic performing this month?"
 AI: [Accesses Site Kit Analytics]
 "Your website had 15,234 sessions in the last 28 days, which is up 12% from 
@@ -50,7 +50,7 @@ Your average position improved from 8.2 to 6.5."
 - Performance tracking for published content
 
 **User Value:**
-```
+```text
 User: "Which blog posts should I update to improve SEO?"
 AI: [Analyzes Search Console + Analytics]
 "These posts have high impressions but low CTR (opportunity for improvement):
@@ -84,7 +84,7 @@ Would you like me to draft updated content for these?"
 - Reduces time spent on analytics from hours to minutes
 
 **Market Differentiation:**
-```
+```text
 Traditional Workflow:
 1. User goes to Site Kit dashboard
 2. Views multiple metric panels
@@ -114,7 +114,7 @@ NV oOS Workflow:
 **Example Use Cases:**
 
 **A. Content Writer Assistant**
-```
+```text
 Assistant has access to:
 - Search Console (what people are searching for)
 - Analytics (what content performs best)
@@ -125,7 +125,7 @@ content gaps in your existing blog
 ```
 
 **B. Website Manager Assistant**
-```
+```text
 Assistant monitors:
 - Traffic trends
 - PageSpeed scores
@@ -139,7 +139,7 @@ me to investigate?"
 ```
 
 **C. Client Reporting Assistant**
-```
+```text
 Assistant generates:
 - Weekly performance summaries
 - Month-over-month comparisons
@@ -183,7 +183,7 @@ mobile users (45% of sessions). Top converting keywords were..."
 - No additional authentication burden on users
 
 **Why This Matters for Base Plugin:**
-```
+```text
 Base Plugin Philosophy:
 ✅ Free, open-source dependencies only
 ✅ Optional integrations that enhance but don't require
@@ -208,7 +208,7 @@ Site Kit Integration Fits Perfectly:
 - Positions plugin for AI-powered marketing automation
 
 **Roadmap Possibilities:**
-```
+```text
 Phase 1 (Now): Analytics + Search Console
 Phase 2: PageSpeed + Tag Manager
 Phase 3: AdSense monetization insights

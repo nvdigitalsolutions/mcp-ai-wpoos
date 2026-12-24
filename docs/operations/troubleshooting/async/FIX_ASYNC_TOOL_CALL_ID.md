@@ -6,7 +6,7 @@ Async veo video generation results were not being received by the chat client pr
 > "still not receiving the response from the veo async operation in chat-client, i think that has been tracked as well as the call id from the tool results which was recently added"
 
 The UI showed:
-```
+```text
 ⚙️ Executing tools: generate_veo_video
 Tool "generate_veo_video" is processing in the background (Job ID: async_33a9f267655f1b0f). 
 The results will be available shortly and will appear here automatically when ready. 

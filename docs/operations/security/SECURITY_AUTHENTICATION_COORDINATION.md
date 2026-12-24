@@ -28,7 +28,7 @@ This document explains how they work together and provides configuration example
 - **REST API Capabilities**: Enable/disable specific REST operations
 
 **Key Settings**:
-```
+```text
 ├── auth0_domain                      (Auth0 tenant)
 ├── auth0_audience                    (API identifier)
 ├── guest_token_lifetime              (How long guest tokens are valid)
@@ -58,7 +58,7 @@ This document explains how they work together and provides configuration example
 - **Advanced Security**: Root key, 2FA, SSL bypass
 
 **Key Settings**:
-```
+```text
 ├── require_authentication_all        (MASTER: Block all unauthenticated access)
 ├── allow_guest_access                (Whether guest tokens work)
 ├── require_auth_chat_endpoints       (Require auth for /chat)
@@ -77,7 +77,7 @@ This document explains how they work together and provides configuration example
 
 ### Relationship Model
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │                    Incoming Request                          │
 └───────────────────────────┬─────────────────────────────────┘
@@ -154,7 +154,7 @@ This document explains how they work together and provides configuration example
 **Goal**: Allow guest users to chat but protect admin functions
 
 **Authentication Tab**:
-```
+```text
 ✅ guest_token_lifetime = 86400 (24 hours)
 ✅ rest_enable_assistant_list = true (allow listing)
 ❌ rest_enable_assistant_create = false (no creation)
@@ -162,7 +162,7 @@ This document explains how they work together and provides configuration example
 ```
 
 **Security Tab**:
-```
+```text
 ❌ require_authentication_all = false (not a master lock)
 ✅ allow_guest_access = true (guest tokens work)
 ❌ require_auth_chat_endpoints = false (chat is public)
@@ -180,7 +180,7 @@ This document explains how they work together and provides configuration example
 **Goal**: Lock down everything, require Auth0 SSO
 
 **Authentication Tab**:
-```
+```text
 ✅ auth0_domain = "company.auth0.com"
 ✅ auth0_audience = "https://api.company.com"
 ❌ guest_token_lifetime = N/A (not used)
@@ -190,7 +190,7 @@ This document explains how they work together and provides configuration example
 ```
 
 **Security Tab**:
-```
+```text
 ✅ require_authentication_all = true (MASTER LOCK)
 ❌ allow_guest_access = false (no guest tokens)
 ✅ bypass_auth_for_logged_in = true (WordPress users OK)
@@ -208,7 +208,7 @@ This document explains how they work together and provides configuration example
 **Goal**: Easy access for developers, minimal restrictions
 
 **Authentication Tab**:
-```
+```text
 ✅ guest_token_lifetime = 86400
 ✅ rest_enable_assistant_list = true
 ✅ rest_enable_assistant_create = true
@@ -217,7 +217,7 @@ This document explains how they work together and provides configuration example
 ```
 
 **Security Tab**:
-```
+```text
 ❌ require_authentication_all = false
 ✅ allow_guest_access = true
 ❌ require_https = false (local dev)
@@ -235,7 +235,7 @@ This document explains how they work together and provides configuration example
 **Goal**: Separate tenants by role, strict security
 
 **Authentication Tab**:
-```
+```text
 ✅ auth0_domain = "saas.auth0.com"
 ✅ auth0_audience = "https://api.saas.com"
 ❌ guest_token_lifetime = N/A
@@ -245,7 +245,7 @@ This document explains how they work together and provides configuration example
 ```
 
 **Security Tab**:
-```
+```text
 ✅ require_authentication_all = true
 ❌ allow_guest_access = false
 ✅ restrict_to_roles = ["administrator", "editor", "author"]
@@ -294,21 +294,21 @@ This document explains how they work together and provides configuration example
 The plugin will warn you about potentially conflicting settings:
 
 **Warning 1**: Guest Access Mismatch
-```
+```text
 Security allows guest access (allow_guest_access = true)
 BUT guest_token_lifetime = 0 in Authentication
 → Guest tokens won't work (no lifetime)
 ```
 
 **Warning 2**: CRUD Blocked by Global Auth
-```
+```text
 Authentication enables assistant creation (rest_enable_assistant_create = true)
 BUT Security requires authentication for ALL (require_authentication_all = true)
 → Only authenticated users can create (expected behavior)
 ```
 
 **Warning 3**: HTTPS Requirement Without SSL
-```
+```text
 Security requires HTTPS (require_https = true)
 BUT site is not using HTTPS (is_ssl() = false)
 → All API requests will fail with 403

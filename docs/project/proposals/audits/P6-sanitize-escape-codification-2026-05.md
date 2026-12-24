@@ -98,9 +98,9 @@ The REST plumbing already unslashes `$arguments` before handing them to `execute
 
 ---
 
-## 3. PHPCS Sniff `WPMCPAI.Tools.SanitizeAtEntry`
+## 3. PHPCS Sniff
 
-A narrow, high-signal sniff at [`phpcs/WPMCPAI/Sniffs/Tools/SanitizeAtEntrySniff.php`](../../../phpcs/WPMCPAI/Sniffs/Tools/SanitizeAtEntrySniff.php) flags the two highest-risk Gate-1 violations:
+The `WPMCPAI.Tools.SanitizeAtEntry` sniff at [`phpcs/WPMCPAI/Sniffs/Tools/SanitizeAtEntrySniff.php`](../../../phpcs/WPMCPAI/Sniffs/Tools/SanitizeAtEntrySniff.php) flags the two highest-risk Gate-1 violations:
 
 1. **Direct interpolation** of `$arguments[...]` (or `$args[...]`) inside a double-quoted string or HEREDOC.
 2. **String concatenation** `'...' . $arguments[...]` where the surrounding call is not in the safe-wrapper allow-list.

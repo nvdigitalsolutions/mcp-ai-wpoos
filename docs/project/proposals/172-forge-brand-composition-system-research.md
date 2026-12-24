@@ -81,7 +81,7 @@ implements the model the forge is missing:
   shadows, sizing, transitions, email.
 - A **canonical semantic role set**, which is the vocabulary the forge should adopt:
 
-  ```
+  ```text
   color_surface        color_surface_hover   color_text_primary
   color_text_secondary color_accent          color_accent_hover
   color_border         color_border_strong   color_focus_ring
@@ -130,7 +130,7 @@ All figures below are from the live deploy `handdeploy-20261129T1820Z`, measured
 
 **Token contract (before → after)**
 
-```
+```text
 before: semantic.color = { ink, muted, accent-ink, line, line-strong }     ← no accent
 after:  semantic.color = { surface, ink, muted, accent, accent-ink, cta,
                            cta-ink, line, line-strong, focus-ring }        ← complete

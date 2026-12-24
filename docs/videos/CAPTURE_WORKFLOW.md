@@ -31,7 +31,7 @@ explanation. The assembled MP4s sit side by side in `docs/videos/`.
 Cognition writes a session folder; `bin/assemble-capture-session.mjs` turns it
 into an MP4. Nothing is encoded inside the desktop app.
 
-```
+```text
 <session>/
   session.json      manifest (nvoos.capture.session/1)
   audio.wav         mono 16-bit PCM @ the mic rate

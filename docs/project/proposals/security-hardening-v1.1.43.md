@@ -233,7 +233,7 @@ The Pro addon's main entry point `wp_mcp_ai_pro_init()` function in `addons/pro/
 
 Introduce a `WP_MCP_AI_Pro_Module_Registry` class following a `register()` pattern:
 
-```
+```text
 addons/pro/includes/
 ├── class-wp-mcp-ai-pro-module-registry.php    # NEW: Central registry
 ├── modules/                                     # NEW: One file per subsystem
@@ -385,7 +385,7 @@ Add a PSR-4 autoload entry in `addons/pro/composer.json` and rename files to mat
 
 The `includes/src/` directory mirrors the namespace hierarchy:
 
-```
+```text
 addons/pro/includes/src/
 ├── Admin/
 │   ├── Pro_SPA_Loader.php          (WP_MCP_AI_Pro\Admin\Pro_SPA_Loader)
@@ -516,7 +516,7 @@ if ( \function_exists( 'wp_ob_end_flush_all' ) ) {
 
 Create a `PlatformFlushInterface` contract in `lib/core` and implement it in the WordPress adapter:
 
-```
+```text
 lib/core/src/Infrastructure/Streaming/
 ├── PlatformFlushInterface.php      # NEW: Contract
 └── SseHandler.php                  # MODIFIED: Accepts PlatformFlushInterface

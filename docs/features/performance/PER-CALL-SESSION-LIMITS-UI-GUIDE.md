@@ -8,7 +8,7 @@
 
 ### Section: Per-Call and Per-Session Limits
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────────┐
 │ Per-Call and Per-Session Limits                                     │
 │ ─────────────────────────────────────────────────────────────────── │
@@ -49,7 +49,7 @@
 
 The new controls are added to the **Thresholds** tab, after the "Token Limits by Workload Tier" section:
 
-```
+```text
 Orchestration Layer Settings
 
 ┌─── Navigation Tabs ──────────────────────────────────────────────┐
@@ -88,7 +88,7 @@ Orchestration Layer Settings
 ## Configuration Examples
 
 ### Example 1: Conservative Settings (Small Sites)
-```
+```text
 Per-Call Limit:    5,000 tokens  (catch large individual responses)
 Per-Session Limit: 25,000 tokens (limit to ~5 tool calls average)
 ```
@@ -96,7 +96,7 @@ Per-Session Limit: 25,000 tokens (limit to ~5 tool calls average)
 **Use Case**: Shared hosting, limited resources, cost-sensitive
 
 ### Example 2: Moderate Settings (Default)
-```
+```text
 Per-Call Limit:    10,000 tokens  (reasonable individual limit)
 Per-Session Limit: 50,000 tokens  (allow ~10 tool calls average)
 ```
@@ -104,7 +104,7 @@ Per-Session Limit: 50,000 tokens  (allow ~10 tool calls average)
 **Use Case**: Standard WordPress sites, balanced approach
 
 ### Example 3: Generous Settings (Enterprise)
-```
+```text
 Per-Call Limit:    50,000 tokens  (allow large responses)
 Per-Session Limit: 200,000 tokens (support extensive conversations)
 ```
@@ -112,7 +112,7 @@ Per-Session Limit: 200,000 tokens (support extensive conversations)
 **Use Case**: Dedicated servers, power users, complex workflows
 
 ### Example 4: Per-Call Monitoring Only
-```
+```text
 ☑ Enable Per-Call Limits
 Per-Call Limit:    10,000 tokens
 
@@ -122,7 +122,7 @@ Per-Call Limit:    10,000 tokens
 **Use Case**: Want monitoring/logging but not session enforcement
 
 ### Example 5: Session Budget Only
-```
+```text
 ☐ Enable Per-Call Limits (disabled)
 
 ☑ Enable Per-Session Limits
@@ -135,7 +135,7 @@ Per-Session Limit: 75,000 tokens
 
 ### When Per-Session Limit is Exceeded
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │ ⚠ Session Token Limit Exceeded                              │
 │                                                              │
@@ -154,7 +154,7 @@ session's usage and the raw configured limit.
 
 No user-facing error (non-blocking), but logged to WordPress debug:
 
-```
+```text
 [2025-11-18 02:50:37] per_call_token_limit_exceeded:
   user_id: 1
   tool_slug: run_crawl4ai_job
@@ -167,7 +167,7 @@ No user-facing error (non-blocking), but logged to WordPress debug:
 
 Planned for future versions:
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │ Session Budget Monitor                                       │
 │ ─────────────────────────────────────────────────────────── │

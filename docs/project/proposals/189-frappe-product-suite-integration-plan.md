@@ -25,7 +25,7 @@ app on **both host runtimes** — WordPress and Laravel — over one read-only i
 
 **P0 shipped (#8718):** the shared `lib/core` client (MCP + REST), five read-only tools,
 the WordPress shells and the Laravel binding. The operator runbook is
-[`docs/frappe-mcp-connect.md`](../../frappe-mcp-connect.md).
+[`docs/features/integrations/frappe-mcp-connect.md`](../../features/integrations/frappe-mcp-connect.md).
 
 **Shipped so far (all on `alpha-working`):**
 
@@ -110,7 +110,7 @@ search and calendar agendas (`frappe_suite_find_file`,
 `frappe/suite` v0.1.0. **P4 is started:** `frappe_builder_page_audit` (Builder
 v1.40.1) and `frappe_education_admissions_summary` (Education v16.1.0, which
 requires ERPNext) are bench-exercised, and the ops-only
-[Cloud/Press runbook](../../frappe-cloud-press-runbook.md) is written. Books is
+[Cloud/Press runbook](../../operations/deployment/frappe-cloud-press-runbook.md) is written. Books is
 declined: `frappe/books` is archived upstream and is a desktop app, not an HTTP
 site. Education fee follow-ups are deferred until an accounting and enrolment
 fixture exists. The Suite read surface now covers Drive, Sheets, Writer,
@@ -426,7 +426,7 @@ slices). Insights and Learning shipped as P4 follow-ons once
 Insights- and LMS-enabled benches existed. **P5 (Flow) is shipped** through
 [Proposal 190](./190-frappe-flow-provider-proposal.md) (`#8739`–`#8750`): raw,
 assistant and embedding modes on both hosts, plus the
-[operator runbook](../../frappe-flow-provider.md). **P3 is complete**: the Wiki
+[operator runbook](../../features/integrations/frappe-flow-provider.md). **P3 is complete**: the Wiki
 reads (`frappe_wiki_search`, `frappe_wiki_read_page`,
 `frappe_wiki_stale_pages`) are shipped against `frappe/wiki` v3.6.0, and the
 Gameplan tools (`frappe_gameplan_project_digest`,
@@ -453,7 +453,7 @@ Event.get_list raises `TypeError` on the REST GET list path because
 `page_length` is not cast. Mail and Calendar remain dialect-exercised pending a
 JMAP server. **P4 is complete:** `frappe_builder_page_audit`
 and `frappe_education_admissions_summary` are shipped and bench-exercised, the
-[Cloud/Press runbook](../../frappe-cloud-press-runbook.md) is written, and Books
+[Cloud/Press runbook](../../operations/deployment/frappe-cloud-press-runbook.md) is written, and Books
 is declined (archived upstream, desktop-only). The Suite reads cover Drive,
 Sheets, Writer, Slides, Meet, Mail and Calendar; Draw has no read tool. Education
 fee follow-ups are deferred pending an accounting fixture. **Insights is shipped**
@@ -515,7 +515,7 @@ P0 is done when, **on both hosts**:
 - [x] Education admissions summary shipped and bench-exercised
   (`frappe_education_admissions_summary`, education v16.1.0 + ERPNext).
 - [x] Cloud/Press ops runbook written
-  ([`docs/frappe-cloud-press-runbook.md`](../../frappe-cloud-press-runbook.md)).
+  ([`docs/operations/deployment/frappe-cloud-press-runbook.md`](../../operations/deployment/frappe-cloud-press-runbook.md)).
 - [x] Books assessed and declined (archived upstream, desktop-only).
 - [x] All seven Suite reads shipped: Drive, Sheets, Writer, Slides, Meet, Mail and
   Calendar.

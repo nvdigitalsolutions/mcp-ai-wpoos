@@ -24,7 +24,7 @@ This feature addresses the question: **"Does this actually work or is it redunda
 
 ### Architecture
 
-```
+```text
 Admin UI (class-wp-mcp-ai-section-custom-filters.php)
     ↓ Save settings to database
 Settings Registry (class-wp-mcp-ai-settings-registry.php)

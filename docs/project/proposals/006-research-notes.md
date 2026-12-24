@@ -264,7 +264,6 @@ Each proposal must be a valid JSON harness profile object wrapped in:
    failure without breaking passing cases?"
 5. Prefer additive changes (adding cues, increasing k) over removing existing
    safeguards.
-```
 
 ---
 

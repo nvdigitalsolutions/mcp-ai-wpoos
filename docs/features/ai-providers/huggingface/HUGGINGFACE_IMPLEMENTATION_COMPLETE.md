@@ -150,42 +150,42 @@
 ## WordPress Use Cases
 
 ### 1. Content Creation
-```
+```text
 ✅ Auto-summarize blog posts (CNN/DailyMail)
 ✅ Generate meta descriptions (XSum)
 ✅ Create content outlines (arXiv for research)
 ```
 
 ### 2. E-Commerce (WooCommerce)
-```
+```text
 ✅ Categorize products (Fashion MNIST, Food-101)
 ✅ Analyze customer reviews (Yelp Reviews)
 ✅ Generate product descriptions
 ```
 
 ### 3. Community Management
-```
+```text
 ✅ Filter toxic comments (Civil Comments)
 ✅ Promote civil discussion (Civil Comments)
 ✅ Support chatbot responses (SQuAD, Ubuntu Dialogs)
 ```
 
 ### 4. SEO & Accessibility
-```
+```text
 ✅ Generate image alt text (Flickr30k)
 ✅ Create image captions (COCO Captions)
 ✅ Transcribe audio content (LibriSpeech)
 ```
 
 ### 5. Multilingual Sites
-```
+```text
 ✅ Support 101 languages (mC4)
 ✅ Translate content (WMT Translation)
 ✅ Multilingual speech (Common Voice - 100+ languages)
 ```
 
 ### 6. Specialized Domains
-```
+```text
 ✅ Medical sites (MedQA)
 ✅ Financial blogs (Financial PhraseBank)
 ✅ Legal sites (MultiLegalPile)
@@ -244,7 +244,7 @@
 ## What Can Users Do Now?
 
 ### 1. Immediate Actions (No Setup)
-```
+```text
 ✅ Browse 50+ datasets in admin UI
 ✅ Preview dataset contents
 ✅ Copy tool usage code
@@ -253,7 +253,7 @@
 ```
 
 ### 2. AI Assistant Features
-```
+```text
 ✅ "Show me sentiment analysis examples"
    → Assistant uses IMDB dataset
 
@@ -265,7 +265,7 @@
 ```
 
 ### 3. Advanced Workflows
-```
+```text
 ✅ Build custom training datasets
 ✅ Create few-shot learning examples
 ✅ Analyze content patterns

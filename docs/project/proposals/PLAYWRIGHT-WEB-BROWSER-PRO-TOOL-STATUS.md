@@ -41,7 +41,7 @@
 ### Architecture
 
 **External Playwright Service (Primary):**
-```
+```text
 WordPress Plugin
     ↓
 HTTP Request → Playwright Service (Node.js)
@@ -54,7 +54,7 @@ Results (JSON)
 ```
 
 **HTTP Fallback (Secondary):**
-```
+```text
 WordPress Plugin
     ↓
 wp_remote_get/post

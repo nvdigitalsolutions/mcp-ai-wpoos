@@ -640,7 +640,7 @@ This process ensures compliance with:
 
 ## Appendix A: Disciplinary Action Form Template
 
-```
+```text
 CONFIDENTIAL
 
 Disciplinary Action Form

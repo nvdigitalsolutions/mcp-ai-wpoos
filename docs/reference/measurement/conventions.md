@@ -4,7 +4,7 @@
 
 Metric ids use a dotted lowercase namespace:
 
-```
+```text
 <domain>.<subject>.<aspect>
 ```
 

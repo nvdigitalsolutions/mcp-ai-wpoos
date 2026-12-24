@@ -17,7 +17,7 @@ Currently, when using the `remote_wp_connection` tool:
 5. Response provided to user
 
 **Example Flow:**
-```
+```text
 User: "Check stock for 1 Million"
 → Tool Call 1: list_connections (get conn_2vky3hqfi4ki)
 → Tool Call 2: get_wc_products with connection_id
@@ -33,7 +33,7 @@ When chat client loads and assistant has `remote_wp_connection` tool enabled:
 3. Assistant can immediately query products without `list_connections` call
 
 **Enhanced Flow:**
-```
+```text
 [Chat loads → connections pre-fetched as context]
 User: "Check stock for 1 Million"
 → Tool Call 1: get_wc_products with connection_id (already knows it)

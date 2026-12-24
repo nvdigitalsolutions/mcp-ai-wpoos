@@ -25,6 +25,8 @@ fn kind() -> LocalKind {
     LocalKind {
         name: "LM Studio",
         id: "lm_studio",
+        requires_auth: false,
+        unsloth_safety: false,
     }
 }
 
@@ -55,6 +57,14 @@ impl LmStudioProvider {
 impl CleanupProvider for LmStudioProvider {
     fn id(&self) -> &'static str {
         self.inner.kind.id
+    }
+
+    fn model(&self) -> Option<&str> {
+        Some(self.inner.model())
+    }
+
+    async fn warm_up(&self, timeout_ms: u64) -> AppResult<()> {
+        self.inner.warm_up(timeout_ms).await
     }
 
     async fn polish(&self, text: &str, category: AppCategory) -> AppResult<(String, PolishMeta)> {

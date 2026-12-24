@@ -67,13 +67,13 @@ The spike ran `nvoos/core` + `nvoos/laravel-adapter` on **Laravel 12.72 / Octane
 
 10 concurrent SSE streams for **300 seconds** (interim run):
 
-```
+```text
 started=3470 completed=3460 errors=0 bytes=4020520 done=3460
 ```
 
 10 concurrent SSE streams for the **formal 1,800 seconds** (`OCTANE_MAX_REQUESTS=500`):
 
-```
+```text
 started=75899 completed=75889 errors=0 bytes=88183758 done=75889
 ```
 

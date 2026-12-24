@@ -78,7 +78,7 @@ Based on research from leading sources (Microsoft Copilot, ChatGPT, Midjourney, 
 
 #### Layout Structure
 
-```
+```text
 ┌─────────────────────────────────────────┐
 │  AI Quick Actions Widget                │
 ├─────────────────────────────────────────┤
@@ -105,7 +105,7 @@ Based on research from leading sources (Microsoft Copilot, ChatGPT, Midjourney, 
 
 #### Execution Flow
 
-```
+```text
 User clicks action button
     ↓
 Validate inputs (image, parameters)
@@ -336,7 +336,7 @@ Apply result or retry
 
 ### File Structure
 
-```
+```text
 includes/
   elementor/
     class-wp-mcp-ai-elementor-quick-actions-widget.php

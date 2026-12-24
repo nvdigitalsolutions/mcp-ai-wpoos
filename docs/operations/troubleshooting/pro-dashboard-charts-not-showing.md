@@ -172,7 +172,7 @@ php tests/verify-chart-functions.php
 ## 🎯 Expected Results (When Working)
 
 ### Console Output Should Show:
-```
+```text
 Pro Dashboard script loaded
 jQuery version: 3.7.1
 Dashboard config: Object { ajaxUrl: "...", restUrl: "...", chartData: {...} }

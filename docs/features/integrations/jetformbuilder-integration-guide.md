@@ -19,7 +19,7 @@ NV oOS integrates with JetFormBuilder to provide AI-powered form management tool
 The `WP_MCP_AI_JetFormBuilder_Tool_Handlers` class is the central dispatch hub. Tools call `dispatch()` with an operation name and payload; the handler translates these into REST API requests against JetFormBuilder's endpoints.
 
 **Dispatch chain:**
-```
+```text
 Tool::execute()
   → WP_MCP_AI_JetFormBuilder_Tool_Handlers::dispatch()
     → dispatch_internal()  (via rest_do_request)
@@ -104,7 +104,7 @@ const SLUG = 'jet-form-builder';
 ### Shortcode
 
 Forms are rendered using:
-```
+```text
 [jet_form_builder id="123"]
 ```
 

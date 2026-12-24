@@ -30,7 +30,7 @@ store (Tool Embedding Store + Attention Router) for unstructured data (~80%).
 
 ## 2. Architecture
 
-```
+```text
 ┌─────────────────────────────────────────────────────┐
 │                   Knowledge Layer                    │
 │  ┌──────────────┐  ┌──────────────┐  ┌────────────┐ │
@@ -53,7 +53,7 @@ store (Tool Embedding Store + Attention Router) for unstructured data (~80%).
 
 ## 3. File Structure
 
-```
+```text
 includes/
 ├── okf/                                    # OKF engine (Base tier)
 │   ├── README.md                           # Folder context
@@ -230,7 +230,7 @@ and proper capability checks.
 
 ### Example: Reading a Concept
 
-```
+```text
 User: "What is our refund policy?"
 Assistant calls: okf_read_concept( path = "site-knowledge/policies/refunds.md" )
 Returns: frontmatter { type: Policy, tags: [billing, support] } + markdown body
@@ -238,7 +238,7 @@ Returns: frontmatter { type: Policy, tags: [billing, support] } + markdown body
 
 ### Example: Traversing Cross-Links
 
-```
+```text
 User: "Show me everything related to our shipping policy"
 Assistant calls: okf_traverse( concept_id = "policies/shipping", depth = 2 )
 Returns: concept + all linked concepts up to 2 hops away

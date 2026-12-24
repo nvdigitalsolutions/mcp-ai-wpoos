@@ -369,7 +369,7 @@ public function setUp(): void {
 
 ### Service Not Found
 
-```
+```text
 Service "my_service" not found in container.
 ```
 
@@ -399,7 +399,7 @@ $this->singleton( 'service_a', function( $container ) {
 
 ### Cannot Resolve Parameter
 
-```
+```text
 Cannot resolve parameter "param_name" for class "WP_MCP_AI_My_Class".
 ```
 

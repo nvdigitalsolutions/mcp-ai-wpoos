@@ -28,6 +28,7 @@ import {
 } from '../lib/store/cart';
 import type { CartLine } from '../lib/store/cart';
 import { formatPrice } from '../lib/commerce/money';
+import { computeCartTotals } from '../lib/commerce/cart-math';
 import { buildCheckoutUrl } from '../lib/commerce/checkout';
 import { syncServerCart } from '../lib/commerce/cart-api';
 import type { ShopDoc } from '../lib/commerce/types';
@@ -53,6 +54,7 @@ export default function CartView({ shop }: Props) {
 
 	const entries: CartLine[] = Object.values(lines);
 	const plan = buildCheckoutUrl(shop, entries);
+	const totals = computeCartTotals(entries);
 	const usesServerCart =
 		(shop.productsSource === 'woo' || shop.productsSource === 'both') &&
 		typeof shop.checkoutUrl === 'string' &&
@@ -110,7 +112,7 @@ export default function CartView({ shop }: Props) {
 
 	if (entries.length === 0) {
 		return (
-			<div className="cart" data-cart-root>
+			<div className="cart" data-cart-root data-state="empty">
 				<p>Your cart is empty.</p>
 				<button type="button" className="btn" disabled data-cart-checkout>
 					Checkout on WooCommerce
@@ -120,7 +122,7 @@ export default function CartView({ shop }: Props) {
 	}
 
 	return (
-		<div className="cart" data-cart-root>
+		<div className="cart" data-cart-root data-state={syncState === 'error' ? 'error' : 'content'}>
 			<ul className="cart__lines">
 				{entries.map((line) => (
 					<li key={line.productId} className="cart__line">
@@ -163,7 +165,7 @@ export default function CartView({ shop }: Props) {
 			<p>
 				<strong>
 					Total:{' '}
-					{formatPrice(entries.reduce((sum, line) => sum + line.price * line.qty, 0))}
+					{formatPrice(totals.total)}
 				</strong>
 			</p>
 			{usesServerCart && syncState !== 'error' ? (
@@ -195,7 +197,7 @@ export default function CartView({ shop }: Props) {
 				</button>
 			)}
 			{syncState === 'error' && syncError !== '' && (
-				<p className="cart__note" data-cart-sync-error>
+				<p className="cart__note" data-cart-sync-error role="alert">
 					Server cart sync failed — {syncError} Falling back to the direct
 					checkout link.
 				</p>

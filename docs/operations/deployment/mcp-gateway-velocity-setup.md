@@ -41,13 +41,20 @@ monitoring) as the public, fleet-scoped MCP endpoint at
    | `TOOL_QUOTAS` | no | Per-tool fleet quotas (see §8) |
    | `GATEWAY_POLICY` / `POLICY_FILE` | no | Declarative policy rules (see §8) |
    | `GATEWAY_ADMIN_TOKEN` | no | Operator token for `/admin/policy*` (see §8) |
+   | `GATEWAY_ADMIN_TOKEN_PREVIOUS` | no | Previous operator token accepted during a rotation overlap (warns once) — see §9 |
+   | `GATEWAY_ROUTE_LADDER` | no | Per-tool failover candidates: `pattern:slug>slug[?401],…` — e.g. `deep_research:site-a>site-b`. **Default off**; see §9 |
+   | `GATEWAY_ROUTE_LADDER_MAX_ATTEMPTS` | no | Max candidates tried per `tools/call` (default `3`) |
+   | `GATEWAY_BREAKER_THRESHOLD` | no | Consecutive eligible failures before a site's breaker opens (default `5`) |
+   | `GATEWAY_BREAKER_COOLDOWN_MS` | no | Breaker open → half-open cooldown in ms (default `30000`) |
+   | `GATEWAY_RETRY_SAFE_TOOLS` | no | Glob allowlist of idempotent tools that may fail over even after a result was surfaced — e.g. `get_*,read_*`. Policy effects stay terminal; see §9 |
    | `AUDIT_SINK_URL` / `AUDIT_SINK_SECRET` | no | HMAC-signed fleet audit webhook (see §8) |
 
 4. Deploy and verify the **public** health endpoint:
 
    ```bash
    curl https://<velocity-app-url>/health
-   # → { "status": "ok", "service": "design-mcp-gateway", "version": "0.1.0", "sites": { … } }
+   # → { "status": "ok", "service": "design-mcp-gateway", "version": "0.6.0",
+   #     "sites": { … }, "breakers": { "site-a": "closed" } }
    ```
 
    And the public MCP discovery:
@@ -131,7 +138,7 @@ See the ready-to-paste listing fields in
 
 ## 7. Deployment Flow & Auto-Deploy
 
-```
+```text
 monorepo PR (addons/mcp-gateway/**)
   → merge to alpha-working/main
   → sync-mcp-gateway.yml (snapshot commit, fast-forward push, no --force)
@@ -212,6 +219,92 @@ fails its config check / boots without the policy). See
 `traceparent`; `dryRun: true` on `tools/call` returns the full decision
 envelope without executing — verified live on
 `https://mcp.nvoos.pro` after the 0.2.0 deploy.
+
+---
+
+## 9. Resilience: Route Ladder, Circuit Breaker & Key Custody (0.6.0)
+
+Proposal 215 adds two additive, **default-off** layers on top of the
+single-site routing described in §1. With none of the variables below set,
+routing is byte-for-byte unchanged.
+
+### 9.1 Route ladder (failover for `tools/call`)
+
+`GATEWAY_ROUTE_LADDER` gives a tool an ordered candidate list. The compact
+form mirrors `TOOL_QUOTAS`:
+
+```env
+GATEWAY_ROUTE_LADDER=deep_research:site-a>site-b,get_environment_status:site-a>site-b?401
+```
+
+| Token | Meaning |
+|---|---|
+| `pattern` | bare upstream tool name, `*` glob allowed, most-specific wins (same rule as `TOOL_QUOTAS`) |
+| `slug>slug` | ordered candidates; first healthy site wins |
+| `?401` | opt in to failing over on an upstream `401` (default **off**) |
+
+**Only eligible failures fail over** (RFC 9110 eligible-error matrix):
+`408`, `429`, `502`, `503`, `504` and transport failures. `400`, `403` and
+gateway policy effects (`-32001`, `-32002`) are **terminal** — a ladder never
+retries to escape its own policy. A `401` is eligible only with `?401`.
+
+**Idempotency is load-bearing** (RFC 9110 §9.2.2). A `tools/call` is not
+idempotent, so a failure **after a JSON-RPC `result` was returned** is
+terminal and never replayed on another site. A 5xx *error envelope* is not a
+result, so it still fails over. `GATEWAY_RETRY_SAFE_TOOLS` is the opt-in
+allowlist for known-idempotent reads — e.g.
+`GATEWAY_RETRY_SAFE_TOOLS=get_*,read_*` — which may fail over on any
+non-policy failure even after a result was surfaced; policy effects remain
+terminal.
+
+**Candidates never widen a key's reach**: a candidate is tried only when it
+is in the caller's key binding *and* passes policy. The ladder can pick among
+sites the key already reaches, never add one.
+
+`GATEWAY_ROUTE_LADDER_MAX_ATTEMPTS` (default `3`) bounds candidates per call,
+and one **total deadline** bounds the whole chain — the budget is never
+multiplied per attempt.
+
+### 9.2 Circuit breaker
+
+A site is skipped after `GATEWAY_BREAKER_THRESHOLD` (default `5`)
+consecutive **eligible** failures (`403`/`401` do not count), then re-probed
+after `GATEWAY_BREAKER_COOLDOWN_MS` (default `30000`). State is in-memory
+per process and resets on restart — it is a load-shedding hint, not
+persistent state.
+
+`GET /health` reports breaker state per **public** site
+(`breakers: { "site-a": "closed" }`, no host/URL); `/health/full` reports the
+full per-site view. `GET /admin/route` exposes the resolved ladder and
+breaker state to the operator (requires `GATEWAY_ADMIN_TOKEN`).
+
+### 9.3 Result metadata & structured 401
+
+A `tools/call` response carries `_meta.gateway.route =
+{ requested, used, failover, attempts }` so a client and a trace can see
+which candidate answered. A `401` whose body carries
+`wp_mcp_ai_mcp_auth_required` is returned as `error.data.code =
+"operator_token_stale"` and emits an `auth_expired` audit event — the
+gateway-ops 401 runbook step 1, automated.
+
+### 9.4 Operator-token rotation overlap
+
+`GATEWAY_ADMIN_TOKEN_PREVIOUS` accepts the previous operator token during a
+rotation window (warns once). Set it alongside the new `GATEWAY_ADMIN_TOKEN`,
+deploy, rotate the caller, then unset it. Setting `_PREVIOUS` without
+`GATEWAY_ADMIN_TOKEN`, or equal to it, is a config error.
+
+### 9.5 Verify after a 0.6.0 deploy
+
+```bash
+curl https://mcp.nvoos.pro/health           # → breakers: { … }
+curl -H "Authorization: Bearer op_…" https://mcp.nvoos.pro/admin/route
+# → { ladder: [ { pattern, candidates, allow401 } ], maxAttempts,
+#     breaker: { threshold, cooldownMs, states: { … } } }
+```
+
+A `tools/call` that failed over carries `_meta.gateway.route.failover = true`
+and an `attempts` count greater than 1.
 
 ---
 

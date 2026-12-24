@@ -259,7 +259,7 @@ Upload a JSON file with the following structure:
 
 Upload a text file with email-style headers:
 
-```
+```text
 Subject: Weekly Newsletter
 To: alice@example.com, bob@example.com
 Cc: manager@example.com
@@ -283,7 +283,7 @@ The Team
 
 For simple recipient lists, create a text file with just email addresses:
 
-```
+```text
 alice@example.com
 bob@example.com
 charlie@example.com

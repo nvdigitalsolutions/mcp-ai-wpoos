@@ -503,7 +503,7 @@ The section is autoloaded via `settings-dashboard-init.php` using the container 
 
 ## Related Documentation
 
-- [Pro Workflow Builder](../pro-workflow-builder.md) — visual DAG builder that creates workflows the `workflow_builder` schedule type can reference
+- [Pro Workflow Builder](../project/pro-workflow-builder.md) — visual DAG builder that creates workflows the `workflow_builder` schedule type can reference
 - [Orchestration Dashboard](../ORCHESTRATION_DASHBOARD_IMPLEMENTATION_SUMMARY.md)
 - [Chat Channels Toolkit](../integrations/) — provides the `unified_channel_broadcast` tool
-- [JetEngine Integration](../jetengine-integration-guide.md)
+- [JetEngine Integration](integrations/jetengine-integration-guide.md)

@@ -1088,7 +1088,7 @@ public function should_skip_sync_due_to_cost( $connection_id ) {
 
 ## Appendix B: File Manifest
 
-```
+```text
 New files (~18):
 ├── addons/pro/includes/
 │   ├── class-wp-mcp-ai-shopify-sync-cct-manager.php          # CCT cache management
@@ -1170,7 +1170,7 @@ Following the `wp-plugin-lifecycle` skill: **never delete user data on deactivat
 | **Daily budget** | 1,000 points | Shared across all GraphQL operations for the store. |
 
 **Sync strategy selection logic:**
-```
+```text
 if webhooks are active and webhook received:
     → Process webhook (0 pts)
 elif daily_cost_used < 800 pts:  // 80% budget remaining

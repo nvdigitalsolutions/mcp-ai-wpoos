@@ -578,7 +578,7 @@ Bench: `nvoos-bridge-bench-1`. Site `localhost` (frappe 15.130, `nvoos_bridge`,
 
 Redis shows the namespacing physically, not just at the API:
 
-```
+```text
 _372e269cf5ac8a9a|v5:isolation:sentinel = B
 _77f5e42251d79843|v5:isolation:sentinel = A
 ```

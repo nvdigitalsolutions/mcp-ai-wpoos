@@ -8,7 +8,7 @@ This document describes the key screens and features of the Project Management m
 
 After enabling Project Management, three new items appear in the WordPress admin menu:
 
-```
+```text
 ┌─ WordPress Admin Menu ─────────────┐
 │  Dashboard                          │
 │  Posts                              │
@@ -24,7 +24,7 @@ After enabling Project Management, three new items appear in the WordPress admin
 
 ## Project Edit Screen Layout
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │  Edit Project                                [Publish Button]│
 ├─────────────────────────────────────────────────────────────┤
@@ -58,7 +58,7 @@ After enabling Project Management, three new items appear in the WordPress admin
 
 ## Project List View
 
-```
+```text
 ┌─ Projects ──────────────────────────────────────────────────────┐
 │  Add New   Import   Export                                       │
 ├──────────────────────────────────────────────────────────────────┤
@@ -82,7 +82,7 @@ After enabling Project Management, three new items appear in the WordPress admin
 
 ## Task Edit Screen
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │  Edit Task                                  [Publish Button] │
 ├─────────────────────────────────────────────────────────────┤
@@ -113,7 +113,7 @@ After enabling Project Management, three new items appear in the WordPress admin
 
 ## Task List View
 
-```
+```text
 ┌─ Tasks ─────────────────────────────────────────────────────────┐
 │  Add New   Import   Export                                       │
 ├──────────────────────────────────────────────────────────────────┤
@@ -133,7 +133,7 @@ After enabling Project Management, three new items appear in the WordPress admin
 
 ## Event Edit Screen
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │  Edit Event                                 [Publish Button] │
 ├─────────────────────────────────────────────────────────────┤
@@ -200,7 +200,7 @@ After enabling Project Management, three new items appear in the WordPress admin
 ## AI Assistant Panel States
 
 ### Initial State
-```
+```text
 ┌─ 🤖 AI Assistant ──────┐
 │ Use AI to enhance your │
 │ project management:    │
@@ -215,7 +215,7 @@ After enabling Project Management, three new items appear in the WordPress admin
 ```
 
 ### Loading State
-```
+```text
 ┌─ 🤖 AI Assistant ──────┐
 │ [Button Disabled]      │
 │                        │
@@ -227,7 +227,7 @@ After enabling Project Management, three new items appear in the WordPress admin
 ```
 
 ### Success State
-```
+```text
 ┌─ 🤖 AI Assistant ──────┐
 │ [Button Enabled]       │
 │                        │
@@ -241,7 +241,7 @@ After enabling Project Management, three new items appear in the WordPress admin
 ```
 
 ### Result Display State (Task Suggestions)
-```
+```text
 ┌─ 🤖 AI Assistant ──────┐
 │ [Button Enabled]       │
 │                        │
@@ -262,7 +262,7 @@ After enabling Project Management, three new items appear in the WordPress admin
 
 ## Bulk Operations Flow
 
-```
+```text
 1. Select Items        2. Choose Action       3. View Results
 ┌──────────────┐      ┌──────────────┐      ┌──────────────┐
 │ ☑ Project 1  │      │ Bulk Actions │      │ ✅ Success!  │

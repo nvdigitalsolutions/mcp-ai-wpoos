@@ -1,11 +1,11 @@
 ---
 type: Skill
 name: mcp-ai-wpoos-dictation-app
-description: "Operational guide for the NV oOS Cognition desktop app (Tauri v2 + Rust, examples/nvoos-dictate): local-first engines (parakeet/whisper/fastconformer/moonshine/silero-vad), Stage-2 polish providers (openai_compat/nvoos, LM Studio, Ollama), camera detection + VLM relabeling, screen and document OCR (pdfium-render, DeepSeek-OCR), the CDP browser agent, and the test/clippy gates. Use when building/debugging the dictation app, adding an engine, provider, vision/OCR feature, or the browser agent."
+description: "Operational guide for the NV oOS Cognition desktop app (Tauri v2 + Rust, examples/nvoos-dictate): local-first engines (parakeet/whisper/fastconformer/moonshine/silero-vad), Stage-2 polish providers (openai_compat/nvoos, LM Studio, Ollama, Unsloth), camera detection + VLM relabeling, screen/document OCR (pdfium-render, DeepSeek-OCR), the CDP browser agent, and the test/clippy gates. Use when building/debugging the app, adding an engine, provider, vision/OCR, or the browser agent."
 license: Proprietary. See examples/nvoos-dictate/LICENSE.txt
 metadata:
   app: nvoos-dictate
-  app-version: "0.5.0"
+  app-version: "0.6.0"
   proposal: "067"
   pr: "7043"
   last-updated: "2026-12-02"
@@ -63,6 +63,30 @@ examples/nvoos-dictate/
   (whisper needs CMake + libclang on PATH — see below; whisper+parakeet
   co-link because the vendored whisper-rs-sys compiles whisper.cpp with
   the static CRT /MT, matching sherpa-onnx's prebuilt libs).
+  **`whisper` + an `ort` feature, without `silero-vad`, does NOT link
+  (LNK2038).**
+  `ort-sys` links the ONNX Runtime **statically** by default (that is why
+  `vision`/`moonshine`/`memory`/`snippet-onnx`/`gestures`, none of which
+  set ort's `cuda` feature, bring a `/MD` static `onnxruntime.lib`). Those
+  `/MD` objects collide with `whisper`'s `/MT` whisper.cpp at link time:
+  `LNK2038: 'RuntimeLibrary': value 'MT_StaticRelease' doesn't match value
+  'MD_DynamicRelease'`, then `LNK1169`. Verified 2026-12-21 on the
+  reference PC: `--features whisper,vision` (also `whisper,moonshine`,
+  `whisper,memory`, `whisper,snippet-onnx`) fail to link; so does
+  `whisper,vision,camera,gestures`. **Having `silero-vad` in the set flips
+  the link to succeed.** Empirically, `--features whisper,vision,silero-vad`
+  and `whisper,moonshine,silero-vad` both link (verified 2026-12-21), while
+  the same sets without `silero-vad` fail. (Mechanism: `silero-vad-rs`
+  depends on `ort` with ort's `cuda` feature, which makes `ort-sys`'s
+  `prefer_dynamic_linking()` return true — but the union exe still shows
+  no `onnxruntime.dll` import, so do not rely on the *why*, only on the
+  measured matrix.) This is why the complete union links — it carries
+  `silero-vad` — but a
+  hand-picked subset with `whisper` plus any ort feature and **without**
+  `silero-vad` will not. **Complete builds work** because the union keeps
+  `silero-vad`; **minimal clippy/check subsets** that pair `whisper` with an
+  ort feature must include `silero-vad` (the complete build is the only
+  documented gold path — do not drop `silero-vad` from it).
   **"Complete" build** (every opt-in surface) is the union of all
   feature-gated modules — engines + vision + agent + mcp + snippet OCR + document:
   `npm run tauri -- build --debug --no-bundle --features fastconformer,parakeet,whisper,silero-vad,camera,vision,gestures,agent,mcp,snippet,snippet-onnx,document,snippet-pdf,memory,capture`.
@@ -258,6 +282,15 @@ done
 cargo hack test --each-feature --lib --keep-going \
   --exclude-features whisper,parakeet,fastconformer
 ```
+
+**Two traps that only bite on `--all-targets` / `fmt`** (hit on Proposal 215):
+`cargo clippy --lib` alone can pass while `cargo clippy --all-targets
+-- -D warnings` fails on a `clippy::derivable_impls` lint — a hand-written
+`impl Default` for a settings struct (`ProviderEntry`) is flagged; replace it
+with `#[derive(Default)]`. And `cargo fmt --check` is a separate CI job: an
+edit that looks fine still fails the `Format check` step if tabs or
+indentation slipped in. Always run the full `--all-targets` clippy and
+`cargo fmt --check` before pushing, not just `cargo test --lib`.
 
 Native feature compile checks: `parakeet`, `whisper`, `moonshine`,
 `silero-vad`, and the combined `--features parakeet,silero-vad,moonshine`.
@@ -1344,9 +1377,39 @@ union was a separate, measured decision).
 Stage-2 is the optional LLM polish that runs **after** Stage-1 deterministic
 rules, gated by `cleanup.wait_for_llm_ms` (ADR 0001). Provider dispatch lives
 in `cleanup/providers/mod.rs::create()` — `disabled` | `openai_compat` |
-`lm_studio` | `ollama` | `nvoos`. Each provider receives text + target-app
+`lm_studio` | `ollama` | `unsloth` | `nvoos`. Each provider receives text + target-app
 category only (never audio); failure always falls back to Stage-1 text and
 can never block a paste.
+
+**Stage-2 provider ladder (Proposal 215):**
+
+- `cleanup.provider_chain: Vec<ProviderEntry>` (`{ id, model? }`) adds an
+  ordered failover chain. When non-empty it supersedes the single
+  `cleanup.provider` selector; an empty chain keeps the old behaviour.
+- `ProviderEntry.model` is a **per-slot model override** (applied in
+  `build_one()`): it replaces the provider's configured model for that slot
+  only (lm_studio/ollama/openai_compat `model`; nvoos `polish_model`).
+  Blank/absent keeps the provider's configured model. `polish_summary()`
+  renders the chain as `a → b → c`.
+- `cleanup/providers/ladder.rs` — `LadderProvider` implements
+  `CleanupProvider` and tries each chain entry in order until one succeeds or
+  the **total** `cleanup.wait_for_llm_ms` budget is spent (never per-attempt).
+  `PolishMeta.attempts` / `failover` record what happened.
+- **Eligible failures only**: `429`/`5xx`/connect/timeout fail over; `401`,
+  `403`, `400`, keychain errors, and a local server that is simply not
+  running (LM Studio/Ollama) are terminal — no silent hop to a remote
+  provider. Mirrors the gateway's `src/routing/eligible.js` matrix.
+- **Warm-up at startup**: `cleanup::warm_up_provider()` (spawned from
+  `lib.rs` after settings load, best-effort, never blocks setup) pings every
+  local chain slot with a 1-token completion so a cold-load does not eat the
+  first paste's `wait_for_llm_ms` budget. `LadderProvider::warm_up()` calls
+  each slot; a failing slot logs and continues. Remote providers
+  (`nvoos`/`openai_compat`) are a no-op (`LocalOpenAiProvider::is_local()`).
+  Timeout is generous (90 s), not `wait_for_llm_ms`.
+- The chain is user-ordered (local-first): the ladder never reorders it and
+  never adds a provider the user did not configure.
+- A migration test can serialize `Settings` to JSON and assert no key value
+  appears (keys stay in the OS keychain).
 
 **Provider architecture (refactor from this session):**
 
@@ -1355,15 +1418,26 @@ can never block a paste.
   text, category, temperature)` (omits the `model` field entirely when `None`),
   and `parse_chat_response` (defensive string-or-segment-array content).
 - `local_openai.rs` owns the shared **local**-server behaviour
-  (`LocalOpenAiProvider` parameterized by a `LocalKind { name, id }`): the
-  local-http-vs-remote-https invariant, optional bearer auth, `GET /v1/models`
-  discovery, `ttft_ms`/`total_ms` timing, `load_timeout_ms` cold-load budget
-  enforcement, and actionable error mapping. LM Studio and Ollama are thin
-  `LocalKind` wrappers over it — they share ~95% of their logic.
+  (`LocalOpenAiProvider` parameterized by a `LocalKind { name, id,
+  requires_auth, unsloth_safety }`): the local-http-vs-remote-https invariant,
+  optional bearer auth, `GET /v1/models` discovery, `ttft_ms`/`total_ms`
+  timing, `load_timeout_ms` cold-load budget enforcement, and actionable error
+  mapping. LM Studio and Ollama are thin `LocalKind` wrappers over it — they
+  share ~95% of their logic.
 - `lm_studio.rs` (`LmStudioProvider`) and `ollama.rs` (`OllamaProvider`) supply
   only their identity (`name`/`id`) and read their own keychain token
   (`KEY_LM_STUDIO_TOKEN`, `KEY_OLLAMA_TOKEN`). `id()` returns `lm_studio` /
   `ollama` so transcript/history labelling stays correct.
+- `unsloth.rs` (`UnslothProvider`) is the same wrapper shape with `LocalKind`
+  `requires_auth: true` + `unsloth_safety: true` and `KEY_UNSLOTH_TOKEN`
+  (`unsloth/api-key`). Default endpoint `http://localhost:8888/v1` (Unsloth
+  Studio / `unsloth run`). **Auth is required** on every request incl.
+  `GET /v1/models` (`sk-unsloth-…`); a missing key is a construction-time
+  `AppError::Auth`. `apply_safety()` sends `enable_tools: false` +
+  `enable_thinking: false` on every request (Unsloth server-side
+  Python/terminal/web-search runs on the host; thinking defaults on and would
+  blow the polish budget). Model ids keep `/` and `:` (`unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL`).
+  Unsloth as a VLM/agent-brain provider is deferred (Proposal 217 Phase 4).
 
 **Key facts that shaped the design:**
 

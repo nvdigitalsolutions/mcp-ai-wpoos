@@ -6,7 +6,7 @@ When editing an AI Assistant in WordPress admin, the **Available Tools** meta bo
 
 ### Layout
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │ Available Tools                                                 │
 │                                                                 │

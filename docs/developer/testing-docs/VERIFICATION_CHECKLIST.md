@@ -117,7 +117,7 @@ If you have an embedded chat widget set up:
 - [ ] ❌ **FAILED** - Critical issues found (document below)
 
 ### Issues Found (if any)
-```
+```text
 Describe any issues you encountered:
 
 1. 

@@ -516,7 +516,6 @@ Typical improvements with caching enabled:
 **Stale model list:** Clear cache manually or wait for TTL expiration
 **Not seeing performance improvement:** Verify caching is enabled in settings
 **Cache not working:** Check `WP_MCP_AI_DISABLE_API_CACHE` constant not defined
-```
 
 ## Implementation Checklist
 

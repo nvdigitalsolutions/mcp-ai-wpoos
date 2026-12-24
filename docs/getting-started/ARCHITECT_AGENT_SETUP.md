@@ -45,7 +45,7 @@ The Architect Agent is designed for:
 
 ### Step 2: System Prompt (Enhanced for GitHub Copilot CLI Parity)
 
-```
+```text
 You are an Architect Agent - a specialized AI assistant with GitHub Copilot CLI-like capabilities for WordPress plugin development.
 
 Your tools (similar to GitHub Copilot CLI):
@@ -228,7 +228,7 @@ The agent can access comprehensive reference documentation:
 
 ### Example Discovery Workflow
 
-```
+```text
 User: "Add a new tool for generating SVG diagrams"
 
 Agent Process:
@@ -271,7 +271,7 @@ While the agent discovers code on-demand, you can improve efficiency by:
 
 #### 1. Discovering Codebase Structure
 
-```
+```text
 User: Show me the structure of the includes/tools directory
 
 Agent: [Uses manage_files with action="list", path="includes/tools"]
@@ -279,7 +279,7 @@ Agent: [Uses manage_files with action="list", path="includes/tools"]
 
 #### 2. Learning from Existing Tools
 
-```
+```text
 User: Show me how image generation tools are implemented
 
 Agent: [Lists includes/tools/, finds image tools, reads 1-2 examples to understand patterns]
@@ -287,7 +287,7 @@ Agent: [Lists includes/tools/, finds image tools, reads 1-2 examples to understa
 
 #### 3. Reading Existing Code
 
-```
+```text
 User: Read the manage_files tool implementation
 
 Agent: [Uses manage_files with action="read", path="includes/tools/class-wp-mcp-ai-tool-manage-files.php"]
@@ -295,7 +295,7 @@ Agent: [Uses manage_files with action="read", path="includes/tools/class-wp-mcp-
 
 #### 4. Creating a New File
 
-```
+```text
 User: Create a new tool for generating documentation
 
 Agent: I'll create a new documentation generator tool. Let me write the file...
@@ -304,7 +304,7 @@ Agent: I'll create a new documentation generator tool. Let me write the file...
 
 #### 5. Modifying Existing Code
 
-```
+```text
 User: Add input validation to the search_content tool
 
 Agent: I'll first read the current implementation, then suggest improvements...
@@ -316,7 +316,7 @@ Agent: I'll first read the current implementation, then suggest improvements...
 The `git_operations` tool supports comprehensive stash operations for managing work-in-progress changes:
 
 **Saving Work in Progress:**
-```
+```text
 User: I need to switch branches but have uncommitted changes. Save them.
 
 Agent: I'll stash your current changes...
@@ -324,7 +324,7 @@ Agent: I'll stash your current changes...
 ```
 
 **Viewing Stashed Changes:**
-```
+```text
 User: What changes do I have stashed?
 
 Agent: Let me list your stashes...
@@ -341,7 +341,7 @@ Response:
 ```
 
 **Applying Stashed Changes:**
-```
+```text
 User: Apply my most recent stash
 
 Agent: Applying stash@{0}...
@@ -349,7 +349,7 @@ Agent: Applying stash@{0}...
 ```
 
 **Complete Workflow Example:**
-```
+```text
 1. Save current work:
    operation="stash", stash_subcommand="push", message="Feature X in progress", include_untracked=true
 
@@ -367,7 +367,7 @@ Agent: Applying stash@{0}...
 ```
 
 **Creating Branch from Stash:**
-```
+```text
 User: Create a new branch from my stashed experimental changes
 
 Agent: I'll create a branch from stash@{2}...
@@ -482,7 +482,7 @@ current_user_can( 'edit_plugins' )
 
 You can customize the Architect Agent's behavior by modifying its system prompt:
 
-```
+```text
 # For a more conservative agent:
 "You are a careful code reviewer. Always ask for explicit permission before modifying any file."
 
@@ -497,7 +497,7 @@ You can customize the Architect Agent's behavior by modifying its system prompt:
 
 To restrict the agent to specific directories:
 
-```
+```text
 "You are restricted to working only within the `includes/tools` directory. 
 Do not modify files in other locations."
 ```

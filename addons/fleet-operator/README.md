@@ -21,7 +21,7 @@ The addon provides:
   `context_servers`, Claude Desktop `mcpServers`, a Claude Code `.mcp.json`
   fragment (native HTTP, `${VAR}` header, plus the equivalent
   `claude mcp add` command), and a Codex `config.toml` block. Ready to paste;
-  select with `--format=hermes|zed|claude-desktop|claude-code|codex`.
+  select with `--client=hermes|zed|claude-desktop|claude-code|codex`.
 - Admin page (**Settings → External Operators**) and WP-CLI
   (`wp mcp-ai operator <create|list|revoke|config>`).
 
@@ -42,6 +42,11 @@ Hooks consumed (all emitted by the base plugin):
 - `wp_mcp_ai_pre_validate_bearer_token`
 - `wp_mcp_ai_map_bearer_to_user_id`
 - `wp_mcp_ai_mcp_tools_list`
+- `wp_mcp_ai_default_assistant_for_request` — operator credentials skip the site
+  default assistant so the operator allowlist (not an unrelated assistant's
+  toolset) bounds `tools/list` and `tools/call`
+- `wp_mcp_ai_tool_call_full_registry_when_unscoped` — operator `tools/call`
+  runs against the full registry (allowlist-enforced) when no assistant resolves
 - `wp_mcp_ai_pre_execute_tool`
 - `wp_mcp_ai_after_tool_execution`
 

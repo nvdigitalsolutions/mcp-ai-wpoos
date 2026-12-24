@@ -175,6 +175,19 @@
     //     "path": "node",
     //     "args": ["bin/hermes-mcp-server.js"]
     //   }
+    // },
+
+    // Google Stitch MCP — Google Labs UI design generator (Gemini 2.5 Pro).
+    // Hosted endpoint; exposes project/screen/design-system tools. The
+    // `design-stitch-design-framework` skill drives it to produce a first-pass
+    // design framework. Authenticate with the X-Goog-Api-Key header — keep the
+    // key in your secret store, not here. Verify the server is active in
+    // Settings → AI → MCP Servers before generating.
+    // "stitch": {
+    //   "url": "https://stitch.googleapis.com/mcp",
+    //   "headers": {
+    //     "X-Goog-Api-Key": "your-api-key"
+    //   }
     // }
   },
 

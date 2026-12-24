@@ -25,7 +25,7 @@ Common use cases:
 3. **Fallback on Threshold**: When approaching timeout (default: 10 seconds before max_execution_time), queue the operation for async completion
 4. **Return Job ID**: Return async job info to client for status checking
 
-```
+```text
 Start Operation → Track Time → Approaching Timeout? → Queue Async → Return job_id
                       ↓              ↓ No
                  Continue Loop → Complete → Return Result

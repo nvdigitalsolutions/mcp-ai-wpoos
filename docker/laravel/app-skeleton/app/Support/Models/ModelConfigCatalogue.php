@@ -10,9 +10,12 @@ use RuntimeException;
  * The bundled text-model catalogue — Proposal 149 §68.
  *
  * `resources/model-catalog.json` is generated from the WordPress canonical
- * catalogue by `bin/generate-laravel-model-catalog.php`. It carries 251 chat /
- * text models with context, rate limits, per-1M input and output prices,
- * lifecycle status and a fallback.
+ * catalogue by `bin/generate-laravel-model-catalog.php`. It is a mirror of the
+ * whole provider portfolio (context, rate limits, per-1M input and output
+ * prices, lifecycle status, fallback, and a `modality` field); `entries()`
+ * narrows it to the chat / text models this table holds, because the source
+ * catalogue also lists image, video, realtime, transcribe and decision
+ * entries whose prices are per image or per second.
  *
  * The JSON is the seed, the table is the working copy. `sync()` only adds
  * models that are absent: an operator edit is never silently overwritten by a
@@ -92,10 +95,12 @@ final class ModelConfigCatalogue
             throw new RuntimeException('Model catalogue is not a {models: []} document: '.$path);
         }
 
-        $models = array_values(array_filter(
-            $document['models'],
-            static fn ($model): bool => is_array($model) && isset($model['model_id'], $model['provider'])
-        ));
+        		$models = array_values(array_filter(
+        			$document['models'],
+        			static fn ($model): bool => is_array($model)
+        				&& isset($model['model_id'], $model['provider'])
+        				&& 'chat' === (string) ($model['modality'] ?? 'chat')
+        		));
 
         self::$document = ['models' => $models];
 

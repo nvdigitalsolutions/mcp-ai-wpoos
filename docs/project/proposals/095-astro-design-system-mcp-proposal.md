@@ -54,7 +54,7 @@ Full sources in `095-astro-design-system-mcp-research.md`. The load-bearing find
 
 ### 3.2 Token architecture
 
-```
+```text
 src/tokens/
   core.json          # primitives: palette, radius, border, fluid type + space (Utopia clamps)
   semantic.json      # surface / ink / line / accent / danger / success ... (mode-aware)
@@ -75,7 +75,7 @@ src/lib/tokens.ts        # generated typed constants (TS consumers)
 
 ### 3.3 The MCP server (`nvoos-astro-mcp`)
 
-```
+```text
 NV oOS assistant (client)                      nvoos-astro-velocity (server)
 ──────────────────────────                    ──────────────────────────────
 MCP Apps → mcp_app_astro_* bridged tools ────► BFF route /mcp  (Streamable HTTP, SDK v2

@@ -274,6 +274,14 @@ before touching the CLI, the scaffold or the sanitizer. The highest-traffic ones
 - **`sites/` is enumerated as site profiles**, so an artefact parked there is
   scaffolded as a site and fails `assertProfile`. `forge compare` specs live in
   `compare/<site>.json`.
+- **A designed page still owes the heading contract.** A card-grid `h3` under
+  the page `h1` is an `h1→h3` skip (error), and a banded home with no page
+  heading has no `<h1>` at all — add a visually-hidden `h2` before the grid
+  and an `<h1>` for the home. `verify --minimal` PASSES anyway (advisory), so
+  read the advisory lines: they name the page and the reason. Re-scaffold the
+  temp target after any template edit (`forge` copies the template; a stale
+  copy builds the old component), and `rm -rf dist node_modules/.astro` if a
+  killed build leaves the image cache with a JSON syntax error.
 
 ## Visual review + the ECA surface
 
@@ -281,6 +289,32 @@ The two-pass screenshot protocol and the ECA page invariants moved to
 [`reference/visual-review-and-eca-surface.md`](reference/visual-review-and-eca-surface.md)
 to stay under the skill load limit. Read it before reviewing a forged page
 or adding an ECA route.
+
+### `forge review` — per-band UX/UI + motion (Proposal 228, shipped 2026-12-23)
+
+The NUGL deploy (226) passed every deterministic gate while looking nothing
+like `nugl.com` (cover without image/band, text-only wire cards, missing
+shop/store/newsletter bands, unreviewed motion). `forge review` is the
+deterministic-plus-vision review that catches that:
+
+```bash
+node scripts/forge.mjs review sites/<name>.json --target <proj> \
+  [--source <url>] [--viewports desktop,mobile] [--motion] \
+  [--baseline prev-review.json] [--strict --min-score 0.7] [--no-capture]
+```
+
+Stages (each fail-soft): **structural** (expected bands from `review.bands[]`
+or `design.outline`; `band-missing` / `band-no-media` / `heading-order` —
+**no model, no browser**, a client-rendered feed island is deferred to the
+capture not called no-media from raw HTML), **capture** (`clipSelector`
+band crops per viewport, `captureMotionFrame` rest/mid-scroll), **rubric**
+(`visionRubric`: 8 criteria × levels 0-3, named defects), **motion**
+(`motionVerdict`: source animates vs build static, WCAG reduced-motion).
+`review.json` + `review.md` in `<target>/review-artifacts/`. Advisory by
+default; `--strict` exits 1 on a structural fail or a band below the bar.
+The `review` block on the profile (`bands[]` with `selector` + `media`,
+`viewports`, `motion`) is the hand-designed page's inventory — after
+designing the home, list its bands or nothing gets coverage-checked.
 
 ## Template contract (FORGE markers)
 
@@ -344,6 +378,27 @@ built-in copy rather than 500.
 
 Full contract, the `honor` policy, the session HMAC recipe and the artifact rules:
 [`reference/proposal-165-publication-gate.md`](reference/proposal-165-publication-gate.md).
+
+**Triage: a live forged site shows the "Coming soon" page (not a build bug).**
+The holding page is served by the publication gate, which mirrors the CMS's
+anonymous mode — check the two surfaces before touching the build:
+
+- `curl -sI https://<site>/` → the response carries `x-nvoos-gate: coming-soon`
+  (or `maintenance`). That header alone proves the gate is honoured.
+- `curl -s https://<cms>/wp-json/nvoos-forge/v1/gate` → `{maintenance, mode,
+  plugin, checkedAt}`. `mode: coming_soon` + `plugin: elementor` means
+  **Elementor → Tools → Maintenance Mode** is set on the CMS (option
+  `elementor_maintenance_mode_mode` + a non-zero template id) — the gate
+  detects it, it does not set it. Turn Elementor maintenance mode **Off** to
+  publish (the managed app polls and serves the real site within the interval).
+- **Preview without un-gating:** `?nvoos-gate=<token>` — mint with
+  `node scripts/forge.mjs gate-link --site https://<site> [--ttl 3600]` on a
+  host that carries the signing secret (`NVOOS_FORGE_GATE_SECRET`, or
+  `--secret-file`, or `--target <dir>` with `.forge-gate-secret`). The token is
+  HMAC-signed with the **deployed** app's secret, so a local `tmp/*/.forge-gate-secret`
+  from an old build cannot mint a valid link for production — a 403 from the
+  gate means the wrong secret, not a wrong URL. A bypass or manager session
+  serves the real site with `x-nvoos-gate: bypass-*` and no-store/noindex.
 
 **A prerendered page only answers at its slashed URL** (since 2026-11-26,
 #8330). `build.format 'directory'` writes `dist/client/<slug>/index.html` and
@@ -518,66 +573,7 @@ atomic JSON data layer is the documented enrichment path. Research:
 
 ## Proposal 117 — classifier fidelity + section theming (2026-11-06)
 
-jayainc's live rebuild taught two gaps: structured single-column widgets
-flattened, and the flat theme ignored the source's band rhythm.
-
-- **Structured icon-text items (semantic.ts):** `extractStructuredItem`
-  detects the aux_text / icon-box family pattern — an `aux-ico-box` header
-  (icon span or image) + an h3-h6 + body paragraphs — and turns each widget
-  into ONE item (title/body/media/icon) instead of flat media + orphans.
-  Product cards become a captioned `feature-grid`; icon features become an
-  `icon-list` (items.every(icon)). Quote widgets carry the author line
-  (`aux-author`/cite/byline → `item.author`). **Gotchas:** the header-box
-  class regex must be `/ico-box|icon-box-icon|icon-box-wrapper/i` — a loose
-  `/icon/` also matches the widget's OWN `elementor-widget-icon-box` class
-  and empties every item body; testimonial in the kinds ladder needs
-  `!items.some(title)` or titled structured items misclassify as quotes.
-- **Section ids (the theming key):** every classified section carries its
-  source `elementor-element-<id>` (`SemanticSection.id`).
-- **`analyzeSections` (design.ts):** walks the RAW homepage for
-  elementor-top-section elements and pulls per-id background facts from the
-  same-origin CSS (gradient/photo/color/overlay/padding). **Gotchas:** a
-  PHOTO beats a gradient for the same id (Elementor layers decoration
-  gradients on child/overlay selectors — jayainc's hero photo was being
-  cleared); an `elementor-background-overlay` rule's color must NEVER feed
-  `bgColor`; `resolveSectionTheme` maps bgImage→hero, dark rgb/hex→dark,
-  near-white→light, gray→alt — normalize rgb() to hex before the luminance
-  math (navy gradients end in `rgb(4,19,43)`).
-- **Baked theming:** scaffold writes `src/lib/sections.generated.ts`
-  (template ships an empty stub); `DesignRenderer` looks sections up by id
-  and wraps each in `.ds-section-wrap--{hero|dark|alt|light}` with the
-  source bg inline (hero = photo + tint, overlay via `--ds-overlay`).
-  global.css adapts foregrounds (dark bands → white headings, white cards).
-  Hero renders ALL media images (`.ds-media-grid`). Regenerate a profile
-  with `forge analyze <url> --design --write <tmp>` and merge the fresh
-  `design` (sections included) + `vocabulary` blocks into the committed
-  profile — `analyze --write` drafts a NEW profile, never merge over the
-  hand-tuned collections/tokens/frontPage.
-
-- **`analyze --write` merges by default (118 §3):** a fresh analysis draft
-  MERGES into an existing profile — hand-tuned collections/tokens/frontPage/
-  forms survive, the analyzed blocks (design/vocabulary/inventory/wireframes)
-  refresh. `--fresh` forces a clean draft.
-- **`forge verify --visual [--serve <port>] [--wait <s>] [--strict-visual
-  [--min-fidelity 70]]` (118 §4):** after the parity gate, compare SOURCE vs
-  BUILT screenshots with a vision model. Images travel as base64 DATA URLs
-  in the request body — NEVER hosted URLs (mShots 403 / gist-binary / the
-  hallucinated-placeholder failure chain, 2026-11-06). Env:
-  `NVOOS_FORGE_VISION_BASE_URL`/`_KEY`/`_MODEL` (any OpenAI-compatible
-  endpoint incl. local Ollama). Screenshots: `NVOOS_FORGE_CAPTURE_URL`
-  (source only — remote endpoints can't reach the local build) or dropped
-  `<target>/verify-artifacts/<label>-{source,built}.{png,jpg,webp}`.
-  Fail-soft everywhere; vision never runs inside the build (determinism).
-  Report: `verify-artifacts/visual-audit.json`.
-- **119 determinations (2026-11-06):** the MCP surface covers the vision
-  layer — `design_verify_visual` (read-only; capture endpoint or dropped
-  artifacts; fail-closed errors unconfigured) and `design_apply` now
-  reports the 117 section pass in its payload. Practicality: headless
-  WP+Astro is the 2026 mainstream; rebuild-not-replicate is the legal
-  line; vision stays ADVISORY (models miss small changes and sound sure —
-  keep the deterministic gates). Base+pro: MESH to the forge MCP instead of
-  porting; the only cheap PHP port is the section-background pass + the
-  WCAG gate. Research: `119-forge-practicality-mcp-and-plugin-assessment.md`.
+Moved to [`reference/proposal-117-classifier-fidelity.md`](reference/proposal-117-classifier-fidelity.md).
 
 ## Proposal 120 — chrome + banded scales (2026-11-06)
 
@@ -585,75 +581,7 @@ Moved to [`reference/proposal-120-chrome-banded-scales.md`](reference/proposal-1
 
 ## Proposal 121 — scroll-behavior pass (2026-11-06)
 
-`docs/project/proposals/121-forge-scroll-behavior-proposal.md`. The rebuild
-was static while the source moves. `analyzeScrollBehavior` (design.ts) walks
-**EVERY element** of the rendered homepage (the per-div loop), classifies
-sticky / reveal / parallax, and the template rebuilds the motion with a
-**CSS-native `@supports` runtime** — no JS, no new dependency:
-
-- **Signals:** `aux-appear-watch-animation` + `aux-{effect}` classes (the
-  Phlox system; effect name-mapped to fade-up/down/left/right, scale-up,
-  blur, unmapped → fade); `aux-parallax-section`; `aux-logo-sticky` /
-  `aux-top-sticky` / header-scoped `elementor-sticky` → the `headerSticky`
-  flag; Elementor Motion Effects via the `data-settings` JSON
-  (`motion_fx_motion_fx_scrolling: yes` + `motion_fx_*_effect: yes` →
-  parallax with `motion_fx_translateY_speed.size`; non-scrolling motion →
-  reveal); `elementor-invisible` → reveal; CSS facts
-  (`position: sticky|fixed`, `background-attachment: fixed`) resolved
-  against the element's own id rule.
-- **Roll-up:** behaviors attach to the containing `elementor-top-section`
-  id (a parallax COLUMN inside the hero makes the rebuilt hero section
-  parallax) — the renderer only wraps top-level sections. A section-stack
-  during the walk tracks the current top-section id.
-- **Emission:** `profile.design.behavior` → `behaviors.generated.ts`;
-  `DesignRenderer` adds `ds-reveal ds-reveal--{effect}` / `ds-parallax`
-  (with `--ds-parallax-range` scaled by speed) / `ds-sticky`;
-  `Base.astro` toggles `.site-header--sticky`. global.css: view() timelines
-  for reveals, scroll(root) for parallax, all gated on `@supports` +
-  `prefers-reduced-motion`, the finished state as the default (the golden
-  rule). Verified live on jayainc: sticky header + 5 parallax bands + 2
-  reveal bands, zero JS.
-- **Gotchas (each cost a fix 2026-11-06):** the motion_fx key regex must be
-  case-insensitive (`motion_fx_translateY_effect` has a capital Y);
-  `renderBehaviorsGenerated` must emit the `entries: [` opener (the first
-  cut emitted `],` with no opener — the e2e's astro check caught it with
-  `ts(2695)`); the `data-settings` JSON is entity-encoded (`&quot;`) —
-  decode before `JSON.parse`.
-- **The 2026-11-12 element pass (do not regress):** `aux-parallax-section` is a
-  CONTAINER, not motion — Phlox's `AvertaParallaxBox` returns when it has no
-  `aux-parallax-piece` targets (jayainc: 24 markers, 2 real pieces → only the
-  About band is parallax). Pieces carry depth/origin/off + Elementor
-  direction/speed/range/devices; the renderer emits per-media
-  `--ds-parallax-from/to` rules with the source's `off`/device gate, and mounts
-  ALL behaviors for a band (the old single `find` dropped one when a band was
-  both reveal and parallax). `.ds-lede` is content-width except in centered/
-  hero bands. Full contract:
-  [`reference/parallax-element-pass.md`](reference/parallax-element-pass.md).
-- **The CSS minifier can silently kill every scroll animation (cost the
-  jayainc parallax 2026-11-06):** Chrome (as of 157) drops the ENTIRE
-  `animation` declaration when a timeline value (`scroll()`/`view()`)
-  appears inside the SHORTHAND — `animation-timeline` must stay a separate
-  longhand. Vite 8 defaults to **lightningcss** when present (astro pulls
-  it transitively) and lightningcss 1.33 merges the longhand back into the
-  the deployed jayainc build lost all 5 parallax bands + both
-  reveal bands to exactly this. The template's `astro.config.mjs` pins
-  `vite.build.cssMinify: 'esbuild'` (esbuild preserves the longhand) —
-  and the template devDeps must carry the `esbuild` package (Vite imports
-  it at build time for that path; missing it fails the build); the
-  e2e gate asserts `animation-timeline:scroll(root)` + `:view()` survive
-  the built bundle and no timeline lands inside a shorthand. Never switch
-  the minifier (or "optimize" those rules into one shorthand) without
-  re-checking that gate.
-- **Gotchas (each cost a fix 2026-11-06):** a bare `theme = themeFor(...)`
-  assignment inside the DesignRenderer map is an implicit-global in strict
-  ESM → `ReferenceError: theme is not defined` at PRERENDER (use `const`);
-  `trimLadder` (bottom/top ends) survives for radii only — fonts/spacing
-  are band-aware now; the vision layer 400s on oversized screenshots
-  (qwen2.5vl rejected a 1440×6383 full-page capture) — resize dropped
-  artifacts to a ≤2048 long edge first (sharp is in the forge devDeps via
-  astro); a detached `astro preview` holds the target dir — re-scaffold
-  `--overwrite` fails EBUSY until the preview PID is killed (`netstat -ano |
-  grep <port>`).
+Moved to [`reference/proposal-121-scroll-behavior.md`](reference/proposal-121-scroll-behavior.md) — the motion-signal walk, emission, and the CSS-minifier gotcha.
 
 ## Proposal 142 — animation inventory (2026-11-12)
 
@@ -692,60 +620,7 @@ Moved to [`reference/chrome-typography.md`](reference/chrome-typography.md) — 
 (split out 2026-11-17 to keep this file under Zed's load limit).
 ## Proposal 125 — split hero, webfonts, catalog (2026-11-06)
 
-The live jayainc rebuild taught four rebuild gaps; all fixed in the
-analyzer + template + profile:
-
-- **Split hero + collage facts (`layout: 'split'`):** the source's
-  two-column hero bands (a copy column beside a media collage column)
-  rebuild as a split hero. `analyzeSections` classifies top-level columns
-  by widget roles (`COPY_WIDGET_RE`/`MEDIA_WIDGET_RE`), skips
-  photo-background heroes (the band IS the media — jayainc's hero carries
-  an EMPTY aux_image shell, so the media column must contain a real
-  img[src] or the shape), and captures `titleDivider`/`titleStyle`
-  (aux-modern-heading rules), `mediaShape` (aux-the-shape
-  width/height/gradient/radius), per-photo `mediaOffsets` (absolute
-  top/right/bottom/left + box-shadow — Elementor scopes these rules to
-  the WIDGET id, never the section id, so the widget ids are collected
-  from the DOM first), and `bodyColumns` (the inner-section column count
-  — the columns nest under the inner CONTAINER, not the inner section).
-  Hero.astro renders the split: title facts ride CSS vars (the clamp
-  floor survives on mobile), offsets ride `--ds-off-*` vars so the
-  mobile reset can return the photos to static flow.
-- **Webfonts (125 §2):** the rebuild never loaded the harvested family —
-  jayainc rendered in Segoe UI instead of Rubik. `renderDesignGenerated`
-  emits `webFonts` (family + weights, system stacks filtered);
-  Base.astro preconnects + links Google Fonts.
-- **Container measure truth (125 §3):** the theme's per-breakpoint
-  `--container-max-width` declaration (jayainc: 1140/1024/767) beats any
-  `.elementor-container` sheet rule — jayainc's sheets carry a 1900px
-  rule the live site never renders.
-- **Flipbook catalog (125 §4):** the dflip shortcode's PDF source lives
-  ONLY in its script; the sanitizer strips scripts, so the band rendered
-  EMPTY. `analyzeSections` captures the `_df_book` node + the
-  `df-shortcode-script` payload (`window.option_df_N = {...}`) as
-  `catalog: { title, source }`; the renderer builds a centered
-  open-catalogue CTA (the slug-ish data-title is backend id, NOT
-  rendered copy; the source's 0px band padding is operator-pinned to the
-  100px rhythm in the profile).
-- **Gotchas (each cost a fix 2026-11-06):** htmlparser2 v12 emits
-  script/style nodes with type 'script'/'style', NOT 'tag' — match on
-  `child.name`; the hero parallax `from { translate: 0 +24px }` opened a
-  24px WHITE GAP under the header at load (the cover range clamps
-  pre-scroll progress to the from state) — the hero keyframes are now
-  neutral-at-load, lag-only (`from 0 → to +2×range`); the band never
-  translates against flush neighbors, the media-carrier keyframes keep
-  the ±range. The theme toggle hardcoded `var(--forge-ink)` —
-  dark-on-dark on themed headers; it now reads
-  `var(--forge-header-ink, var(--forge-ink))`. **Verify against the LIVE
-  deploy, never file://** — root-absolute stylesheet hrefs don't resolve
-  over file:// and every computed style reads as unstyled. **The e2e
-  fixture section ids must be hex** — the classifier's `elementorId`
-  extracts only `^elementor-element-([0-9a-f]{4,})$`; a human-readable id
-  (`elementor-element-hero-split-fixture`) silently loses the whole facts
-  chain (no `data-section-id`, `themeFor` misses, plain-hero fallback with
-  no divider/collage). Real Elementor ids are hex — name fixture sections
-  `elementor-element-<hex>` (e.g. `a1b2c3d`) and key the profile's
-  `design.sections` entries to the same id.
+Moved to [`reference/proposal-125-split-hero-webfonts-catalog.md`](reference/proposal-125-split-hero-webfonts-catalog.md).
 
 ## Proposal 126 — cross-pollination with astro-velocity (2026-11-07)
 
@@ -1166,98 +1041,7 @@ on both sides:
 
 ## Template endpoints and the deploy-branch README (2026-11-09)
 
-Mirror branches are force-pushed every build, so a README there must be a
-**build artifact** (`src/pages/README.md.ts` → `dist/README.md`), never a
-hand-written file. Two traps when adding a template endpoint: `nvoos.json`
-**omits keys when they are unset** (`tracking`, `collections[].kind`), so the
-inferred JSON type must be read through an all-optional shape cast via
-`unknown`; and `getCollection` is typed per preset, so `'products'` is a type
-error on a blog-only site — widen the accessor and keep it in a `try`.
-
-Full notes: `reference/template-endpoints.md`.
-
-A one-pager's `shape` is a profile SETTING (`profile.shape`), not the
-`--inventory` verdict; the sanitizer strips `id` unless it is explicitly
-allowed, and that is what anchors ride on. Full notes:
-`reference/site-shape-and-anchors.md`.
-
-## Extra (CPT) collections get routes (2026-11-09)
-
-Any collection beyond `posts`/`pages`/`products` is a CPT: the scaffold
-generates a `/<basePath>/` route pair, keeps it through every preset, and
-emits it in sitemap/llms. The source needs `show_in_rest`. Notes:
-`reference/cpt-collections.md`.
-
-## Proposal 139 — media localization (2026-11-09)
-
-Moved to [`reference/media-localization.md`](reference/media-localization.md) — content unchanged
-(split out 2026-11-17 to keep this file under Zed's load limit).
-
-## Tiny brochure sites — the raw-band hand layer (2026-11-20)
-
-A four-page film-production site (one 350px wordmark stage, one 650px stage, a
-white film page with a full-measure still and two credit columns) exposed a
-third path beside "design renderer" and "hand-built holding page": **the
-forge pipeline + a hand-owned page layer**, locked and regenerable-in-part.
-The design renderer classified its hero as a CTA and demoted the `h1` to `h2`;
-that is the classifier being honest about a layout that carries no sections.
-
-- **Keep the pipeline, own the composition.** Content (`wp/v2` loader),
-sanitizer, SEO head/graph, sitemap, media localization and the chrome facts
-stay generated; the page composition becomes a site stylesheet + a small
-`src/lib/<site>.ts` page table (layout kind, and the exact `<head>`
-title/description the source's SEO plugin keeps out of REST). Then `forge lock`.
-- **Render the sanitized body RAW** inside a measured stage. The sanitizer
-keeps `elementor-element-<id>` classes, so the band id is recovered from the
-class and re-attached with its surface facts by the page route — never
-re-derived by hand.
-- **The band gates addressed a `<div>` wrapper; a raw band is a `<section>`.**
-`builtBandBlocks` (band-audit) and `builtBandsOf` (design/band flow) matched
-`<div` only, so every raw band reported "missing from the build" while its
-geometry and colour both passed. Both accept any element carrying
-`data-section-id`.
-- **A band must STATE its facts.** `data-section-id`, the advisory
-`data-section` kind, and `background`/`padding`/`--ds-measure` inline are what
-band flow, the per-band audit and the fact audit read; a stylesheet-only
-surface reads as "background none". `SectionTheme` carries `kind` so the
-scaffold can emit it, and the page route merges the facts into the source's tag
-(sanitisation dropped them).
-- **A single inline `padding` lies when the source re-pads at a breakpoint**
-(the stage is flush on desktop, 25px under 768px). Leave that page's profile
-section `padding` unset and keep the per-device value in CSS.
-- **Nav links need separating whitespace.** `<a>A</a><a>B</a>` extracts as
-`AB`: text parity then reports `projectscontact` and loses every 3-gram across
-the nav (68.8% coverage on a page whose copy was byte-identical). `Base.astro`
-renders the links with a literal space between them (a whitespace-only flex
-item is suppressed by the spec, so the layout is unchanged).
-- **`title.rendered` and `excerpt.rendered` are HTML fragments; every sink is
-text.** They arrive entity-encoded, so `<title>` rendered `We Didn&#8217;t` and
-`<meta name="description">` shipped a literal `<p>`. `plainText()` decodes the
-title, and `excerpt` goes through the same `plainContentText()` the derived
-description uses — the dek, story card, week spread, collection index and
-`llms.txt` all print it as text, so an un-stripped wrapper shows up as literal
-tags mid-page (535 pages on one directory). A surface that genuinely wants the
-excerpt as markup has to be handed rendered HTML explicitly; do not assume the
-field is safe to interpolate.
-- **A body copy difference of one NBSP changes the wrap.** The source's footer
-is `Productions.&nbsp; All rights reserved`; with two plain spaces the line
-fits at 390px and the footer is 121px instead of 148px. Copy source strings
-verbatim — normalised text hides this.
-- **The source's computed header colour can be a lie.** This theme's
-`<header>` computes `#ffffff` and a child layer paints the black band over it,
-so `analyze --colors` records white for a header that renders black. Verify
-with a screenshot/pixel sample and pin the PAINTED value. Reproducing the
-white-then-cover stack to satisfy the raw computed value was tried and
-reverted: the covering pseudo-element is what the gate reads, so it reports
-black anyway, and it did not change the nav's antialiasing.
-- **Pixel parity that is not zero is still a pass** when it is explained: the
-WebP re-encode of a hero still measured mean 2.8/255 channel delta (p99 = 9,
-max 25) and the source's grayscale nav AA costs 0.07% of the desktop page.
-Record the source screenshots (`--pixel-record-source`) and set a site
-threshold with the reason, rather than dropping the gate.
-- **A very small site can pass 18/19 gates.** The remaining advisory is class
-coverage — a raw band keeps the vendor's class names without restating its
-stylesheet, which is the point of the path.
+Moved to [`reference/template-endpoints-and-deploy-branch-readme.md`](reference/template-endpoints-and-deploy-branch-readme.md) — template endpoints, README-as-build-artifact, deploy-branch conventions.
 
 ## External-source vetting gate (2026-12-04)
 
@@ -1305,6 +1089,30 @@ controller, parity-gate third copy), multi-mode auth (public reads, site
 tokens, manager session, audience-bound OAuth JWTs with RFC 9728 PRM), tool
 contracts, standards checklist, tests and rollout — is
 `docs/project/proposals/182-forged-site-mcp-surface-implementation-plan.md`.
+
+### Operator controls + Connect AI menu (Proposal 216 — 2026-12-20)
+
+- **`deploy.mcp.tools?: string[]`** → the scaffold emits `NVOOS_MCP_TOOLS`
+  (comma-separated allowlist) and the runtime narrows `tools/list` to it; an
+  excluded `tools/call` is rejected `-32601` at HTTP 200 (after auth/scope, so
+  the allowlist never widens access). `deploy.mcp.enabled` maps to
+  `NVOOS_MCP_ENABLED` (unset/1 = on; `0`/`false` = kill-switch → `/mcp` answers
+  `404` empty **before** rate limit/auth, PRM route not served).
+- **`manifest.mcp`** (`enabled`, `url`, `installCommand`) is emitted into
+  `nvoos.json` only when `deploy.mcp` is enabled — public URLs only, no secret.
+- **Connect AI menu:** `templates/blog/src/components/ConnectMenu.astro` renders
+  a header button in `Base.astro`'s header-actions slot **only when
+  `manifest.mcp.enabled`** (copy MCP URL, copy `claude mcp add --transport http
+  nvoos-site <url>`, open `/llms.txt`, open current page as Markdown). Same
+  presence gate as docs-hub's `mcp_enabled`. Ported from docs-hub
+  `ConnectMenu.tsx`; delegated document-level listeners so it survives
+  ClientRouter swaps (ThemeToggle / Proposal 104 Defect A lesson).
+- **Parity gate:** the request-pipeline order assertion (`preAuthLimiter.allow`
+  → `validateHost` → `validateOrigin` → `resolvePrincipal`) is byte-sensitive
+  regex on the site `bff.ts` — keep those identifiers when editing, and keep
+  `server.registerTool(` literal in the tool slices (the tool extractor splits
+  on it; a `reg(` alias hides tools and fails the gate). The kill-switch must
+  stay above the rate limiter in both runtimes.
 
 ## Repo conventions
 
@@ -1526,3 +1334,38 @@ Clearing `wp-content/cache/breeze` is not enough — `curl -X PURGE` the path
 against Varnish. Full matrix and traps:
 [`reference/cms-frontend-redirect.md`](reference/cms-frontend-redirect.md)
 (also covers Cloudflare Bot Fight Mode on the CMS admin, the `/wp-admin` trailing-slash `http://` redirect, the headless cleanup checklist and dead CMS plugin asset references, updated 2026-12-14).
+
+## Graph Showcase template (Proposal 231 Track B, 2026-12-24)
+
+`templates/graph-showcase/` is a lightweight, data-driven Astro template — a
+single full-bleed stage that renders a Content Graph from the
+`nvoos-content-graph/v1` REST. It is **not** the content pipeline (`templates/blog`
++ `wp-loader`); it is a data app built on the two Proposal 065 npm packages:
+`@nvdigitalsolutions/nvoos-graph-theme` + `@nvdigitalsolutions/nvoos-content-graph-client`
+(both published 1.1.0). Select it with an explicit template path:
+
+```sh
+node scripts/forge.mjs site.json --template templates/graph-showcase --target ./showcase
+```
+
+- **Config** is PUBLIC env injected into `window.NVOOS_GRAPH_SHOWCASE`:
+  `PUBLIC_CONTENT_GRAPH_ENDPOINT`, `PUBLIC_CONTENT_GRAPH_TOKEN` (read-only,
+  site-scoped credential — never `manage_options`), `PUBLIC_CONTENT_GRAPH_TOUR`.
+  Data is fetched at runtime (client island), so the showcase is never stale.
+- `npm run check` runs `scripts/check-deps.mjs` (both 065 packages declared,
+  installed, and exporting what the stage imports — warns locally on a `file:`
+  pin, **fails** under `CI=true`) then `astro check`.
+- **Astro script-bundling gotcha (cost a silent no-op):** a
+  `<script src="../scripts/showcase.js">` relative `src` is NOT bundled — the
+  build emits only `index.html` and the stage script silently vanishes (no
+  error, no `_astro/` JS). Use a static module import inside a `<script>` block
+  so Vite bundles it and its npm imports (Cytoscape + the two packages):
+
+  ```astro
+  <script>
+    import '../scripts/showcase.js';
+  </script>
+  ```
+
+  Verify the build with `find dist -type f` — a correct build lists
+  `dist/_astro/*.js`. Expect a Vite “>500 kB chunk” warning (Cytoscape is the bulk).

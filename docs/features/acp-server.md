@@ -130,7 +130,7 @@ export/erase includes ACP sessions.
 
 SSE frames:
 
-```
+```text
 event: update
 data: {"sessionUpdate":"agent_message_chunk","messageId":"msg_agent_…","content":{"type":"text","text":"…"}}
 

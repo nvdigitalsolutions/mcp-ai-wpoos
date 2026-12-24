@@ -3,13 +3,12 @@
 /**
  * Capture wp.org screenshots for the standalone nvoos-docs-hub plugin.
  *
- * Targets the running QA WordPress container (http://localhost:8000) with
- * the plugin active, a remote repository configured under
- * Settings → NV oOS Docs Hub, a completed documentation rebuild, and a
+ * Targets a WordPress instance (clean demo stack on http://localhost:8099) with
+ * the plugin active, the local demo docs seeded, a completed rebuild, and a
  * published page containing the [nvoos_docs] shortcode.
  *
  * Outputs:
- *   addons/docs-hub/.wordpress-org/assets/screenshot-{1..4}.png
+ *   addons/docs-hub/.wordpress-org/assets/screenshot-{1..5}.png
  *
  * Screenshots:
  *   1. Settings — documentation index status + rebuild panel
@@ -21,20 +20,24 @@
  * Usage:
  *   node bin/capture-nvoos-docs-hub-screenshots.js
  *
+ * The admin bar is hidden for every admin capture (it otherwise cuts across
+ * the top of element-clipped shots — see the 2026-12-21 pass), and the
+ * page is zoomed to 100% with the WordPress admin menu collapsed.
+ *
  * Environment variables (all optional):
- *   WORDPRESS_URL  - WordPress URL (default http://localhost:8000)
+ *   WORDPRESS_URL  - WordPress URL (default http://localhost:8099)
  *   ADMIN_USER     - admin username (default admin)
- *   ADMIN_PASS     - admin password (default password)
- *   DOCS_PAGE_PATH - frontend embed page path (default /docs-hub-test/)
+ *   ADMIN_PASS     - admin password (default admin)
+ *   DOCS_PAGE_PATH - frontend embed page path (default /docs/)
  */
 
 const fs = require( 'fs' );
 const path = require( 'path' );
 
-const BASE_URL = process.env.WORDPRESS_URL || 'http://localhost:8000';
+const BASE_URL = process.env.WORDPRESS_URL || 'http://localhost:8099';
 const ADMIN_USER = process.env.ADMIN_USER || 'admin';
-const ADMIN_PASS = process.env.ADMIN_PASS || 'password';
-const DOCS_PAGE_PATH = process.env.DOCS_PAGE_PATH || '/docs-hub-test/';
+const ADMIN_PASS = process.env.ADMIN_PASS || 'admin';
+const DOCS_PAGE_PATH = process.env.DOCS_PAGE_PATH || '/docs/';
 const OUT_DIR = path.join( __dirname, '..', 'addons', 'docs-hub', '.wordpress-org', 'assets' );
 
 async function main() {
@@ -66,6 +69,16 @@ async function main() {
 		await page.waitForSelector( '#wpadminbar', { timeout: 120000 } );
 		console.log( 'Logged in.' );
 
+		// Hide the admin bar for the captures — element-clipped shots
+		// (screenshot-2) would otherwise have it cutting across the top.
+		await page.addStyleTag( { content: '#wpadminbar { display: none !important; } html { margin-top: 0 !important; } * html body { margin-top: 0 !important; }' } );
+
+		const dismissNotices = async () => {
+			await page.evaluate( () => {
+				document.querySelectorAll( '.notice, .updated, .error, .update-nag' ).forEach( ( el ) => el.remove() );
+			} );
+		};
+
 		// ── 1. Documentation index status + rebuild panel ────────
 		// Clip the settings content area (`.wrap`) to viewport height so the
 		// shot excludes the WP admin rail and shows the page title, the
@@ -75,12 +88,14 @@ async function main() {
 			BASE_URL + '/wp-admin/options-general.php?page=nvoos-docs-hub',
 			{ waitUntil: 'load' }
 		);
+		await page.addStyleTag( { content: '#wpadminbar { display: none !important; } html { margin-top: 0 !important; } * html body { margin-top: 0 !important; }' } );
 		await page.waitForSelector( '#nvoos-docs-hub-rebuild-panel', { timeout: 120000 } );
+		await dismissNotices();
 		await page.waitForTimeout( 2000 ); // Let status text settle.
 		const wrap = page.locator( '.wrap' );
 		const wrapBox = await wrap.boundingBox();
-		// Clip just below the status card: title + status card + the broken-link
-		// card header, but not its red broken-link table rows (which read
+		// Clip just below the status card: title + status card + the next
+		// card header, but not red broken-link table rows (which read
 		// negatively in a listing asset).
 		const statusCard = page.locator( 'div.card', { has: page.locator( '#nvoos-docs-hub-rebuild-panel' ) } );
 		const statusBox = await statusCard.boundingBox();
@@ -102,7 +117,18 @@ async function main() {
 		await pickerTree.locator( 'input[type="checkbox"]' ).first().waitFor( { timeout: 120000 } );
 		await page.waitForTimeout( 1000 );
 		const repoRow = page.locator( '.nvoos-dh-remote-repo-row' ).first();
-		await repoRow.screenshot( { path: path.join( OUT_DIR, 'screenshot-2.png' ) } );
+		// The picker modal is position:fixed at the viewport top-left; the
+		// element screenshot would otherwise capture the admin bar area.
+		const repoRowBox = await repoRow.boundingBox();
+		await page.screenshot( {
+			path: path.join( OUT_DIR, 'screenshot-2.png' ),
+			clip: {
+				x: Math.round( repoRowBox.x ),
+				y: Math.round( repoRowBox.y ),
+				width: Math.round( repoRowBox.width ),
+				height: Math.round( repoRowBox.height ),
+			},
+		} );
 
 		// ── 5. Save button + NV oOS Complete upsell card ──────────
 		// The upsell card sits directly below the settings form's Save
@@ -114,8 +140,10 @@ async function main() {
 			BASE_URL + '/wp-admin/options-general.php?page=nvoos-docs-hub',
 			{ waitUntil: 'load' }
 		);
+		await page.addStyleTag( { content: '#wpadminbar { display: none !important; } html { margin-top: 0 !important; } * html body { margin-top: 0 !important; }' } );
 		const upsellCard = page.locator( '.nvoos-docs-hub-upsell-card' );
 		await upsellCard.waitFor( { state: 'visible', timeout: 120000 } );
+		await dismissNotices();
 		await upsellCard.scrollIntoViewIfNeeded();
 		await page.waitForTimeout( 1000 );
 		const submitBox = await page.locator( '.wrap p.submit' ).boundingBox();

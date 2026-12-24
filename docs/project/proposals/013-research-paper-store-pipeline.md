@@ -1,4 +1,4 @@
-# Research → Paper Store → WordPress Draft Pipeline
+# Proposal 013 — Research → Paper Store → WordPress Draft Pipeline
 
 **Proposal 013**  
 **Date:** 2026-07-15  
@@ -52,7 +52,7 @@ Web search results have a shelf life. The Paper Store's TTL/retention model (inh
 
 ### 3.1 Data Flow
 
-```
+```text
 User/AI Agent
     │
     ├─ web_search(query, save_to_paper_store=true)

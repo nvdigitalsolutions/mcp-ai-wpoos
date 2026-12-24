@@ -10,7 +10,7 @@ The `web_browser` Pro tool in WordPress requires an external Playwright service 
 ## Service Location
 
 The Playwright service has been created as a separate Node.js application in:
-```
+```text
 /home/runner/work/mcp-ai-wpoos/playwright-service/
 ```
 
@@ -216,7 +216,7 @@ Base URL: `http://your-service:3000/api/browser`
 
 ### How It Works
 
-```
+```text
 WordPress web_browser Tool
          ↓
   HTTP POST request
@@ -283,25 +283,25 @@ Winston-based logging with multiple transports:
 
 ### Scenario 1: Same Server as WordPress
 
-```
+```text
 WordPress: localhost:8000
 Playwright: localhost:3000
 ```
 
 WordPress config:
-```
+```text
 Playwright Service URL: http://localhost:3000
 ```
 
 ### Scenario 2: Separate Server
 
-```
+```text
 WordPress: https://yoursite.com
 Playwright: https://playwright.yoursite.com (port 443)
 ```
 
 WordPress config:
-```
+```text
 Playwright Service URL: https://playwright.yoursite.com
 ```
 
@@ -330,7 +330,7 @@ docker run -d \
 ```
 
 WordPress config:
-```
+```text
 Playwright Service URL: http://your-server-ip:3000
 ```
 
@@ -339,7 +339,7 @@ Playwright Service URL: http://your-server-ip:3000
 Deploy as a Kubernetes service with horizontal pod autoscaling.
 
 WordPress config:
-```
+```text
 Playwright Service URL: https://playwright-service.cluster.local
 ```
 
@@ -376,7 +376,7 @@ curl -X POST http://localhost:3000/api/browser \
 
 In WordPress, use an assistant with the `web_browser` tool:
 
-```
+```text
 Take a screenshot of https://example.com
 ```
 
@@ -504,7 +504,7 @@ RATE_LIMIT_WINDOW=60000
 
 ### Service Files Created
 
-```
+```text
 playwright-service/
 ├── package.json                 # Dependencies
 ├── README.md                    # Service documentation
@@ -528,7 +528,7 @@ playwright-service/
 
 ### WordPress Plugin Files
 
-```
+```text
 addons/pro/includes/tools/
 └── class-wp-mcp-ai-tool-web-browser.php  # Pro tool implementation
 

@@ -49,7 +49,7 @@ The transcribe and voice chat buttons require the following:
    - This means if the assistant is allowed to use sensitive tools, all tools in the chain can use them
 
 4. **Example Workflow**:
-   ```
+   ```text
    User (chat client) 
      → Assistant decides to create a video
        → Calls generate_veo_video tool (not restricted)

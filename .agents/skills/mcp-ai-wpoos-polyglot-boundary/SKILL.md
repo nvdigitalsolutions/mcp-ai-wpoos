@@ -144,6 +144,14 @@ mirror public is a distribution error, not a paperwork one.
 - **`uv run --no-lock` does not exist** (uv 0.12.3 rejects it). To keep `.venv` out of the tree,
   point the environment elsewhere instead:
   `UV_PROJECT_ENVIRONMENT=C:/Users/<you>/AppData/Local/Temp/<name> uv run pytest`.
+- **A test that passes locally because a dev venv has an optional extra will fail on CI** (2026-12-21,
+  media-worker-py `test_transcribe_invalid_audio_is_400`). `uv sync --locked` installs **no** extra, so
+  a route gated on an optional package (`faster_whisper`) answers `503 capability_unavailable` before
+  it can decode the bad input the test feeds it — the assertion sees 503, not 400. Reproduce the CI
+  environment exactly with `uv sync --locked` + a separate `UV_PROJECT_ENVIRONMENT`, and either
+  assert against the capability-gate branch (`importlib.util.find_spec(pkg)` → 400 else 503) or
+  skip when the extra is absent. Do NOT use `--no-dev` to "match CI": that drops pytest/httpx and
+  breaks `conftest.py` imports. A raw `find_spec` check is the cheap, deterministic branch.
 - **`uv run` builds the project before it runs anything**, so `pyproject.toml` must be honest. A
   `readme = "README.md"` with no README fails with
   `OSError: Readme file does not exist: README.md` — before a single test runs. Write the README
@@ -161,6 +169,11 @@ mirror public is a distribution error, not a paperwork one.
   stops rather than hand-fixing.
 - **Test the module compiles before running it**: `python -c "import ast;ast.parse(open(p).read())"`
   turns a 200-line traceback into one line.
+- **Don't write inline Python/PHP with a bash heredoc (`<<EOF`).** On this Windows/MSYS shell a
+  quoted heredoc still eats `\\` in a string literal and expands `$path`, giving a *bogus*
+  `SyntaxError` at the wrong line. Write the helper to a file (`build/<name>.py`) via the editor tool
+  or a single-quoted `printf`, then run it. Full pitfall (incl. the `chr(92)` recipe):
+  `mcp-ai-wpoos-test-suite/reference/shell-harness-pitfalls.md`.
 
 ## 7. Known findings (do not re-litigate, do act on them)
 

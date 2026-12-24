@@ -72,7 +72,7 @@ fi
 ```
 
 **Result:** The base version ZIP now has the correct structure:
-```
+```text
 mcp-ai-wpoos-base/
 ├── mcp-ai-wpoos-base.php    ← Main plugin file (matches folder name)
 ├── mcp-ai-wpoos.php          ← Core plugin logic
@@ -202,7 +202,7 @@ unzip -p build/mcp-ai-wpoos-base-1.0.0.zip mcp-ai-wpoos-base/readme.txt | head -
 
 - [Build Artifacts Clarification](../common/BUILD-ARTIFACTS-CLARIFICATION.md)
 - [Release Checklist](RELEASE_CHECKLIST.md)
-- [Architecture Quick Reference](../../architecture/core/ARCHITECTURE_QUICK_REFERENCE.md)
+- [Architecture Quick Reference](../../../developer/architecture/core/ARCHITECTURE_QUICK_REFERENCE.md)
 
 ## 🎯 Summary
 

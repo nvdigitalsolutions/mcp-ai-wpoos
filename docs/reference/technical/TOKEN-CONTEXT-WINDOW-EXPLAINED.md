@@ -41,7 +41,7 @@ Every AI request uses tokens from five different sources:
 
 For a **16,000 token** context window on a high-tier workload:
 
-```
+```text
 System Prompt:        500 tokens  (  3%)
 Conversation History: 2,000 tokens (12.5%)
 User Input:          1,000 tokens ( 6.25%)
@@ -173,7 +173,7 @@ add_filter( 'wp_mcp_ai_resource_max_tokens', function( $max_tokens, $tier ) {
 
 ## See Also
 
-- [Orchestration Layer Architecture](../../architecture/orchestration/ORCHESTRATION-LAYER-ARCHITECTURE.md)
+- [Orchestration Layer Architecture](../../developer/architecture/orchestration/ORCHESTRATION-LAYER-ARCHITECTURE.md)
 - [Token Management](../../features/performance/token-management.md)
 - [Token Counting](token-counting.md)
 - [High Token Tool Handling](../../features/tools/presets/high-token-tool-handling.md)

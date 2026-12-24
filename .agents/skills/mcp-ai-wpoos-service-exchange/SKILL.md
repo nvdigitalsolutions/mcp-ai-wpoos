@@ -14,7 +14,7 @@ description: "Operational guide for the NV oOS Service Exchange (Proposal 143): 
   runtime-only tree, dependencies stripped).
 - **Docs:** Proposal `docs/project/proposals/143-expert-service-exchange-proposal.md`;
   plan `143-expert-service-exchange-implementation-plan.md`;
-  format `docs/service-blueprint-v1.md`;
+  format `docs/features/service-blueprint-v1.md`;
   runbook `docs/operations/deployment/service-exchange-velocity-setup.md`;
   API evidence `docs/operations/deployment/cloudways-api-verification-spike.md`.
 - **Tests today:** 100 `node --test` server tests, 11 vitest UI tests, and a
@@ -60,7 +60,7 @@ the portability engine (`format: "nvoos-assistant"`, `format_version: 1`,
 `assistants[].title`); the Exchange validates the envelope + manifest only.
 
 Rules (validator `server/blueprint/validate.js`, schema
-`blueprints/schema.json`, spec `docs/service-blueprint-v1.md`):
+`blueprints/schema.json`, spec `docs/features/service-blueprint-v1.md`):
 
 - `blueprint_version: 1`; unknown keys rejected; `_meta` is the only free-form
   escape.
@@ -78,7 +78,7 @@ Rules (validator `server/blueprint/validate.js`, schema
 Seeds: `blueprints/*.json` (5 professions). To add one: export a real bundle
 from staging (`wp mcp-ai assistant export <id>`), wrap it in a manifest,
 validate via `node --test server/blueprint/seeds.test.js`, then list it in
-`docs/service-blueprint-v1.md` §6.
+`docs/features/service-blueprint-v1.md` §6.
 
 ## Provisioning steps and tiers
 

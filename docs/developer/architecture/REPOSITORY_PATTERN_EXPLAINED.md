@@ -179,7 +179,7 @@ $all_settings = $repo->get_all();
 
 ### Architecture Flow
 
-```
+```text
 Controller (REST/AJAX)
     ↓
 Service (Business Logic)
@@ -299,7 +299,7 @@ The repository layer is being added **incrementally**:
 4. **Backward Compatibility**: Existing code continues to work during transition
 
 **Current Architecture State**:
-```
+```text
 ✅ Service Layer: 6 services (complete)
 ⚠️  Repository Layer: 3 of ~8 repositories (38% complete)
 ✅ DI Container: Fully implemented
@@ -414,5 +414,5 @@ $result = $service->process_chat( $messages, 123 );
 ---
 
 For complete technical details, see:
-- **Full Guide**: [COPILOT_ARCHITECTURE_GUIDE.md](../../../architecture/core/COPILOT_ARCHITECTURE_GUIDE.md) - Section 9
-- **Quick Reference**: [ARCHITECTURE_QUICK_REFERENCE.md](../../../architecture/core/ARCHITECTURE_QUICK_REFERENCE.md)
+- **Full Guide**: [COPILOT_ARCHITECTURE_GUIDE.md](core/COPILOT_ARCHITECTURE_GUIDE.md) - Section 9
+- **Quick Reference**: [ARCHITECTURE_QUICK_REFERENCE.md](core/ARCHITECTURE_QUICK_REFERENCE.md)

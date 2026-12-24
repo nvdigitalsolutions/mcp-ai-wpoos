@@ -43,7 +43,7 @@ The compiled bundle is output to `assets/dist/docs-hub.js` and `assets/dist/docs
 
 ## Shortcode
 
-```
+```text
 [nvoos_docs section="all" theme="auto" search="true" sidebar="true" home="readme"]
 ```
 
@@ -59,7 +59,7 @@ The compiled bundle is output to `assets/dist/docs-hub.js` and `assets/dist/docs
 
 ### Example — user-facing docs only
 
-```
+```text
 [nvoos_docs section="base" theme="light" home="getting-started"]
 ```
 
@@ -419,7 +419,7 @@ When the `[nvoos_docs]` shortcode is present on a page but public access is disa
 
 ## Technical Architecture
 
-```
+```text
 addons/docs-hub/
 ├── nvoos-docs-hub.php          ← Plugin entry (constants, require_once, boot)
 ├── includes/

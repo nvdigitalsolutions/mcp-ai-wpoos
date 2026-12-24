@@ -11,7 +11,7 @@ The **Tools Manager** is a comprehensive interface for viewing and managing all 
 3. The **Tools Manager** subtab is shown by default
 
 Alternatively, you can access it directly via URL:
-```
+```text
 /wp-admin/admin.php?page=wp-mcp-ai-dashboard&tab=tools&subtab=tools_manager
 ```
 
@@ -256,7 +256,7 @@ function_exists( 'rank_math' )
 
 - [Tool Reference](../../../reference/tools/tool-reference.md) - Complete list of all ~1,747 tools (~360 base + ~1,388 Pro; live registry authoritative) with examples
 - [Tool Grouping](../../../reference/tools/tool-grouping.md) - Detailed categorization system
-- [Tool Selection Presets](../../user/assistants/tool-selection-presets.md) - Pre-configured tool sets for assistants
+- [Tool Selection Presets](../../user-guides/assistants/tool-selection-presets.md) - Pre-configured tool sets for assistants
 - [High Token Tool Handling](../../../features/tools/presets/high-token-tool-handling.md) - Managing resource-intensive tools
 - [TOOL-TOKEN-LIMITS.md](../../../reference/tools/TOOL-TOKEN-LIMITS.md) - Token usage limits per tool
 

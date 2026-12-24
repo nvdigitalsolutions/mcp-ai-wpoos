@@ -245,7 +245,7 @@ If any row differs, update proposal §4 before executing, not after.
 
 ### 1.1 Move, don't rewrite
 
-```
+```text
 addons/nvoos-astro-bridge/src/lib/mcp-client.ts      →  packages/nvoos-mcp-client/src/client.ts
 addons/nvoos-astro-bridge/src/lib/__tests__/mcp-client.test.ts  →  packages/nvoos-mcp-client/test/wire.test.ts
 addons/nvoos-astro-bridge/src/LICENSE                →  packages/nvoos-mcp-client/LICENSE   (drop "(`src/` only)")

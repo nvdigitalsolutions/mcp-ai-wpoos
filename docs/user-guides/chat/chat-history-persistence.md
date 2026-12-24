@@ -66,7 +66,7 @@ This localStorage persistence works **in addition to** the existing JetEngine st
 
 ### Flow Diagram
 
-```
+```text
 User sends message
        ↓
 Saved to localStorage (immediate)
@@ -157,7 +157,7 @@ If localStorage quota is exceeded:
 ### Browser Console Errors
 
 Enable browser console to see any localStorage errors:
-```
+```text
 F12 → Console tab
 ```
 

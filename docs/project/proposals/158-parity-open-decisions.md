@@ -166,7 +166,7 @@ single-estate deployment and the wrong shape for this one.
 
 ### 4.3 The shape
 
-```
+```text
 nvoos_estate_domains
   id            bigint
   tenant_id     string(64)   indexed

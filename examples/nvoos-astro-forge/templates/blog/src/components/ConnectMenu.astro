@@ -1,0 +1,228 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview Connect AI menu for the forged site header (Proposal 216).
+ *
+ * Ported from the docs-hub header ConnectMenu (addons/docs-hub
+ * src/components/ConnectMenu.tsx) to the static/markdown surface of a forged
+ * site: a header button that opens a menu to copy the site MCP endpoint and
+ * its `claude mcp add` install command, open llms.txt, and open the current
+ * page as Markdown. Renders only when the site has an MCP surface
+ * (`manifest.mcp.enabled`).
+ *
+ * Uses delegated listeners (document-level) so the control survives the
+ * ClientRouter's navigation swaps — the ThemeToggle lesson (Proposal 104
+ * Defect A).
+ */
+interface ManifestMcp {
+	enabled: boolean;
+	url: string;
+	installCommand: string;
+}
+
+interface Props {
+	mcp: ManifestMcp;
+}
+
+const { mcp } = Astro.props;
+const markdownPath = Astro.url.pathname.replace(/\/+$/, '');
+const markdownUrl = markdownPath === '' ? '/index.md' : `${markdownPath}.md`;
+---
+
+<div class="connect-ai" data-connect-ai>
+	<button
+		type="button"
+		class="connect-ai__toggle"
+		data-connect-trigger
+		aria-haspopup="menu"
+		aria-expanded="false"
+		data-mcp-url={mcp.url}
+		data-install-command={mcp.installCommand}
+	>
+		Connect AI
+	</button>
+	<div class="connect-ai__menu" data-connect-menu role="menu" aria-label="Connect AI" hidden>
+		<button type="button" role="menuitem" class="connect-ai__item" data-connect-copy="mcp">
+			Copy MCP server URL
+		</button>
+		<button type="button" role="menuitem" class="connect-ai__item" data-connect-copy="install">
+			Copy install command
+		</button>
+		<a role="menuitem" class="connect-ai__item" href="/llms.txt" target="_blank" rel="noopener noreferrer">
+			View llms.txt
+		</a>
+		<a role="menuitem" class="connect-ai__item" href={markdownUrl} target="_blank" rel="noopener noreferrer">
+			View this page as Markdown
+		</a>
+	</div>
+</div>
+
+<style>
+	.connect-ai {
+		position: relative;
+	}
+
+	.connect-ai__toggle {
+		border: 1px solid var(--forge-header-ink, var(--forge-line));
+		background: transparent;
+		color: var(--forge-header-ink, var(--forge-ink));
+		font: inherit;
+		font-size: 0.85rem;
+		padding: 0.25rem 0.6rem;
+		border-radius: var(--forge-radius);
+		cursor: pointer;
+	}
+
+	.connect-ai__toggle:hover,
+	.connect-ai__toggle[aria-expanded='true'] {
+		background: var(--forge-surface-alt);
+	}
+
+	.connect-ai__menu {
+		position: absolute;
+		top: calc(100% + 0.35rem);
+		right: 0;
+		min-width: 14rem;
+		display: flex;
+		flex-direction: column;
+		padding: 0.25rem;
+		background: var(--forge-surface);
+		border: 1px solid var(--forge-line);
+		border-radius: var(--forge-radius);
+		box-shadow: 0 6px 16px rgb(0 0 0 / 0.12);
+		z-index: 60;
+	}
+
+	.connect-ai__menu[hidden] {
+		display: none;
+	}
+
+	.connect-ai__item {
+		display: block;
+		padding: 0.4rem 0.6rem;
+		border: 0;
+		background: transparent;
+		color: var(--forge-ink);
+		font: inherit;
+		font-size: 0.85rem;
+		text-align: left;
+		text-decoration: none;
+		border-radius: calc(var(--forge-radius) * 0.75);
+		cursor: pointer;
+		white-space: nowrap;
+	}
+
+	.connect-ai__item:hover,
+	.connect-ai__item:focus-visible {
+		background: var(--forge-surface-alt);
+	}
+</style>
+
+<script>
+	async function copyText(text: string): Promise<boolean> {
+		try {
+			if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+				await navigator.clipboard.writeText(text);
+				return true;
+			}
+		} catch {
+			/* fall through to the selection fallback */
+		}
+		try {
+			const area = document.createElement('textarea');
+			area.value = text;
+			area.setAttribute('readonly', '');
+			area.style.position = 'fixed';
+			area.style.opacity = '0';
+			document.body.appendChild(area);
+			area.select();
+			const ok = typeof document.execCommand === 'function' && document.execCommand('copy');
+			document.body.removeChild(area);
+			return ok;
+		} catch {
+			return false;
+		}
+	}
+
+	function closeAll(except?: Element | null): void {
+		document.querySelectorAll<HTMLElement>('[data-connect-ai]').forEach((root) => {
+			if (except && root === except) return;
+			const menu = root.querySelector<HTMLElement>('[data-connect-menu]');
+			const trigger = root.querySelector<HTMLButtonElement>('[data-connect-trigger]');
+			if (menu) menu.hidden = true;
+			if (trigger) trigger.setAttribute('aria-expanded', 'false');
+		});
+	}
+
+	function focusItem(root: Element, delta: number): void {
+		const items = Array.from(root.querySelectorAll<HTMLElement>('[role="menuitem"]'));
+		if (items.length === 0) return;
+		const idx = items.indexOf(document.activeElement as HTMLElement);
+		const next = idx < 0 ? 0 : (idx + delta + items.length) % items.length;
+		items[next]?.focus();
+	}
+
+	// Delegated on document: survives ClientRouter swaps (Proposal 104 Defect A).
+	document.addEventListener('click', (event) => {
+		const target = event.target as Element | null;
+		if (!target) return;
+
+		const trigger = target.closest<HTMLButtonElement>('[data-connect-trigger]');
+		if (trigger) {
+			const root = trigger.closest('[data-connect-ai]');
+			const menu = root?.querySelector<HTMLElement>('[data-connect-menu]');
+			if (!root || !menu) return;
+			const willOpen = menu.hidden;
+			closeAll(root);
+			menu.hidden = !willOpen;
+			trigger.setAttribute('aria-expanded', String(willOpen));
+			if (willOpen) menu.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+			return;
+		}
+
+		const copyItem = target.closest<HTMLButtonElement>('[data-connect-copy]');
+		if (copyItem) {
+			const root = copyItem.closest('[data-connect-ai]');
+			const trigger = root?.querySelector<HTMLButtonElement>('[data-connect-trigger]');
+			if (!root || !trigger) return;
+			const kind = copyItem.dataset.connectCopy;
+			const text =
+				kind === 'install'
+					? trigger.dataset.installCommand ?? ''
+					: trigger.dataset.mcpUrl ?? '';
+			const original = copyItem.textContent ?? '';
+			void copyText(text).then((ok) => {
+				copyItem.textContent = ok ? 'Copied!' : 'Copy failed';
+				setTimeout(() => {
+					copyItem.textContent = original;
+				}, 2000);
+			});
+			return;
+		}
+
+		if (!target.closest('[data-connect-ai]')) {
+			closeAll();
+		}
+	});
+
+	document.addEventListener('keydown', (event) => {
+		const openMenu = document.querySelector<HTMLElement>('[data-connect-menu]:not([hidden])');
+		if (!openMenu) return;
+		const root = openMenu.closest('[data-connect-ai]');
+		if (!root) return;
+		const trigger = root.querySelector<HTMLButtonElement>('[data-connect-trigger]');
+		if (event.key === 'Escape') {
+			openMenu.hidden = true;
+			trigger?.setAttribute('aria-expanded', 'false');
+			trigger?.focus();
+		} else if (event.key === 'ArrowDown') {
+			event.preventDefault();
+			focusItem(root, 1);
+		} else if (event.key === 'ArrowUp') {
+			event.preventDefault();
+			focusItem(root, -1);
+		}
+	});
+
+	document.addEventListener('astro:after-swap', () => closeAll());
+</script>

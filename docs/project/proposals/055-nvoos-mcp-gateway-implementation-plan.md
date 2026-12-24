@@ -182,7 +182,7 @@ real site — the media-worker test style):
 
 ## File Manifest
 
-```
+```text
 addons/mcp-gateway/                    ← NEW (media-worker anatomy)
 ├── package.json
 ├── README.md

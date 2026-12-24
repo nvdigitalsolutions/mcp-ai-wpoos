@@ -26,7 +26,7 @@ define('WP_DEBUG_DISPLAY', false); // Keep false to avoid breaking AJAX
 4. Look for these messages:
 
 #### ✅ Expected Success Messages:
-```
+```text
 OrchestrationDashboard: Initializing... {ajaxUrl: "...", nonce: "..."}
 OrchestrationDashboard: Configuration loaded successfully
 OrchestrationDashboard: Loading dashboard data...
@@ -37,21 +37,21 @@ OrchestrationDashboard: Updating dashboard with data {...}
 #### ❌ Possible Error Messages:
 
 **Configuration Not Loaded:**
-```
+```text
 OrchestrationDashboard: Configuration not loaded properly {}
 ```
 **Cause:** `wpMcpAiOrchestration` is not defined
 **Fix:** Scripts not enqueued properly (see step 3)
 
 **AJAX Error:**
-```
+```text
 Failed to load dashboard data: {status: "error", error: "...", response: "..."}
 ```
 **Cause:** AJAX endpoint failing
 **Fix:** Check PHP error log (see step 4)
 
 **Data Load Failed:**
-```
+```text
 Dashboard data load failed: {success: false, ...}
 ```
 **Cause:** PHP function returning error
@@ -72,7 +72,7 @@ In browser developer tools:
 
 #### If Files Return 404:
 The assets are not being enqueued. Check PHP error log for:
-```
+```text
 Orchestration Dashboard: Hook=nvoos-pro-dashboard_page_mcp-ai-orchestration-pro, Is orchestration page=YES
 ```
 
@@ -85,12 +85,12 @@ Location: Usually `/wp-content/debug.log` when `WP_DEBUG_LOG` is enabled
 #### Look for these messages:
 
 **Asset Enqueuing:**
-```
+```text
 Orchestration Dashboard: Hook=nvoos-pro-dashboard_page_mcp-ai-orchestration-pro, GET page=mcp-ai-orchestration-pro, Is orchestration page=YES
 ```
 
 **AJAX Errors:**
-```
+```text
 PHP Fatal error: Uncaught Error: Call to undefined function...
 ```
 
@@ -279,7 +279,7 @@ Dependencies are correctly specified in `wp_enqueue_script()` calls.
 
 ### AJAX Flow
 
-```
+```text
 Page Load
 ↓
 JavaScript Init → Check Config → Start Auto-Refresh

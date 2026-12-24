@@ -482,6 +482,15 @@ describe( 'the committed ECA profile', () => {
 		expect( css ).toContain( 'background: var(--forge-card, var(--forge-surface))' );
 	} );
 
+	it( 'sets the section nav and breadcrumb at the body scale, not the small scale', async () => {
+		// Both rows sit directly under one another at the top of the page; at the
+		// 14px small scale they read as a crowded cluster. They use the body scale
+		// so the nav and breadcrumb are legible above the H1.
+		const css = ecaRouteFiles( await load() ).find( ( file ) => file.path === 'src/styles/eca.css' )?.content ?? '';
+		expect( css ).toMatch( /\.eca-subnav \{[^}]*font-size: var\(--forge-scale-body\)/ );
+		expect( css ).toMatch( /\.eca-crumbs \{[^}]*font-size: var\(--forge-scale-body\)/ );
+	} );
+
 	it( 'renders the calendar as counts, not a wall of links', async () => {
 		// The month grid used to list every activity in every cell: 645 links across
 		// 147 cells, 13 in the busiest, 17,611px tall on a phone. A cell now carries
@@ -606,6 +615,33 @@ describe( 'ecaDataPages — which pages become data views', () => {
 		const pages = ecaDataPages( profile() );
 		expect( pages.map( ( page ) => page.slug ) ).toContain( 'junior-school-list' );
 		expect( pages.map( ( page ) => page.slug ) ).not.toContain( 'select-list' );
+	} );
+} );
+
+describe( 'the activity detail accessibility (Proposal 216 P1)', () => {
+	const detail = (): string =>
+		ecaRouteFiles( {
+			url: 'https://school.test',
+			collections: [],
+			eca: { basePath: '/activities', schoolName: 'Test School' },
+		} ).find( ( file ) => file.content.includes( 'const hasInstance =' ) )?.content ?? '';
+
+	it( 'renders an explicit fallback when the facts block is empty, not an empty <dl>', () => {
+		// Never-invent (163 §3.1): an unauthenticated meta payload yields zero
+		// facts; an empty <dl> reads as a rendering fault.
+		const content = detail();
+		expect( content ).toContain( 'const hasFacts = facts.length > 0;' );
+		expect( content ).toContain( 'hasFacts ? (' );
+		expect( content ).toContain(
+			'The school has not published the timetable facts for this activity yet.'
+		);
+	} );
+
+	it( 'associates the booking note with the CTA via aria-describedby', () => {
+		const content = detail();
+		expect( content ).toContain( 'const bookingNoteId = ' );
+		expect( content ).toContain( 'aria-describedby={ record.pricing.paid && ecaConfig.booking?.note ? bookingNoteId : undefined }' );
+		expect( content ).toContain( 'id={ bookingNoteId }' );
 	} );
 } );
 

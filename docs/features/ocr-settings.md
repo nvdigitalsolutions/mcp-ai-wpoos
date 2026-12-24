@@ -7,7 +7,7 @@ This document describes the new OCR (Optical Character Recognition) settings add
 ## Location
 
 The OCR settings are available at:
-```
+```text
 WordPress Admin → Document Templates → Settings
 URL: /wp-admin/edit.php?post_type=mcp_ai_doc_tpl&page=document-generation-settings
 ```
@@ -205,7 +205,7 @@ if ( empty( $main_settings['ollama_endpoint'] ) ) {
 ## Testing
 
 Comprehensive tests have been added in:
-```
+```text
 addons/pro/tests/test-ocr-settings.php
 ```
 

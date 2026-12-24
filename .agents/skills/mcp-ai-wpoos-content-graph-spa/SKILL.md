@@ -102,6 +102,129 @@ Adding a NEW id to the explorer markup requires the same id in the page's
 JSX toolbar (mirror `SettingsPage.php`), or the delegated document handlers
 silently never fire.
 
+## Continuous lens experience (Proposal 231, plugin 1.1.0)
+
+The explorer gained six additive, opt-in capabilities in 1.1.0 — all DOM/
+Cytoscape/CSS inside the existing explorer, **not a separate app**:
+
+| Capability | Setting(s) | JS / class hooks |
+|---|---|---|
+| Lens (present) mode | `visual_lens_enabled` | `#nvoos-content-graph-lens-btn`, `#nvoos-content-graph-lens-pill` (Fit/Exit), body class `nvoos-cg-lens-active`, `F` toggles / `Esc` exits |
+| Depth-field focus | `visual_depth_focus` | `cg-dim` / `cg-near` / `cg-focus` classes; no dimming on graphs ≤30 nodes |
+| View presets | `views` in `visual_config()`; `nvoos_content_graph/views` filter; `Tokens::default_views()` / `sanitize_view()` | `#nvoos-content-graph-view-select`, `V` cycles; `applyView()` |
+| Basis chips | `visual_color_by` (type/community/degree) | `#nvoos-content-graph-basis-chips` |
+| Cluster LoD | `visual_cluster_mode` (`off\|label`), `_collapse_below`/`_expand_above` | `cg-cluster-member` on zoom band (uses `community_id`) |
+| Auto-pilot tour | `visual_tour_enabled`, `visual_tour_interval_ms` (off by default, reduced-motion gated) | `#nvoos-content-graph-tour-btn`, `cg-tour`; cancels on input |
+
+- Frontend parity: `[nvoos_graph]`/block atts `lens`, `depth_focus`.
+- `visual_config()` now also returns `lens_enabled`, `depth_focus`, `cluster_mode`,
+  `cluster_collapse_below`, `cluster_expand_above`, `tour_enabled`, `tour_interval_ms`,
+  `views` — add all of them to any mirror/consumer's type.
+- **wp.org:** every wave keeps Guideline 7 (no new `wp_remote_*`) and Guideline 8
+  (no new CDN); no new bundled dependency. Per-release gate:
+  `plugins/nvoos-content-graph/.wordpress-org/WPORG-RELEASE-COMPLIANCE-CHECKLIST.md`.
+
+### The two 065 npm packages are now published
+
+`@nvdigitalsolutions/nvoos-graph-theme` and
+`@nvdigitalsolutions/nvoos-content-graph-client` are on npm at **1.1.0** (MIT,
+zero deps). They power an optional Velocity **graph-showcase** template
+(`examples/nvoos-astro-forge/templates/graph-showcase/`, `templates/graph-showcase`
+= stage built on the two packages + Cytoscape; `npm run check` = deps preflight +
+`astro check`). The `forge` template is selected via `--template templates/graph-showcase`.
+
+**Astro gotcha learned:** a `<script src="../scripts/showcase.js">` relative
+src is NOT bundled by Astro — the build emits only `index.html` and the stage
+script silently vanishes. Use a static module import inside a `<script>`
+block (`import '../scripts/showcase.js';`) so Vite bundles it (and its npm
+imports: Cytoscape + the two packages). Expect a Vite “>500 kB chunk”
+warning — Cytoscape is the bulk.
+
+## Standalone-plugin PHPUnit in Docker (no vendor in the container)
+
+`oos-wp` mounts `/F/GITHUB/mcp-ai-wpoos` (main checkout), **not** this worktree,
+and the content-graph plugin has **no committed vendor/**. To run its suite:
+
+1. Host: `cd plugins/nvoos-content-graph && composer install` (PHPUnit 9.6 +
+   wp-phpunit 7.0.2 into the plugin's own `vendor/`).
+2. Tar the plugin (exclude `node_modules`/`vendor`/`.git`) into the container
+   at `/tmp/nvoos-cg-test`, then tar the host `vendor/` in beside it.
+3. Run: `WP_CORE_DIR=/var/www/html WP_DB_HOST=oos-wp-db WP_DB_NAME=wordpress_test
+   WP_DB_USER=wordpress WP_DB_PASSWORD=wordpress
+   WP_PHPUNIT__TESTS_CONFIG=/var/www/html/wp-content/plugins/mcp-ai-wpoos/tests/wp-tests-config.php
+   WP_TESTS_DIR=/tmp/nvoos-cg-test/vendor/wp-phpunit/wp-phpunit` then
+   `vendor/bin/phpunit --testsuite=Unit --no-coverage` from `/tmp/nvoos-cg-test`.
+   (`WP_PHPUNIT__TESTS_CONFIG` is required — bare wp-phpunit dies with
+   “required constants not defined … WP_TESTS_DOMAIN”.)
+4. `phpcbf` inside the container rewrites temp files only — tar the fixed
+   files back (`docker exec … tar -cf - <files>` | `tar -xf -` in the worktree)
+   or re-run phpcbf on the host. Structural array-alignment warnings from new
+   `visual_defaults()` keys are auto-fixable (`phpcbf`).
+
+Evidence 2026-12-24: **167 Unit + 34 Integration pass**; phpcs 0 err / 0 warn on
+the changed PHP after phpcbf.
+
+## 1.1.0 release-time lessons (2026-12-24)
+
+**Never nest a `<button>` inside a `<button>`.** The 1.1.0 lens pill was written
+as `<button id="nvoos-content-graph-lens-pill">…<button data-lens-action="exit"></button></button>`.
+The HTML parser closes the outer button at the first inner one, so the Fit/Exit
+buttons get **ejected** out of the pill (they land as siblings under
+`.nvoos-cg-explorer-body`). The delegated handler (scoped to
+`#…lens-pill [data-lens-action]`) then never matches and the controls are dead
+in a real browser — while phpcs, PCP, `php -l` and the PHPUnit suite are all
+green. Fix: make the pill a non-button container (`<div role="group" aria-label>`);
+the CSS (`display: inline-flex`) already works on a div. This is the same class
+as the wporg-submission skill's bug classes — a DOM structure defect no static
+gate sees. Verify with a probe: `document.querySelectorAll('#…pill [data-lens-action]').length`
+must be > 0 (and equal the number of buttons).
+
+**Version sweep covers more than the header + readme.** A 1.1.0 bump drifted in
+three places the static gates do not compare: `NVOOS_CONTENT_GRAPH_VERSION` in
+`nvoos-content-graph.php` (still `1.0.13`), the POT `Project-Id-Version`, and
+the `.wordpress-org/README.md` runbook examples. Sweep them all on every
+increment:
+
+```sh
+cd plugins/nvoos-content-graph
+grep -n "NVOOS_CONTENT_GRAPH_VERSION\|Version:" nvoos-content-graph.php
+ls build/nvoos-content-graph-v*.zip      # then run bin/build-nvoos-content-graph.sh
+grep -n "Stable tag\|Project-Id-Version" readme.txt languages/nvoos-content-graph.pot
+```
+
+**Regenerate the POT with `wp i18n make-pot` (the plugin has no pot script).**
+Stage the plugin (exclude vendor/node_modules/tests/docs) to a temp dir, run
+`wordpress:cli-php8.2` → `wp i18n make-pot . languages/nvoos-content-graph.pot --domain=nvoos-content-graph --exclude=…`.
+1.1.0 went 605 → 630 msgids (+25 strings: Lens / Tour / basis chips). Confirm
+msgid count did not drop, and `Project-Id-Version` matches the header.
+
+**`changelog.txt` is a tri-sync item.** Adding `/changelog.txt` to `.distignore`
+is not enough — also add `--exclude 'changelog.txt'` to
+`bin/build-nvoos-content-graph.sh` and the rsync list in
+`.github/workflows/build-nvoos-content-graph.yml`. The build script's
+`rm -f build/nvoos-content-graph-v*.zip` deletes the previous tracked ZIP, which
+is intended for a release build (keep the delete; add the new ZIP + `.sha256`
+with `git add -f`, since `build/*.zip` is globally gitignored).
+
+**Screenshot capture for the new features — a clean throwaway stack.** The QA
+site (`localhost:8000`) does not carry this plugin; spin up a throwaway WP
+(scratch DB + named volume + `wordpress:php8.2-apache` on a spare port),
+`docker cp` the worktree plugin in, activate (plugin-only — doubles as
+Guideline 16 evidence), seed with `blueprints/seed-content.php`
+(`wp eval 'require "/var/www/html/seed.php"; nvoos_cg_demo_seed();'` — copy the
+seed onto the **shared volume**, not the container's /tmp, or a second
+container can't see it), then build the graph via
+`do_action('nvoos_content_graph/initial_build')` (50 nodes / 256 edges).
+
+- **The tour is off by default** (`visual_tour_enabled` = 0). A capture script
+  must set it (`update_option` `visual_tour_enabled=1`, `visual_cluster_mode=label`)
+  or the Tour button no-ops (`tourAllowed()` gated).
+- Lens exit is the pill's `[data-lens-action="exit"]`, not the toolbar button
+  (hidden while lens is active).
+- Capture script: `bin/capture-nvoos-content-graph-lens-screenshots.js`
+  (screenshots 7–9 = Lens, view presets/basis chips, auto-pilot tour).
+  Read each PNG back before committing; clip math can succeed on a blank region.
+
 ## CI notes
 
 - Both content-graph workflows use `shivammathur/setup-php` with
@@ -109,8 +232,8 @@ silently never fire.
   without failing the step — each has an "Ensure WP-CLI is available"
   phar-fallback step; keep it when adding steps (see test-suite skill).
 - The plugin's own test suites run via the test-suite skill's Docker recipe
-  (isolated DB `wordpress_test_nvooscg` pattern); expected sizes ~163 Unit +
-  ~27 Integration tests.
+  (isolated DB `wordpress_test_nvooscg` pattern); expected sizes ~167 Unit +
+  ~34 Integration tests (1.1.0).
 
 ## PR state (2026-10-11)
 

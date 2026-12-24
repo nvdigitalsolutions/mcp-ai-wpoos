@@ -34,7 +34,7 @@ Console logging has been enhanced for the embedded chat client to help diagnose 
 
 You should immediately see logs showing the embedded client was created:
 
-```
+```text
 [NV oOS Embedded Client] Created new instance: {
   instanceId: "chat-123-1234567890-abcdefghi",
   hasSystemPrompt: true,
@@ -61,7 +61,7 @@ Type a message in the chat and press send. You should see:
 
 #### Model Initialization Logs (First Time Only)
 
-```
+```text
 [NV oOS Embedded Client] ===== STARTING MODEL CONTEXT INITIALIZATION =====
 [NV oOS Embedded Client] Initializing model context for instance: {
   instanceId: "chat-123-...",
@@ -72,7 +72,7 @@ Type a message in the chat and press send. You should see:
 }
 ```
 
-```
+```text
 [NV oOS Embedded Client] Full system prompt for initialization: {
   systemPromptLength: 156,
   systemPromptPreview: "You are a helpful assistant...",
@@ -80,7 +80,7 @@ Type a message in the chat and press send. You should see:
 }
 ```
 
-```
+```text
 [NV oOS Embedded Client] Sending initialization messages to model: {
   messageCount: 2,
   hasSystemMessage: true,
@@ -90,7 +90,7 @@ Type a message in the chat and press send. You should see:
 }
 ```
 
-```
+```text
 [NV oOS Embedded Client] ===== MODEL CONTEXT INITIALIZATION COMPLETE =====
 ```
 
@@ -101,7 +101,7 @@ Type a message in the chat and press send. You should see:
 
 #### Message Preparation Logs
 
-```
+```text
 [NV oOS] ===== PREPARING SYSTEM PROMPT FOR EMBEDDED CLIENT =====
 [NV oOS] Prepended system prompt from assistant config: {
   systemPromptLength: 156,
@@ -113,7 +113,7 @@ Type a message in the chat and press send. You should see:
 }
 ```
 
-```
+```text
 [NV oOS] ===== FORMATTED MESSAGES FOR EMBEDDED CLIENT =====
 [NV oOS] Formatted messages for embedded client: {
   messageCount: 2,
@@ -134,7 +134,7 @@ Type a message in the chat and press send. You should see:
 
 #### Streaming Completion Logs
 
-```
+```text
 [NV oOS Embedded Client] ===== STARTING STREAMING COMPLETION =====
 [NV oOS Embedded Client] Request details: {
   instanceId: "chat-123-...",
@@ -146,7 +146,7 @@ Type a message in the chat and press send. You should see:
 }
 ```
 
-```
+```text
 [NV oOS Embedded Client] System prompt detected in messages: {
   hasSystemPrompt: true,
   systemPromptLength: 156,
@@ -171,7 +171,7 @@ For subsequent messages, you'll see the same "PREPARING SYSTEM PROMPT" and "STRE
 ### Issue: No System Prompt in Messages
 
 If you see:
-```
+```text
 [NV oOS Embedded Client] WARNING: No system prompt in messages for instance: {
   instanceId: "chat-123-...",
   hasStoredPrompt: true,
@@ -187,7 +187,7 @@ If you see:
 ### Issue: System Prompt Mismatch
 
 If you see:
-```
+```text
 matchesStoredPrompt: false
 ```
 
@@ -198,7 +198,7 @@ matchesStoredPrompt: false
 ### Issue: Missing Professional Prompt
 
 If you configured a professional prompt but see:
-```
+```text
 hasProfessionalPrompt: false
 ```
 
@@ -209,7 +209,7 @@ hasProfessionalPrompt: false
 ### Issue: Missing Knowledge Context
 
 If you configured memory files but see:
-```
+```text
 hasKnowledge: false
 hasKnowledgeContext: false
 ```
@@ -231,7 +231,7 @@ To filter logs in the browser console:
 
 Here's the complete expected flow for the first message:
 
-```
+```text
 1. [NV oOS Embedded Client] Created new instance: {...}
 2. [NV oOS] sendChatEmbeddedInternal called with client instance: chat-123-...
 3. [NV oOS] Model not loaded, loading model: Llama-3.2-1B-Instruct-q4f16_1-MLC
@@ -280,7 +280,7 @@ The embedded chat client is working correctly when:
 
 ## Related Documentation
 
-- [QUICK_REFERENCE.md](QUICK_REFERENCE.md) - Quick reference for the plugin
+- [QUICK_REFERENCE.md](../../QUICK_REFERENCE.md) - Quick reference for the plugin
 - [assistant-configuration.md](assistant-configuration.md) - How to configure assistants
 - [embedded-provider.md](embedded-provider.md) - Embedded provider documentation
 

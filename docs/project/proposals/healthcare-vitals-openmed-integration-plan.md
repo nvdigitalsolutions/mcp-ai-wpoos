@@ -22,7 +22,7 @@ OpenMed is a local-first clinical NLP library with 1,000+ specialized NER models
 
 **Design:**
 
-```
+```text
 class WP_MCP_AI_OpenMed_Client {
     const SETTINGS_OPTION = 'wp_mcp_ai_openmed_settings';
 
@@ -407,7 +407,7 @@ Runs a compliance check on stored health records:
 
 ### New Files
 
-```
+```text
 addons/pro/includes/tools/healthcare/
 ├── class-wp-mcp-ai-openmed-client.php             # Phase 1 — HTTP client
 ├── class-wp-mcp-ai-vitals-measurement-registry.php # Phase 4 — declarative registry
@@ -422,7 +422,7 @@ addons/pro/includes/tools/healthcare/
 
 ### Modified Files
 
-```
+```text
 addons/pro/includes/tools/healthcare/
 ├── init.php                              # Phase 1 — load OpenMed client
 ├── vitals/class-wp-mcp-ai-tool-log-vital-signs.php  # Phase 4 — refactor assess_* to registry
@@ -531,7 +531,7 @@ All new tools gate on `wp_mcp_ai_openmed_settings['service_url']` being non-empt
 
 ## Timeline Summary
 
-```
+```text
 Week 1:
   Day 1–3: Phase 1 (Client + Settings) + Phase 4 (Registry)
   Day 3–5: Phase 2 (De-identification tool)

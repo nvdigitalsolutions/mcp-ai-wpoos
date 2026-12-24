@@ -4,7 +4,7 @@
 
 ## Synopsis
 
-```
+```text
 /jobs [--list] [--all] [--cancel=<job_id>] [--status=<status>] [--limit=<n>] [--json]
 ```
 
@@ -23,7 +23,7 @@ List and manage async background jobs. By default shows jobs for the current use
 
 ## Examples
 
-```
+```text
 /jobs
 /jobs --status=failed
 /jobs --all --limit=50

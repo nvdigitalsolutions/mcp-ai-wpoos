@@ -4,7 +4,7 @@
 
 The NV oOS plugin implements a computer-implemented method for managing resource budgets during real-time streaming events. The system automatically detects available server resources and adjusts AI operation parameters accordingly, providing intelligent orchestration for WordPress-based AI operations.
 
-> **📖 Related:** For a comprehensive explanation of how these resource management features differentiate NV oOS from standard SSE and MCP implementations, see [ORCHESTRATION-LAYER-ARCHITECTURE.md](../../architecture/orchestration/ORCHESTRATION-LAYER-ARCHITECTURE.md)
+> **📖 Related:** For a comprehensive explanation of how these resource management features differentiate NV oOS from standard SSE and MCP implementations, see [ORCHESTRATION-LAYER-ARCHITECTURE.md](../../developer/architecture/orchestration/ORCHESTRATION-LAYER-ARCHITECTURE.md)
 
 ## Computer-Implemented Method Architecture
 

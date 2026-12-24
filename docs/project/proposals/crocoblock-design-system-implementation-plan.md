@@ -81,7 +81,7 @@
 
 ## File Inventory (20 files)
 
-```
+```text
 addons/crocoblock-ds/
 ├── nvoos-crocoblock-ds.php                            (entry point, autoloader)
 ├── uninstall.php                                       (cleanup)

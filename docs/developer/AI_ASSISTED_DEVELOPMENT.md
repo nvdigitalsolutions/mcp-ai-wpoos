@@ -26,7 +26,7 @@ This document exists so external reviewers understand the development process an
 
 ### How Changes Are Made
 
-```
+```text
 Human writes task description
          │
          ▼

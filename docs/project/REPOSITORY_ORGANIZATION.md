@@ -17,10 +17,10 @@ The root directory contains only essential documentation and configuration files
 3. **[CONTRIBUTING.md](../CONTRIBUTING.md)** - Contribution guidelines
 
 ### Additional Essential Files (moved to docs/)
-4. **[SECURITY.md](security/SECURITY.md)** - Security policy and vulnerability reporting (in docs/security/)
+4. **[SECURITY.md](../operations/security/SECURITY.md)** - Security policy and vulnerability reporting (in docs/security/)
 5. **[LICENSE](../LICENSE)** - GPLv3 license (in root)
-6. **[BUILD.md](BUILD.md)** - Build and deployment instructions (in docs/)
-7. **[DEPENDENCIES_BUNDLING.md](DEPENDENCIES_BUNDLING.md)** - NPM dependency management guide (in docs/)
+6. **[BUILD.md](releases/BUILD.md)** - Build and deployment instructions (in docs/)
+7. **[DEPENDENCIES_BUNDLING.md](releases/DEPENDENCIES_BUNDLING.md)** - NPM dependency management guide (in docs/)
 8. **[CODEOWNERS](../CODEOWNERS)** - Code ownership and review assignments (in root)
 
 ### Configuration Files
@@ -332,10 +332,10 @@ Files should be in `/examples/` if they are:
 ## 📚 Related Documentation
 
 - **[README.md](../README.md)** - Main plugin documentation
-- **[DOCUMENTATION_INDEX.md](DOCUMENTATION_INDEX.md)** - Complete documentation map (659 files)
-- **[DEPENDENCIES_BUNDLING.md](../DEPENDENCIES_BUNDLING.md)** - NPM dependency management
+- **[DOCUMENTATION_INDEX.md](../DOCUMENTATION_INDEX.md)** - Complete documentation map (659 files)
+- **[DEPENDENCIES_BUNDLING.md](releases/DEPENDENCIES_BUNDLING.md)** - NPM dependency management
 - **[proposals/PROPOSALS_COMPLETION_STATUS.md](proposals/PROPOSALS_COMPLETION_STATUS.md)** - Proposal status tracking
-- **[BUILD.md](../BUILD.md)** - Build and deployment instructions
+- **[BUILD.md](releases/BUILD.md)** - Build and deployment instructions
 
 ---
 

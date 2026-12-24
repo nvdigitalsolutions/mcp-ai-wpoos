@@ -8,7 +8,7 @@ This visual guide provides diagrams and flowcharts for the slash commands and wo
 
 ## System Architecture Overview
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────────┐
 │                    WordPress Admin & Frontend                        │
 └───────────────────┬─────────────────────────────────────────────────┘
@@ -65,7 +65,7 @@ This visual guide provides diagrams and flowcharts for the slash commands and wo
 
 ## Slash Commands Flow
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │  User Input: "/next-task --filter=status:draft"             │
 └────────────────────────┬────────────────────────────────────┘
@@ -124,7 +124,7 @@ This visual guide provides diagrams and flowcharts for the slash commands and wo
 
 ## Workflow Execution Process
 
-```
+```text
 ┌──────────────────────────────────────────────────────────┐
 │              YAML Workflow Definition                     │
 │  workflow:                                                │
@@ -206,7 +206,7 @@ This visual guide provides diagrams and flowcharts for the slash commands and wo
 
 ## /next-task Command Flow
 
-```
+```text
 ┌─────────────────────────────────────────┐
 │  User: /next-task --filter=status:draft │
 └────────────────┬────────────────────────┘
@@ -285,7 +285,7 @@ This visual guide provides diagrams and flowcharts for the slash commands and wo
 
 ## /clean-content Three-Phase Detection
 
-```
+```text
 ┌──────────────────────────────────────────────────┐
 │  Input: Post ID 123                               │
 └─────────────────┬────────────────────────────────┘
@@ -353,7 +353,7 @@ This visual guide provides diagrams and flowcharts for the slash commands and wo
 
 ## Memory Management Architecture
 
-```
+```text
 ┌──────────────────────────────────────────────────┐
 │          Assistant Memory System                  │
 └────────────────┬─────────────────────────────────┘
@@ -406,7 +406,7 @@ This visual guide provides diagrams and flowcharts for the slash commands and wo
 
 ## Workflow State Machine
 
-```
+```text
                     ┌─────────┐
                     │ PENDING │
                     └────┬────┘
@@ -462,7 +462,7 @@ SUCCESS/FAILED → ARCHIVED (after retention period)
 
 ## Chat Interface with Slash Commands
 
-```
+```text
 ┌──────────────────────────────────────────────────────────┐
 │  NV oOS Assistant Chat                          [X] [_]  │
 ├──────────────────────────────────────────────────────────┤
@@ -515,7 +515,7 @@ SUCCESS/FAILED → ARCHIVED (after retention period)
 
 ## Workflow Builder UI (Mockup)
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────┐
 │  Workflow Builder                    [Save] [Test] [Deploy] │
 ├──────────────────────────────────────────────────────────────┤
@@ -572,7 +572,7 @@ SUCCESS/FAILED → ARCHIVED (after retention period)
 
 ## Performance Comparison: Before vs After
 
-```
+```text
                     BEFORE                          AFTER
               (Manual Process)              (Slash Commands)
 ┌──────────────────────────────────────────────────────────────┐
@@ -614,7 +614,7 @@ SUCCESS/FAILED → ARCHIVED (after retention period)
 
 ## Integration Points
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │           External Integrations & Triggers                   │
 └────────────────────┬────────────────────────────────────────┘
@@ -668,7 +668,7 @@ SUCCESS/FAILED → ARCHIVED (after retention period)
 
 ## Security & Permission Model
 
-```
+```text
 ┌────────────────────────────────────────────────────────┐
 │             Permission Hierarchy                        │
 └───────────────────┬────────────────────────────────────┘
@@ -724,7 +724,7 @@ Additional Security Layers:
 
 ## Monitoring Dashboard (Mockup)
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────┐
 │  Workflow Monitoring Dashboard              [Refresh] [⚙️]  │
 ├──────────────────────────────────────────────────────────────┤

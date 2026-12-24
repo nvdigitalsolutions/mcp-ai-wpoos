@@ -211,7 +211,7 @@ No additional code changes needed beyond Phase 1.1 Vault scoping.
 ## File Manifest (All New Files)
 
 ### Foundation (Phase 0) — 6 files
-```
+```text
 includes/tenant/class-wp-mcp-ai-tenant-context.php
 includes/tenant/class-wp-mcp-ai-tenant-repository.php
 includes/tenant/class-wp-mcp-ai-tenant-database.php
@@ -221,18 +221,18 @@ includes/tenant/init.php
 ```
 
 ### ECA New Tables (Phase 1) — 2 DDL files
-```
+```text
 addons/pro/includes/eca/class-wp-mcp-ai-eca-enrollments-db.php
 addons/pro/includes/eca/class-wp-mcp-ai-eca-attendance-db.php
 ```
 
 ### Migration Helpers (Phase 1–2) — 1 file
-```
+```text
 includes/tenant/class-wp-mcp-ai-tenant-migration.php
 ```
 
 ### Tests (Phase 4) — 8 files
-```
+```text
 tests/tenant/test-tenant-context.php
 tests/tenant/test-tenant-repository.php
 tests/tenant/test-tenant-database.php
@@ -244,7 +244,7 @@ tests/tenant/test-healthcare-tenant-isolation.php
 ```
 
 ### Docs (Phase 4) — 3 files
-```
+```text
 docs/developer/multi-tenant-architecture.md
 docs/developer/tenant-repository-guide.md
 docs/admin-guides/multi-tenant-setup.md

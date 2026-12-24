@@ -22,7 +22,7 @@ WP admin: **Settings → External Operators → Create operator credential**.
 - **Mode:** `Read + write` (approval gates still apply) or `Read only`.
 - **Allowed tools:** start small. Example:
 
-  ```
+  ```text
   get_site_summary
   get_recent_posts
   search_content
@@ -37,18 +37,18 @@ WP admin: **Settings → External Operators → Create operator credential**.
 Or via WP-CLI:
 
 ```bash
-wp mcp-ai operator create Hermes --user=1 --tools=get_site_summary,get_recent_posts,create_post --mode=readwrite
+wp mcp-ai operator create Hermes --user-id=1 --tools=get_site_summary,get_recent_posts,create_post --mode=readwrite
 ```
 
 ## 2. Add the generated config to Hermes
 
 The admin page prints both fragments on creation. For CLI: `wp mcp-ai operator config <id> --token=<op_xxxx.SECRET>`.
 
-For another MCP client, add `--format=claude-code`, `--format=codex`, `--format=zed`, or `--format=claude-desktop` (or pass the same flag to `create`). Hermes remains the default. See [`docs/operations/agent-host/coding-agent-mcp-tools.md`](../agent-host/coding-agent-mcp-tools.md) for the coding-agent wiring and verification.
+For another MCP client, add `--client=claude-code`, `--client=codex`, `--client=zed`, or `--client=claude-desktop` (or pass the same flag to `create`). Hermes remains the default. See [`docs/operations/agent-host/coding-agent-mcp-tools.md`](../agent-host/coding-agent-mcp-tools.md) for the coding-agent wiring and verification.
 
 `~/.hermes/.env`:
 
-```
+```text
 NVOOS_CONSOLE_TOKEN=op_xxxxxxxx.SECRET
 ```
 
@@ -149,7 +149,7 @@ HTTPS. No SSH tunnel is involved.
 1. Point it at the WebUI and keep the password out of settings.json:
 
    `~/.nvoos-bridge.env`:
-   ```
+   ```text
    HERMES_WEBUI_URL=https://hermes-box.example.com:9610
    HERMES_WEBUI_PASSWORD=…
    ```

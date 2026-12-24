@@ -134,3 +134,16 @@ registration on the deployment side).
 - **Live install verification** — the Stripe `payment_data` shape is pinned
   to the Woo-documented keys; verify against the live Stripe gateway on
   staging before announcing the card path.
+
+## 8. Reference pattern — cart math (Proposal 216)
+
+Pattern donor: `SelvanaNassar/Shoply` (reference only, no code copy). Its
+`CartContext` computes `subtotal` / `shipping` (free above a threshold) /
+`discount` (per-line percentage) /
+`total` as **derived** values from line items, persisting only the items.
+The storefront cart that feeds this checkout's draft-order doc should follow
+the same shape: a pure, unit-tested `src/lib/commerce/cart-math` module, no
+stored totals, guarded `localStorage` hydration. Keep the derived totals
+consistent with the bridge `GET /checkout` merged-draft doc's totals so the
+app's optimistic total and the server's expected total reconcile (the
+`expected_total` 409 drift check already enforces the server side).

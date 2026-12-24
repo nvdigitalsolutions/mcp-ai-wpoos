@@ -99,6 +99,14 @@ class WP_MCP_AI_Model_Catalog_Migration {
 			'gemini-3.1-flash-image-preview'       => 'gemini-nano-banana-2.1',
 			'imagen-3'                             => 'gemini-3.1-flash-image',
 			'imagen-4'                             => 'gemini-3.1-flash-image',
+			// Gemini retired (December 2026 refresh): 4-argon sunset 2026-12-15,
+			// requests auto-route to gemini-4-carbon at Carbon rates.
+			'gemini-4-argon'                       => 'gemini-4-carbon',
+			// GPT-5 family shut down 2026-12-11 (sunset passed).
+			'gpt-5'                                => 'gpt-6.2-sol',
+			'gpt-5-mini'                           => 'gpt-6.1-terra',
+			'gpt-5-nano'                           => 'gpt-6-luna',
+			'gpt-5-pro'                            => 'gpt-6.2-sol',
 			// NIM deprecated.
 			'meta/llama-3.1-405b-instruct'         => 'meta/llama-3.3-70b-instruct',
 			'meta/llama-3.1-70b-instruct'          => 'meta/llama-3.3-70b-instruct',

@@ -30,7 +30,7 @@ Enhance NV oOS orchestration layer with **multi-agent coordination, intelligent 
 - `aggregate_agent_results` - Combine agent outputs
 
 **Example Use Case:**
-```
+```text
 User: "Create comprehensive market research report"
 → Planner agent decomposes into subtasks
 → Multiple executor agents run parallel searches  
@@ -172,7 +172,7 @@ User: "Create comprehensive market research report"
 
 ## Implementation Timeline
 
-```
+```text
 Week 1-2: Multi-Agent Coordination (HIGH)
 Week 3-4: Load Balancing & Efficiency (HIGH)
 Week 5:   Advanced Reasoning Support (MEDIUM)
@@ -238,7 +238,7 @@ $memories = wp_mcp_ai_retrieve_agent_memory( $agent_id, $current_task );
 
 ## Architecture Overview
 
-```
+```text
 ┌─────────────────────────────────────────┐
 │   Enhanced Orchestration Layer          │
 ├─────────────────────────────────────────┤
@@ -305,8 +305,8 @@ $memories = wp_mcp_ai_retrieve_agent_memory( $agent_id, $current_task );
 ## Resources
 
 - **Full Proposal:** [DEEPSEEK-V4-ORCHESTRATION-ENHANCEMENTS.md](./DEEPSEEK-V4-ORCHESTRATION-ENHANCEMENTS.md)
-- **Current Architecture:** [docs/architecture/orchestration/ORCHESTRATION-LAYER-ARCHITECTURE.md](../architecture/orchestration/ORCHESTRATION-LAYER-ARCHITECTURE.md)
-- **Roadmap:** [docs/ROADMAP.md](../ROADMAP.md)
+- **Current Architecture:** [docs/architecture/orchestration/ORCHESTRATION-LAYER-ARCHITECTURE.md](../../developer/architecture/orchestration/ORCHESTRATION-LAYER-ARCHITECTURE.md)
+- **Roadmap:** [docs/ROADMAP.md](../../ROADMAP.md)
 - **DeepSeek V4 Research:** Web search results (January 2026)
 
 ## Questions?

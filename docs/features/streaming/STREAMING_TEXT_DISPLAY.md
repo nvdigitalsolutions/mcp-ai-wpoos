@@ -107,7 +107,7 @@ The REST API (`/wp-json/mcp-ai/v1/chat-client`) handles streaming:
 1. **Request Detection**: `WP_MCP_AI_SSE_Handler::request_wants_event_stream()` checks for `stream` parameter
 2. **SSE Setup**: Sets appropriate headers (`Content-Type: text/event-stream`)
 3. **Event Streaming**: Sends events in SSE format:
-   ```
+   ```text
    event: status
    data: {"message":"Thinking...","type":"thinking"}
 
@@ -185,7 +185,7 @@ Tests cover:
 
 ### Manual Testing
 1. **With LM Studio**:
-   ```
+   ```text
    1. Configure LM Studio assistant
    2. Send a chat message
    3. Observe text appearing progressively
@@ -194,14 +194,14 @@ Tests cover:
    ```
 
 2. **With OpenAI**:
-   ```
+   ```text
    1. Configure OpenAI assistant
    2. Send a chat message asking for a story
    3. Watch text stream in real-time
    ```
 
 3. **Disable Streaming**:
-   ```
+   ```text
    1. Add enable_streaming="false" to shortcode
    2. Verify response appears all at once
    3. Verify no streaming cursor

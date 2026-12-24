@@ -3751,6 +3751,40 @@ if ( ! class_exists( 'WP_MCP_AI_OpenAI_Client' ) ) {
 
 			$response = wp_remote_post( $endpoint, $request_args );
 
+			// Model-parameter self-correction (once). OpenAI answers a
+			// model-incompatible key with a 400 that names the offending
+			// parameter ("Unsupported parameter: 'max_tokens' is not supported with
+			// this model. Use 'max_completion_tokens' instead."): the token-limit
+			// key differs across the model families and callers still pass the
+			// legacy name, so retry the corrected payload instead of failing the
+			// caller's tool with an otherwise actionable error.
+			if ( ! is_wp_error( $response ) ) {
+				$code      = wp_remote_retrieve_response_code( $response );
+				$body      = wp_remote_retrieve_body( $response );
+				$decoded   = json_decode( $body, true );
+				$corrected = JSON_ERROR_NONE === json_last_error() && is_array( $decoded )
+					? $this->correct_unsupported_parameter( $code, $decoded, $payload )
+					: null;
+
+				if ( null !== $corrected ) {
+					$payload              = $corrected;
+					$request_args['body'] = wp_json_encode( $payload );
+
+					if ( class_exists( 'WP_MCP_AI_Logger' ) ) {
+						WP_MCP_AI_Logger::log_event(
+							'openai_parameter_correction',
+							'Retrying the OpenAI request with a corrected model parameter.',
+							array(
+								'model'  => $model,
+								'status' => $code,
+							)
+						);
+					}
+
+					$response = wp_remote_post( $endpoint, $request_args );
+				}
+			}
+
 			if ( is_wp_error( $response ) ) {
 				WP_MCP_AI_Logger::log_error( 'OpenAI request failed.', array( 'error' => $response->get_error_message() ) );
 
@@ -3819,6 +3853,79 @@ if ( ! class_exists( 'WP_MCP_AI_OpenAI_Client' ) ) {
 			WP_MCP_AI_Logger::log_event( 'openai_response', 'OpenAI request completed.', array( 'response' => $decoded ) );
 
 			return $decoded;
+		}
+
+		/**
+		 * Parse an "Unsupported parameter" 400 into a corrected payload.
+		 *
+		 * OpenAI answers a model-incompatible key with a 400 that names the
+		 * offending parameter: "Unsupported parameter: 'max_tokens' is not
+		 * supported with this model. Use 'max_completion_tokens' instead." The
+		 * token-limit key differs across the model families (legacy GPT models
+		 * take `max_tokens`; o-series and the gpt-5+ line take
+		 * `max_completion_tokens`), so one correction attempt is enough: flip the
+		 * token-limit key, or drop any other parameter the model does not
+		 * implement.
+		 *
+		 * @since 1.2.41
+		 *
+		 * @param int   $code    HTTP status code.
+		 * @param array $decoded Decoded error body.
+		 * @param array $payload Rejected payload.
+		 * @return array|null Corrected payload, or null when no correction applies.
+		 */
+		protected function correct_unsupported_parameter( $code, array $decoded, array $payload ) {
+			if ( 400 !== (int) $code ) {
+				return null;
+			}
+
+			$message = isset( $decoded['error']['message'] ) && is_string( $decoded['error']['message'] )
+				? $decoded['error']['message']
+				: '';
+
+			if ( '' === $message || false === strpos( $message, 'Unsupported parameter' ) ) {
+				return null;
+			}
+
+			if ( ! preg_match( "/Unsupported parameter: '([^']+)'/", $message, $matches ) ) {
+				return null;
+			}
+
+			$bad = $matches[1];
+
+			switch ( $bad ) {
+				case 'max_tokens':
+					if ( ! isset( $payload['max_tokens'] ) ) {
+						return null;
+					}
+					$payload['max_completion_tokens'] = $payload['max_tokens'];
+					unset( $payload['max_tokens'] );
+					return $payload;
+
+				case 'max_completion_tokens':
+					if ( ! isset( $payload['max_completion_tokens'] ) ) {
+						return null;
+					}
+					$payload['max_tokens'] = $payload['max_completion_tokens'];
+					unset( $payload['max_completion_tokens'] );
+					return $payload;
+
+				case 'max_output_tokens':
+					if ( ! isset( $payload['max_output_tokens'] ) ) {
+						return null;
+					}
+					$payload['max_completion_tokens'] = $payload['max_output_tokens'];
+					unset( $payload['max_output_tokens'] );
+					return $payload;
+			}
+
+			// Any other unsupported parameter is dropped for the single retry.
+			if ( isset( $payload[ $bad ] ) ) {
+				unset( $payload[ $bad ] );
+				return $payload;
+			}
+
+			return null;
 		}
 
 		/**

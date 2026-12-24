@@ -660,7 +660,25 @@ class NV_oOS_Docs_Hub_Search_Indexer {
 		if ( ! is_array( $manifest ) ) {
 			return;
 		}
-		$summary             = isset( $manifest['lint_summary'] ) && is_array( $manifest['lint_summary'] ) ? $manifest['lint_summary'] : array();
+		$summary = isset( $manifest['lint_summary'] ) && is_array( $manifest['lint_summary'] ) ? $manifest['lint_summary'] : array();
+
+		/**
+		 * Filters whether the search bundle truncation lint warning is recorded.
+		 *
+		 * The bundle's own `truncated` flag is unaffected; return false to
+		 * acknowledge an expected truncation (for example a large knowledge base
+		 * tuned to a deliberate client-payload budget) and omit the manifest
+		 * lint warning.
+		 *
+		 * @since 0.15.0
+		 *
+		 * @param bool  $record  Whether to append the warning (default true).
+		 * @param array $summary Current lint summary.
+		 */
+		if ( ! apply_filters( 'nvoos_docs_hub_lint_search_truncation_warning', true, $summary ) ) {
+			return;
+		}
+
 		$summary['errors']   = (int) ( $summary['errors'] ?? 0 );
 		$summary['warnings'] = (int) ( $summary['warnings'] ?? 0 ) + 1;
 		if ( ! isset( $summary['by_code'] ) || ! is_array( $summary['by_code'] ) ) {

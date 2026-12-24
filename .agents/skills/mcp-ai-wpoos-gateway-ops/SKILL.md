@@ -79,10 +79,14 @@ description: "Operational guide for the NV oOS MCP Gateway (addons/mcp-gateway �
 
 ## Upstream 401 playbook (the recurring failure)
 
-Symptom: `tools/list` → `_meta.gateway.errors.<slug>: "upstream error (401)"`
-(the gateway degrades gracefully — other sites keep flowing).
+Symptom (Proposal 215, 0.6.0): a `tools/call` error carries
+`error.data.code: "operator_token_stale"` (a `wp_mcp_ai_mcp_auth_required`
+401 is now classified) and an `auth_expired` audit event is emitted; a
+tools/list still degrades to `_meta.gateway.errors.<slug>` so other sites
+keep flowing.
 
 1. Identify the host: `GET /health/full` with any key → `sites.<slug>.url`.
+   The `breaker` field shows whether the site is cooling down.
 2. Probe the site directly:
    `curl -s -X POST https://<host>/wp-json/mcp-ai/v1/mcp -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{...}}'`
    — the plugin's structured `{"code":"wp_mcp_ai_mcp_auth_required",...}`
@@ -96,6 +100,28 @@ Symptom: `tools/list` → `_meta.gateway.errors.<slug>: "upstream error (401)"`
    the app — `/health` `uptime` resets).
 5. Verify: `tools/list` shows no `_meta.gateway.errors` + one safe
    `tools/call` (e.g. `<slug>.get_environment_status`).
+
+**Route ladder & breaker (Proposal 215, 0.6.0):**
+
+- `GATEWAY_ROUTE_LADDER=pattern:slug>slug[?401]` fails a `tools/call` over
+  to the next candidate on eligible errors (429/408/502/503/504/transport;
+  401 only with `?401`). Default off. Response metadata:
+  `_meta.gateway.route = { requested, used, failover, attempts }`.
+- `GATEWAY_BREAKER_THRESHOLD` (default 5) / `GATEWAY_BREAKER_COOLDOWN_MS`
+  (default 30000). `/health` shows `breakers.<slug>: open|half_open|closed`;
+  `/health/full` shows the full breaker view; `GET /admin/route` shows the
+  resolved ladder + breaker state (read-only).
+- `GATEWAY_ADMIN_TOKEN_PREVIOUS` — admin token rotation overlap (warns once).
+- A candidate is only tried when the key is bound to it AND policy allows; the
+  ladder never widens a key's reach. A `403`/policy deny is terminal.
+- **Compatibility when upgrading to 0.6.0** (verified against the 0.5.1 tree):
+  `initialize`, `ping`, `tools/list`, OAuth, auth/middleware, policy, quotas
+  and `resources/*` / `prompts/*` are byte-identical. The only additions are
+  `_meta.gateway.route` on `tools/call`, the `breakers` field on `/health`
+  (and `breaker` per site on `/health/full`), and `error.data.code:
+  "operator_token_stale"` on a stale-operator 401. Existing clients (Claude
+  Desktop/Code, ChatGPT connector, OpenAI-compatible) are unaffected; the
+  ladder is default-off, so a deploy with no env edit changes nothing.
 
 ## Deploy verification ladder
 
@@ -330,14 +356,15 @@ this is the directory discoverability layer). Plan doc:
   published 2026-12-10 (demo key in the description, WordPress-only copy —
   immutable) and **0.3.4 staged 2026-12-10** with the final `NV oOS WordPress
   and Laravel MCP gateway` description (95 chars). The repo now carries
-  **0.5.1** (0.4.0's protocol negotiation, `MCP-Protocol-Version` validation,
-  key labels/fingerprints and Cloudflare Access identity, plus 0.5.0's
-  per-user OAuth site binding, `GATEWAY_OAUTH_PUBLIC_SITES` and `tools/list`
-  titles, and the 0.5.1 OAuth-first landing page); no 0.4.0/0.5.x publish run
-  was verified in-window, so publish **0.5.1** and mark the superseded
-  0.3.3/0.3.4 versions `deprecated`. Re-run `mcp-publisher login github`
-  (the JWT expires) + `publish` from `addons/mcp-gateway/` on every version
-  bump.
+  **0.6.0** (Proposal 215: `GATEWAY_ROUTE_LADDER` failover with `_meta.gateway.route`,
+  `GATEWAY_BREAKER_THRESHOLD`/`GATEWAY_BREAKER_COOLDOWN_MS` breaker, `GET /admin/route`,
+  `GATEWAY_ADMIN_TOKEN_PREVIOUS` rotation overlap, `operator_token_stale` classification,
+  `GATEWAY_RETRY_SAFE_TOOLS`; plus 0.5.x per-user OAuth site binding,
+  `GATEWAY_OAUTH_PUBLIC_SITES`, `tools/list` titles and the 0.5.1 OAuth-first landing
+  page); no 0.4.0/0.5.x/0.6.0 publish run was verified in-window, so publish **0.6.0**
+  and mark the superseded 0.3.3/0.3.4/0.5.x versions `deprecated`. Re-run
+  `mcp-publisher login github` (the JWT expires) + `publish` from `addons/mcp-gateway/`
+  on every version bump.
 - **Walkthrough recording (D.2)**: gateway-side demo recorded
   `C:\Users\%USERNAME%\Videos\nvoos-gateway-walkthrough.mp4` (H.264, ~47 s: demo
   page live calls → `/health` → OAuth well-known → Pages listing). Recording
@@ -361,7 +388,7 @@ Two marketplace-installable distributions, both pointing at the same gateway:
 
 - **Gateway addon plugin** — `addons/mcp-gateway/.claude-plugin/`
   (`nvoos-mcp-gateway`; manifest `version` tracks the gateway release,
-  currently 0.5.1). Marketplace `nvoos-marketplace` ships in the same
+  currently 0.6.0). Marketplace `nvoos-marketplace` ships in the same
   folder, so the mirror installs by name:
   `/plugin marketplace add nvdigitalsolutions/nvoos-mcp-gateway` →
   `/plugin install nvoos-mcp-gateway@nvoos-marketplace`.
@@ -496,6 +523,19 @@ call every tool. Full pack:
   run targeted files instead — `node --test src/routes/health.test.js
   src/utils/config.test.js src/middleware/auth.test.js`). `node --test <dir>`
   does not recurse — pass explicit files or the package script.
+- **Doc-contract ratchet** (Proposal 166, `bin/check-file-docs.php --strict`):
+  every new TS/JS file under `addons/` must carry an `@fileoverview` (or
+  `@file`) tag in its top docblock — otherwise `ts:addons.missing_overview`
+  climbs past its budget and both the *Documentation contract* and *Licence
+  boundary intact* jobs fail on the same cause. A file needs the tag plus
+  two meaningful lines (≥20 chars, not the filename, not the blocked
+  "this file contains" phrasing). New-file gate: `--new-files-only
+  --base=origin/alpha-working`; explain one file: `--explain=<path>`. Only
+  run the whole `--strict` ratchet after committing — it compares against
+  the repo tree.
+- **CI lint gates that bite on a new module**: `node --check` over every
+  non-test JS (syntax gate), and the PR keeps the gateway tests at 250
+  (`node --test "src/**/*.test.js"`).
 
 ## Private plane — Tailscale / Aperture (Proposal 206, piloted 2026-12-14)
 

@@ -47,7 +47,7 @@ Ralph Wiggum **IS**:
 
 ## The Architecture You Need
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │                     NV oOS Plugin                            │
 │  ┌────────────────────────────────────────────────────────┐ │
@@ -93,13 +93,13 @@ Ralph Wiggum **IS**:
 
 ---
 
-# New Requirement 2: Claude Code CLI Integration Hooks
+## New Requirement 2: Claude Code CLI Integration Hooks
 
-## Question: Should we integrate with Claude Code CLI?
+### Question: Should we integrate with Claude Code CLI?
 
-### Answer: **Optional, Phase 3 Feature (Not Required)**
+#### Answer: **Optional, Phase 3 Feature (Not Required)**
 
-### What Claude Code CLI Does
+#### What Claude Code CLI Does
 
 Claude Code is a **terminal-based coding assistant** that:
 - Runs in your local terminal
@@ -109,7 +109,7 @@ Claude Code is a **terminal-based coding assistant** that:
 
 **Ralph uses it as**: The execution engine for file-based development tasks.
 
-### Why NV oOS Doesn't Need It (Core Functionality)
+#### Why NV oOS Doesn't Need It (Core Functionality)
 
 | Claude Code CLI Feature | NV oOS Equivalent |
 |------------------------|-------------------|
@@ -119,27 +119,27 @@ Claude Code is a **terminal-based coding assistant** that:
 | Context management | Message transcripts, session state |
 | Tool calling | Tool Registry with 519 tools |
 
-### When CLI Integration WOULD Make Sense
+#### When CLI Integration WOULD Make Sense
 
 **Use Case 1: External Code Projects**
-```
+```text
 User: "Help me refactor my JavaScript package in /var/www/my-project/"
 Assistant: [Executes Claude Code CLI to work on external codebase]
 ```
 
 **Use Case 2: Server Management**
-```
+```text
 User: "Optimize my Nginx configuration"
 Assistant: [Uses CLI to read/modify server config files]
 ```
 
 **Use Case 3: Plugin Development**
-```
+```text
 User: "Create a new WordPress plugin with proper structure"
 Assistant: [CLI scaffolds plugin directory structure]
 ```
 
-### Implementation as Optional Tool
+#### Implementation as Optional Tool
 
 If you want CLI integration (Phase 3), add as a **single tool**:
 
@@ -226,7 +226,7 @@ class WP_MCP_AI_Tool_Execute_Claude_Code_CLI {
 }
 ```
 
-### Security Considerations for CLI Integration
+#### Security Considerations for CLI Integration
 
 **Risks**:
 - 🔴 Shell command execution (arbitrary code)
@@ -243,9 +243,9 @@ class WP_MCP_AI_Tool_Execute_Claude_Code_CLI {
 - ✅ Audit logging for all CLI executions
 - ✅ Rate limiting (max 5 CLI calls per hour)
 
-### Recommendation: Phase 3, Pro Addon Only
+#### Recommendation: Phase 3, Pro Addon Only
 
-```
+```text
 Phase 1: Core task orchestration tools (no CLI)
 Phase 2: Enhanced autonomous mode (no CLI)
 Phase 3: Optional CLI integration (Pro addon, opt-in)
@@ -259,13 +259,13 @@ Phase 3: Optional CLI integration (Pro addon, opt-in)
 
 ---
 
-# New Requirement 3: Enhance Task Management Pro Toolkit?
+## New Requirement 3: Enhance Task Management Pro Toolkit?
 
-## Question: Should this enhance the existing Pro task management toolkit?
+### Question: Should this enhance the existing Pro task management toolkit?
 
-### Answer: **YES! Perfect fit for Pro addon** ✅
+#### Answer: **YES! Perfect fit for Pro addon** ✅
 
-### Current Pro Task Management Features
+#### Current Pro Task Management Features
 
 Looking at the codebase, you have:
 - Project Management AI Assistant (metabox on edit screens)
@@ -273,7 +273,7 @@ Looking at the codebase, you have:
 - Context-aware assistance for projects
 - Basic chat integration in admin
 
-### What Ralph Patterns Add to Pro
+#### What Ralph Patterns Add to Pro
 
 | Current Pro Feature | Ralph Enhancement | Value Added |
 |-------------------|-------------------|-------------|
@@ -284,9 +284,9 @@ Looking at the codebase, you have:
 | Basic chat in metabox | **Smart exit detection** | Knows when work is done |
 | Ad-hoc workflows | **Structured execution prompts** | Repeatable, template-based |
 
-### Proposed Pro Addon Structure
+#### Proposed Pro Addon Structure
 
-```
+```text
 addons/mcp-ai-wpoos-pro/
 ├── includes/
 │   ├── tools/  (existing)
@@ -313,9 +313,9 @@ addons/mcp-ai-wpoos-pro/
 │           └── class-wp-mcp-ai-pro-orchestration-dashboard.php  (NEW)
 ```
 
-### Enhanced Pro Feature Set
+#### Enhanced Pro Feature Set
 
-#### New Admin Page: "Autonomous Orchestration"
+##### New Admin Page: "Autonomous Orchestration"
 
 **Location**: `WordPress Admin → NV oOS Pro → Orchestration`
 
@@ -326,10 +326,10 @@ addons/mcp-ai-wpoos-pro/
 4. **Templates** - Pre-built task plan templates
 5. **Settings** - Configure autonomous behavior
 
-#### Enhanced Project Management Metabox
+##### Enhanced Project Management Metabox
 
 **Before (Current)**:
-```
+```text
 ┌─────────────────────────────────┐
 │ AI Assistant                     │
 ├─────────────────────────────────┤
@@ -341,7 +341,7 @@ addons/mcp-ai-wpoos-pro/
 ```
 
 **After (With Ralph)**:
-```
+```text
 ┌─────────────────────────────────┐
 │ AI Assistant                     │
 ├─────────────────────────────────┤
@@ -363,7 +363,7 @@ addons/mcp-ai-wpoos-pro/
 └─────────────────────────────────┘
 ```
 
-### Integration with Existing JetEngine Features
+#### Integration with Existing JetEngine Features
 
 If JetEngine is active, leverage CCTs:
 
@@ -384,17 +384,17 @@ add_action( 'wp_mcp_ai_task_plan_created', function( $plan_id ) {
 } );
 ```
 
-### User Journey Example
+#### User Journey Example
 
 **Scenario**: Website admin needs to migrate content from old site
 
 **Step 1: Create Project**
-```
+```text
 Admin: Creates project "Content Migration Q1 2026"
 ```
 
 **Step 2: AI Generates Task Plan**
-```
+```text
 Admin: "Break this into a detailed task plan"
 AI: [Uses create_task_plan tool]
 "Created task plan with 12 tasks:
@@ -409,13 +409,13 @@ AI: [Uses create_task_plan tool]
 ```
 
 **Step 3: Enable Autonomous Mode**
-```
+```text
 Admin: Enables autonomous mode, sets max 30 iterations
 Admin: Clicks "Start Autonomous Work"
 ```
 
 **Step 4: AI Works Autonomously**
-```
+```text
 Iteration 1: AI uses web_scrape tool to audit content
 Iteration 2: AI uses trigger_all_export tool to export data
 Iteration 3: AI analyzes export file, identifies format issues
@@ -426,14 +426,14 @@ AI: "All tasks complete. EXIT_SIGNAL: true"
 ```
 
 **Step 5: Admin Reviews**
-```
+```text
 Admin: Gets notification "Content Migration complete"
 Admin: Reviews work in Orchestration dashboard
 Admin: Checks task plan - 12/12 tasks ✅
 Admin: Approves and closes session
 ```
 
-### Pro-Only Makes Sense Because:
+#### Pro-Only Makes Sense Because:
 
 1. ✅ **Advanced Feature**: Autonomous orchestration is power-user territory
 2. ✅ **Resource Intensive**: Long-running sessions consume significant API tokens
@@ -444,7 +444,7 @@ Admin: Approves and closes session
 7. ✅ **Support Burden**: Advanced users can troubleshoot better
 8. ✅ **JetEngine Synergy**: Pro users likely have JetEngine for CCTs
 
-### Feature Flag Approach
+#### Feature Flag Approach
 
 ```php
 // In Pro addon main file
@@ -458,7 +458,7 @@ if ( defined( 'WP_MCP_AI_PRO_AUTONOMOUS_ORCHESTRATION' ) ) {
 }
 ```
 
-### Pricing Tier Consideration
+#### Pricing Tier Consideration
 
 **Free (Base Plugin)**:
 - ✅ Standard agentic loops (5-15 iterations)
@@ -480,16 +480,16 @@ if ( defined( 'WP_MCP_AI_PRO_AUTONOMOUS_ORCHESTRATION' ) ) {
 
 ---
 
-## Final Recommendations Summary
+### Final Recommendations Summary
 
-### ✅ Requirement 1: Integration vs Native
+#### ✅ Requirement 1: Integration vs Native
 **Recommendation**: **Native Enhancement**
 - Don't integrate Ralph as external tool
 - Implement patterns as native NV oOS features
 - Leverage existing 90% infrastructure
 - Add 8 new tools for Ralph-specific patterns
 
-### ⚠️ Requirement 2: Claude Code CLI
+#### ⚠️ Requirement 2: Claude Code CLI
 **Recommendation**: **Optional, Phase 3, Pro Only**
 - NOT required for core functionality
 - Implement as single optional tool
@@ -497,7 +497,7 @@ if ( defined( 'WP_MCP_AI_PRO_AUTONOMOUS_ORCHESTRATION' ) ) {
 - Whitelist directories, admin-only access
 - Use existing Symfony Process infrastructure
 
-### ✅ Requirement 3: Enhance Pro Toolkit
+#### ✅ Requirement 3: Enhance Pro Toolkit
 **Recommendation**: **YES - Perfect Fit**
 - Add to Pro addon (enterprise feature)
 - Enhances existing project management
@@ -506,7 +506,7 @@ if ( defined( 'WP_MCP_AI_PRO_AUTONOMOUS_ORCHESTRATION' ) ) {
 - Justifies Pro pricing
 - Synergizes with JetEngine CCTs
 
-## Next Steps
+### Next Steps
 
 1. **Approve approach**: Native enhancement in Pro addon
 2. **Phase 1 start**: Core 8 orchestration tools
@@ -516,9 +516,9 @@ if ( defined( 'WP_MCP_AI_PRO_AUTONOMOUS_ORCHESTRATION' ) ) {
 6. **Documentation**: Pro-specific user guides
 7. **Phase 3 consider**: Optional CLI integration
 
-## Implementation Priority
+### Implementation Priority
 
-```
+```text
 Priority 1 (Immediate): Core orchestration tools in Pro ⭐
 Priority 2 (Next): Enhanced autonomous mode UI
 Priority 3 (Later): Template library

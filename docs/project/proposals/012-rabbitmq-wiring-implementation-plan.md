@@ -475,7 +475,7 @@ composer run test
 
 ## 5. Execution Order
 
-```
+```text
 Step 1: Load classes in bootstrap/loader.php         ← 15 min, no test impact
    ↓
 Step 2a: Convert do_action → apply_filters in trait  ← core API change
@@ -538,7 +538,7 @@ The current design uses **TTL-based dead-lettering** (message expires from
 queue → DLQ). A more sophisticated approach (deferred to a follow-up PR)
 would add **intermediate retry queues with increasing TTLs**:
 
-```
+```text
 Main Queue (TTL 5m)
   → Retry Queue 1 (TTL 30s)
     → Retry Queue 2 (TTL 2m)
@@ -555,7 +555,7 @@ and the [RabbitMQ exponential backoff gist](https://gist.github.com/mpskovvang/6
 Following the **two-tier fallback** pattern (industry standard for
 plugin ecosystems where external services are optional):
 
-```
+```text
 Tool Execution Request
   │
   ├── RabbitMQ available?
@@ -574,7 +574,7 @@ This is already architected in `WP_MCP_AI_Queue_Manager::get_execution_mode()`
 
 ## 7. Files Changed Summary
 
-```
+```text
 MODIFIED:
   includes/bootstrap/loader.php                                     (+2 lines)
   includes/traits/trait-wp-mcp-ai-tool-wordpress-native.php        (~15 lines changed)

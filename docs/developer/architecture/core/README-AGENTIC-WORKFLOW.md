@@ -8,7 +8,7 @@
 
 ### 📱 I'm New - Show Me the Basics
 
-**Start with:** [AGENTIC-WORKFLOW-VISUAL-SUMMARY.md](../../visual-guides/workflow/AGENTIC-WORKFLOW-VISUAL-SUMMARY.md)
+**Start with:** [AGENTIC-WORKFLOW-VISUAL-SUMMARY.md](../../../visual-guides/workflow/AGENTIC-WORKFLOW-VISUAL-SUMMARY.md)
 
 **What you'll get:**
 - Quick visual diagrams showing the complete flow
@@ -64,7 +64,7 @@ An **agentic workflow** is when an AI assistant autonomously:
 5. Provides a comprehensive answer
 
 **Example:**
-```
+```text
 You ask: "Get my recent posts and current time"
 
 AI thinks: "I need 2 tools"
@@ -99,7 +99,7 @@ All automatically in ~5 seconds!
 - Elementor (templates, widgets)
 - Utilities (email, cron, time)
 
-**Full catalog:** [tool-reference.md](../../reference/tools/tool-reference.md)
+**Full catalog:** [tool-reference.md](../../../reference/tools/tool-reference.md)
 
 ---
 
@@ -149,7 +149,7 @@ All automatically in ~5 seconds!
 
 | Document | Size | Read Time | Audience |
 |----------|------|-----------|----------|
-| [AGENTIC-WORKFLOW-VISUAL-SUMMARY.md](../../visual-guides/workflow/AGENTIC-WORKFLOW-VISUAL-SUMMARY.md) | 18KB | 15 min | Everyone |
+| [AGENTIC-WORKFLOW-VISUAL-SUMMARY.md](../../../visual-guides/workflow/AGENTIC-WORKFLOW-VISUAL-SUMMARY.md) | 18KB | 15 min | Everyone |
 | [CURRENT-STATE-AGENTIC-WORKFLOW.md](CURRENT-STATE-AGENTIC-WORKFLOW.md) | 63KB | 60 min | Detailed learners |
 | [agentic-workflow-architecture.md](agentic-workflow-architecture.md) | 30KB | 45 min | Developers |
 | [ORCHESTRATION-LAYER-ARCHITECTURE.md](../orchestration/ORCHESTRATION-LAYER-ARCHITECTURE.md) | 60KB | 90 min | Technical deep-dive |
@@ -161,7 +161,7 @@ All automatically in ~5 seconds!
 Want to try it? Here's the fastest path:
 
 1. **Create an Assistant**
-   ```
+   ```text
    WordPress Admin → AI Assistants → Add New
    - Name: "My Helper"
    - Provider: OpenAI
@@ -171,14 +171,14 @@ Want to try it? Here's the fastest path:
    ```
 
 2. **Add Chat Widget**
-   ```
+   ```text
    Elementor → Add NV oOS Chat Widget
    - Select assistant: "My Helper"
    - Enable tool indicators
    ```
 
 3. **Test It**
-   ```
+   ```text
    Ask: "What are my 5 most recent posts about WordPress?"
    
    Watch the AI:
@@ -188,7 +188,7 @@ Want to try it? Here's the fastest path:
    ```
 
 4. **Monitor**
-   ```
+   ```text
    Settings → NV oOS → Enable Logging
    View performance metrics and tool usage
    ```
@@ -199,7 +199,7 @@ Want to try it? Here's the fastest path:
 
 ### Beginner → Intermediate → Advanced
 
-```
+```text
 START
   ↓
 [Visual Summary] ← 15 min
@@ -224,7 +224,7 @@ EXPERT: Contribute to codebase
 ## 💡 Real-World Use Cases
 
 ### Content Management
-```
+```text
 User: "Find all posts about 'AI' published last month and 
        create a summary page"
 
@@ -238,7 +238,7 @@ Result: Automated content curation
 ```
 
 ### E-Commerce
-```
+```text
 User: "What are my top 5 selling products this week 
        and their stock levels?"
 
@@ -253,7 +253,7 @@ Result: Business intelligence
 ```
 
 ### Site Maintenance
-```
+```text
 User: "Check my site for broken images and create 
        a report"
 
@@ -271,25 +271,25 @@ Result: Automated site audit
 
 ## 🔗 Related Documentation
 
-- **[Tool Reference](../../reference/tools/tool-reference.md)** - All tools catalog (~1,747; live registry authoritative)
-- **[REST API](../../reference/api/rest-api.md)** - API documentation
-- **[Best Practices](../../guides/developer/best-practices/BEST_PRACTICES.md)** - Usage recommendations
-- **[Authentication](../../reference/api/mcp-server-authentication.md)** - Security setup
-- **[Performance](../../features/chat/chat-performance-optimizations.md)** - Speed optimization
+- **[Tool Reference](../../../reference/tools/tool-reference.md)** - All tools catalog (~1,747; live registry authoritative)
+- **[REST API](../../../reference/api/rest-api.md)** - API documentation
+- **[Best Practices](../../best-practices/BEST_PRACTICES.md)** - Usage recommendations
+- **[Authentication](../../../reference/api/mcp-server-authentication.md)** - Security setup
+- **[Performance](../../../features/chat/chat-performance-optimizations.md)** - Speed optimization
 
 ---
 
 ## 📞 Need Help?
 
 - **Issues**: https://github.com/nvdigitalsolutions/mcp-ai-wpoos/issues
-- **Documentation Index**: [DOCUMENTATION_INDEX.md](../../DOCUMENTATION_INDEX.md)
+- **Documentation Index**: [DOCUMENTATION_INDEX.md](../../../DOCUMENTATION_INDEX.md)
 - **Community**: WordPress.org support forums
 
 ---
 
 **Happy Learning!** 🎉
 
-Start with [AGENTIC-WORKFLOW-VISUAL-SUMMARY.md](../../visual-guides/workflow/AGENTIC-WORKFLOW-VISUAL-SUMMARY.md) for the quickest introduction!
+Start with [AGENTIC-WORKFLOW-VISUAL-SUMMARY.md](../../../visual-guides/workflow/AGENTIC-WORKFLOW-VISUAL-SUMMARY.md) for the quickest introduction!
 
 ---
 

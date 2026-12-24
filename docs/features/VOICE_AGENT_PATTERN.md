@@ -11,7 +11,7 @@ This plugin implements the OpenAI Voice Agent pattern, providing seamless voice-
 
 ### Model Chain
 
-```
+```text
 User Voice Input
       ↓
 [Step 1: Speech-to-Text]
@@ -137,7 +137,7 @@ Audio Response → Auto-play
 
 ### State Transitions
 
-```
+```text
 Idle → Recording → Processing → Sending → Waiting → Playing → Idle
   ↓                                                      ↓
 Cancel ─────────────────────────────────────────────────→

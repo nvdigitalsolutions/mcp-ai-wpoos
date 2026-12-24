@@ -2,7 +2,7 @@
 
 > **Start here.** This document answers the five questions every new maintainer asks: how the plugin boots, where the code lives, which commands to run, what Pro adds, and which docs to trust.
 >
-> Last reviewed: **December 19, 2026** (v1.2.38)
+> Last reviewed: **December 22, 2026** (v1.2.40)
 
 ### Related Files
 
@@ -186,11 +186,11 @@ mcp-ai-wpoos/
 │   ├─ src/Infrastructure/     ← 12 AI provider clients, SSE handler, cost calculator
 │   └─ src/Tool/               ← 109 framework-agnostic tool classes
 │
-├─ .agents/skills/             ← 100 coding-time agent skills for Zed editor (20 wp-* + 36 design-* + 10 astro-* + 34 operational guides incl. mcp-ai-wpoos-service-exchange, flowhub-order-ahead)
+├─ .agents/skills/             ← 103 coding-time agent skills for Zed editor (20 wp-* + 37 design-* + 10 astro-* + 36 operational guides incl. mcp-ai-wpoos-service-exchange, flowhub-order-ahead, design-stitch-design-framework, hermes-mcp-orchestration, hermes-bmad-context)
 ├─ .bmad/                      ← 6 BMAD workflow agent YAML definitions + team composition
 ├─ .context/                   ← Subsystem context files (8 topics + 5 templates + active/archive)
 │
-└─ packages/                   ← 28 standalone NPM packages (published separately)
+└─ packages/                   ← 30 standalone NPM packages (published separately)
     ├─ nvoos-storage/          ← Storage utilities
     ├─ nvoos-markdown/         ← Markdown utilities
     ├─ nvoos-events/           ← Event system
@@ -385,7 +385,7 @@ This repository is developed with multiple AI coding agents. Each agent has a de
 | **GitHub Copilot** | [`.github/copilot-instructions.md`](.github/copilot-instructions.md) | Repo-level instructions for Copilot chat and completions |
 | **OpenAI Codex** | [`.codex/startup.sh`](.codex/startup.sh) | Codex sandbox bootstrap script |
 | **BMAD Agents** | [`.bmad/agents/*.yaml`](.bmad/agents/) | Six specialized roles for the GSD × BMAD workflow |
-| **Zed Agent Skills** | [`.agents/skills/*.md`](.agents/skills/) | 100 coding-time skills (20 wp-* WordPress plugin development patterns + 36 design-* skills + 10 astro-* skills + 34 operational guides incl. mcp-ai-wpoos-service-exchange, flowhub-order-ahead) auto-discovered by Zed |
+| **Zed Agent Skills** | [`.agents/skills/*.md`](.agents/skills/) | 103 coding-time skills (20 wp-* WordPress plugin development patterns + 37 design-* skills + 10 astro-* skills + 36 operational guides incl. mcp-ai-wpoos-service-exchange, flowhub-order-ahead, design-stitch-design-framework, hermes-mcp-orchestration, hermes-bmad-context) auto-discovered by Zed |
 
 The full agent inventory, capabilities, and context-loading strategy are documented in [`AGENTS.md`](AGENTS.md).
 

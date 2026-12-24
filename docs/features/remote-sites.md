@@ -69,7 +69,7 @@ WordPress MCP Adapter endpoints, or any JSON-RPC 2.0 Streamable HTTP MCP server:
   (the OAuth blob `mcp_oauth` is a credential field too).
 - Per-assistant **MCP Apps** can reference a central connection
   (`connection_ref`) instead of duplicating credentials — see
-  `docs/assistant-import-export.md` (redaction policy) and the MCP Apps
+  `docs/features/assistant-import-export.md` (redaction policy) and the MCP Apps
   metabox on the assistant editor.
 
 ### Upwork (Freelance Marketplace) Connection Modes (v1.1.88)
@@ -197,7 +197,7 @@ When a `connection_id` is provided, the operation is proxied through the Remote 
 
 ### Connection Flow
 
-```
+```text
 AI Tool call with connection_id="conn_XXXX"
   │
   ├─ Remote Site Manager validates connection
@@ -214,7 +214,7 @@ AI Tool call with connection_id="conn_XXXX"
 
 ### CPT Auto-Discovery
 
-```
+```text
 Admin page renders
   │
   ├─ get_post_types(['public' => true]) fetches all public CPTs

@@ -133,6 +133,50 @@ describe( 'ContentArea', () => {
 		expect( container.querySelector( '.dh-code-block' ) ).not.toBeNull();
 	} );
 
+	it( 'renders a :::note container directive as a Callout (regression: 0.17.0 flattened it to a div)', () => {
+		const md = ':::note\nThis is a note.\n:::\n';
+		const { container } = renderArea( <ContentArea content={ md } /> );
+		const callout = container.querySelector( '.dh-callout' );
+		expect( callout ).not.toBeNull();
+		expect( callout ).toHaveClass( 'dh-callout-note' );
+		expect( callout?.textContent ).toContain( 'This is a note.' );
+		// The raw directive markup must never leak into the rendered output.
+		expect( container.textContent ).not.toContain( ':::' );
+	} );
+
+	it( 'renders :::tip / :::warning / :::danger variants', () => {
+		const md = ':::tip\nTip body\n:::\n\n:::warning\nWarning body\n:::\n\n:::danger\nDanger body\n:::\n';
+		const { container } = renderArea( <ContentArea content={ md } /> );
+		const variants = Array.from( container.querySelectorAll( '.dh-callout' ) ).map(
+			( el ) => el.className
+		);
+		expect( variants ).toEqual(
+			expect.arrayContaining( [
+				expect.stringContaining( 'dh-callout-tip' ),
+				expect.stringContaining( 'dh-callout-warning' ),
+				expect.stringContaining( 'dh-callout-danger' ),
+			] )
+		);
+	} );
+
+	it( 'renders inline code inside a callout as <code>, not a code block (regression: 0.17.0)', () => {
+		const md = ':::note\nThis is what a `:::note` callout looks like.\n:::\n';
+		const { container } = renderArea( <ContentArea content={ md } /> );
+		// The callout body must not contain a block code panel.
+		expect( container.querySelector( '.dh-code-block' ) ).toBeNull();
+		// The inline code span is present with its literal text.
+		const inline = container.querySelector( '.dh-callout code' );
+		expect( inline ).not.toBeNull();
+		expect( inline?.textContent ).toBe( ':::note' );
+	} );
+
+	it( 'renders plain inline code as <code> (not .dh-code-block)', () => {
+		const md = 'Use the `wp nvoos-docs rebuild` command.';
+		const { container } = renderArea( <ContentArea content={ md } /> );
+		expect( container.querySelector( '.dh-code-block' ) ).toBeNull();
+		expect( container.querySelector( 'p code' )?.textContent ).toBe( 'wp nvoos-docs rebuild' );
+	} );
+
 	it( 'opens remote links in a new tab when remoteUrl is supplied', () => {
 		renderArea(
 			<ContentArea
@@ -208,5 +252,83 @@ describe( 'ContentArea', () => {
 		);
 		const link = screen.getByRole( 'link', { name: 'Site' } );
 		expect( link ).toHaveAttribute( 'href', 'https://example.com/x.md' );
+	} );
+
+	it( 'resolves a local directory link with trailing slash to its README slug', () => {
+		const slugSet = new Set( [ 'getting-started/readme', 'features/chat/readme' ] );
+		renderArea(
+			<ContentArea
+				content="[Getting Started](getting-started/)"
+				slugSet={ slugSet }
+				pagePath="docs/README.md"
+			/>
+		);
+		const link = screen.getByRole( 'link', { name: 'Getting Started' } );
+		expect( link ).toHaveAttribute( 'href', '#/getting-started/readme' );
+	} );
+
+	it( 'resolves a local directory link without trailing slash', () => {
+		const slugSet = new Set( [ 'user-guides/chat/readme' ] );
+		renderArea(
+			<ContentArea
+				content="[Chat](user-guides/chat)"
+				slugSet={ slugSet }
+				pagePath="docs/README.md"
+			/>
+		);
+		const link = screen.getByRole( 'link', { name: 'Chat' } );
+		expect( link ).toHaveAttribute( 'href', '#/user-guides/chat/readme' );
+	} );
+
+	it( 'falls back to an index slug then the directory slug itself', () => {
+		const slugSet = new Set( [ 'reference/models' ] );
+		renderArea(
+			<ContentArea
+				content="[Models](reference/models/)"
+				slugSet={ slugSet }
+				pagePath="docs/README.md"
+			/>
+		);
+		const link = screen.getByRole( 'link', { name: 'Models' } );
+		expect( link ).toHaveAttribute( 'href', '#/reference/models' );
+	} );
+
+	it( 'preserves the fragment on a directory link', () => {
+		const slugSet = new Set( [ 'features/chat/readme' ] );
+		renderArea(
+			<ContentArea
+				content="[Chat setup](features/chat/#setup)"
+				slugSet={ slugSet }
+				pagePath="docs/README.md"
+			/>
+		);
+		const link = screen.getByRole( 'link', { name: 'Chat setup' } );
+		expect( link ).toHaveAttribute( 'href', '#/features/chat/readme#setup' );
+	} );
+
+	it( 'leaves an unindexed directory link untouched', () => {
+		const slugSet = new Set( [ 'features/chat' ] );
+		renderArea(
+			<ContentArea
+				content="[Missing](does-not-exist/)"
+				slugSet={ slugSet }
+				pagePath="docs/README.md"
+			/>
+		);
+		const link = screen.getByRole( 'link', { name: 'Missing' } );
+		expect( link ).toHaveAttribute( 'href', 'does-not-exist/' );
+	} );
+
+	it( 'leaves a non-markdown file link untouched', () => {
+		const slugSet = new Set( [ 'features/chat/readme' ] );
+		renderArea(
+			<ContentArea
+				content="[Diagram](assets/diagram.png)"
+				slugSet={ slugSet }
+				pagePath="docs/README.md"
+			/>
+		);
+		const link = screen.getByRole( 'link', { name: 'Diagram' } );
+		expect( link ).toHaveAttribute( 'href', 'assets/diagram.png' );
 	} );
 } );

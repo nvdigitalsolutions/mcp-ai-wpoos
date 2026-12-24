@@ -290,7 +290,7 @@ describe('formatDuration', () => {
 - **Quality:** Testing infrastructure
 
 ### ROI Calculation
-```
+```text
 Time Investment:     1 week (Phase 1 + 2)
 Bundle Size Saving:  ~140KB (63% reduction)
 Build Time Saving:   ~5s → 0.04s per build

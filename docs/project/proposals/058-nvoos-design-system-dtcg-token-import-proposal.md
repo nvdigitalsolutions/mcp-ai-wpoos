@@ -107,7 +107,7 @@ This maps cleanly onto the repo's own established patterns: the email-template i
 
 ### 2. Import pipeline (single code path, both surfaces)
 
-```
+```text
 parse → validate → map → dry-run diff → preview → snapshot → apply → undo-able
 ```
 

@@ -135,7 +135,7 @@ When a new asset could be handled by either esbuild or webpack, use this rule:
 - **esbuild** → browser scripts with no React/JSX, no WordPress block dependencies (fast, minimal)
 - **webpack (`@wordpress/scripts`)** → React/JSX apps, Gutenberg blocks, anything needing `asset.php` manifests for WordPress dependency loading
 
-This rule is established in [ADR_001_module_boundaries.md](ADR_001_module_boundaries.md).
+This rule is established in [ADR_001_module_boundaries.md](../architecture-decisions/ADR_001_module_boundaries.md).
 
 ---
 

@@ -37,7 +37,7 @@ This comprehensive review audited the entire Pro addon codebase against the same
 
 **All AJAX handlers** properly implement the security trifecta:
 
-```
+```text
 ✅ check_ajax_referer() or wp_verify_nonce() — CSRF protection
 ✅ current_user_can() — Authorization
 ✅ sanitize_*() on input — Input validation
@@ -390,7 +390,7 @@ The Pro addon has no exploitable security vulnerabilities. All findings are WPCS
 
 ## 8. Appendix: PHPCS Security Scan Results
 
-```
+```text
 TOTAL: 126 ERRORS + 24 WARNINGS across 35 FILES
 
 Breakdown by file:

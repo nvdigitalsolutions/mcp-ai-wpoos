@@ -69,7 +69,7 @@ Records are stored as JSON files under `wp-content/uploads/mcp-ai-paper-store/{c
 
 ### Remote Dispatch
 
-```
+```text
 Tool execute($args)
   ├─ connection_id provided?
   │   ├─ Yes → WP_MCP_AI_Paper_Store_Remote::dispatch($connection_id, $args)

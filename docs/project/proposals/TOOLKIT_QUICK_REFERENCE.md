@@ -417,7 +417,7 @@ Track these weekly:
 ## 🔗 Key Files Reference
 
 ### Core Implementation Files
-```
+```text
 includes/
 ├── class-wp-mcp-ai-toolkit-registry.php (NEW)
 ├── services/
@@ -439,7 +439,7 @@ includes/
 ```
 
 ### Documentation Files
-```
+```text
 docs/
 └── proposals/
     ├── TOOLKIT_ENHANCEMENT_PROPOSAL.md (THIS DOCUMENT)

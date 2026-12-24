@@ -159,7 +159,7 @@ WordPress behind the bridge, or it is Git-based. Pick one per site.
 
 ### 4.1 Domain topology (both tiers)
 
-```
+```text
 PUBLIC                      PRIVATE (never the public origin)
 ┌──────────────────────┐    ┌──────────────────────────────┐
 │ client.com   (apex)  │    │ cms.client.com               │
@@ -195,7 +195,7 @@ once (the same class of block already burned the forge CI — see
 
 ### 4.2 Class B (managed) request flow
 
-```
+```text
 browser ──► https://client.com  (Astro + endpoint proxy routes)
                  ├── /                prerendered + route cache
                  ├── /products/**     on-demand, tags, s-maxage + swr
@@ -242,7 +242,7 @@ one instead of failing the build.
 **Preview** is the interesting half. The public origin and the CMS share no
 cookie, so:
 
-```
+```text
 /manage  ──POST /local/<id>/preview-token──►  bridge mints
                                              HMAC(post_id.exp)
          ◄── { token, expiresAt, previewUrl = <publicOrigin>/api/preview?… }

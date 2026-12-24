@@ -71,7 +71,7 @@ Datasets are assigned to professions based on their typical use cases and expert
 
 ### File Structure
 
-```
+```text
 includes/professions/
 ├── profession-dataset-mappings.php  # Dataset mappings
 └── class-wp-mcp-ai-profession-seeder.php  # Loads and applies mappings
@@ -224,5 +224,5 @@ Potential improvements:
 ## References
 
 - [HuggingFace Datasets Hub](https://huggingface.co/datasets)
-- [NV oOS Tool Reference](reference/tools/tool-reference.md)
+- [NV oOS Tool Reference](../../reference/tools/tool-reference.md)
 - [Profession CPT Documentation](../README.md)

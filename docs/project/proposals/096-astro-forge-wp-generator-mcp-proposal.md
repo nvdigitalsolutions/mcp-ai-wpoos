@@ -77,7 +77,7 @@ SDK v2 (`@modelcontextprotocol/server`), stdio-first for coding agents (plus Str
 
 ### 3.2 The generated project (what a client gets)
 
-```
+```text
 generated-site/
   astro.config.mjs          # Astro 7, content layer, image domains from env (092 pattern)
   src/content.config.ts     # wpLoader("https://client.example.com") collections: posts, pages, <cpts>

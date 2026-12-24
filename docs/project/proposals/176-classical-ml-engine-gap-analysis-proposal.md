@@ -250,7 +250,7 @@ flowchart TD
 
 ### 7.3 Proposed layout
 
-```
+```text
 lib/core/src/
   Application/Ml/
     EstimatorInterface.php
@@ -288,7 +288,7 @@ lib/core/src/
       JsonModelSerializer.php
 ```
 
-```
+```text
 addons/pro/includes/ml/
   class-wp-mcp-ai-ml-service.php
   class-wp-mcp-ai-ml-model-store.php
@@ -297,7 +297,7 @@ addons/pro/includes/ml/
   class-wp-mcp-ai-ml-drift-monitor.php
 ```
 
-```
+```text
 lib/wordpress-adapter/src/Adapter/
   MlModelStore.php          // CPT or custom table; implements ModelStoreInterface
   MlTrainingData.php        // read-only feature/label queries; implements TrainingDataProviderInterface
@@ -415,7 +415,7 @@ This reuses `WP_MCP_AI_Eval_Run_Store` (history), `WP_MCP_AI_Eval_Regression_Det
 
 A trained model is an artifact. Promotion should follow the existing path:
 
-```
+```text
 train → shadow (compare against incumbent) → admission gate (structural, PII, marginal gain)
       → verification gate → deploy → learning log
 ```

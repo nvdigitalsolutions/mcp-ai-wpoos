@@ -10,7 +10,7 @@ The Laravel runtime serves the Base tool surface. The Pro *toolkits* are largely
 
 **Console parity is already done.** The 21 toolkit manifests are byte-identical on both runtimes:
 
-```
+```text
 $ diff <(ls addons/pro/includes/toolkits/manifests/ | sort) \
        <(ls docker/laravel/app-skeleton/resources/pro-toolkits/ | sort)
 (no output)
@@ -1166,7 +1166,7 @@ and **arrival order is not a contract**.
 
 ### The overlay recipe, and why each step exists
 
-```
+```text
 [1:v]format=rgba,scale=<fraction of video width>:-2,colorchannelmixer=aa=<opacity>[wm];
 [0:v][wm]overlay=x=main_w-overlay_w-<gutter>:y=main_h-overlay_h-<gutter>:format=auto[v]
 ```
@@ -1240,7 +1240,7 @@ already match, re-encoding them buys nothing, so copy is the path taken here.
 This is the finding the whole design hangs on. Joining a 25 fps, 2 s clip to a
 30 fps, 2 s clip with `-c copy`:
 
-```
+```text
 copy path duration:       5.000000      # matching pair, correct
 mismatched-fps duration:  4.800000      # wrong, and no error
 streams:                  h264,25/1,110  # still claims 25/1
@@ -1315,7 +1315,7 @@ as §164.18 and §164.20: implemented, with that stated.
 
 ### Each still becomes a looped input
 
-```
+```text
 -loop 1 -t <seconds> -i <file>     (per image)
 [i:v]scale=W:H:force_original_aspect_ratio=decrease,pad=W:H:(ow-iw)/2:(oh-ih)/2,
      setsar=1,fps=25,format=yuv420p[vi];
@@ -1412,7 +1412,7 @@ pipeline; opting in costs one argument.
 first input is the previous result. So each cut is the running sum of the clips
 behind it, less every overlap already removed:
 
-```
+```text
 offset_i = (d₁ + … + d_i) − i × T
 ```
 
@@ -1551,7 +1551,7 @@ length instead of setting it. Verified: 2 s at 25 fps with `d=1` gives exactly
 50 input frames starts the accumulator again. The expression is driven by `on`,
 the output frame number, instead:
 
-```
+```text
 z='min(1.12,1+0.1200*max(on-1,0)/49)'
 ```
 
@@ -2907,7 +2907,7 @@ ISO 9001 §7.5.2 requires review and approval "for suitability and adequacy", an
 use. Together those describe a state machine, and it lives in one place
 (`DocumentLifecycle`) rather than being re-derived in ten tools:
 
-```
+```text
 draft ──▶ review ──▶ approved ──▶ released ──▶ superseded ──▶ obsolete
   ▲          │                                        │
   └──────────┘  (rejected)                            ▼
@@ -3115,7 +3115,7 @@ wrong, and it was cheaper to read the contract than to write the route.
 
 `PdfOcrInterface::recognize()` already accepts the whole page-budget vocabulary:
 
-```
+```text
 @type int       $dpi        Rasterisation resolution. 300 is the working default.
 @type int       $max_pages  Page budget for this call.
 @type string    $language   Tesseract traineddata code, e.g. 'eng'.
@@ -6025,7 +6025,7 @@ the Laravel adapter to `MediaWorkerTabularReader` (the media worker parses
 reads a **file**, not a table id, so the missing piece is the mapping — and the
 mapping is configuration, not a contract:
 
-```
+```text
 wp_mcp_ai_fnb_toolkit_settings = array(
     'as_of_date' => '2026-06-30',
     'table_map'  => array(
@@ -10948,7 +10948,7 @@ MCP client is required, which answers the question §164.119 left with an owner.
 
 The response envelope, which a port must map rather than reshape:
 
-```
+```text
 result.structuredContent = {
   ucp:        { version, capabilities, status },   // discovery, a sibling — not a wrapper
   products:   [ ... ],
@@ -11618,7 +11618,7 @@ Three, each with a consumer, and each returning the same file shape
 `ImageProductionInterface` already returns so output lands in the registry the
 same way:
 
-```
+```text
 ImageGenerationInterface
     generate(string $prompt, array $options): array
         → { path, width, height, mime_type, bytes, model, provider, revised_prompt? }
@@ -15371,13 +15371,13 @@ No new dependency. `rationalize()` supplies the coefficients of one variable and
 
 With no filter registered, WordPress fell back to `solve_simple_linear()`, which matched
 
-```
+```text
 /([+-]?\d*\.?\d*)\s*x\s*([+-]?\d+\.?\d*)?/
 ```
 
 against the left-hand side and **ignored everything it did not match**. So
 
-```
+```text
 3x^2 + 2 = 5   ->   read as 3x + 2 = 5   ->   x = 1
 ```
 
@@ -15442,7 +15442,7 @@ The tool called `apply_filters( 'wp_mcp_ai_mathjs_integral', ... )` and returned
 
 mathjs has no symbolic integrator, and nerdamer fails in two distinct ways, both observed before the route was written:
 
-```
+```text
 integrate('sin(x^2)', 'x')  ->  integrate(sin(x^2), x)        unevaluated
 integrate('e^(-x^2)', 'x')  ->  (1/2)*pi^(1/2)*erf*x          malformed
 ```
@@ -15515,7 +15515,7 @@ The other 28 remain deferred for the reason the register already gives: there is
 
 WooCommerce has `regular_price` and `sale_price`. This runtime's variant has `price` (charged) and `compareAtPrice` (the "was" price). The port maps them by **meaning, not by name**:
 
-```
+```text
 sale_price    -> price            what the customer pays
 regular_price -> compareAtPrice   the reference price it is compared against
 clear_sale    -> compareAtPrice = null
@@ -15579,7 +15579,7 @@ This was found by the tests, not by inspection. `Money::fromDecimal()` does not 
 
 The port therefore computes in **minor units** and rounds once at the end:
 
-```
+```text
 unit  = 10 ** price->exponent()      // 100 for USD, 1 for a zero-exponent currency
 delta = percentage ? minor * value / 100 : value * unit
 next  = clamp(increase ? minor + delta : minor - delta, 0)
@@ -15717,7 +15717,7 @@ The register named the danger when it deferred `bulk_order_status_update`: *"a b
 
 `OrderStatusTransition` is the graph, and it sits beside the vocabulary rather than inside the tool, because the two change for different reasons:
 
-```
+```text
 pending    -> processing, on-hold, cancelled, failed
 on-hold    -> processing, cancelled, failed
 processing -> on-hold, completed, cancelled, refunded, failed
@@ -16208,7 +16208,7 @@ The reference listed customers with one `$wpdb` query and then called `wc_get_or
 
 `calculate_predictive_clv()` divided the spend by the customer's own active span, floored at one month, and multiplied by the prediction window:
 
-```
+```text
 months_active = max( 1, ( last_order - first_order ) / 30 days )
 monthly_avg   = historical_clv / months_active
 predictive    = monthly_avg * prediction_months

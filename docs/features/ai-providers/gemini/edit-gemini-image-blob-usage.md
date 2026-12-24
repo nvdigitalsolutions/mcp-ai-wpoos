@@ -83,7 +83,7 @@ When you generate an image in chat, the result includes a `content` field with b
 
 You can chain multiple edits without touching the Media Library:
 
-```
+```text
 Generate → Edit 1 → Edit 2 → Edit 3
   ↓         ↓         ↓         ↓
  blob  →   blob  →  blob  →   blob
@@ -140,7 +140,7 @@ The traditional approach still works:
 
 ### Data Flow
 
-```
+```text
 User Input (base64) → Decode → Validate → Re-encode → Gemini API
                                                            ↓
                                            Result ← Save Attachment

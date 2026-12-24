@@ -281,3 +281,37 @@ profile, all in the known non-blocking categories (DirectDB/
 UnescapedDBParameter/NoCaching on constant-derived table names, dynamic-hook
 indirection from prefixed constants, slow meta-query pattern on the graph
 tables, and prefixed-globals warnings). No new rows, no allowlist required.
+
+## Re-verification (2026-12-20, 1.0.13 pre-upload pass)
+
+The 1.0.13 release is a single front-end fix: the Related Content widget no
+longer renders navigation links such as "Home". Re-checked against guidelines
+1–18 before upload:
+
+- **Guideline 6/7 — services & disclosure:** the change is local-only (widget
+  query filtering + a new filter hook `nvoos_content_graph_related_nodes`).
+  No new hosts, no new `wp_remote_*` call sites — remote calls remain confined
+  to `Remote/HttpClient.php` and `Commerce/Vendor.php`, matching the
+  `== External services ==` readme list exactly.
+- **Hook prefix:** the new filter is prefixed `nvoos_content_graph_*` (matches
+  the plugin slug/prefix).
+- **Guideline 15 — version bump:** header `Version` and
+  `NVOOS_CONTENT_GRAPH_VERSION` 1.0.12 → 1.0.13; readme `Stable tag: 1.0.13`;
+  readme changelog 1.0.13 entry dated 2026-12-15; `CHANGELOG.md` 1.0.13
+  section; `blueprints/demo.json` points at the 1.0.13 ZIP;
+  `.wordpress-org/README.md` SVN examples updated; readme `Tested up to: 7.2`.
+- **i18n:** POT regenerated via `wp i18n make-pot` —
+  `Project-Id-Version: NV oOS Content Graph 1.0.13`, 0 msgids lost, 0 new
+  (no new translatable strings in 1.0.13; the "Related Content" string
+  already existed).
+- **Automated gates:** PCP against the ZIP-shaped tree (WP latest, PCP 2.x,
+  full severity `--severity=1`) — exit 0, **0 ERRORs**, 171 WARNINGs
+  (identical profile to 1.0.12: DirectDB/UnescapedDBParameter/NoCaching on
+  constant-derived table names, dynamic-hook indirection, slow meta-query,
+  prefixed-globals, the two intentional base-plugin `wp_mcp_ai_*` hooks).
+  phpcs (`phpcs.xml.dist`) 0 errors (58 pre-existing alignment warnings in
+  `src/Admin/SettingsPage.php`, unchanged); `php -l` clean on PHP 8.1–8.4.
+- **Packaging:** tri-sync verified (`.distignore` ↔ workflow ↔
+  `bin/build-nvoos-content-graph.sh`); ZIP built at
+  `build/nvoos-content-graph-v1.0.13.zip`, readme.txt at the root,
+  `vendor/autoload.php` intact, no dev/test files (`scripts/` excluded).

@@ -386,6 +386,6 @@ Track error and optionally store in Performance Monitor CCT.
 ## See Also
 
 - [Performance Monitoring Guide](performance-monitoring.md)
-- [Performance Testing Guide](../../developer/testing/performance-testing-guide.md)
-- [Performance Monitor CCT Documentation](../../../architecture/integrations/jetengine-api-compatibility.md)
+- [Performance Testing Guide](../../developer/testing-docs/performance-testing-guide.md)
+- [Performance Monitor CCT Documentation](../../developer/architecture/integrations/jetengine-api-compatibility.md)
 - [NV oOS Documentation Index](../../../DOCUMENTATION_INDEX.md)

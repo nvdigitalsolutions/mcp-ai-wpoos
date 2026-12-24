@@ -132,7 +132,7 @@ array(
 Both involve external services/libraries, but in **completely different ways**:
 
 ### Chart.js Pattern (Third-Party Library Integration)
-```
+```text
 npm install → Download library → Copy to vendor/ → Enqueue → Browser uses it
 ```
 
@@ -143,7 +143,7 @@ This is the pattern for:
 - Ky (HTTP client)
 
 ### HuggingFace Datasets Pattern (REST API Client)
-```
+```text
 Write PHP client → Make HTTP requests → Return data → Tools use it
 ```
 
@@ -158,7 +158,7 @@ This is the pattern for:
 ## Visual Comparison
 
 ### Chart.js Integration Flow
-```
+```text
 ┌──────────────────────────────────────────────────┐
 │  Development                                     │
 │  ┌────────────────────────────────────────────┐ │
@@ -192,7 +192,7 @@ This is the pattern for:
 ```
 
 ### HuggingFace Datasets Integration Flow
-```
+```text
 ┌──────────────────────────────────────────────────┐
 │  Development                                     │
 │  ┌────────────────────────────────────────────┐ │

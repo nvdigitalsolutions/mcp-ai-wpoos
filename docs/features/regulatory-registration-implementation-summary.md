@@ -164,7 +164,7 @@ Successfully implemented a comprehensive **Regulatory Registration Pro Toolkit**
 
 ### File Structure
 
-```
+```text
 mcp-ai-wpoos/
 ├── addons/pro/
 │   ├── includes/
@@ -207,7 +207,7 @@ mcp-ai-wpoos/
 ### Data Model
 
 **Product Master:**
-```
+```text
 Post Type: mcp_ai_reg_product
 Meta Fields:
 - brand (string)
@@ -227,7 +227,7 @@ Taxonomies:
 ```
 
 **Registration Instance:**
-```
+```text
 Post Type: mcp_ai_registration
 Meta Fields:
 - product_id (integer)
@@ -243,7 +243,7 @@ Taxonomies:
 ```
 
 **Document:**
-```
+```text
 Post Type: mcp_ai_reg_document
 Meta Fields:
 - registration_id or product_id (integer)

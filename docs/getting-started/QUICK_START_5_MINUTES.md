@@ -149,7 +149,7 @@ You just:
 
 ## Useful Shortcodes
 
-```
+```text
 [mcp_ai_chat assistant="123"]
 
 [mcp_ai_chat assistant="123" allow_guests="true"]

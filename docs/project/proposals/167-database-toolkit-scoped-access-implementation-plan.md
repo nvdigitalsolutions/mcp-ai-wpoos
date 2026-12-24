@@ -208,7 +208,7 @@ enum RefusalCode: string {
 
 ### 3.3 Executor state machine
 
-```
+```text
 resolve descriptor ──▶ check availability ──▶ check scope ──▶ build statement
        │                     │                    │                 │
        └─ UNKNOWN_CONNECTION └─ UNAVAILABLE       └─ SCOPE_*        ▼
@@ -453,7 +453,7 @@ $stmt->closeCursor();
 
 ### 5.1 New — host-free kernel (`addons/pro/lib/database`)
 
-```
+```text
 addons/pro/lib/database/
 ├── autoload.php                                # PSR-4 for Nvoos\Database\
 ├── composer.json                               # path repo for the Laravel host
@@ -468,7 +468,7 @@ lib/core/src/Tool/Database/                     # Laravel-side tools (parity slu
 
 ### 5.2 New — Base adapters (`includes`)
 
-```
+```text
 includes/connections/
 ├── README.md
 ├── class-wp-mcp-ai-connection-provider-interface.php
@@ -497,7 +497,7 @@ includes/database/
 
 ### 5.3 New — Pro toolkit
 
-```
+```text
 addons/pro/includes/tools/database/
 ├── init.php
 ├── README.md
@@ -519,7 +519,7 @@ addons/pro/includes/toolkits/manifests/database.json
 
 ### 5.4 New — Laravel
 
-```
+```text
 lib/core/src/Tool/Database/                      # 11 shared tools + DatabaseTool base
 ├── DatabaseTool.php
 ├── ListConnectionsTool.php
@@ -642,7 +642,7 @@ duplication without one is a defect waiting to happen.
 
 ### 5.6 New — P3 console, editor and preview
 
-```
+```text
 addons/pro/lib/database/src/Domain/ValueObject/Database/PreviewDescriptor.php   # literal-free compile result
 addons/pro/includes/rest/class-wp-mcp-ai-pro-database-console-rest-controller.php
 tests/rest-api/test-rest-database-console.php                                   # 17 tests / 96 assertions
@@ -665,7 +665,7 @@ surface (`RefusalCode` → 404/403/504/503/429/422) through one `status_for()`.
 
 ### 5.7 New — P7 async export
 
-```
+```text
 addons/pro/includes/tools/database/class-wp-mcp-ai-db-export-job.php   # enqueue, run, route
 lib/core/src/Tool/Database/DatabaseExportHandler.php                   # queue handler (core)
 lib/core/tests/Support/FakeQueueClient.php

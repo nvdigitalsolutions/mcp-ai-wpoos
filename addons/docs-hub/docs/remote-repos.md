@@ -34,6 +34,41 @@ Path lists (Selected / Excluded) accept one repo-relative path per line:
 
 Paths must use forward slashes, must not start with `/`, and must not contain `..`.
 
+## File cap and large repositories
+
+Each remote repository is capped at **500** Markdown / `.txt` files by default
+(`NV_oOS_Docs_Hub_Remote_Repo::MAX_FILES_PER_REPO`). The selection filters —
+path prefix, selection mode, Excluded paths and the default exclusions — are
+applied **before** the cap, so a large repository is truncated once the cap is
+reached. If the index stops at a round number of pages, the cap is the usual
+cause.
+
+Raise it with a small site plugin:
+
+```php
+add_filter(
+	'nvoos_docs_hub_remote_max_files',
+	static function ( $max ) {
+		return max( (int) $max, 3000 );
+	}
+);
+```
+
+Related limits:
+
+- `nvoos_docs_hub_remote_max_files` — per-repository cap (default `500`).
+  Receives `$max, $owner, $repo`.
+- `nvoos_docs_hub_max_files_total` — aggregate cap across all sources in one
+  rebuild (default `5000`).
+- **Excluded paths** — drop archived or internal directories (for example
+  `docs/history/`) before raising the cap so the manifest and search bundles
+  stay manageable.
+
+Rebuild the index after changing the scope or cap (`wp nvoos-docs sync`, or
+**Rebuild Documentation Index** in settings). A full-corpus rebuild of a few
+thousand pages can take several minutes; the existing manifest stays live until
+the rebuild swaps in the new one.
+
 ## Browsing files (the tree picker)
 
 Click **Browse files in repo…** on a repo row. The plugin calls the admin-only REST endpoint:

@@ -15,7 +15,7 @@ The `/mcp` endpoint supports both GET and POST methods:
 
 ### GET Request (Discovery)
 
-```
+```text
 GET /wp-json/mcp-ai/v1/mcp
 ```
 
@@ -32,7 +32,7 @@ GET /wp-json/mcp-ai/v1/mcp
 
 ### POST Request (JSON-RPC)
 
-```
+```text
 POST /wp-json/mcp-ai/v1/mcp
 ```
 
@@ -521,7 +521,7 @@ curl -X POST "https://your-site.com/wp-json/mcp-ai/v1/mcp" \
 ```
 
 **Response includes session ID:**
-```
+```text
 Mcp-Session-Id: sess_abc123xyz789
 ```
 
@@ -549,7 +549,7 @@ curl -X POST "https://your-site.com/wp-json/mcp-ai/v1/mcp" \
 - **State Recovery**: Resume after network interruptions
 - **Long-Running Tasks**: Continue progress tracking after reconnection
 - **Resource Efficiency**: Server can optimize for persistent connections
-```
+```text
 
 ## Notifications
 

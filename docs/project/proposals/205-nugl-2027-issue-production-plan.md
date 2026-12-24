@@ -285,7 +285,7 @@ licence, or the section becomes the stale-data problem in a more expensive forma
 A flatplan is a table, not a sketch, and it exists so that the page count is decided before
 anyone designs a spread.
 
-```
+```text
 01 cover          02 IFC ad         03 contents        04 editor
 05-06 feature A   07-08 feature A   09 ad              10 ad
 11-14 feature B   15-18 cover story 19-20 cover story  21 ad
@@ -305,7 +305,7 @@ Rules that the flatplan enforces:
 
 ## 9. Production pipeline
 
-```
+```text
 nugl-2027/
 ├── content.md                 # single source for copy, per section
 ├── pages/                     # one HTML fragment per page

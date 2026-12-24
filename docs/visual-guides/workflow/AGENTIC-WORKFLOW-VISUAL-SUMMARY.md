@@ -6,7 +6,7 @@
 
 ## 🔄 The Complete Journey: User to Response
 
-```
+```text
 👤 USER
  │
  │ Types: "Get my recent posts and current time"
@@ -136,7 +136,7 @@
 
 ## 🏗️ System Architecture (Simplified)
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────┐
 │                      NV oOS ARCHITECTURE                      │
 ├──────────────────────────────────────────────────────────────┤
@@ -186,7 +186,7 @@
 
 ## ⚙️ Assistant Components
 
-```
+```text
 ┌──────────────────────────────────────────────────┐
 │  🤖 AI ASSISTANT (Custom Post Type)              │
 ├──────────────────────────────────────────────────┤
@@ -213,7 +213,7 @@
 
 ## 🔧 Tool Execution Flow
 
-```
+```text
 Tool Call Received
        ▼
 ┌────────────────┐
@@ -259,7 +259,7 @@ Tool Call Received
 
 ## 🎚️ Configuration Priority
 
-```
+```text
 ┌─────────────────────────────────────────┐
 │  MAX ITERATIONS CONFIGURATION           │
 ├─────────────────────────────────────────┤
@@ -320,11 +320,11 @@ Tool Call Received
 
 ## 📚 Related Documentation
 
-- **[CURRENT-STATE-AGENTIC-WORKFLOW.md](../../architecture/core/CURRENT-STATE-AGENTIC-WORKFLOW.md)** - Complete detailed guide
-- **[agentic-workflow-architecture.md](../../architecture/core/agentic-workflow-architecture.md)** - Technical architecture
+- **[CURRENT-STATE-AGENTIC-WORKFLOW.md](../../developer/architecture/core/CURRENT-STATE-AGENTIC-WORKFLOW.md)** - Complete detailed guide
+- **[agentic-workflow-architecture.md](../../developer/architecture/core/agentic-workflow-architecture.md)** - Technical architecture
 - **[tool-reference.md](../../reference/tools/tool-reference.md)** - All 533 tools catalog
 - **[rest-api.md](../../reference/api/rest-api.md)** - REST API documentation
-- **[BEST_PRACTICES.md](../../guides/developer/best-practices/BEST_PRACTICES.md)** - Usage best practices
+- **[BEST_PRACTICES.md](../../developer/best-practices/BEST_PRACTICES.md)** - Usage best practices
 
 ---
 

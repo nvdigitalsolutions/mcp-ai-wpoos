@@ -39,7 +39,7 @@ The Google Site Kit integration has been **fully implemented** and is ready for 
 - Formatted responses for AI consumption
 
 **Example Usage:**
-```
+```text
 User: "How many visitors did I have this month?"
 AI: [Uses sitekit_get_analytics tool]
 Returns: Sessions, trends, top pages
@@ -58,7 +58,7 @@ Returns: Sessions, trends, top pages
 - Formatted keyword data with rankings
 
 **Example Usage:**
-```
+```text
 User: "What are my top keywords?"
 AI: [Uses sitekit_get_search_console tool]
 Returns: Top 10 keywords with clicks, impressions, CTR, position
@@ -77,7 +77,7 @@ Returns: Top 10 keywords with clicks, impressions, CTR, position
 - Score ratings (Good, Needs Improvement, Poor)
 
 **Example Usage:**
-```
+```text
 User: "How fast is my homepage?"
 AI: [Uses sitekit_get_pagespeed tool]
 Returns: Score, Core Web Vitals, optimization recommendations
@@ -96,7 +96,7 @@ Returns: Score, Core Web Vitals, optimization recommendations
 - Performance summaries
 
 **Example Usage:**
-```
+```text
 User: "How much did I earn from ads this month?"
 AI: [Uses sitekit_get_adsense tool]
 Returns: Earnings, impressions, clicks, RPM with trends

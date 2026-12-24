@@ -364,7 +364,7 @@ grep -L '@when after_wp_load' includes/cli/class-wp-mcp-ai-cli-*.php
 ```
 
 **Pattern — add before `@param` tag:**
-```
+```text
  * @when after_wp_load
  *
  * @param array $args ...
@@ -446,7 +446,7 @@ public function __invoke( $args, $assoc_args ) {
 **Pattern — add to each method's docblock and argument parsing:**
 
 Docblock addition:
-```
+```text
  * [--assistant-id=<id>]
  * : Alias for --assistant.
 ```
@@ -581,7 +581,7 @@ wp mcp-ai chat "hello" --assistant-id=42  # Should work as alias
 
 ## Dependencies Between Tasks
 
-```
+```text
 Phase 1 (New Subcommands) ──┐
                             ├──→ Phase 3 (Consistency) ──→ Phase 4 (UX)
 Phase 2 (Security) ─────────┘

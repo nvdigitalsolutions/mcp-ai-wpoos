@@ -4,7 +4,7 @@ Tags: documentation, markdown, github
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.13.0
+Stable tag: 0.17.2
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -13,67 +13,37 @@ Self-contained docs browser for WordPress. Publish Markdown you upload, or optio
 == Description ==
 
 NV oOS Docs Hub discovers, indexes, and renders Markdown documentation in a
-GitBook-style single-page app: sidebar navigation, content area, and a
-per-page table of contents. Embed it anywhere on your WordPress site via a
-shortcode or Gutenberg block.
+GitBook-style app: sidebar navigation, content area, and per-page table of
+contents. Embed it via a shortcode or Gutenberg block.
 
 Out of the box it publishes documentation you upload yourself: drop
 Markdown (`.md`) or text (`.txt`) files into
 `wp-content/uploads/nvoos-docs-hub/content/` (subfolders become sections),
-rebuild the index, and they appear in the browser. No remote services are
-involved.
+rebuild the index, and they appear in the browser. No remote services are involved.
 
-**Optional GitHub import (opt-in, off by default).** Enable *Remote
-Repositories* in the settings to import Markdown from **any public GitHub
-repository** — no GitHub account required. This is a documentation-import
-service: the plugin fetches files server-side, over HTTPS, and only from
-`api.github.com` and `raw.githubusercontent.com`, then stores them in a
-local cache on your server. No requests are made unless you enable the
-setting, configure a repository, and trigger a rebuild. All scripts,
-styles, fonts, and images are bundled locally — nothing is loaded from a
-remote server. See **External Services** below for the full disclosure.
+**Optional GitHub import (off by default).** *Remote Repositories* imports
+Markdown from **any public GitHub repository** — no GitHub account required.
+Files are fetched server-side over HTTPS, only from `api.github.com` and
+`raw.githubusercontent.com`, and cached locally. All assets are bundled
+locally. See **External Services**.
 
 **Key features:**
 
-* Publish Markdown uploaded to `wp-content/uploads/nvoos-docs-hub/content/` — zero configuration, zero remote calls
-* Optional import from public GitHub repositories with per-repo file/folder selection
-* Full-body, heading-aware search with phrases, prefixes, bounded typo tolerance, synonyms and boosts, highlighted snippets, source/tag/type filters and a dedicated results page — plus FlexSearch client-side fallback
-* GitHub Flavored Markdown: tables, task lists, fenced code blocks
-* Custom `:::note`, `:::tip`, `:::warning`, `:::danger` callout blocks
-* Syntax-highlighted code blocks, last-modified dates, and "Edit on GitHub" links
-* Broken-link detection with one-click fix suggestions (local sources)
-* Frontmatter metadata: descriptions, tags, verification badges, reading time, sidebar titles and icons
-* Read-access visibility: audience groups, drafts, hidden pages and per-user cache signatures
-* Content quality linter: WP-CLI, admin REST endpoint and a settings-page summary
-* Privacy-first, opt-in analytics: page views with human / agent / crawler classification, search queries and zero-result searches, search-click attribution and optional AI answer metrics — no IP addresses, user agents, cookies or visitor identifiers stored
-* Page, section and code feedback widgets with accessible controls, optional comments and an optional email field; agent feedback through the Docs MCP server
-* Optional AI documentation assistant (off by default): an "Ask AI" drawer, `[nvoos_docs_assistant]` shortcode and `nvoos/docs-assistant` block that answer only from your published docs with numbered source citations, starter questions, page/selection context, support routing, rate limits and thumbs feedback — uses the NV oOS provider router when active, or your own OpenAI-compatible, Anthropic, Gemini or Ollama provider (API key stored server-side, never sent to the browser)
-* Opt-in Docs Editor (off by default): edit Markdown and frontmatter in wp-admin with live content lint, sanitized preview, drafts and publishing, revisions with diff and restore, rename with automatic alias redirects, and the WordPress media library — images can also live next to your Markdown and are served safely from `/{base}/_assets/` (SVG and executable files rejected, 5 MB cap)
-* Optional GitHub PR authoring (off by default): propose edits to pages imported from GitHub repositories as pull requests from the Docs Editor using your own write-scoped GitHub token (stored server-side; never merged automatically)
-* Docs Hub Insights screen (Settings → Docs Hub Insights) with Traffic, Search, Feedback and Content health tabs, date-range filters and CSV export
-* Content health audit: verification expiry, stale-page detection, unowned pages, broken links and lint counts, plus `wp nvoos-docs audit / verify / stats`
-* WordPress privacy tools integration: suggested privacy policy content plus personal-data exporter and eraser for feedback
-* Viewport-locked app shell (default) with bounded, legacy auto and optional Focus mode
-* Localized SPA interface via a server-built string map
-* Light and dark themes with CSS custom properties, plus optional design-system token mapping
-* Agent-ready endpoints: `llms.txt` directory, `llms-full.txt`, per-page Markdown export with `Link` headers, and a `skill.md` capability summary
-* Pretty page URLs (route mode, on by default for fresh installs): each page served at `/{base}/{slug}` as a self-contained HTML document with server-rendered content, SEO metadata, canonical URLs, Open Graph/Twitter cards, schema.org JSON-LD, `Accept: text/markdown` negotiation, ETag/304 caching and `Link` headers; a noindex search route at `/{base}/search`; frontmatter `aliases` and automatic rename-history 301 redirects
-* Canonical WordPress sitemap entries for documentation pages when route mode is enabled (never hash fragments)
-* Built-in read-only Docs MCP server (`POST /mcp`, JSON-RPC 2.0) with `search`, `read_page`, `list_pages` and `submit_feedback` tools, plus `/.well-known/mcp*` discovery documents and server cards
-* "Connect AI" header menu with copy MCP URL / install command and llms.txt / Markdown links
-* Rate-limited, visibility-aware agent endpoints (rate limits use a salted IP hash; no raw IP addresses stored)
-* Two-layer cache (filesystem + WordPress transients)
-* Async chunked rebuilds with a live progress panel — no more long single-request builds
-* WP-CLI support: `wp nvoos-docs rebuild / clear / status / lint / audit / verify / stats`
-* Nightly cron rebuild; also triggered on plugin activate/deactivate
-* Indexed pages included in the WordPress sitemap
-* `[nvoos_docs]` shortcode and `nvoos/docs-hub` Gutenberg block
+* Heading-aware search; GFM tables, task lists, fenced code blocks and `:::note`/`:::tip`/`:::warning`/`:::danger` callouts; syntax highlighting; "Edit on GitHub" links; frontmatter metadata; optional per-repo GitHub import
+* Nested collapsible sidebar; audience groups, drafts and hidden pages; linter and health audit (`wp nvoos-docs lint / audit / verify / stats`)
+* Optional AI assistant (off by default) answering only from your docs with numbered citations; uses NV oOS or your own OpenAI, Anthropic, Gemini or Ollama key (stored server-side)
+* Opt-in Docs Editor (off by default): edit Markdown in wp-admin with live lint, sanitized preview, drafts, revisions and alias redirects
+* Optional GitHub PR authoring (off by default) with your own write-scoped token; never merged automatically
+* Docs Hub Insights screen; privacy-first analytics with no IP addresses or visitor identifiers stored
+* Agent-ready: `llms.txt`, `llms-full.txt`, per-page Markdown export, `skill.md`, and a read-only Docs MCP server (`POST /mcp`)
+* Pretty page URLs in route mode: SEO metadata, canonical URLs, social cards, JSON-LD, `Accept: text/markdown`, ETag/304 caching, sitemap entries and 301 redirects
+* `[nvoos_docs]` shortcode and `nvoos/docs-hub` Gutenberg block; light and dark themes
+* Two-layer cache; async chunked rebuilds with live progress; nightly cron rebuild
 
-**Optional NV oOS integration.** If the NV oOS base plugin
-(https://github.com/nvdigitalsolutions/mcp-ai-wpoos) is active, the addon
-additionally auto-discovers the `docs/` folders of the base plugin and every
-installed addon, and surfaces rebuild progress in the base plugin's cron-status
-drawer.
+**Optional NV oOS integration.** With the NV oOS base plugin active
+(https://github.com/nvdigitalsolutions/mcp-ai-wpoos), the addon also
+auto-discovers the `docs/` folders of the base plugin and installed addons,
+and surfaces rebuild progress in its cron-status drawer.
 
 == Installation ==
 
@@ -555,6 +525,47 @@ and https://nvdigitalsolutions.com/refund-policy.
 
 == Changelog ==
 
+= 0.17.2 =
+
+Fix: directory links resolve to their landing page.
+
+* Directory links such as `getting-started/` or `user-guides/chat/` on a page now resolve to the directory's indexed landing page (`<dir>/README.md`, then `index.md`, then the directory slug itself) instead of a dead relative URL. Covers the Docs Hub readme navigation, route-mode prerendered HTML and the broken-link report.
+
+= 0.17.1 =
+
+Fix: callouts and inline code rendering (react-markdown v10 regression).
+
+* `:::note` / `:::tip` / `:::warning` / `:::danger` callout blocks render as styled callouts again (they were flattened to plain divs in 0.17.0 because the directive name no longer arrived on `node.data`).
+* Inline code inside paragraphs and callouts renders as inline `code` again instead of a full code block.
+* Demo content: the Playground demo's first page now carries a short description.
+
+= 0.17.0 =
+
+Design system integration and branding.
+
+* Brand identity (logo light/dark, name, tagline, favicon, OG image, accent) is resolved from the NV oOS Design System Brand Kit and Docs Hub settings via the new `nvoos_docs_hub_brand` filter, and shipped to the SPA.
+* Branded header (logo + wordmark link, light/dark logo swap), branded footer, and accent override.
+* Expanded Design System token bridge (status colours, typography, spacing, radius, shadows, focus ring, motion) with literal fallbacks, plus a forced high-contrast block.
+* Docs Hub settings/SEO/header now agree on the brand (single resolution chain).
+
+= 0.16.0 =
+* Added: filter `nvoos_docs_hub_broken_link_out_of_scope` — return `true` to keep links that point outside the indexed docs tree (for example `../CHANGELOG.md`, `../.context/*`, or excluded `docs/history/*` snapshots) out of the broken-links report and manifest count. Receives `$out_of_scope, $href_path, $relative_path, $href`. Default unchanged.
+* Tests: indexer broken-link scope coverage added.
+
+= 0.15.0 =
+* Changed: plain-text (`.txt`) pages are no longer linted with Markdown rules — `missing_title`, `multiple_h1`, `heading_hierarchy_skip`, `unlabeled_code_fence`, `image_missing_alt`, `broken_anchor`, image asset checks and frontmatter parse errors are skipped for `.txt` files (ASCII diagrams, narration scripts and config files).
+* Changed: `missing_description` now accepts the manifest-resolved description (frontmatter or the opening-paragraph excerpt derived by the indexer), including unsaved Docs Editor previews.
+* Added: filter `nvoos_docs_hub_default_owner` — supplies a default owner for pages without a frontmatter `owner`; applied by the indexer (stored on the manifest entry and counted by the audit) and the lint engine (clears `missing_owner`). Receives `$owner, $slug, $relative_path`.
+* Added: filter `nvoos_docs_hub_lint_max_words` — adjusts the `page_too_long` word limit (default 5,000) per page; return `0` to disable. Receives `$max_words, $slug, $relative_path`.
+* Added: filter `nvoos_docs_hub_lint_search_truncation_warning` — return `false` to acknowledge an expected search-bundle truncation and omit the `search_index_truncated` manifest lint warning (the bundle `truncated` flag and `nvoos_docs_hub_search_index_truncated` action are unchanged).
+* Fixed: in-page anchor detection now ignores inline code spans, so prose such as `](#...)` no longer produces false `broken_anchor` warnings.
+* Tests: lint engine, indexer/owner filter and Docs Editor preview lint coverage updated.
+
+= 0.14.0 =
+* Changed: the documentation sidebar is now a nested, collapsible folder tree — page slugs are grouped into folders (e.g. Features → AI Providers → Gemini → Overview) with prettified labels, root-level pages listed first, folders sorted before pages, and folders collapsed until opened. Folders that contain the current page auto-expand, so deep pages stay discoverable while large doc sets stay scannable.
+* Added: accessible folder toggle buttons (`aria-expanded`, focus-visible outline, decorative caret hidden from screen readers) and folder-tree styles in the SPA stylesheet.
+* Tests: new sidebar folder-tree test suite; navigation and router-mode tests updated to expand the Features folder before selecting nested pages.
+
 = 0.13.0 =
 * Added: optional **GitHub PR authoring** (off by default) — editors can propose changes to documentation pages imported from GitHub repositories as pull requests: the plugin creates a branch, commits the updated Markdown file through the GitHub Contents API and opens a pull request against the repository's configured branch (or its default branch). Pull requests are never merged automatically.
 * Added: **Settings → NV oOS Docs Hub → GitHub PR Authoring** section — an opt-in toggle (`github_pr_mode_enabled`) and a write-scoped GitHub token field stored separately in the non-autoloaded option `nvoos_docs_hub_github_write_token` or the `NVOOS_DOCS_HUB_GITHUB_WRITE_TOKEN` constant (constant wins). The token is masked to the last 4 characters, never sent to the browser, never included in settings arrays, errors or logs, cleared with a checkbox and deleted on uninstall.
@@ -756,6 +767,24 @@ and https://nvdigitalsolutions.com/refund-policy.
 * Initial release.
 
 == Upgrade Notice ==
+
+= 0.17.2 =
+Directory links resolve to their landing page. No settings changes.
+
+= 0.17.1 =
+Fixes callout blocks (`:::note` etc.) and inline code rendering, which 0.17.0 displayed as plain text / code panels. No settings changes.
+
+= 0.17.0 =
+Branding: the Docs Hub now shows a logo/wordmark from the NV oOS Design System brand kit (or Docs Hub settings), a branded footer, and an expanded Design System token bridge. No settings changes required — set the brand via Settings → NV oOS Docs Hub or the Design System brand kit.
+
+= 0.16.0 =
+Adds the nvoos_docs_hub_broken_link_out_of_scope filter for links to repository files outside the indexed docs tree. No settings changes required.
+
+= 0.15.0 =
+Lint accuracy improvements for plain-text files, derived descriptions and owner/length filters. No settings changes required.
+
+= 0.14.0 =
+The docs sidebar now displays pages in a nested, collapsible folder tree grouped by path, with the active page's folders expanded automatically. No settings changes required.
 
 = 0.13.0 =
 Adds optional GitHub PR authoring: propose edits to imported GitHub pages as pull requests from the Docs Editor. Off by default — enable it under Settings → NV oOS Docs Hub → GitHub PR Authoring and save a write-scoped token. Never auto-merges.

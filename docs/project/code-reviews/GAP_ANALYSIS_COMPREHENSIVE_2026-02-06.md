@@ -161,7 +161,7 @@ $allowed_origins = apply_filters(
    - 695 PHP files in `/includes/` directory
    - Root `/includes/` has 150+ classes
    - **Recommendation:** Organize into domain-driven subdirectories
-   ```
+   ```text
    includes/
    ├── core/          # Container, Logger, Error Handler
    ├── security/      # Security Manager, Encryption, Audit
@@ -622,9 +622,9 @@ The NV Digital Open Operator System (oOS) WordPress plugin demonstrates **excell
 ## 13. References
 
 - **Previous Review:** [CODE_REVIEW_EXECUTIVE_SUMMARY_2026-02-06.md](CODE_REVIEW_EXECUTIVE_SUMMARY_2026-02-06.md)
-- **Security Policy:** [SECURITY.md](SECURITY.md)
-- **Documentation Index:** [DOCUMENTATION_INDEX.md](DOCUMENTATION_INDEX.md)
-- **Roadmap:** [ROADMAP.md](ROADMAP.md)
+- **Security Policy:** [SECURITY.md](../../operations/security/SECURITY.md)
+- **Documentation Index:** [DOCUMENTATION_INDEX.md](../../DOCUMENTATION_INDEX.md)
+- **Roadmap:** [ROADMAP.md](../../ROADMAP.md)
 
 ---
 

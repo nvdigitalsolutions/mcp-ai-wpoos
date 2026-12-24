@@ -149,7 +149,7 @@ The 179 `profile.html` already models these rules; the panel is held to the same
 
 ### 4.1 Architecture
 
-```
+```text
 ┌───────────────────────── webview (untrusted) ─────────────────────────┐
 │  BuilderView.tsx                                                       │
 │    ├─ builderModel.ts   pure functions: stats.json → view model        │
@@ -275,7 +275,7 @@ pub struct BuilderRunSummary {
 
 Progress event:
 
-```
+```text
 builder://progress
 { "phase": "read", "source": "zed", "done": 812, "total": 2872 }
 ```

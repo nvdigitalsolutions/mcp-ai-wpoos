@@ -14,7 +14,7 @@ Load when working on Hermes configuration, hooks, kanban, cron, memory, or the W
 ├── kanban.db          # kanban board (SQLite)
 ├── cron/              # scheduled jobs (executions.db)
 ├── sessions/          # session transcripts
-├── webui/             # WebUI state; last_workspace points at /home/ppuhgmkjff
+├── webui/             # WebUI state; last_workspace points at <hermes-home>
 └── state.db           # agent state
 ```
 
@@ -29,7 +29,7 @@ Load when working on Hermes configuration, hooks, kanban, cron, memory, or the W
 | `memory` | enabled; user profile 1375 chars; entries 2200 chars | Harvest into `memories/` |
 | `mcp_servers.nv-oos-sophie-agent` | `npx mcp-remote` → `victory.nvdigital.solutions` | Bearer token in config — see security checklist |
 | `security.tirith` | enabled | Policy enforcement — do not disable |
-| `terminal.backend` | local, `cwd: /home/ppuhgmkjff` | Commands run in the workspace |
+| `terminal.backend` | local, `cwd: <hermes-home>` | Commands run in the workspace |
 
 ## Hooks
 

@@ -14,7 +14,9 @@ copies this directory to `mcp/` in the generated project.
 
 Write tools are **not registered** in a read profile. Registration is driven
 by the credential's scopes (the MCP spec allows `tools/list` to vary by
-authorization).
+authorization), then narrowed by the operator allowlist (`NVOOS_MCP_TOOLS` /
+`deploy.mcp.tools` — Proposal 216). The allowlist never widens access: an
+allowlisted write still needs `mcp:write`.
 
 ## Credentials (all optional, combinable)
 
@@ -32,6 +34,8 @@ Precedence is strict: an `Authorization` header beats the cookie, and a bad
 
 | Variable | Purpose |
 |---|---|
+| `NVOOS_MCP_ENABLED` | `0`/`false` is the operator kill-switch: `/mcp` answers `404` with an empty body before rate limit/auth, and the PRM route is not served (default on) |
+| `NVOOS_MCP_TOOLS` | comma-separated tool allowlist; empty (default) exposes every scope-permitted tool, a non-empty list narrows `tools/list` and rejects an excluded `tools/call` with `-32601` |
 | `NVOOS_MCP_ACCESS` | `read` (default) or `write` |
 | `NVOOS_MCP_READS` | `public` (default) or `auth` |
 | `NVOOS_MCP_SPLIT_PUBLISH` | `1` makes `mcp:publish` a separate grant |
@@ -65,6 +69,17 @@ Set `NVOOS_ECA_AVAILABILITY_URL` to
 `https://<cms>/wp-json/nvoos-forge/v1/availability?mode=eca`; the tool appends
 `activity` and `date`. For a booking form, call the same route with
 `mode=reservation`.
+
+## Header Connect AI menu
+
+A `deploy.mcp` site's scaffold emits a `manifest.mcp` block
+(`enabled`, `url`, `installCommand`; public URLs only, no secret). The
+forged header (`templates/blog/src/components/ConnectMenu.astro`, rendered in
+`Base.astro`'s header-actions slot) shows a **Connect AI** button only when
+`manifest.mcp.enabled` is true. It offers copy MCP URL, copy
+`claude mcp add --transport http nvoos-site <url>`, open `/llms.txt`, and open
+the current page as Markdown — the same menu docs-hub exposes, adapted to the
+static/markdown surface.
 
 ## OAuth deployment patterns
 

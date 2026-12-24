@@ -71,7 +71,7 @@ Research summary (sources in §13):
 
 Per request, the server resolves the active profile as:
 
-```
+```text
 client-sent `profile` param (display only)
    → validated against the user's persisted profile (user meta `wp_mcp_ai_chat_profile`)
    → fallback: site default (`wp_mcp_ai_settings['default_chat_profile']`, default `write`)
@@ -104,7 +104,7 @@ Built-ins: `write` (`gated_flags = []`, current behaviour — zero change) and `
 
 `WP_MCP_AI_Read_Only_Profile_Gate`, registered in `includes/agents-init.php` **before** the Destructive Ops Gate on `wp_mcp_ai_before_tool_execution` (priority 0, registration order wins at equal priority):
 
-```
+```text
 1. Resolve profile: $context['chat_profile'] if present (set by the REST handlers), else user meta.
 2. If profile->gated_flags is empty → return (write mode, zero overhead).
 3. Resolve tool instance; read get_capability_flags().

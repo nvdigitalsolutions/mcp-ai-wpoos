@@ -32,7 +32,7 @@ This procedure applies to:
 
 ### 3.2 Access Control Layers
 
-```
+```text
 Layer 1: Network Access (HTTPS/TLS)
     ↓
 Layer 2: WordPress Authentication
@@ -142,7 +142,7 @@ current_user_can('manage_options')
 ### 5.2 API Key Authentication
 
 **For Programmatic Access:**
-```
+```text
 Authentication: Bearer <api_key>
 Format: nvoos_xxxxxxxxxxxxxxxxxxxxx
 ```
@@ -173,7 +173,7 @@ Format: nvoos_xxxxxxxxxxxxxxxxxxxxx
 ### 5.5 Guest Token Authentication
 
 **For Public Chat:**
-```
+```text
 Header: X-WP-MCP-AI-Guest: <token>
 Duration: 24 hours (configurable)
 Scope: Chat access only
@@ -220,7 +220,7 @@ if (!current_user_can($tool->get_required_capability())) {
 
 Administrators can configure which tools are available per assistant:
 
-```
+```text
 Assistant A:
 ├── Enabled Tools: [post_create, post_list, upload_file]
 └── Disabled Tools: [all others]
@@ -440,7 +440,7 @@ add_filter('wp_mcp_ai_password_requirements', function($requirements) {
 ### 12.1 REST API Endpoints
 
 **Authentication Required:**
-```
+```text
 POST /wp-json/mcp-ai/v1/chat
 GET  /wp-json/mcp-ai/v1/assistants
 POST /wp-json/mcp-ai/v1/tools/execute
@@ -641,7 +641,7 @@ CREATE TABLE {$wpdb->prefix}nvoos_access_log (
 - [ISMS Policy](../ISMS-Policy.md)
 - [Statement of Applicability](../Statement-of-Applicability.md)
 - [WordPress Capabilities Documentation](https://developer.wordpress.org/plugins/users/roles-and-capabilities/)
-- [Authentication Documentation](../../reference/api/authentication.md)
+- [Authentication Documentation](../../../../reference/api/authentication.md)
 
 ## 19. Document Control
 

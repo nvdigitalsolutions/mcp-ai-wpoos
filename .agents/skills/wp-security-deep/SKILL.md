@@ -1,7 +1,7 @@
 ---
 type: Skill
 name: wp-security-deep
-description: "Deep security audit for WordPress plugin/theme PHP beyond sanitize/escape/nonce: PHP object injection (unserialize), SSRF in remote requests, CSRF on state-changing GET handlers, mass assignment via $_POST loops, file include/template injection, mail header injection, ZipSlip in archive extraction, type-juggling in auth comparisons, TOCTOU races in option/meta locks. Use with wp-security-audit for complex plugins, REST APIs, remote-URL fetchers, file processors, uploads, archives, or self-rolled auth tokens."
+description: "Deep security audit for WordPress plugin/theme PHP beyond sanitize/escape/nonce: PHP object injection (unserialize), SSRF in remote requests, CSRF on state-changing GET, mass assignment via $_POST loops, file include/template injection, mail header injection, ZipSlip, type-juggling in auth, TOCTOU races in option/meta locks. Use with wp-security-audit for complex plugins, REST APIs, remote fetchers, uploads, archives, or custom auth tokens."
 license: MIT
 metadata:
   type: Skill

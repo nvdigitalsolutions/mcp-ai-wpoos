@@ -325,7 +325,7 @@ composer test -- --filter=Pro_Dashboard
 For issues or questions about the monitoring page:
 
 1. Check the [documentation](docs/)
-2. Review [troubleshooting guide](docs/deployment-troubleshooting.md)
+2. Review [troubleshooting guide](../../getting-started/installation-setup/deployment-troubleshooting.md)
 3. Open an [issue](https://github.com/nvdigitalsolutions/mcp-ai-wpoos/issues)
 
 ## Changelog
@@ -415,7 +415,7 @@ each release to verify all automated checks passed.
 
 Run these tool calls in the Orchestrator (Scrum Master) AI session during Phase 8:
 
-```
+```text
 check_workflow_health()                    ← overall workflow health
 get_session_status()                       ← confirm active sessions completed
 analyze_data_patterns(timeframe: "72h")    ← detect usage spikes or anomalies

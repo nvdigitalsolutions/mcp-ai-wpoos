@@ -16,7 +16,7 @@ use crate::config::Settings;
 use crate::error::{AppError, AppResult};
 use crate::state::{
     AppState, SecretStore, KEY_LM_STUDIO_TOKEN, KEY_NVOOS_CREDENTIAL, KEY_OLLAMA_TOKEN,
-    KEY_OPENAI_API_KEY, KEY_WP_APP_PASSWORD, KEY_WP_USERNAME,
+    KEY_OPENAI_API_KEY, KEY_UNSLOTH_TOKEN, KEY_WP_APP_PASSWORD, KEY_WP_USERNAME,
 };
 use crate::storage::db::{MeetingRow, TranscriptRow};
 
@@ -34,6 +34,7 @@ pub struct StatusInfo {
     pub openai_key_stored: bool,
     pub lm_studio_token_stored: bool,
     pub ollama_token_stored: bool,
+    pub unsloth_token_stored: bool,
     pub wp_app_password_stored: bool,
     pub meeting_recording: bool,
     pub system_audio_available: bool,
@@ -147,6 +148,7 @@ pub fn get_status(state: State<'_, AppState>) -> AppResult<StatusInfo> {
         openai_key_stored: state.has_openai_key(),
         lm_studio_token_stored: state.has_lm_studio_token(),
         ollama_token_stored: state.has_ollama_token(),
+        unsloth_token_stored: state.has_unsloth_token(),
         wp_app_password_stored: state.has_wp_app_password(),
         meeting_recording: state.recorder.is_recording(),
         system_audio_available: crate::meetings::system_audio_available(),
@@ -186,15 +188,32 @@ pub fn get_status(state: State<'_, AppState>) -> AppResult<StatusInfo> {
 /// A compact description of the active Stage-2 polish provider + model for the
 /// System status card. `off (deterministic only)` when polish is disabled; the
 /// provider id + its configured model otherwise (empty model = the provider
-/// serves its single loaded/default model).
+/// serves its single loaded/default model). When `provider_chain` is set the
+/// chain wins (Proposal 215) and is rendered as `a → b → c`.
 fn polish_summary(settings: &Settings) -> String {
     if !settings.cleanup.polish_enabled {
         return "off (deterministic only)".to_string();
+    }
+    if !settings.cleanup.provider_chain.is_empty() {
+        let parts: Vec<String> = settings
+            .cleanup
+            .provider_chain
+            .iter()
+            .map(|slot| {
+                let model = slot.model.as_deref().filter(|m| !m.is_empty());
+                match model {
+                    Some(m) => format!("{} · {m}", slot.id),
+                    None => slot.id.clone(),
+                }
+            })
+            .collect();
+        return parts.join(" → ");
     }
     let (label, model): (&str, Option<&str>) = match settings.cleanup.provider.as_str() {
         "openai_compat" => ("OpenAI-compatible", Some(&settings.openai_compat.model)),
         "lm_studio" => ("LM Studio", Some(&settings.lm_studio.model)),
         "ollama" => ("Ollama", Some(&settings.ollama.model)),
+        "unsloth" => ("Unsloth", Some(&settings.unsloth.model)),
         "nvoos" => ("NV oOS", settings.nvoos.polish_model.as_deref()),
         _ => return "off (deterministic only)".to_string(),
     };
@@ -491,6 +510,7 @@ pub struct CredentialDiagnostics {
     pub openai_key_stored: bool,
     pub lm_studio_token_stored: bool,
     pub ollama_token_stored: bool,
+    pub unsloth_token_stored: bool,
     pub wp_credentials_stored: bool,
 }
 
@@ -652,6 +672,7 @@ pub fn get_diagnostics(state: State<'_, AppState>) -> AppResult<DiagnosticsInfo>
             openai_key_stored: state.has_openai_key(),
             lm_studio_token_stored: state.has_lm_studio_token(),
             ollama_token_stored: state.has_ollama_token(),
+            unsloth_token_stored: state.has_unsloth_token(),
             wp_credentials_stored: state.has_wp_app_password(),
         },
         vision: vision_diagnostics(&state, &settings),
@@ -1142,6 +1163,33 @@ pub async fn test_ollama_connection(
     Ok(provider.test_connection().await)
 }
 
+#[tauri::command]
+pub fn set_unsloth_token(
+    window: tauri::Window,
+    state: State<'_, AppState>,
+    token: String,
+) -> AppResult<()> {
+    main_window_only(&window)?;
+    if token.trim().is_empty() {
+        return Err(AppError::Auth("token must not be empty".into()));
+    }
+    persist_secret_verified(&state.secrets, KEY_UNSLOTH_TOKEN, token.trim())
+}
+
+#[tauri::command]
+pub fn clear_unsloth_token(window: tauri::Window, state: State<'_, AppState>) -> AppResult<()> {
+    main_window_only(&window)?;
+    state.secrets.delete(KEY_UNSLOTH_TOKEN)
+}
+
+#[tauri::command]
+pub async fn test_unsloth_connection(
+    state: State<'_, AppState>,
+) -> AppResult<crate::cleanup::providers::unsloth::UnslothConnectionTest> {
+    let provider = state.unsloth_provider()?;
+    Ok(provider.test_connection().await)
+}
+
 // ---- WP application password (embedded STT auth) --------------------------
 
 #[tauri::command]
@@ -1452,6 +1500,8 @@ pub async fn test_vision_polish(
         crate::cleanup::providers::local_openai::LocalKind {
             name: "LM Studio",
             id: "lm_studio",
+            requires_auth: false,
+            unsloth_safety: false,
         },
         &settings.lm_studio.base_url,
         &settings.vision.polish_model,
@@ -2237,5 +2287,38 @@ mod tests {
              twice in one expression",
         );
         assert_eq!(fields, (false, None));
+    }
+
+    #[test]
+    fn polish_summary_renders_the_provider_chain() {
+        let mut settings = crate::config::Settings::default();
+        settings.cleanup.polish_enabled = true;
+        settings.cleanup.provider = "lm_studio".into();
+        settings.cleanup.provider_chain = vec![
+            crate::config::ProviderEntry {
+                id: "lm_studio".into(),
+                model: Some("qwen2.5-7b-instruct".into()),
+            },
+            crate::config::ProviderEntry {
+                id: "ollama".into(),
+                model: None,
+            },
+        ];
+        assert_eq!(
+            super::polish_summary(&settings),
+            "lm_studio · qwen2.5-7b-instruct → ollama"
+        );
+    }
+
+    #[test]
+    fn polish_summary_falls_back_to_the_legacy_provider() {
+        let mut settings = crate::config::Settings::default();
+        settings.cleanup.polish_enabled = true;
+        settings.cleanup.provider = "lm_studio".into();
+        settings.lm_studio.model = "configured-default".into();
+        assert_eq!(
+            super::polish_summary(&settings),
+            "LM Studio · configured-default"
+        );
     }
 }

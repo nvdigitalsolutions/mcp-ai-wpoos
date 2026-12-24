@@ -159,7 +159,7 @@ define( 'DISALLOW_FILE_MODS', true );
 - Isolated file storage
 
 **Access Controls:**
-```
+```text
 Production Access Matrix:
 ┌────────────────┬─────┬──────┬──────────┐
 │ Role           │ DEV │ TEST │ PROD     │
@@ -258,7 +258,7 @@ GEMINI_API_KEY=production-key
 
 **Allowed Data Flows:**
 
-```
+```text
 Development ──→ Testing ──→ Production
     │              │
     └──────────────┴──→ Code Only (via Git)
@@ -519,7 +519,7 @@ Establish formal change management process to:
 
 ### 2.4 Change Approval Workflow
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │                    CHANGE MANAGEMENT WORKFLOW                │
 └─────────────────────────────────────────────────────────────┘
@@ -668,7 +668,7 @@ wp mcp-ai verify-rollback --change-id=CR-YYYY-MM-DD-###
 - Emergency changes count
 
 **Monthly Change Report:**
-```
+```text
 Change Management Report - [Month Year]
 
 Summary:
@@ -901,7 +901,7 @@ function wp_mcp_ai_anonymize_ip( $ip ) {
 - Automated access expiration
 
 **Data Retention:**
-```
+```text
 Development Environment:
 - Test data retention: No limit (synthetic only)
 - Cleanup: Developer discretion
@@ -923,7 +923,7 @@ Production Environment:
 
 **Creation → Use → Cleanup**
 
-```
+```text
 1. Creation
    ├─ Generate synthetic data
    ├─ Or anonymize production data
@@ -1027,7 +1027,7 @@ wp-cli eval "wp_mcp_ai_remove_test_users();"
 ## 5. References
 
 - ISO/IEC 27001:2022 Controls A.8.31, A.8.32, A.8.33
-- ISMS Policy: [ISMS-Policy.md](./ISMS-Policy.md)
+- ISMS Policy: [ISMS-Policy.md](../ISMS-Policy.md)
 - Security Project Management: [Security-Project-Management.md](./Security-Project-Management.md)
 - GDPR Guidelines: [GDPR-Compliance.md](../../legal/GDPR-Compliance.md)
 

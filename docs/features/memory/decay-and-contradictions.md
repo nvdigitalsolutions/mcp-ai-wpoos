@@ -348,7 +348,7 @@ Other knobs:
   the original exponential forgetting curve.
 - [`rohitg00/agentmemory`](https://github.com/rohitg00/agentmemory) —
   contemporary contradiction-detection pattern.
-- [`docs/AGENT-MEMORY-COMPLETE-GUIDE.md`](../../AGENT-MEMORY-COMPLETE-GUIDE.md) —
+- [`docs/AGENT-MEMORY-COMPLETE-GUIDE.md`](AGENT-MEMORY-COMPLETE-GUIDE.md) —
   the broader memory-layer architecture this phase plugs into.
 - [`cct-schema-v2.md`](cct-schema-v2.md) — Phase 2 schema additions
   consumed by this phase.

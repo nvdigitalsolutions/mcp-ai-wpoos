@@ -47,7 +47,7 @@ Before setting up a Google Drive connection, you need:
 4. Select **Application type**: **Web application**
 5. Enter a name (e.g., "WordPress AI Google Drive")
 6. Under **Authorized redirect URIs**, add:
-   ```
+   ```text
    https://your-wordpress-site.com/wp-admin/admin-post.php?action=wp_mcp_ai_google_drive_oauth_callback
    ```
    Replace `your-wordpress-site.com` with your actual WordPress site URL.
@@ -183,7 +183,7 @@ Once configured, you can use the Google Drive connection with AI assistants:
 ## Related Documentation
 
 - [Remote Connection Types](../REMOTE_CONNECTION_TYPES_IMPLEMENTATION.md)
-- [Remote Site Manager](../features/tools/remote-wp-connection.md)
+- [Remote Site Manager](../tools/remote-wp-connection.md)
 - [OAuth Manager](../features/oauth-integrations.md)
 - [Google Drive API Documentation](https://developers.google.com/drive/api/v3/about-sdk)
 

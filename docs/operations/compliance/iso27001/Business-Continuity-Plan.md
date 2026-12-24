@@ -311,7 +311,7 @@ This plan covers:
 **Message Templates:**
 
 **Incident Alert:**
-```
+```text
 Subject: [ACTION REQUIRED] NV oOS Service Disruption
 
 We are currently experiencing an issue with [affected service/feature].
@@ -325,7 +325,7 @@ We apologize for the inconvenience and are working to resolve this as quickly as
 ```
 
 **Recovery Notice:**
-```
+```text
 Subject: [RESOLVED] NV oOS Service Restored
 
 The issue affecting [service/feature] has been resolved.
@@ -576,7 +576,7 @@ function wp_mcp_ai_secure_provider_failover( $primary_provider, $backup_provider
   - Verify no unauthorized changes in restored data
 
 **Recovery Security Checklist:**
-```
+```text
 ☐ Backup integrity verified (checksums match)
 ☐ Malware scan completed (clean)
 ☐ Authentication systems tested (functioning)
@@ -717,7 +717,7 @@ function wp_mcp_ai_secure_provider_failover( $primary_provider, $backup_provider
    - Update procedures based on lessons learned
 
 **Emergency Access Audit Log:**
-```
+```text
 Date: __________
 Time: __________
 User: __________
@@ -750,7 +750,7 @@ Findings: __________
 - **Network Traffic Analysis:** Identify suspicious connections
 
 **Security Monitoring Checklist:**
-```
+```text
 ☐ Failed login attempts (monitor for brute force)
 ☐ Privilege escalation attempts (detect exploitation)
 ☐ Unusual data access patterns (identify data exfiltration)
@@ -867,7 +867,7 @@ Findings: __________
 - Update business continuity plan
 
 **Security Lessons Learned Report:**
-```
+```text
 Disruption: __________
 Date: __________
 Duration: __________
@@ -1012,10 +1012,10 @@ Date: __________
 
 ## 14. References
 
-- [ISMS Policy](../ISMS-Policy.md)
-- [Incident Management Procedure](../procedures/Incident-Management.md)
-- [Backup and Recovery Procedure](../procedures/Backup-Recovery.md)
-- [Risk Assessment](../Risk-Assessment.md)
+- [ISMS Policy](ISMS-Policy.md)
+- [Incident Management Procedure](procedures/Incident-Management.md)
+- [Backup and Recovery Procedure](procedures/Backup-Recovery.md)
+- [Risk Assessment](Risk-Assessment.md)
 
 ## 15. Document Control
 

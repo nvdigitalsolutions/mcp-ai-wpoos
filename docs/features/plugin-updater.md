@@ -77,7 +77,7 @@ After every update installation, the updater runs `verify_installation_integrity
 
 The integrity check uses a safelist (`VERIFY_FILES`) of 15 critical paths:
 
-```
+```text
 mcp-ai-wpoos.php
 includes/class-wp-mcp-ai-plugin.php
 includes/class-wp-mcp-ai-container.php

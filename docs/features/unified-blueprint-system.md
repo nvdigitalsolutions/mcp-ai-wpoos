@@ -119,7 +119,7 @@ The Healthcare Blueprint import tool is a dedicated importer for clinical/medica
 
 A dedicated tool is available for agents to import blueprints programmatically:
 
-```
+```text
 blueprint_import({ slug: "crm-lead-manager" })
 → { success: true, assistant_id: 123, message: "CRM Lead Manager imported" }
 ```

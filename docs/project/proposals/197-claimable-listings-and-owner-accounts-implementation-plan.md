@@ -1,4 +1,4 @@
-# Proposal 197 — Implementation plan
+# Proposal 197 — Claimable Listings & Owner Accounts: Implementation Plan
 
 **Claimable listings, owner accounts and self-service management**
 
@@ -25,7 +25,7 @@
 
 ## 1. Architecture at a glance
 
-```
+```text
 Browser ──► Astro SSR /account ──► bridge /auth  ──► WP (verify OTP, resolve caps)
                 │                    │
                 │                    └── 60 s HMAC assertion ──► Astro sets __Host-session
@@ -197,7 +197,7 @@ asserted.
 
 ### 4.1 New bridge files
 
-```
+```text
 includes/rest/class-nvoos-forge-bridge-claim-base.php  session + listing lookup, namespaced NS
 includes/rest/class-nvoos-forge-bridge-auth.php        /auth/*
 includes/rest/class-nvoos-forge-bridge-claims.php      /claims/*
@@ -500,7 +500,7 @@ Not shipped: §7.2 franchise, which is a separate slice.
 
 ### 8.1 Direction
 
-```
+```text
 staging (record)                      local container (projection)
 listings + brands + claim status  ──►  mcp_ai_place + facets
 ```
@@ -521,7 +521,7 @@ Run **before** every build, on the workstation (this is what "A now" means until
 
 ### 8.3 Command shape
 
-```
+```text
 forge places derive --from staging --to local --watermark .forge-cache/derive.json
 ```
 

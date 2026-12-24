@@ -30,7 +30,11 @@ export const TOKENS = {
 
 	// Accent / brand
 	ACCENT_PRIMARY: '--dh-accent-primary',
+	ACCENT_BRAND: '--dh-accent-brand',
 	ACCENT_SECONDARY: '--dh-accent-secondary',
+	SUCCESS: '--dh-success',
+	WARNING: '--dh-warning',
+	DANGER: '--dh-danger',
 
 	// Callout variants
 	CALLOUT_NOTE_BG: '--dh-callout-note-bg',
@@ -65,6 +69,7 @@ export const TOKENS = {
 	SHADOW_SM: '--dh-shadow-sm',
 	SHADOW_MD: '--dh-shadow-md',
 	TRANSITION_SPEED: '--dh-transition-speed',
+	TRANSITION_NORMAL: '--dh-transition-normal',
 	ACTIVE_SIDEBAR_BG: '--dh-active-sidebar-bg',
 	ACTIVE_SIDEBAR_TEXT: '--dh-active-sidebar-text',
 	SCROLLBAR_WIDTH: '--dh-scrollbar-width',

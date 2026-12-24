@@ -19,7 +19,7 @@ Previously, these settings were defined in the codebase but not visible in the W
 - **Description:** Comma-separated list of allowed MIME types for file uploads
 - **Default:** WordPress default MIME types
 - **Example:**
-  ```
+  ```text
   application/pdf,
   application/zip,
   text/plain,
@@ -32,7 +32,7 @@ Previously, these settings were defined in the codebase but not visible in the W
 - **Description:** Comma-separated list of allowed MIME types for image uploads
 - **Default:** `image/jpeg, image/png, image/gif, image/webp`
 - **Example:**
-  ```
+  ```text
   image/jpeg,
   image/png,
   image/webp
@@ -141,6 +141,8 @@ Previously, these settings were defined in the codebase but not visible in the W
 ## Cloudways Integration Settings
 
 **Location:** Settings → NV oOS → Integrations → Cloudways
+
+### Cloudways Credentials
 
 #### `cloudways_app_id`
 - **Type:** Text

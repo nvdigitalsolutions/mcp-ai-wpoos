@@ -19,7 +19,7 @@ language instruction.
 
 ## Architecture
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────────────────┐
 │                               Browser                                      │
 │                                                                          │
@@ -401,7 +401,7 @@ tracked as follow-up work:
 
 ## Related docs
 
-- [`docs/AGENT-MEMORY-COMPLETE-GUIDE.md`](../../AGENT-MEMORY-COMPLETE-GUIDE.md)
+- [`docs/AGENT-MEMORY-COMPLETE-GUIDE.md`](AGENT-MEMORY-COMPLETE-GUIDE.md)
 - [`docs/features/memory/transcript-mining.md`](./transcript-mining.md)
 - [`.context/chat-ui.md`](../../../.context/chat-ui.md)
-- [`docs/rest-api.md`](../../rest-api.md)
+- [`docs/rest-api.md`](../../reference/api/rest-api.md)

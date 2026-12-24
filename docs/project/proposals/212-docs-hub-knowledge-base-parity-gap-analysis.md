@@ -967,7 +967,9 @@ Acceptance: PHPUnit for writer path containment/symlink refusal/atomic write/rev
 
 ---
 
-## 8. Quick wins (each < 1 day, ship before/inside Phase 0)
+## 8. Quick wins
+
+_Each win is under a day and should ship before or inside Phase 0._
 
 1. Include `description` and `tags` in page payload + manifest tree entries + search index (fixes the TS/interface drift and makes FlexSearch useful).
 2. Fix `extract_frontmatter()` for quoted values/quoted colons and flow arrays (`tags: [a, b]`) — small parser patch with tests.
@@ -1247,7 +1249,7 @@ Important notes:
 
 ## Reference
 
-- [REST API](rest-api.md): MCP-REST endpoints and authentication.
+- [REST API](../../reference/api/rest-api.md): MCP-REST endpoints and authentication.
 ```
 
 Excluded from the file: `context` source (never public), drafts, hidden/noindex pages? (hidden pages excluded; noindex pages included only if visible? decide: directory mirrors visibility, not external-index policy; keep hidden/draft/audience-filtered out), `searchable:false` pages remain in directory (they are reachable; searchability is internal-only per D9).

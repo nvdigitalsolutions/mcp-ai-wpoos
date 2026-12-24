@@ -33,7 +33,7 @@ Navigate to: **NV oOS → General Settings → Tools & Features → External Too
 Once configured, assistants can use the `get_import_duty` tool to look up tariff information:
 
 ### Example Query
-```
+```text
 What is the import duty for electronics (HS code 8517) importing into the United States?
 ```
 

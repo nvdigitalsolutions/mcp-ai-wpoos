@@ -56,7 +56,7 @@ $response = $client->create_chat_completion( $messages, array( 'tools' => $tools
 
 ## Decision Tree
 
-```
+```text
 create_chat_completion() called
     ↓
 Has tools with executables?

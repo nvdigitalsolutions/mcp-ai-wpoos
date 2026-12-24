@@ -25,6 +25,16 @@ pub struct LocalKind {
     pub name: &'static str,
     /// Provider id recorded in transcripts/history (`lm_studio`, `ollama`).
     pub id: &'static str,
+    /// Whether the server requires a bearer token on every request (Unsloth
+    /// Studio does; LM Studio/Ollama do not). When true and no token is stored,
+    /// construction fails with an actionable auth error instead of sending an
+    /// unauthenticated request.
+    pub requires_auth: bool,
+    /// Whether to send the Unsloth safety fields on every request:
+    /// `enable_tools: false` (server-side Python/terminal/web-search runs on the
+    /// host) and `enable_thinking: false` (Unsloth defaults thinking on, which
+    /// would blow a ~1.5 s polish budget).
+    pub unsloth_safety: bool,
 }
 
 /// Result of the Settings-wizard connectivity + model-discovery test.
@@ -75,6 +85,19 @@ impl LocalOpenAiProvider {
         }
 
         let mut builder = reqwest::Client::builder();
+        let has_token = token
+            .as_deref()
+            .map(|t| !t.trim().is_empty())
+            .unwrap_or(false);
+        // Unsloth requires an API key on every request; fail early with an
+        // actionable message rather than sending an unauthenticated request.
+        if kind.requires_auth && !has_token {
+            return Err(AppError::Auth(format!(
+                "{} requires an API key — create one in Unsloth → Settings → API \
+                 and paste the sk-unsloth-… value in Settings",
+                kind.name
+            )));
+        }
         // Optional bearer token (remote/headless server only).
         if let Some(token) = token {
             let token = token.trim();
@@ -99,6 +122,25 @@ impl LocalOpenAiProvider {
             model: model.to_string(),
             load_timeout_ms,
         })
+    }
+
+    /// The model identifier this provider will request (empty = let the
+    /// local server pick its single loaded model).
+    pub(crate) fn model(&self) -> &str {
+        &self.model
+    }
+
+    /// Apply the Unsloth safety fields to a chat request body. For LM Studio /
+    /// Ollama (`unsloth_safety == false`) this is a no-op. For Unsloth we send
+    /// `enable_tools: false` on every request (server-side Python/terminal/
+    /// web-search runs on the host) and `enable_thinking: false` (Unsloth
+    /// defaults thinking on, which would blow the ~1.5 s polish budget).
+    /// Never send `enabled_tools` or `session_id`.
+    pub(crate) fn apply_safety(&self, body: &mut serde_json::Value) {
+        if self.kind.unsloth_safety {
+            body["enable_tools"] = serde_json::json!(false);
+            body["enable_thinking"] = serde_json::json!(false);
+        }
     }
 
     /// Discover models and test connectivity against `GET /v1/models`.
@@ -173,6 +215,53 @@ impl LocalOpenAiProvider {
         }
     }
 
+    /// Warm the local model so the first real polish does not pay the
+    /// cold-load cost (a local server loads a model on first use).
+    ///
+    /// Sends a minimal completion request (one token, tiny prompt).
+    /// Best-effort: the caller ignores the result, and a failure only
+    /// means the model stays cold. The timeout is deliberately generous
+    /// (cold models take tens of seconds) and is *not* `wait_for_llm_ms`,
+    /// which bounds a live polish call. An empty `model` lets the server
+    /// pick its single loaded model, same as `polish`.
+    pub async fn warm_up(&self, timeout_ms: u64) -> AppResult<()> {
+        if !self.is_local() {
+            // A remote/provider call would cost money and has no cold-load.
+            return Ok(());
+        }
+        let model = if self.model.is_empty() {
+            None
+        } else {
+            Some(self.model.as_str())
+        };
+        let url = format!("{}/chat/completions", self.base_url);
+        let mut body = openai_shape::build_chat_body(model, "warm", AppCategory::Default, 0.0);
+        body["max_tokens"] = serde_json::json!(1);
+        self.apply_safety(&mut body);
+
+        let timeout = std::time::Duration::from_millis(timeout_ms.max(1_000));
+        let send = self.http.post(&url).json(&body).send();
+        match tokio::time::timeout(timeout, send).await {
+            Ok(Ok(resp)) if resp.status().is_success() => Ok(()),
+            Ok(Ok(resp)) => Err(AppError::Other(format!(
+                "{} warm-up returned HTTP {}",
+                self.kind.name,
+                resp.status().as_u16()
+            ))),
+            Ok(Err(e)) => Err(self.map_send_error(e)),
+            Err(_) => Err(AppError::Other(format!(
+                "{} warm-up timed out after {} ms",
+                self.kind.name, timeout_ms
+            ))),
+        }
+    }
+
+    /// True when the base URL is a loopback server (no cold-load elsewhere).
+    fn is_local(&self) -> bool {
+        let base = self.base_url.as_str();
+        base.starts_with("http://localhost") || base.starts_with("http://127.0.0.1")
+    }
+
     /// Run a polish round-trip against `/v1/chat/completions`.
     pub async fn polish(
         &self,
@@ -187,7 +276,8 @@ impl LocalOpenAiProvider {
         } else {
             Some(self.model.as_str())
         };
-        let body = openai_shape::build_chat_body(model, text, category, 0.1);
+        let mut body = openai_shape::build_chat_body(model, text, category, 0.1);
+        self.apply_safety(&mut body);
         let url = format!("{}/chat/completions", self.base_url);
 
         // Measure the round-trip: `total_ms` from just before send to parsed
@@ -279,7 +369,8 @@ impl LocalOpenAiProvider {
         } else {
             Some(self.model.as_str())
         };
-        let body = openai_shape::build_chat_body_with_system(model, user, system, temperature);
+        let mut body = openai_shape::build_chat_body_with_system(model, user, system, temperature);
+        self.apply_safety(&mut body);
         let url = format!("{}/chat/completions", self.base_url);
         let resp = match self.http.post(&url).json(&body).send().await {
             Ok(r) => r,
@@ -503,10 +594,101 @@ mod tests {
         let kind = LocalKind {
             name: "Ollama",
             id: "ollama",
+            requires_auth: false,
+            unsloth_safety: false,
         };
         match LocalOpenAiProvider::new(kind, "http://192.168.1.10:11434/v1", "", 0, None) {
             Ok(_) => panic!("expected non-local http URL to be rejected"),
             Err(err) => assert!(err.to_string().contains("http://localhost")),
         }
+    }
+
+    #[test]
+    fn unsloth_requires_a_key() {
+        let kind = LocalKind {
+            name: "Unsloth",
+            id: "unsloth",
+            requires_auth: true,
+            unsloth_safety: true,
+        };
+        // No key → auth error at construction, not an unauthenticated request.
+        let err = match LocalOpenAiProvider::new(kind, "http://localhost:8888/v1", "", 0, None) {
+            Ok(_) => panic!("expected auth error for missing Unsloth key"),
+            Err(e) => e,
+        };
+        assert!(err.to_string().contains("requires an API key"));
+        // An empty/blank key is treated as missing.
+        assert!(LocalOpenAiProvider::new(
+            kind,
+            "http://localhost:8888/v1",
+            "",
+            0,
+            Some("   ".into())
+        )
+        .is_err());
+        // A real key constructs fine.
+        assert!(LocalOpenAiProvider::new(
+            kind,
+            "http://localhost:8888/v1",
+            "",
+            0,
+            Some("sk-unsloth-abc123".into()),
+        )
+        .is_ok());
+    }
+
+    #[test]
+    fn unsloth_safety_fields_are_injected() {
+        let kind = LocalKind {
+            name: "Unsloth",
+            id: "unsloth",
+            requires_auth: true,
+            unsloth_safety: true,
+        };
+        let provider = LocalOpenAiProvider::new(
+            kind,
+            "http://localhost:8888/v1",
+            "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL",
+            0,
+            Some("sk-unsloth-abc123".into()),
+        )
+        .expect("provider builds with a key");
+        let mut body = serde_json::json!({"model": "default", "messages": []});
+        provider.apply_safety(&mut body);
+        assert_eq!(body["enable_tools"], serde_json::json!(false));
+        assert_eq!(body["enable_thinking"], serde_json::json!(false));
+    }
+
+    #[test]
+    fn lm_studio_safety_fields_are_not_injected() {
+        let kind = LocalKind {
+            name: "LM Studio",
+            id: "lm_studio",
+            requires_auth: false,
+            unsloth_safety: false,
+        };
+        let provider =
+            LocalOpenAiProvider::new(kind, "http://localhost:1234/v1", "", 0, None).unwrap();
+        let mut body = serde_json::json!({"model": "default", "messages": []});
+        provider.apply_safety(&mut body);
+        assert!(body.get("enable_tools").is_none());
+        assert!(body.get("enable_thinking").is_none());
+    }
+
+    #[test]
+    fn tolerates_model_list_without_optional_fields() {
+        // Unsloth's /v1/models may omit `loaded`/`owned_by`; ids may carry
+        // `/` and `:` (unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL).
+        let payload = serde_json::json!({
+            "object": "list",
+            "data": [
+                { "id": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL", "loaded": true },
+                { "id": "Qwen4-35B-A3B-GGUF" },
+                { "id": "default" }
+            ]
+        });
+        let models = parse_models(&payload);
+        assert_eq!(models.len(), 3);
+        assert_eq!(models[0], "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL");
     }
 }

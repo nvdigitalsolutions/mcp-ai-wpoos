@@ -97,7 +97,7 @@ This policy establishes security requirements for organization-owned and persona
 
 **Laptops/Desktops:**
 
-```
+```text
 Operating System:
 - Windows 10/11 Pro or Enterprise
 - macOS 11.0 (Big Sur) or later
@@ -119,7 +119,7 @@ Prohibited:
 
 **Mobile Devices:**
 
-```
+```text
 Operating System:
 - iOS 14.0 or later
 - Android 10.0 or later
@@ -250,7 +250,7 @@ VPN MUST be used when:
 
 **VPN Configuration:**
 
-```
+```text
 Protocol: WireGuard, OpenVPN, or IPSec IKEv2
 Encryption: AES-256
 Authentication: Certificate-based + MFA

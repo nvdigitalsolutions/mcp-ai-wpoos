@@ -248,7 +248,7 @@ in the next subsection.
 | `@turf/turf` | ^7.3.2 | MIT | <https://github.com/Turfjs/turf> |
 | `@types/pdfkit` | ^0.17.4 | MIT | <https://github.com/DefinitelyTyped/DefinitelyTyped> |
 | `@woocommerce/woocommerce-rest-api` | ^1.0.1 | MIT | <https://github.com/woocommerce/woocommerce-rest-api-js-lib> |
-| `axios` | ^1.20.0 | MIT | <https://github.com/axios/axios> |
+| `axios` | ^1.21.0 | MIT | <https://github.com/axios/axios> |
 | `canvas` (optional) | ^3.2.3 | MIT | <https://github.com/Automattic/node-canvas> |
 | `chart.js` | ^4.4.7 | MIT | <https://github.com/chartjs/Chart.js> |
 | `cheerio` | ^1.0.0 | MIT | <https://github.com/cheeriojs/cheerio> |
@@ -753,7 +753,7 @@ independently to `nvoos.cloud`.
 
 | Package | Version (declared) | License | Upstream |
 |---------|--------------------|---------|----------|
-| `hono` | ^4.13.16 | MIT | <https://github.com/honojs/hono> |
+| `hono` | ^4.13.26 | MIT | <https://github.com/honojs/hono> |
 | `stripe` | ^17.4.0 | MIT | <https://github.com/stripe/stripe-node> |
 
 External services consumed at runtime: [Cloudflare AI
@@ -816,7 +816,7 @@ heavy media work from WordPress. Runtime packages:
 | `@mozilla/readability` | ^0.6.0 | Apache-2.0 | <https://github.com/mozilla/readability> |
 | `@neplex/vectorizer` | ^0.0.5 | MIT | <https://github.com/neplextech/vectorizer> |
 | `@turf/turf` | ^7.0.0 | MIT | <https://github.com/Turfjs/turf> |
-| `axios` | ^1.20.0 | MIT | <https://github.com/axios/axios> |
+| `axios` | ^1.21.0 | MIT | <https://github.com/axios/axios> |
 | `canvas` (optional) | ^3.2.3 | MIT | <https://github.com/Automattic/node-canvas> |
 | `chart.js` | ^4.4.0 | MIT | <https://github.com/chartjs/Chart.js> |
 | `chartjs-node-canvas` (optional) | ^5.0.0 | MIT | <https://github.com/SeanSobey/ChartjsNodeCanvas> |
@@ -880,7 +880,7 @@ WordPress plugin that provisions, plan/applies, drift-detects, and audits the
 | `clsx` | ^2.1.1 | MIT | <https://github.com/lukeed/clsx> |
 | `date-fns` | ^4.1.0 | MIT | <https://github.com/date-fns/date-fns> |
 | `diff` | ^9.0.0 | BSD-3-Clause | <https://github.com/kpdecker/jsdiff> |
-| `hono` | ^4.13.16 | MIT | <https://github.com/honojs/hono> |
+| `hono` | ^4.13.26 | MIT | <https://github.com/honojs/hono> |
 | `stripe` | ^17.4.0 | MIT | <https://github.com/stripe/stripe-node> |
 | `zod` | ^3.24.1 | MIT | <https://github.com/colinhacks/zod> |
 
@@ -959,7 +959,7 @@ to WordPress Multisite tenants.
 
 | Package | Version (declared) | License | Upstream |
 |---------|--------------------|---------|----------|
-| `hono` | ^4.13.16 | MIT | <https://github.com/honojs/hono> |
+| `hono` | ^4.13.26 | MIT | <https://github.com/honojs/hono> |
 
 Full notice and license text: [`addons/tenant-router/THIRD_PARTY_NOTICES.md`](addons/tenant-router/THIRD_PARTY_NOTICES.md).
 
@@ -1024,7 +1024,7 @@ transitive dependencies.
 | `htmlparser2` | ^12.0.0 | MIT | <https://github.com/fb55/htmlparser2> |
 | `limax` | ^4.2.3 | Apache-2.0 | <https://github.com/lovell/limax> |
 | `octokit` | ^5.0.5 | MIT | <https://github.com/octokit/octokit.js> |
-| `sanitize-html` | ^2.18.1 | MIT | <https://github.com/apostrophecms/sanitize-html> |
+| `sanitize-html` | ^2.18.2 | MIT | <https://github.com/apostrophecms/sanitize-html> |
 | `sitemap` | ^10.0.0 | MIT | <https://github.com/ekalinin/sitemap.js> |
 | `undici` | ^6.29.1 | MIT | <https://github.com/nodejs/undici> |
 | `zod` | ^4.6.7 | MIT | <https://github.com/colinhacks/zod> |
@@ -1058,7 +1058,7 @@ from the CREDITS scope; their template dependency set is documented here once.
 | `playwright-core` | ^1.65.2 | Apache-2.0 | <https://github.com/microsoft/playwright> |
 | `react` | ^19.3.1 | MIT | <https://github.com/facebook/react> |
 | `react-dom` | ^19.3.1 | MIT | <https://github.com/facebook/react> |
-| `sanitize-html` | ^2.18.1 | MIT | <https://github.com/apostrophecms/sanitize-html> |
+| `sanitize-html` | ^2.18.2 | MIT | <https://github.com/apostrophecms/sanitize-html> |
 | `satori` | ^0.63.2 | MPL-2.0 | <https://github.com/vercel/satori> |
 | `schema-dts` | ^2.1.0 | Apache-2.0 | <https://github.com/google/schema-dts> |
 | `zod` | ^4.0.0 | MIT | <https://github.com/colinhacks/zod> |
@@ -1212,10 +1212,12 @@ Solutions and MIT-licensed unless noted.
 | `@nvdigitalsolutions/nvoos-chat-memory-ui` | UI components for the chat memory bridge | MIT |
 | `@nvdigitalsolutions/nvoos-client-tools` | Browser-native AI tool registry (summarize, sentiment, translate, embed, image, audio) | MIT |
 | `@nvdigitalsolutions/nvoos-clipboard` | Clipboard management | MIT |
+| `@nvdigitalsolutions/nvoos-content-graph-client` | Typed REST client for the NV oOS Content Graph (`nvoos-content-graph/v1`) | MIT |
 | `@nvdigitalsolutions/nvoos-cron-status` | SSE-first cron/job status monitor with REST polling fallback | MIT |
 | `@nvdigitalsolutions/nvoos-design-import` | Design-import helpers | MIT |
 | `@nvdigitalsolutions/nvoos-dom-batcher` | DOM batching utilities | MIT |
 | `@nvdigitalsolutions/nvoos-events` | Event system helpers | MIT |
+| `@nvdigitalsolutions/nvoos-graph-theme` | Content Graph rendering-decision engine — theme tokens, WCAG contrast math, icon resolution, Cytoscape stylesheet, layout presets | MIT |
 | `@nvdigitalsolutions/nvoos-http-client` | Typed HTTP client with retry support | MIT |
 | `@nvdigitalsolutions/nvoos-llm-worker` | SharedWorker wrapper for in-browser LLM inference | MIT |
 | `@nvdigitalsolutions/nvoos-markdown` | Markdown rendering utilities | MIT |

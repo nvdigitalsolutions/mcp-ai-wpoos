@@ -66,7 +66,7 @@ Clients handle:
 #### 1.1 Google Gemini Services
 
 **File: `includes/services/class-wp-mcp-ai-gemini-video-service.php`**
-```
+```text
 Responsibilities:
 - Generate videos using Veo 3.1
 - Handle video generation parameters (duration, aspect ratio, fps)
@@ -76,7 +76,7 @@ Responsibilities:
 ```
 
 **File: `includes/services/class-wp-mcp-ai-gemini-music-service.php`**
-```
+```text
 Responsibilities:
 - Generate music using Gemini music API
 - Handle music parameters (duration, style, tempo, key)
@@ -86,7 +86,7 @@ Responsibilities:
 ```
 
 **File: `includes/services/class-wp-mcp-ai-imagen-service.php`**
-```
+```text
 Responsibilities:
 - Generate images using Imagen 3
 - Handle advanced image parameters (safety filters, style)
@@ -96,7 +96,7 @@ Responsibilities:
 ```
 
 **File: `includes/services/class-wp-mcp-ai-gemini-embeddings-service.php`**
-```
+```text
 Responsibilities:
 - Generate text embeddings using Gemini
 - Handle batch embedding requests
@@ -106,7 +106,7 @@ Responsibilities:
 ```
 
 **File: `includes/services/class-wp-mcp-ai-gemini-thinking-service.php`**
-```
+```text
 Responsibilities:
 - Handle Gemini 3 with high thinking mode
 - Manage thinking tokens/budget
@@ -117,7 +117,7 @@ Responsibilities:
 #### 1.2 OpenAI Services
 
 **File: `includes/services/class-wp-mcp-ai-openai-video-service.php`**
-```
+```text
 Responsibilities:
 - Generate videos using OpenAI capabilities
 - Handle Sora API when available
@@ -127,7 +127,7 @@ Responsibilities:
 ```
 
 **File: `includes/services/class-wp-mcp-ai-openai-music-service.php`**
-```
+```text
 Responsibilities:
 - Generate music using OpenAI audio generation
 - Handle music parameters
@@ -137,7 +137,7 @@ Responsibilities:
 ```
 
 **File: `includes/services/class-wp-mcp-ai-openai-embeddings-service.php`**
-```
+```text
 Responsibilities:
 - Generate embeddings using OpenAI models
 - Handle batch embedding requests
@@ -147,7 +147,7 @@ Responsibilities:
 ```
 
 **File: `includes/services/class-wp-mcp-ai-openai-reasoning-service.php`**
-```
+```text
 Responsibilities:
 - Handle o1/o3 reasoning models
 - Manage reasoning tokens
@@ -159,7 +159,7 @@ Responsibilities:
 ### Phase 2: Client Extensions
 
 **Extend: `includes/class-wp-mcp-ai-gemini-client.php`**
-```
+```text
 Add methods:
 - generate_video()
 - generate_music()
@@ -169,7 +169,7 @@ Add methods:
 ```
 
 **Extend: `includes/class-wp-mcp-ai-openai-client.php`**
-```
+```text
 Add methods:
 - generate_video() [when Sora available]
 - generate_music()
@@ -182,7 +182,7 @@ Add methods:
 #### 3.1 Google Gemini Tools
 
 **File: `includes/tools/class-wp-mcp-ai-tool-generate-veo-video.php`**
-```
+```text
 Implements:
 - WP_MCP_AI_Tool_Interface
 - WP_MCP_AI_Tool_Capability_Flags_Interface
@@ -199,26 +199,26 @@ Handles:
 ```
 
 **File: `includes/tools/class-wp-mcp-ai-tool-generate-music.php`**
-```
+```text
 Similar structure for music generation
 Stores as audio attachment in Media Library
 ```
 
 **File: `includes/tools/class-wp-mcp-ai-tool-generate-imagen-image.php`**
-```
+```text
 Separate from existing Gemini image tool
 Uses Imagen 3 specific features
 ```
 
 **File: `includes/tools/class-wp-mcp-ai-tool-generate-embeddings.php`**
-```
+```text
 Dual provider support (Gemini & OpenAI)
 Stores embeddings in post meta or custom table
 Supports batch operations
 ```
 
 **File: `includes/tools/class-wp-mcp-ai-tool-thinking-chat.php`**
-```
+```text
 Enhanced chat with thinking mode
 Shows reasoning process
 Dual provider support (Gemini 3 & OpenAI o1)
@@ -227,18 +227,18 @@ Dual provider support (Gemini 3 & OpenAI o1)
 #### 3.2 OpenAI Tools
 
 **File: `includes/tools/class-wp-mcp-ai-tool-generate-openai-video.php`**
-```
+```text
 OpenAI video generation tool
 Parallel structure to Gemini video tool
 ```
 
 **File: `includes/tools/class-wp-mcp-ai-tool-generate-openai-music.php`**
-```
+```text
 OpenAI music generation tool
 ```
 
 **File: `includes/tools/class-wp-mcp-ai-tool-generate-dalle3-enhanced.php`**
-```
+```text
 Enhanced DALL-E 3 tool with new features
 Separate from existing OpenAI image tool
 ```
@@ -274,7 +274,7 @@ Add to get_tool_group_map():
 ### Phase 5: Rate Limiting
 
 **File: `includes/class-wp-mcp-ai-rate-limit-manager.php` (extend existing)**
-```
+```text
 Add rate limit profiles per Google's documentation:
 - Veo 3.1: 15 RPM, 100 RPH
 - Music generation: 10 RPM, 50 RPH
@@ -293,7 +293,7 @@ Add OpenAI rate limits:
 ### Phase 6: Testing
 
 **Create test files:**
-```
+```text
 tests/test-gemini-video-service.php
 tests/test-gemini-music-service.php
 tests/test-imagen-service.php

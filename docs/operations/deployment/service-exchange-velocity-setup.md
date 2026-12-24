@@ -111,7 +111,7 @@ Cloudways Velocity env vars have no API surface, so the Exchange renders the
 complete, validated env set (`GET /api/v1/estates/{slug}/envblock?reveal=1`,
 admin only):
 
-```
+```text
 GATEWAY_PUBLIC_KEYS=<base64url-key>=<slug>
 NVOOS_SITE_<SLUG>_URL=https://<estate-host>
 NVOOS_SITE_<SLUG>_TOKEN=op_xxxx.SECRET
@@ -126,7 +126,7 @@ Rules (enforced by the generator):
 - After saving, the app restarts (`/health` `uptime` resets) — re-run the
   verification ladder:
 
-```
+```text
 GET /health              → version matches the deployed gateway
 GET /health/full         → sites.<slug> == ok
 POST /mcp tools/list     → <slug>.* present, no _meta.gateway.errors

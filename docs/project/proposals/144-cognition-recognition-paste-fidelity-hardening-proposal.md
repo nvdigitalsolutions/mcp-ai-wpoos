@@ -221,7 +221,7 @@ T4 activates only when a numeric cue precedes the token (`page`, `line`,
 `version`, `id`, `count`, `number`, `step`, `item`) or an explicit unit
 follows it. A phrase deny-list runs before T3 and T4:
 
-```
+```text
 one or two · one or the other · one of · one thing · two things
 ten to one · nine times out of ten · one hundred percent (without a measure)
 a thousand times · one on one · ten out of ten · twenty twenty · five star
@@ -311,7 +311,7 @@ pub resume_timeout_ms: u64,      // default 250
 
 State machine, implemented as a control channel on the existing mic worker:
 
-```
+```text
 Paused --Resume--> Resuming --first callback--> Capturing
 Capturing --release + transcribe--> Lingering --linger_ms--> Paused
 Resuming --resume_timeout_ms--> Error(resume_timeout)  // surface, never paste silence

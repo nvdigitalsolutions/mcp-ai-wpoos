@@ -29,6 +29,13 @@ on:
 permissions:
   contents: read
 
+# Cancel a superseded run on the same PR (or the same ref on push) so a new
+# commit does not queue behind the previous full-suite run. Without this,
+# concurrent PRs pile up PHPUnit runs competing for the same runner pool.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 # A truncated test-file listing must never pass silently. tests/bootstrap.php
 # compares the enumerable tests/*.php count against the SPL directory iterator
 # PHPUnit discovers with and exits when they disagree. CI runners use a

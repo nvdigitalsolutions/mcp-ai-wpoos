@@ -128,9 +128,9 @@ if ( empty( $client_id ) ) {
 
 ## Related Documentation
 
-- [Fantasy Football Toolkit Documentation](../tools/yahoo-fantasy-football-toolkit.md)
-- [Fantasy Football Quick Reference](../tools/yahoo-fantasy-football-quick-reference.md)
-- [OAuth Settings Architecture](../architecture/integrations/oauth-settings-architecture.md)
+- [Fantasy Football Toolkit Documentation](../../reference/tools/yahoo-fantasy-football-toolkit.md)
+- [Fantasy Football Quick Reference](../../reference/tools/yahoo-fantasy-football-quick-reference.md)
+- [OAuth Settings Architecture](../../developer/architecture/integrations/oauth-settings-architecture.md)
 
 ## Support
 

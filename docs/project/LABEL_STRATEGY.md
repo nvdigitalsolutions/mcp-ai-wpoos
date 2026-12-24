@@ -197,32 +197,32 @@ status: needs-triage
 ### Common Filters
 
 **Bugs by Priority:**
-```
+```text
 is:issue is:open label:"type: bug" label:"priority: high"
 ```
 
 **Good First Issues:**
-```
+```text
 is:issue is:open label:"good first issue" label:"effort: small"
 ```
 
 **Needs Triage:**
-```
+```text
 is:issue is:open label:"status: needs-triage"
 ```
 
 **OpenAI Related:**
-```
+```text
 is:issue label:"ai: openai"
 ```
 
 **Documentation Needed:**
-```
+```text
 is:issue is:open label:"type: documentation" label:"area: docs"
 ```
 
 **PRs Ready for Review:**
-```
+```text
 is:pr is:open label:"status: review-needed"
 ```
 
@@ -360,5 +360,5 @@ gh issue list --label "priority: critical" --state open
 
 - [PROJECT_MANAGEMENT_GAP_ANALYSIS.md](PROJECT_MANAGEMENT_GAP_ANALYSIS.md) - Complete PM gap analysis
 - [MILESTONE_STRATEGY.md](MILESTONE_STRATEGY.md) - Milestone management
-- [ROADMAP.md](ROADMAP.md) - Product roadmap
+- [ROADMAP.md](../ROADMAP.md) - Product roadmap
 - [CONTRIBUTING.md](../CONTRIBUTING.md) - Contributing guidelines

@@ -202,7 +202,7 @@ You can customize the "Load into chat" button appearance:
 
 ### Example 1: Simple Two-Column Layout
 
-```
+```text
 [Column 1: User Chat History]
 [Column 2: Chat Widget]
 ```
@@ -212,7 +212,7 @@ You can customize the "Load into chat" button appearance:
 
 ### Example 2: Tabbed Interface
 
-```
+```text
 Tab 1: Active Chat [Chat Widget ID: "active-chat"]
 Tab 2: History [User Chat History → Target: "#active-chat"]
 ```
@@ -223,7 +223,7 @@ Tab 2: History [User Chat History → Target: "#active-chat"]
 
 ### Example 3: Multiple Chat Widgets
 
-```
+```text
 [Support Chat Widget ID: "support-chat"]
 [Sales Chat Widget ID: "sales-chat"]
 [User Chat History → Target: "#support-chat"]
@@ -249,7 +249,7 @@ Tab 2: History [User Chat History → Target: "#active-chat"]
 
 ## Related Documentation
 
-- [Elementor Widgets Guide](../../../architecture/integrations/elementor-widgets.md)
+- [Elementor Widgets Guide](../../developer/architecture/integrations/elementor-widgets.md)
 - [REST API Reference](../../../reference/api/rest-api.md)
 - *(Chat Widget Configuration documentation pending)*
 

@@ -87,7 +87,7 @@ The **Pro addon** includes three comprehensive custom post types (CPTs) that ext
 
 ## Related Documentation
 
-- [Tool Reference](../../tool-reference.md)
+- [Tool Reference](../../reference/tools/tool-reference.md)
 - [Google Calendar Integration](../../integrations/GOOGLE_CALENDAR.md)
 - [Google Places Integration](../../integrations/GOOGLE_PLACES.md)
 - [JetEngine Integration](../../integrations/JETENGINE.md)

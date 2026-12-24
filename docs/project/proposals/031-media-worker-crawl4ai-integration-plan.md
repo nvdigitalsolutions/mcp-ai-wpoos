@@ -4,7 +4,7 @@
 **Date:** 2026-08-18
 **Status:** Phases 1–3 implemented (Phase 3 = env-gated `/api/crawl/full` proxy, `CRAWL4AI_FULL_URL`; 503 when unset)
 **Scope:** `addons/media-worker/` (Node.js sidecar), optional plugin-side configuration, documentation
-**Related:** [CRAWL4AI_BUNDLING_RECOMMENDATION.md](../../features/tools/crawl4ai/CRAWL4AI_BUNDLING_RECOMMENDATION.md), [026](../026-media-worker-multi-tenancy-sidecar-proposal.md), [028](../028-media-worker-phase3-proposal.md), [sidecar-expansion-plan.md](../sidecar-expansion-plan.md), [PLAYWRIGHT_SERVICE_IMPLEMENTATION.md](../PLAYWRIGHT_SERVICE_IMPLEMENTATION.md)
+**Related:** [CRAWL4AI_BUNDLING_RECOMMENDATION.md](../../features/tools/crawl4ai/CRAWL4AI_BUNDLING_RECOMMENDATION.md), [026](026-media-worker-multi-tenancy-sidecar-proposal.md), [028](028-media-worker-phase3-proposal.md), [sidecar-expansion-plan.md](sidecar-expansion-plan.md), [PLAYWRIGHT_SERVICE_IMPLEMENTATION.md](PLAYWRIGHT_SERVICE_IMPLEMENTATION.md)
 
 > **Implementation note (v1.1.1, worker 3.1.1):** while wiring the facade's
 > queue processor, a pre-existing gap surfaced — the worker's job queues had
@@ -102,7 +102,7 @@ service inside the worker container is **not** recommended.
 
 ## 4. Target Architecture
 
-```
+```text
 ┌────────────────────────────────────────────────────────────────────┐
 │                  WordPress plugin (unchanged code)                 │
 │  run_crawl4ai_job tool                                             │
@@ -159,7 +159,7 @@ Already present and reused: `puppeteer` ^25.7, `turndown` ^7.2, `cheerio` ^1.0,
 
 ### 5.2 New files
 
-```
+```text
 addons/media-worker/src/
 ├── routes/crawl.js              # NEW — crawlRouter: /markdown, /markdown-batch, /links
 ├── utils/crawl-extract.js       # NEW — static HTML → { title, markdown, links } (readability+jsdom+turndown)

@@ -129,7 +129,7 @@ leg (same-origin WP admin access remains an Astro-leg feature, PR #7289).
 
 ## 2. Repository Structure
 
-```
+```text
 Public monorepo — examples/funiq-bridge-velocity/   (NV-authored only)
 ├── package.json            # type:module, main:server.js, "license": "UNLICENSED", no-op build/start shims
 ├── server.js               # ESM shim: import('./scripts/serve.mjs')  [SA pattern, root entry for PM2]

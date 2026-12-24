@@ -41,7 +41,7 @@ The Analytics Engine provides advanced statistical analysis and trend detection 
 ## REST API Endpoints
 
 ### Get User Trends
-```
+```text
 GET /wp-json/mcp-ai/v1/analytics/trends/{user_id}?days=30
 ```
 
@@ -82,7 +82,7 @@ GET /wp-json/mcp-ai/v1/analytics/trends/{user_id}?days=30
 ```
 
 ### Get User Patterns
-```
+```text
 GET /wp-json/mcp-ai/v1/analytics/patterns/{user_id}
 ```
 
@@ -102,7 +102,7 @@ GET /wp-json/mcp-ai/v1/analytics/patterns/{user_id}
 ```
 
 ### Compare Users
-```
+```text
 GET /wp-json/mcp-ai/v1/analytics/compare?user_ids=123,456&days=30
 ```
 
@@ -124,7 +124,7 @@ GET /wp-json/mcp-ai/v1/analytics/compare?user_ids=123,456&days=30
 ```
 
 ### Detect Anomalies
-```
+```text
 GET /wp-json/mcp-ai/v1/analytics/anomalies?user_id=123&severity=high&threshold=3.0
 ```
 
@@ -148,7 +148,7 @@ GET /wp-json/mcp-ai/v1/analytics/anomalies?user_id=123&severity=high&threshold=3
 ```
 
 ### Compare Tools
-```
+```text
 GET /wp-json/mcp-ai/v1/analytics/tools/compare?tool_slugs=search_content,web_search&days=30
 ```
 

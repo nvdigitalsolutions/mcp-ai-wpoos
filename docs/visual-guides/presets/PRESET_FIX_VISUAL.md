@@ -2,7 +2,7 @@
 
 ## Before Fix: Partial Failures
 
-```
+```text
 User Action: Applies "Balanced" Preset
 ↓
 Processing 64 tools...
@@ -38,7 +38,7 @@ User confusion: HIGH (why did it fail?)
 
 ## After Fix: Atomic Batch Updates
 
-```
+```text
 User Action: Applies "Balanced" Preset
 ↓
 Phase 1: Collect Settings (in memory)
@@ -101,7 +101,7 @@ class WP_MCP_AI_Tool_Custom_Search extends WP_MCP_AI_Tool_Base {
 ```
 
 **Old Behavior:**
-```
+```text
 ❌ Tool not in any category
 ❌ No settings applied
 ❌ Preset application fails
@@ -109,7 +109,7 @@ class WP_MCP_AI_Tool_Custom_Search extends WP_MCP_AI_Tool_Base {
 ```
 
 **New Behavior:**
-```
+```text
 ✅ Tool detected as uncategorized
 ✅ Auto-analyzed: contains "search" → high_resource
 ✅ Settings automatically applied: multiplier=2.0, model=gpt-4o

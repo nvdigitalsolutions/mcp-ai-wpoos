@@ -52,7 +52,7 @@ This document describes how Cloudflare Workers AI supports **traditional functio
 
 ### Architecture
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────────┐
 │                        REST API Request                              │
 │                 /wp-json/mcp-ai/v1/chat                             │

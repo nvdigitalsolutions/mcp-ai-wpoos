@@ -8,7 +8,7 @@ The NV oOS plugin now includes intelligent TPM (Tokens Per Minute) limit validat
 
 API providers like OpenAI have TPM limits that vary by model and account tier. For example, `gpt-4o-mini` has a 200,000 TPM limit on Tier 1 accounts. When a request attempts to use more tokens than the limit allows, the API returns an error:
 
-```
+```text
 Request too large for gpt-4o-mini in organization org-XXX on tokens per min (TPM): 
 Limit 200000, Requested 1172001. The input or output tokens must be reduced 
 in order to run successfully.
@@ -32,7 +32,7 @@ NV oOS now performs **preemptive TPM validation** and **automatic model fallback
 
 ### TPM Validation Flow
 
-```
+```text
 Request → Calculate Total Tokens (Input + Reserved Output)
        → Check Model's TPM Limit
        → If within limit: Proceed
@@ -45,7 +45,7 @@ When automatic routing is enabled, NV oOS follows this intelligent fallback chai
 
 #### For OpenAI Models
 
-```
+```text
 gpt-4o-mini (200k TPM)
   ↓ (if request > 200k tokens)
 gpt-4o (30k TPM*)
@@ -61,7 +61,7 @@ Gemini models have very high TPM limits (1M), so fallback is rarely needed. If a
 
 #### For Claude Models
 
-```
+```text
 claude-3-haiku (50k TPM)
   ↓ (if request > 50k tokens)
 gemini-2.0-flash (1M TPM)
@@ -71,7 +71,7 @@ gemini-2.0-flash (1M TPM)
 
 The plugin estimates total tokens as:
 
-```
+```text
 Total Tokens = Input Tokens + Reserved Output Tokens
 ```
 
@@ -183,7 +183,7 @@ add_filter( 'wp_mcp_ai_model_tpm_limit', function( $limit, $model ) {
 
 ### When TPM Limit Exceeded
 
-```
+```text
 Request too large for gpt-4o-mini. Limit: 200000 TPM, Requested: 1172001 tokens. 
 Please reduce the input size, use a smaller max_tokens value, or switch to a 
 model with higher limits.

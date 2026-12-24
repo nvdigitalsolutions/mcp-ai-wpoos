@@ -1,4 +1,4 @@
-# NV oOS Plugin Skill - Release Notes (v1.1.66 to v1.2.38)
+# NV oOS Plugin Skill - Release Notes (v1.1.66 to v1.2.41)
 
 Moved out of SKILL.md to stay under the Zed 100KB skill-size limit.
 Operational content stays in SKILL.md; append new per-version sections here.
@@ -9,6 +9,73 @@ Operational content stays in SKILL.md; append new per-version sections here.
 > Substitute the real values from the project settings when running commands.
 
 ---
+
+## Content Graph 1.0.14 continuous lens, ShedCloud client tier & gpt-6 research fix (v1.2.41)
+
+- **Content Graph 1.0.14 continuous lens exploration (Proposal 231, #9108/#9111)** —
+  six additive, opt-in explorer capabilities (`visual_lens_enabled`,
+  `visual_depth_focus`, `visual_color_by`, `visual_cluster_mode`,
+  `visual_tour_enabled`, `views` / `nvoos_content_graph/views`); shortcode atts
+  `lens`, `depth_focus`, new `visual_config()` keys; two Proposal 065 npm packages
+  (`nvoos-graph-theme`, `nvoos-content-graph-client` 1.1.0). The release was
+  briefly named 1.1.0 then corrected to 1.0.14 per the wp.org live-version rule.
+- **ShedCloud client-app tier (Proposal 200, #9104)** — new `addons/shed-client`
+  0.1.0-alpha.1 (MIT MCP client, stdio→HTTP shim, tool-policy mirror + drift gate,
+  write gate); `examples/nvoos-shed-pilot`. **MCP Gateway** rejects a tool name
+  prefixed for an unbound site (Proposal 225, 3 tests, no version bump).
+- **`research_product` gpt-6 `max_completion_tokens` 400 fix (#9102)** — the shared
+  research-completion trait matches `/^gpt-[5-9](?:\.|$)/` + o-series; the OpenAI
+  client gains a one-shot 400 `Unsupported parameter` self-heal.
+- **npm advisories (#9107/#9112/#9113)** — `parse5` 8.1.1, `es-toolkit` 1.53.1,
+  `sanitize-html` 2.18.2, `hono` 4.13.26, `domutils` 4.1.2, `postcss-selector-parser`
+  7.2.1, `axios` 1.23.0, `http-cache-semantics` 4.3.0; `saas-controller` npm 10 `ci`
+  fixed; Pro PDF/Word bundles rebuilt.
+- **Media Studio Live Preview blueprint + NV Digital palette (#9109/#9110)** —
+  wp.org Playground blueprint + seed; regenerated listing art; WooCommerce `set_id()`
+  attribute trap documented (#9103).
+- **Skills (#9100/#9105/#9106)** — `design-stitch-design-framework`,
+  `hermes-mcp-orchestration` + `hermes-bmad-context`, skill placement guard.
+  Counts: tools unchanged (~1,884); addons 36 (new `shed-client`); packages 30;
+  skills 103; security classes 13; base REST controllers 37; catalog 2026.12.20.
+
+## Robotics Mathematics Toolkit, Python media-worker sidecar & Docs Hub 0.17.2 (v1.2.40)
+
+- **Robotics Mathematics Pro Toolkit (Proposal 220, #9090/#9091)** — 18
+  deterministic `robo_math_*` Pro tools gated by `enable_robotics_math_toolkit`:
+  `robo_math_rotation`, `robo_math_transform`, `robo_math_forward_kinematics`,
+  `robo_math_inverse_kinematics`, `robo_math_jacobian`, `robo_math_workspace`,
+  `robo_math_triangulate`, `robo_math_lidar_to_points`, `robo_math_sensor_fusion`,
+  `robo_math_kalman_filter`, `robo_math_plan_path`, `robo_math_avoid_obstacles`,
+  `robo_math_trajectory`, `robo_math_pid_step`, `robo_math_simulate_step_response`,
+  `robo_math_evaluate_policy`, `robo_math_reward_aggregate`, `robo_math_plot`.
+  Pure-PHP, advisory/off-robot, REP 103, 20-fixture oracle catalog.
+- **Python media-worker sidecar (Proposal 221, #9092)** — `addons/media-worker-py`
+  0.1.0 (2D geometry, CRS, barcode decode, audio analysis/metadata); the Node
+  media worker proxies it via `src/routes/python.js`.
+- **Fleet Operator + Hermes (#9087–#9089)** — operator MCP loop unblocked,
+  `extensions/nv-oos-webui-ops/` WebUI bundle.
+- **Docs Hub 0.17.1 → 0.17.2 (#9080)** — directory links resolve to their
+  landing page.
+- **Dictation app (#9082–#9084)** — Unsloth Stage-2 polish provider, app 0.6.0.
+
+## Model Catalog 2026.12.20, MCP Gateway 0.6.0 & Docs Hub 0.17.1 (v1.2.39)
+
+- **Model catalog 2026.12.20 (#9054)** — 266 models across 18 providers; new
+  `gpt-6.3-astra`, `gemini-helium`, `gemini-live-1`/`-duplex-1`,
+  `gemini-transcribe-1`/`-live-1`, `gemini-decision-1`/`-2`,
+  `gemini-nano-banana-3`; `gpt-5` family + `gemini-4-argon` retired with
+  migration entries; new optional `modality` field for the 19 non-chat entries,
+  chat-only `get_models_by_provider()` default.
+- **MCP Gateway 0.6.0 (Proposal 215)** — route-ladder failover, breaker,
+  `GET /admin/route`, `GATEWAY_ADMIN_TOKEN_PREVIOUS`, `operator_token_stale`.
+- **Docs Hub 0.17.1** — sidebar folder tree, design-system branding, lint
+  accuracy, broken-link filter, react-markdown v10 callout + inline-code fix.
+- **Astro Forge (Proposal 216)** — site MCP operator controls, publication-gate
+  triage; **dictation app** Stage-2 provider chain; **learning-repo patterns**
+  (cart math, ECA accessibility, cart UI states, `misk-example` theme).
+- **Tooling** — `bin/check-content-html.php`; wp.org runner scripts.
+- Counts: ~413 base + ~1,453 Pro (~1,866); addons 34 (Docs Hub 0.17.1, MCP
+  Gateway 0.6.0); catalog 2026.12.20 (266 models).
 
 ## Unsloth Local AI Provider, Docs Hub 0.13.0 & Graphic Editor Placement Engine (v1.2.38)
 

@@ -21,7 +21,7 @@ Changed one configuration value to match the Ollama pattern (base URL without AP
 ```
 
 ### 2. Configure NV oOS
-```
+```text
 WordPress Admin → Settings → NV oOS → Providers → LM Studio
 
 ✅ Enable LM Studio Provider: checked
@@ -46,21 +46,21 @@ $options = array('provider' => 'lm_studio');
 ## Network Configurations
 
 ### Same Machine
-```
+```text
 WordPress: localhost
 LM Studio: localhost:1234
 Endpoint: http://localhost:1234 ✅
 ```
 
 ### Local Network
-```
+```text
 WordPress: 192.168.1.10
 LM Studio: 192.168.1.20:1234
 Endpoint: http://192.168.1.20:1234 ✅
 ```
 
 ### Remote WordPress + Cloudflare Tunnel
-```
+```text
 # On LM Studio machine:
 cloudflared tunnel --url http://localhost:1234
 
@@ -71,7 +71,7 @@ Endpoint: https://your-tunnel.trycloudflare.com ✅
 ## Troubleshooting
 
 ### ❌ Connection Refused
-```
+```text
 1. Is LM Studio running? Check the GUI
 2. Is model loaded? Load one in LM Studio
 3. Is server started? Click "Start Server" in LM Studio
@@ -79,14 +79,14 @@ Endpoint: https://your-tunnel.trycloudflare.com ✅
 ```
 
 ### ❌ Model Not Found
-```
+```text
 1. Copy exact model name from LM Studio
 2. Paste in "LM Studio Model" field
 3. Save settings
 ```
 
 ### ❌ Timeout
-```
+```text
 Settings → Advanced → Request Timeout: 120+ seconds
 (Local AI models need more time)
 ```

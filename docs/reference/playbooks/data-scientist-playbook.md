@@ -45,7 +45,7 @@ Data Scientists analyze complex datasets, build predictive models, and extract a
 - Democratic decision-making for model selection
 
 **Team Structure:**
-```
+```text
 Data Analyst Agent ←→ ML Engineer Agent
          ↕                    ↕
 Statistical Agent ←→ Visualization Agent

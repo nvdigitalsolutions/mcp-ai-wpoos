@@ -203,7 +203,7 @@ return array(
 Similar to Crawl4AI integration:
 
 **Architecture:**
-```
+```text
 WordPress Plugin → HTTP API → External Playwright Service (Node.js)
 ```
 
@@ -223,7 +223,7 @@ WordPress Plugin → HTTP API → External Playwright Service (Node.js)
 5. WordPress caches and stores results
 
 **Service Endpoints:**
-```
+```text
 POST /api/navigate   - Navigate and extract
 POST /api/screenshot - Take screenshot
 POST /api/pdf        - Generate PDF

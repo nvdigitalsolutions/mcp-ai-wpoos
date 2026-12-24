@@ -1,6 +1,6 @@
 NV oOS Developer - Professional Knowledge Base
 
-Spec current as of v1.2.38 (2026-12-19). Facts are version-tagged; the CI
+Spec current as of v1.2.41 (2026-12-25). Facts are version-tagged; the CI
 test tests/test-knowledge-base-facts-sync.php fails when this file drifts
 from the plugin header. Refresh this document on every release.
 
@@ -10,7 +10,7 @@ Website: https://nvdigitalsolutions.com
 
 === OVERVIEW ===
 
-NV oOS — NV Digital Open Operator System (oOS) — is an enterprise-grade WordPress plugin that provides a comprehensive AI Assistant framework. It integrates 19 AI providers (OpenAI, Gemini, Anthropic, DeepSeek, OpenRouter, Baseten, Kimi, Z.AI, DigitalOcean, NVIDIA NIM, Cloudflare, Hugging Face, LM Studio, Ollama, Unsloth, Azure, TypeSafe Jev, WebLLM & embedded engines) through the Model Context Protocol (MCP), offering ~1,866 built-in tools (~413 base + ~1,453 Pro; live registry authoritative) for content management, media generation, e-commerce, forms, and system automation. DeepSeek is the default provider on NV oOS cloud installs.
+NV oOS — NV Digital Open Operator System (oOS) — is an enterprise-grade WordPress plugin that provides a comprehensive AI Assistant framework. It integrates 19 AI providers (OpenAI, Gemini, Anthropic, DeepSeek, OpenRouter, Baseten, Kimi, Z.AI, DigitalOcean, NVIDIA NIM, Cloudflare, Hugging Face, LM Studio, Ollama, Unsloth, Azure, TypeSafe Jev, WebLLM & embedded engines) through the Model Context Protocol (MCP), offering ~1,884 built-in tools (~413 base + ~1,471 Pro; live registry authoritative) for content management, media generation, e-commerce, forms, and system automation. DeepSeek is the default provider on NV oOS cloud installs.
 
 === ARCHITECTURE ===
 
@@ -28,7 +28,7 @@ Core Components:
    - Manages authentication credentials (bearer tokens)
    
 3. Tool Registry
-   - Central management of ~1,866 built-in tools (~413 base + ~1,453 Pro; live registry authoritative)
+   - Central management of ~1,884 built-in tools (~413 base + ~1,471 Pro; live registry authoritative)
    - Extension system for custom tools
    - Capability-based access control
    - Structured parameter validation with Symfony Validator
@@ -514,8 +514,8 @@ Development:
 
 NV oOS Versions (current release v1.2.23; live registry authoritative):
 - Base Version: ~358 core tools, no third-party dependencies
-- Full Version: ~1,866 tools (~413 base + ~1,453 Pro) including integrations
-- Pro Addon: ~1,453 Pro tools including video processing (FFmpeg required)
+- Full Version: ~1,884 tools (~413 base + ~1,471 Pro) including integrations
+- Pro Addon: ~1,471 Pro tools including video processing (FFmpeg required)
 
 WordPress Requirements:
 - WordPress: 6.0 or higher
@@ -531,6 +531,12 @@ Optional Plugin Dependencies:
 - WPCode: Code snippet management (1 tool)
 
 === CHANGELOG ===
+
+2026-12-25: Refreshed for v1.2.41 — tool count unchanged at ~413 base + ~1,471 Pro = ~1,884 (live registry authoritative): the window registers no tools on either side. Content Graph 1.0.14 lands the Proposal 231 continuous-lens explorer (six additive opt-in capabilities: visual_lens_enabled, visual_depth_focus, visual_color_by, visual_cluster_mode, visual_tour_enabled, views) plus two Proposal 065 npm packages (nvoos-graph-theme, nvoos-content-graph-client 1.1.0). A new ShedCloud client-app tier ships (Proposal 200 — addons/shed-client 0.1.0-alpha.1, an MIT MCP client) and the MCP Gateway rejects a tool name prefixed for an unbound site (Proposal 225). research_product fixes the gpt-6 max_completion_tokens 400 (the shared research-completion trait matches /^gpt-[5-9](?:\.|$)/ + o-series; the OpenAI client gains a one-shot 400 self-heal). Twelve npm advisories are patched (parse5 8.1.1, es-toolkit 1.53.1, sanitize-html 2.18.2, hono 4.13.26, domutils 4.1.2, postcss-selector-parser 7.2.1, axios 1.23.0, http-cache-semantics 4.3.0). Media Studio gains a wp.org Live Preview blueprint and NV Digital listing palette; the WooCommerce set_id() attribute trap is documented. Three new skills (design-stitch-design-framework, hermes-mcp-orchestration, hermes-bmad-context) and a skill placement guard. Counts: addons 36 (new shed-client; content-graph 1.0.14), packages 30, skills 103, security classes 13, base REST controllers 37, catalog 2026.12.20 (266 models, 18 catalog providers), chat providers 19. Mirrors (byte-identical) refreshed with this entry.
+
+2026-12-22: Refreshed for v1.2.40 — tool count +18 Pro to ~413 base + ~1,471 Pro = ~1,884 (live registry authoritative): Pro gains 18 deterministic robo_math_* tools (Proposal 220 — Robotics Mathematics toolkit: robo_math_rotation, robo_math_transform, robo_math_forward_kinematics, robo_math_inverse_kinematics, robo_math_jacobian, robo_math_workspace, robo_math_triangulate, robo_math_lidar_to_points, robo_math_sensor_fusion, robo_math_kalman_filter, robo_math_plan_path, robo_math_avoid_obstacles, robo_math_trajectory, robo_math_pid_step, robo_math_simulate_step_response, robo_math_evaluate_policy, robo_math_reward_aggregate, robo_math_plot; gated by enable_robotics_math_toolkit, pure-PHP, advisory/off-robot, REP 103, 20-fixture oracle catalog); the base registry is unchanged. A new Python media-worker sidecar ships (addons/media-worker-py 0.1.0 — 2D geometry, CRS, barcode decode, audio analysis/metadata; the Node media worker proxies it). Fleet Operator unblocks the operator MCP loop (wp_mcp_ai_default_assistant_for_request filter, wp_mcp_ai_tool_call_full_registry_when_unscoped) and documents Hermes on Cloudways; the NV oOS WebUI bundle (extensions/nv-oos-webui-ops) lands with the Proposal 222 MCP-first orchestration plan. Docs Hub moves 0.17.1 -> 0.17.2 (directory links resolve to their landing page); the dictation app adds an Unsloth Stage-2 polish provider and releases 0.6.0. One in-window @since 1.2.37 corrected to 1.2.40. Skills 100; addons 35 (new media-worker-py 0.1.0, Docs Hub 0.17.2); packages 28; security classes 13; base REST controllers 37; catalog 2026.12.20 unchanged (266 models, 18 catalog providers); chat providers 19. Mirrors (byte-identical) refreshed with this entry.
+
+2026-12-21: Refreshed for v1.2.39 — tool count unchanged at ~413 base + ~1,453 Pro = ~1,866 (live registry authoritative): the window registers no tools on either side; only `get_gdacs_events` changes its default model from gpt-5 to gpt-6.2-sol. The December 20, 2026 model catalog refresh moves the catalog to 2026.12.20 (266 models, 18 catalog providers): new OpenAI gpt-6.3-astra; Google gemini-helium, gemini-live-1, gemini-live-duplex-1, gemini-transcribe-1, gemini-transcribe-live-1, gemini-decision-1/-2 and gemini-nano-banana-3; the gpt-5/gpt-5-mini/gpt-5-nano/gpt-5-pro and gemini-4-argon retirements are processed with migration entries and hydrogen/neon fall back to gemini-helium; a new optional modality field marks the 19 non-chat entries (image, video, realtime, transcribe, decision) while chat entries omit it, and Model_Config::get_models_by_provider() defaults to chat-only. Docs Hub moves 0.13.0 -> 0.17.1 (folder tree in the sidebar, design system integration and branding, lint accuracy pass, broken-link out-of-scope filter, react-markdown v10 callout and inline-code rendering fix); MCP Gateway moves 0.5.1 -> 0.6.0 (Proposal 215 route-ladder failover and Stage-2 provider ladder, eligible-error matrix, breaker, admin-token rotation, resilience env + runbook); the dictation app moves to the 0.6.0 Stage-2 provider chain (ProviderEntry.model per-slot overrides, LadderProvider, startup warm-up). Astro Forge gains Proposal 216 site MCP operator controls (deploy.mcp.tools allowlist, kill switch, Connect AI menu), a publication-gate Coming-soon triage, and shared-mirror deploy docs; the learning-repo patterns add storefront cart-math, ECA detail accessibility, cart UI states and the misk-example NDS preset; the theme e2e is driven through the menu. New bin/check-content-html.php detects malformed post_content HTML, bin/run-wporg-plugin-check.sh and bin/run-pcp-extracted.sh are added, and wp.org release artifacts are refreshed for Content Graph 1.0.13, Forge Bridge 0.8.0 and Docs Hub 0.17.0. Skills 100; addons 34 (Docs Hub 0.17.1, MCP Gateway 0.6.0); packages 28; security classes 13; base REST controllers 37. Mirrors (byte-identical) refreshed with this entry.
 
 2026-12-19: Refreshed for v1.2.38 — tool count unchanged at ~413 base + ~1,453 Pro = ~1,866 (live registry authoritative): the window registers no tools on either side; graphic_editor_plus only gains add_logo parameters and placement-engine fields (content-aware 25-box candidate grid, busyness-driven size ladder, brand-hierarchy logo_role, anchor policy + logo_allowed_anchors, solid-patch rescue + logo_avoid_boxes). Unsloth joins as the 19th chat provider (Proposal 213 — local, runtime-discovered OpenAI-compatible server, required API key stored encrypted and never echoed, enable_tools: false by default, streaming, thinking mode, vision; router, model config provider slugs, admin settings/AJAX, embedded backend registry, Pro inference-backend selector, lib/core UnslothClient and the Laravel/Craft/WordPress SettingsStore maps). Docs Hub moves 0.5.3 -> 0.13.0 (Proposal 212 knowledge-base parity: app-shell routing/SEO, llms.txt + Docs MCP + Markdown export, privacy-first analytics/feedback, opt-in Ask AI assistant, wp-admin docs editor, opt-in GitHub PR authoring); Media Studio moves 1.0.1 -> 1.0.2 (wp.org review fixes); Vite and semver advisories are patched (three glob alerts stay open in #8866); Flowhub test isolation and the shared WP_CLI stub are fixed. Skills 100; addons 34 (Docs Hub 0.13.0, Media Studio 1.0.2); packages 28; security classes 13; base REST controllers 37. Product name and the model catalog (2026.12.07, 262 models) are unchanged; the chat provider list gains Unsloth (19 providers). Mirrors (byte-identical) refreshed with this entry.
 

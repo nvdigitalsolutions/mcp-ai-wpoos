@@ -104,7 +104,7 @@ The toolkit includes **8 pre-configured multi-agent teams**:
 ## Orchestration Modes Explained
 
 ### Sequential Mode
-```
+```text
 Agent 1 → Agent 2 → Agent 3
 ```
 - Each agent completes before next starts
@@ -112,7 +112,7 @@ Agent 1 → Agent 2 → Agent 3
 - Example: Assessment → Documentation → Submission
 
 ### Parallel Mode
-```
+```text
 Agent 1 ↓
 Agent 2 ↓  → Combined Result
 Agent 3 ↓
@@ -122,7 +122,7 @@ Agent 3 ↓
 - Example: Multi-country assessment
 
 ### Hybrid Mode
-```
+```text
 Agent 1 ↓
 Agent 2 ↓  → Agent 3 → Agent 4
 ```
@@ -131,7 +131,7 @@ Agent 2 ↓  → Agent 3 → Agent 4
 - Example: Parallel research → Sequential coordination
 
 ### Swarm Mode
-```
+```text
 All agents collaborate dynamically with emergent coordination
 ```
 - Self-organizing, adaptive

@@ -262,7 +262,7 @@ handleRestartWorkflow: function(e) {
 
 ## Data Flow
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │ 1. AI Assistant calls create_agent_team tool               │
 └─────────────────────────────────────────────────────────────┘

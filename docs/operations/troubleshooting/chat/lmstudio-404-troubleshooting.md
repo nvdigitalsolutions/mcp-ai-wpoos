@@ -3,7 +3,7 @@
 ## Common Issue: 404 Error with LM Studio
 
 If you're getting:
-```
+```text
 [ERROR] SSE error: Non-200 status code (404)
 ```
 
@@ -19,7 +19,7 @@ Or when accessing `https://your-site.com/wp-json/mcp-ai/v1/mcp` in browser:
 ### 1. Test the Endpoint Correctly (POST, not GET)
 
 **❌ Wrong way (browser GET request):**
-```
+```text
 https://your-site.com/wp-json/mcp-ai/v1/mcp
 ```
 This will show 404 because the endpoint requires POST.
@@ -45,7 +45,7 @@ curl -X POST "https://your-site.com/wp-json/mcp-ai/v1/mcp" \
 ### 2. Verify WordPress REST API is Working
 
 Test this URL in your browser:
-```
+```text
 https://your-site.com/wp-json/
 ```
 
@@ -203,7 +203,7 @@ wp rest route list | grep mcp-ai
 ```
 
 Should show:
-```
+```text
 /mcp-ai/v1/assistants
 /mcp-ai/v1/chat
 /mcp-ai/v1/mcp

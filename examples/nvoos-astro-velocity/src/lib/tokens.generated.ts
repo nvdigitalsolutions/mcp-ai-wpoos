@@ -65,4 +65,4 @@ export const component = {
 	'field.padding-y': '0.5rem',
 } as const;
 
-export const adsThemeNames = ['light', 'dark', 'example-brand'] as const;
+export const adsThemeNames = ['light', 'dark', 'example-brand', 'misk-example'] as const;

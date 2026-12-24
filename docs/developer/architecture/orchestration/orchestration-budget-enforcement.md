@@ -24,7 +24,7 @@ The budget enforcement system consists of three main components:
 
 ### Flow
 
-```
+```text
 User Request
     ↓
 Determine Workload Tier (low/medium/high)
@@ -60,7 +60,7 @@ When a user exceeds their daily limit for a tool, the orchestration layer:
 4. Returns clear error message to user
 
 **Example Error**:
-```
+```text
 Daily token limit exceeded for tool "run_crawl4ai_job". 
 Your limit is 200000 tokens per day. 
 Limit resets at 2025-11-11 00:00:00.
@@ -359,10 +359,10 @@ Planned improvements:
 
 ## Related Documentation
 
-- [Resource Management](../../features/performance/RESOURCE-MANAGEMENT.md) - Workload tiers and resource detection
-- [High Token Tool Handling](../../features/tools/presets/high-token-tool-handling.md) - Model switching for large responses
-- [Token Budget Manager](../../features/performance/token-management.md) - Global token budgeting
-- [Tool Reference](../../reference/tools/tool-reference.md) - All available tools
+- [Resource Management](../../../features/performance/RESOURCE-MANAGEMENT.md) - Workload tiers and resource detection
+- [High Token Tool Handling](../../../features/tools/presets/high-token-tool-handling.md) - Model switching for large responses
+- [Token Budget Manager](../../../features/performance/token-management.md) - Global token budgeting
+- [Tool Reference](../../../reference/tools/tool-reference.md) - All available tools
 
 ## Changelog
 

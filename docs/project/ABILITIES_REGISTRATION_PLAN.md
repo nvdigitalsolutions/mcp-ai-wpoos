@@ -75,7 +75,7 @@ graduates and core adoption reaches critical mass (~Q4 2026–Q1 2027).
 
 ### 2.1 Current state
 
-```
+```text
 ┌──────────────────────────────────────────┐
 │  NV oOS MCP JSON-RPC Endpoint            │
 │  POST /wp-json/mcp/v1/mcp                │
@@ -98,7 +98,7 @@ graduates and core adoption reaches critical mass (~Q4 2026–Q1 2027).
 
 ### 2.2 Target state
 
-```
+```text
 ┌────────────────────────────────────────────────────┐
 │  WordPress Abilities Registry (core, WP 6.9+)      │
 │                                                    │
@@ -150,7 +150,7 @@ and vertical toolkits. **The two are complementary, not competitive.**
 
 ### 3.1 Identifier convention
 
-```
+```text
 NV oOS tool slug           →  Ability identifier
 ──────────────────────────────────────────────────
 get_post                  →  mcp-ai-wpoos/get-post
@@ -389,7 +389,7 @@ wasted work on frontend page views that never call abilities.
 
 Before full rollout, benchmark:
 
-```
+```text
 Site with 200 abilities registered → measure wp_abilities_api_init hook time
 Site with 500 abilities registered → measure wp_abilities_api_init hook time
 Site with 1,000 abilities registered → measure wp_abilities_api_init hook time

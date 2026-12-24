@@ -419,14 +419,14 @@ Inputs, in order of cost:
 
 ### 2.4 Normalisation
 
-```
+```text
 raw fingerprints → vendor match → id extraction → format validation
                  → category → confidence → dedupe → ForgeTracker[]
 ```
 
 The output of `analyze --tracking` is a **report**, not a decision:
 
-```
+```text
 Tracking report — https://example.com  (3 pages, html + probe)
   google-analytics-4   G-AB12CD34EF   analytics    high    (gtag src, dataLayer)
   google-tag-manager   GTM-XY12Z3     container    high    (gtm.js)
@@ -449,7 +449,7 @@ Three shipping modes, one contractual ordering.
 
 **Head ordering (the invariant):**
 
-```
+```text
 <head>
   1. meta / title / canonical / verification meta
   2. <script is:inline>  consent defaults        ← dataLayer + gtag consent
@@ -599,7 +599,7 @@ dist root, where Cloudflare Pages and Netlify read it). The policy is built
 per-directive from the **enabled** vendor set only plus the WordPress origin
 (the forms-bridge POST and the CDN image passthrough):
 
-```
+```text
 /*
   Content-Security-Policy-Report-Only: script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://connect.facebook.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https://*.google-analytics.com https://*.g.doubleclick.net https://www.facebook.com https://wp.example.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://stats.g.doubleclick.net https://www.facebook.com https://connect.facebook.net https://wp.example.com; font-src 'self' data: https://fonts.gstatic.com; object-src 'none'; base-uri 'self'
 ```

@@ -222,7 +222,7 @@ remove_filter( 'wp_mail_content_type', 'set_html_content_type' );
 
 The wrapper injects a context into each template:
 
-```
+```text
 {{subject}} {{body}} {{to_name}} {{site_name}} {{site_url}} {{site_domain}}
 {{logo_url}} {{admin_email}} {{sub_brand}} {{confidential}} {{year}}
 ```
@@ -294,7 +294,7 @@ provider request:
 
 ### 6.4 Validation gates (pipeline order)
 
-```
+```text
 generate → wp_kses sanitize → structural lint → token conformance check
         → contrast computation → size gate → save as draft → admin preview
         → (optional) test send → human activation

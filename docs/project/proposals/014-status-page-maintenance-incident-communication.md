@@ -96,7 +96,7 @@ This proposal is additive, not greenfield. The following existing systems are di
 
 ### 4.1 Component Model
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │                    Status Page System                        │
 │                                                             │
@@ -130,7 +130,7 @@ This proposal is additive, not greenfield. The following existing systems are di
 
 ### 4.2 Data Flow — Service Status Update
 
-```
+```text
 Health Probe (wp_cron or manual)
     │
     ├─ Service_Status_Source::check_health()
@@ -153,7 +153,7 @@ Health Probe (wp_cron or manual)
 
 ### 4.3 Data Flow — Incident Lifecycle
 
-```
+```text
 Detection (auto or manual)
     │
     ├─ Create mcp_ai_incident CPT post (status: detected)

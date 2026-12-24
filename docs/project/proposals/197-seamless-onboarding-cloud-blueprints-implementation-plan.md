@@ -1,4 +1,4 @@
-# Proposal 197 — Implementation Plan
+# Proposal 197 — Seamless Onboarding & Cloud Blueprints: Implementation Plan
 
 **Status:** implemented; v2 is the default onboarding
 **Date:** 2026-12-11

@@ -263,7 +263,7 @@ Users must authenticate before using fantasy football tools:
 6. Tokens are stored securely per user
 
 **Example Assistant Prompt:**
-```
+```text
 To access your Yahoo Fantasy Football leagues, I need your permission. 
 Please visit this URL to authorize access: [authorization_url]
 

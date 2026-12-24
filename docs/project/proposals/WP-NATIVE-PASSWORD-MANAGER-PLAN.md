@@ -85,7 +85,7 @@ Sync: Bi-directional with CPT
 
 ### Security Architecture
 
-```
+```text
 ┌──────────────────────────────────────────────────┐
 │         WordPress Admin UI / REST API            │
 │      (Settings → NV oOS → Password Vault)        │
@@ -131,7 +131,7 @@ Sync: Bi-directional with CPT
 5. Database migration/upgrade scripts
 
 #### Files Created:
-```
+```text
 addons/pro/includes/
 ├── vault-manager-init.php (initialization)
 ├── class-wp-mcp-ai-vault-item-cpt.php
@@ -189,7 +189,7 @@ class WP_MCP_AI_Vault_Item_CPT {
 5. Unit tests for encryption/decryption
 
 #### Files Created:
-```
+```text
 addons/pro/includes/services/
 ├── class-wp-mcp-ai-vault-encryption-service.php
 ├── class-wp-mcp-ai-vault-key-manager.php
@@ -295,14 +295,14 @@ class WP_MCP_AI_Vault_Encryption_Service {
 5. Integration tests
 
 #### Files Created:
-```
+```text
 addons/pro/includes/rest/
 ├── class-wp-mcp-ai-vault-rest-controller.php
 └── class-wp-mcp-ai-vault-rate-limiter.php
 ```
 
 #### REST Endpoints:
-```
+```text
 Base: /wp-json/mcp-ai/v1/vault
 
 GET    /items              - List user's vault items (encrypted=false returns decrypted)
@@ -366,7 +366,7 @@ GET    /breach-check       - Check passwords against HIBP API
 5. Import/export functionality
 
 #### Files Created:
-```
+```text
 addons/pro/includes/admin/
 ├── class-wp-mcp-ai-vault-admin-page.php
 ├── class-wp-mcp-ai-vault-dashboard.php
@@ -444,7 +444,7 @@ addons/pro/assets/js/
   - Delete all items (with confirmation)
 
 #### Item Editor Modal:
-```
+```text
 ┌─────────────────────────────────────────────┐
 │ Add Vault Item                           [X]│
 ├─────────────────────────────────────────────┤
@@ -484,7 +484,7 @@ addons/pro/assets/js/
 5. Usage examples and documentation
 
 #### Files Created:
-```
+```text
 addons/pro/includes/tools/
 ├── class-wp-mcp-ai-pro-tool-vault-access.php
 ├── class-wp-mcp-ai-pro-tool-vault-manage.php
@@ -595,7 +595,7 @@ Capability Flags:
 #### Testing Strategy:
 
 **Unit Tests:**
-```
+```text
 addons/pro/tests/
 ├── test-vault-encryption.php
 ├── test-vault-cpt.php
@@ -629,7 +629,7 @@ addons/pro/tests/
 ### Phase 7: Documentation & Launch (Weeks 15-16)
 
 #### Documentation Files:
-```
+```text
 docs/guides/user/
 ├── password-vault-getting-started.md
 ├── password-vault-user-guide.md
@@ -780,7 +780,7 @@ CREATE TABLE wp_jet_cct_mcp_vault_items (
 - Auth tag: 128-bit (16 bytes), verifies integrity
 
 **Key Derivation:**
-```
+```text
 Master Key Material = WordPress AUTH_KEY constant
 User Salt = 32-byte random hex (stored in user_meta)
 User ID = WordPress user ID
@@ -915,7 +915,7 @@ add_filter( 'user_has_cap', function( $allcaps, $caps, $args ) {
 ## Use Cases
 
 ### Use Case 1: AI Assistant Deployment Automation
-```
+```text
 User: "Deploy the staging site to production"
 
 AI Assistant:
@@ -928,7 +928,7 @@ AI Assistant:
 ```
 
 ### Use Case 2: Automated Password Rotation
-```
+```text
 User: "Rotate all database passwords older than 90 days"
 
 AI Assistant:
@@ -943,7 +943,7 @@ AI Assistant:
 ```
 
 ### Use Case 3: Team Onboarding
-```
+```text
 User: "Create staging environment access for new developer John"
 
 AI Assistant:
@@ -956,7 +956,7 @@ AI Assistant:
 ```
 
 ### Use Case 4: Compliance Reporting
-```
+```text
 User: "Generate credential access report for Q1 2026"
 
 AI Assistant:
@@ -972,7 +972,7 @@ AI Assistant:
 ```
 
 ### Use Case 5: Security Audit
-```
+```text
 User: "Check for weak or compromised passwords"
 
 AI Assistant:

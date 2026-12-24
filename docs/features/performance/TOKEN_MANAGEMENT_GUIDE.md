@@ -36,7 +36,7 @@ NV oOS uses a three-tier system to manage token usage:
 
 Users are automatically assigned tiers based on their WordPress role:
 
-```
+```text
 Subscriber    → Free Tier (50k tokens/day)
 Contributor   → Free Tier (50k tokens/day)
 Author        → Pro Tier (200k tokens/day)
@@ -89,7 +89,7 @@ The Overview tab provides a high-level dashboard of your site's token usage.
 - Quick action buttons to adjust tiers
 
 **Quick Stats Panel**
-```
+```text
 ┌─────────────────────────────────────┐
 │ Total Tokens Used Today: 1,234,567 │
 │ Active Users Today: 42              │
@@ -222,7 +222,7 @@ In the **Per User** tab, the **Forecast** column shows:
 - **Red:** Critical, >90% predicted
 
 Click any forecast to see detailed projection:
-```
+```text
 ┌────────────────────────────────────┐
 │ User: john@example.com             │
 │ Current Usage: 120,000 / 200,000   │
@@ -551,8 +551,8 @@ $csv = WP_MCP_AI_Tool_Token_Limits::export_usage_report( array(
 - [Per-Call and Session Limits](PER-CALL-AND-SESSION-LIMITS.md) - Request-level token limits
 - [Token Manager Enhancement Plan](../analytics/TOKEN-MANAGER-ENHANCEMENT-PLAN.md) - Technical implementation details
 - [Analytics Dashboard](../analytics/PHASE-7-ANALYTICS-PLAN.md) - Related usage analytics
-- [Settings Dashboard Guide](../../guides/admin/SETTINGS_DASHBOARD_GUIDE.md) - Navigating the settings interface
-- [Architecture: Tool Token Limits](../../architecture/core/COPILOT_ARCHITECTURE_GUIDE.md#tool-token-limits) - System design
+- [Settings Dashboard Guide](../../admin-guides/SETTINGS_DASHBOARD_GUIDE.md) - Navigating the settings interface
+- [Architecture: Tool Token Limits](../../developer/architecture/core/COPILOT_ARCHITECTURE_GUIDE.md#tool-token-limits) - System design
 
 ---
 

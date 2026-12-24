@@ -406,6 +406,8 @@ export interface ForgeMcpOptions {
 	reads?: 'public' | 'auth';
 	/** Require `mcp:publish` explicitly for publishing (default false). */
 	splitPublish?: boolean;
+	/** Operator tool allowlist (Proposal 216). Empty/absent ⇒ every scope-permitted tool. */
+	tools?: string[];
 	auth?: {
 		/** Operator bearer tokens (default true). */
 		siteToken?: boolean;

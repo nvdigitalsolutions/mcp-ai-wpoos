@@ -27,7 +27,7 @@
 
 The same pattern proven by the `lib/core` PHP extraction applies here. The principle: **extract incrementally, keep the legacy working, remove only when the new path is proven.**
 
-```
+```text
 Phase 1:  chat.js ──► chat-core.ts (delegates back to chat.js for unextracted pieces)
 Phase 2:  chat.js ──► chat-core.ts + streaming.ts (fewer delegations)
 Phase N:  chat.js ──► all TS modules (chat.js is a thin shell)
@@ -75,7 +75,7 @@ This extraction is **non-blocking** for Phase 1 (state + rendering) but should c
 
 ### 2.1 Target Structure
 
-```
+```text
 assets/js/src/
 ├── shared/
 │   ├── types.ts              ✅ Already exists
@@ -119,7 +119,7 @@ assets/js/src/
 
 ### 2.2 Module Dependency Graph
 
-```
+```text
                         ┌─────────────┐
                         │  chat-core  │ (orchestrator)
                         └──────┬──────┘
@@ -497,7 +497,7 @@ import '../chat.js';
 
 ### 6.1 Test Pyramid
 
-```
+```text
      ┌──────────┐
      │   E2E    │  Playwright: full widget in WP environment (few)
      ├──────────┤
@@ -537,7 +537,7 @@ export default defineConfig({
 
 The project already has Jest tests for individual services under `tests/js/`. These should be migrated to Vitest and co-located with the TS source:
 
-```
+```text
 assets/js/src/
 ├── services/
 │   ├── storage.test.ts       ← migrate from tests/js/

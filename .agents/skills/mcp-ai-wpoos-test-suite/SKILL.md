@@ -1,11 +1,11 @@
 ---
 type: Skill
 name: mcp-ai-wpoos-test-suite
-description: "Repair and triage guide for the NV oOS PHPUnit suite: Docker test env, CI log triage, PR new-file gates, and 102 recurring root-cause patterns (hook resets, singleton interference, WP_Error drift, static-registry leaks, fallback-autoloader masking, queue-worker contracts). Use when fixing PHPUnit tests, triaging CI logs, repairing test drift, or deciding production vs test fixes."
+description: "Repair and triage guide for the NV oOS PHPUnit suite: Docker test env, CI log triage, PR new-file gates, and 103 recurring root-cause patterns (hook resets, singleton interference, WP_Error drift, static-registry leaks, fallback-autoloader masking, queue-worker contracts). Use when fixing PHPUnit tests, triaging CI logs, repairing test drift, or deciding production vs test fixes."
 license: Proprietary. See LICENSE.txt
 metadata:
   plugin: mcp-ai-wpoos
-  last-updated: "2026-12-14"
+  last-updated: "2026-12-20"
   plugin-version: "1.2.14"
   plugin-version-tested: "1.2.14"
 ---

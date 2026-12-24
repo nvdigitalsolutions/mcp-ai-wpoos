@@ -7,7 +7,7 @@
 
 ## Current Architecture (As-Is)
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────────────┐
 │                         PROFESSION CPT SYSTEM                            │
 ├─────────────────────────────────────────────────────────────────────────┤
@@ -83,7 +83,7 @@ PROBLEM: These two systems exist in parallel but don't integrate!
 
 ## Proposed Architecture (To-Be)
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │                    INTEGRATED PROFESSION-AGENT SYSTEM                        │
 ├─────────────────────────────────────────────────────────────────────────────┤
@@ -164,7 +164,7 @@ SOLUTION: Professions define agent behavior, Teams orchestrate agent workflows!
 
 ### Example: Research Team Workflow
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────────────┐
 │ STEP 1: User Creates Research Team                                      │
 ├─────────────────────────────────────────────────────────────────────────┤
@@ -430,7 +430,7 @@ function assign_default_agent_role( $profession ) {
 
 ## User Experience: Team Builder UI Mockup
 
-```
+```text
 ┌───────────────────────────────────────────────────────────────────────┐
 │ Create Multi-Agent Team                                               │
 ├───────────────────────────────────────────────────────────────────────┤

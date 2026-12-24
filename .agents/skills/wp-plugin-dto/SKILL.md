@@ -1,7 +1,7 @@
 ---
 type: Skill
 name: wp-plugin-dto
-description: "Design native DTOs in WordPress plugins without better-data: immutable data carriers, explicit from_array hydration, strict coercion over unchecked casts, WP_Error validation failures, sensitive-field discipline, nested DTO arrays, separating repositories, controllers, presenters, and views. Use when a plugin introduces FooDto, request or settings DTOs, value objects, or admin-row data shapes, or reviewing code passing raw arrays, stdClass, WP_Post, WC_Order, $_POST, or post meta through layers."
+description: "Design native DTOs in WordPress plugins without better-data: immutable data carriers, explicit from_array hydration, strict coercion over unchecked casts, WP_Error validation failures, sensitive-field discipline, nested DTO arrays, separating repositories, controllers, presenters, views. Use when a plugin introduces FooDto, request/settings DTOs, value objects, or admin-row shapes, or reviewing code passing raw arrays, stdClass, WP_Post, WC_Order, $_POST, or post meta through layers."
 license: MIT
 metadata:
   type: Skill

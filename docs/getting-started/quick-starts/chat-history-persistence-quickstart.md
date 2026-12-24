@@ -47,7 +47,7 @@ Conversations are saved for **24 hours**. After that, they automatically expire 
 
 ### Storage Key Format
 
-```
+```text
 wp_mcp_ai_chat_{assistantId}
 ```
 

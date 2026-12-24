@@ -20,7 +20,7 @@ When asynchronous operations fail after multiple retries, they need a place to g
 
 ### Components
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │                    Job/Notification Sources                      │
 │  ┌──────────────┐  ┌──────────────┐  ┌─────────────────────┐   │

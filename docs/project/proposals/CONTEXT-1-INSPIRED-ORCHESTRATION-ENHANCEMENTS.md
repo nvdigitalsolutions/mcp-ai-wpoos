@@ -159,7 +159,7 @@ Adapt Context-1's "recall first, then precision" staged training approach into a
 
 ### Architecture
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │                    STAGED RETRIEVAL PIPELINE                    │
 ├─────────────────────────────────────────────────────────────────┤
@@ -385,7 +385,7 @@ This is critical for NV oOS because:
 
 ### Architecture
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────┐
 │                SELF-EDITING CONTEXT WINDOW                   │
 ├──────────────────────────────────────────────────────────────┤
@@ -438,7 +438,7 @@ This is critical for NV oOS because:
 
 Each context item is evaluated on three axes:
 
-```
+```text
 ┌─────────────────────────────────────────────────────┐
 │           SELF-EDIT SCORING MATRIX                   │
 ├──────────────┬──────────┬───────────┬───────────────┤
@@ -689,7 +689,7 @@ The pipeline has four stages:
 
 ### Architecture
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │            SYNTHETIC TASK GENERATION PIPELINE                   │
 ├─────────────────────────────────────────────────────────────────┤
@@ -1022,7 +1022,7 @@ workflow:
 
 Enhanced with semantic validation via synthetic task generation:
 
-```
+```text
 Current: Structural validation only (syntax, required fields, dependency graph)
 Enhanced: Structural + Semantic validation (generate test task, dry-run, LLM judge score)
 ```
@@ -1036,7 +1036,7 @@ New validation levels:
 
 Enhanced with context health metrics:
 
-```
+```text
 Current: Checks workflow state (initialized, running, stuck, failed)
 Enhanced: Also checks context health per step:
   - Context utilization per step
@@ -1049,7 +1049,7 @@ Enhanced: Also checks context health per step:
 
 Enhanced with new chart types:
 
-```
+```text
 Current charts: performance (doughnut), completion (pie), timing (bar)
 New charts:
   - Context Budget Timeline: Line chart showing token usage across steps

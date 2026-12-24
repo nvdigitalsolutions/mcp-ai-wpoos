@@ -126,7 +126,7 @@ Applied to: Integer outputs in JavaScript context
 ## Verification Results
 
 ### Automated Verification
-```
+```text
 Files Analyzed: 753 PHP files
 Unsafe Echo Statements: 0
 Security Compliance: 100%

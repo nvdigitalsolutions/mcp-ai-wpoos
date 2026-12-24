@@ -281,7 +281,7 @@ The `parse_health_information` tool works seamlessly with document extraction to
 4. AI automatically creates structured medical records, prescriptions, allergies, etc.
 
 **Example Workflow:**
-```
+```text
 User uploads lab report PDF
 ↓
 extract_pdf_text extracts: "Patient: John Doe, Test: Cholesterol, Result: 180 mg/dL, Date: 2024-02-10"
@@ -408,4 +408,4 @@ For issues or questions about document processing tools:
 - [Document Generation Toolkit](../addons/pro/includes/tools/document-generation/README.md)
 - [Health & Wellness Management](./health-wellness-management.md)
 - [Parse Health Information Tool](./tools/parse-health-information.md)
-- [Tool Reference Guide](./tool-reference.md)
+- [Tool Reference Guide](../../reference/tools/tool-reference.md)

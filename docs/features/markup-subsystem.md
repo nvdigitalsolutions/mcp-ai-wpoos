@@ -43,7 +43,7 @@ is materialized by saving any settings tab.
 
 ## Architecture
 
-```
+```text
 ┌─────────────────┐   needs_markup()    ┌──────────────────┐
 │  Markup-aware   │──────────────────▶ │  Loop Interceptor │
 │  tool (Pro)     │                    │  (Base subsystem) │

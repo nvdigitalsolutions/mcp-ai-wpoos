@@ -47,7 +47,7 @@ tool shortcuts, HITL approvals) without the admin shell.
 
 ### 3.1 High-level flow
 
-```
+```text
 Page content:  [nvoos_pro_spa assistant_id="12" mode="embedded" theme="dark" guest="0"]
                         │
                         ▼
@@ -67,7 +67,7 @@ pro-spa.js index.tsx mountAll()
 
 ### 3.2 Component diagram
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────────┐
 │ Front end (page / post / widget)                                 │
 │                                                                  │

@@ -193,7 +193,7 @@ Open browser console (F12) and verify:
 **Overall Result:** [ ] All Tests Pass [ ] Some Tests Fail [ ] Major Issues Found
 
 **Notes:**
-```
+```text
 (Add any additional notes or observations here)
 ```
 

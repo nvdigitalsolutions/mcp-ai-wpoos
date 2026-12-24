@@ -21,6 +21,8 @@ fn kind() -> LocalKind {
     LocalKind {
         name: "Ollama",
         id: "ollama",
+        requires_auth: false,
+        unsloth_safety: false,
     }
 }
 
@@ -51,6 +53,14 @@ impl OllamaProvider {
 impl CleanupProvider for OllamaProvider {
     fn id(&self) -> &'static str {
         self.inner.kind.id
+    }
+
+    fn model(&self) -> Option<&str> {
+        Some(self.inner.model())
+    }
+
+    async fn warm_up(&self, timeout_ms: u64) -> AppResult<()> {
+        self.inner.warm_up(timeout_ms).await
     }
 
     async fn polish(&self, text: &str, category: AppCategory) -> AppResult<(String, PolishMeta)> {

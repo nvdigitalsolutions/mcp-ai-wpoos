@@ -250,7 +250,7 @@ Break chat.js into logical modules:
 - ❌ **core.js** - Core chat logic (main message handling)
 
 **Module Structure:**
-```
+```text
 assets/js/
 ├── sse-service.js                    # ✅ Server-Sent Events
 ├── job-event-bus.js                  # ✅ Event coordination
@@ -343,7 +343,7 @@ npm install --save-dev vitest @vitest/ui
 ## Expected Results
 
 ### Bundle Size
-```
+```text
 Before:  225.5 KB unminified → ~200 KB minified (UglifyJS)
 Phase 1: 225.5 KB unminified →  83.4 KB minified (esbuild) ✅
 Phase 2: ~160 KB unminified   →  ~60 KB minified (with packages)
@@ -351,14 +351,14 @@ Phase 3: ~120 KB unminified   →  ~40 KB minified (modularized + tree-shaking)
 ```
 
 ### Code Reduction
-```
+```text
 Before:  6,651 lines
 Phase 2: ~6,400 lines (markdown parser replaced)
 Phase 3: ~4,500 lines (modularized, shared code extracted)
 ```
 
 ### Build Performance
-```
+```text
 Before:  ~5 seconds (UglifyJS)
 Phase 1: 0.04 seconds (esbuild) ✅ 100x faster
 ```
@@ -419,19 +419,19 @@ Phase 1: 0.04 seconds (esbuild) ✅ 100x faster
 ## Performance Benchmarks
 
 ### Build Time
-```
+```text
 UglifyJS:  5,000ms
 esbuild:      40ms  (125x faster) ✅
 ```
 
 ### Bundle Size (minified)
-```
+```text
 UglifyJS:  ~200 KB
 esbuild:    83.4 KB  (58% smaller) ✅
 ```
 
 ### Runtime Performance
-```
+```text
 Custom markdown:  ~5ms per message
 marked library:   ~2ms per message  (2.5x faster) 🔄
 ```
@@ -479,7 +479,7 @@ marked library:   ~2ms per message  (2.5x faster) 🔄
 ### Internal Docs
 - [Quick Reference](../../QUICK_REFERENCE.md)
 - [REST API](../../reference/api/rest-api.md)
-- [Best Practices](../../guides/developer/best-practices/BEST_PRACTICES.md)
+- [Best Practices](../../developer/best-practices/BEST_PRACTICES.md)
 - [Tool Reference](../../reference/tools/tool-reference.md)
 
 ## Questions & Support

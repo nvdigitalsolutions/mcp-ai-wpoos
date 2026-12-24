@@ -66,8 +66,6 @@ class WP_MCP_AI_Token_Budget_Manager {
 		'gpt-5.3'                        => 922000,
 		'gpt-5.2'                        => 270000,
 		'gpt-5.1'                        => 128000,
-		'gpt-5'                          => 128000,
-		'gpt-5-mini'                     => 128000,
 		// OpenAI o-series reasoning models.
 		'o4'                             => 200000,
 		'o4-mini'                        => 200000,
@@ -84,6 +82,8 @@ class WP_MCP_AI_Token_Budget_Manager {
 		'gpt-4-turbo'                    => 128000,
 		'gpt-4'                          => 8192,
 		'gpt-3.5-turbo'                  => 16385,
+		// OpenAI GPT-6.3 series (December 20, 2026 refresh).
+		'gpt-6.3-astra'                  => 1050000,
 		// OpenAI GPT-6.2 series (December 2026 refresh).
 		'gpt-6.2-astra'                  => 1050000,
 		'gpt-6.2-sol'                    => 1050000,
@@ -113,12 +113,18 @@ class WP_MCP_AI_Token_Budget_Manager {
 		'claude-3-opus'                  => 200000,
 		'claude-3-haiku'                 => 200000,
 		// Google Gemini (December 2026).
-		'gemini-4-argon'                 => 1048576,
+		'gemini-helium'                  => 1048576,
 		'gemini-4-carbon'                => 1048576,
 		'gemini-4-neon'                  => 1048576,
 		'gemini-4-hydrogen'              => 1048576,
 		'gemini-4-live'                  => 1048576,
 		'gemini-4-live-translate'        => 1048576,
+		'gemini-live-1'                  => 1048576,
+		'gemini-live-duplex-1'           => 1048576,
+		'gemini-transcribe-1'            => 1048576,
+		'gemini-transcribe-live-1'       => 1048576,
+		'gemini-decision-2'              => 1048576,
+		'gemini-decision-1'              => 1048576,
 		'gemini-3.8-flash'               => 1048576,
 		'gemini-3.7-flash'               => 1048576,
 		'gemini-3.6-flash'               => 1048576,
@@ -133,6 +139,7 @@ class WP_MCP_AI_Token_Budget_Manager {
 		'gemini-3.1-flash-image-preview' => 131072,
 		'gemini-3.1-flash-image'         => 131072,
 		'gemini-nano-banana-2.1'         => 131072,
+		'gemini-nano-banana-3'           => 131072,
 		'gemini-3.8-live'                => 1048576,
 		'gemini-2.0-flash-image'         => 1048576,
 		'gemini-2.5-flash'               => 2097152,
@@ -291,6 +298,7 @@ class WP_MCP_AI_Token_Budget_Manager {
 
 		$encoding_map = array(
 			'gpt-4.1'        => 'o200k_base',
+			'gpt-6'          => 'o200k_base',
 			'gpt-5'          => 'o200k_base',
 			'o1'             => 'o200k_base',
 			'o3'             => 'o200k_base',
@@ -925,10 +933,11 @@ class WP_MCP_AI_Token_Budget_Manager {
 		if ( $is_openai ) {
 			// Suggest OpenAI models with higher limits.
 			$openai_alternatives = array(
-				'gpt-4.1-mini' => 400000,   // Future model.
-				'gpt-4.1'      => 300000,   // Future model.
-				'gpt-5-mini'   => 500000,   // Future model.
-				'gpt-5'        => 500000,   // Future model.
+				'gpt-4.1-mini'  => 400000,   // Future model.
+				'gpt-4.1'       => 300000,   // Future model.
+				'gpt-6.3-astra' => 1000000,
+				'gpt-6.2-sol'   => 400000,
+				'gpt-6.2-astra' => 100000,
 			);
 
 			foreach ( $openai_alternatives as $model => $tpm ) {

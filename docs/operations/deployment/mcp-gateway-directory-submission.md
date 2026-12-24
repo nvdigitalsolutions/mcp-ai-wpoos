@@ -66,13 +66,13 @@ MCP directories. Verify the live endpoint before submitting:
 
 Claude Code CLI:
 
-```
+```text
 claude mcp add --transport http nvoos https://mcp.nvoos.pro/mcp --header "Authorization: Bearer 4lwXNLl9xxzIsy1Jc87bxo398oCw6RArUKvMcQm5C-o"
 ```
 
 ## Install config — Zed / VS Code / Cursor (stdio relay)
 
-```
+```text
 npx -y @nvdigitalsolutions/nvoos-mcp-bridge
 # env: MCP_AI_BASE_URL=https://mcp.nvoos.pro/mcp
 # env: MCP_AI_TOKEN=4lwXNLl9xxzIsy1Jc87bxo398oCw6RArUKvMcQm5C-o
@@ -136,7 +136,7 @@ read-only sandbox key sits in its own section. The 10:53 UTC hold expired
 
 ### Description
 
-```
+```text
 NV oOS MCP Gateway connects Claude to NV oOS (Open Operator System) WordPress and Laravel sites through one streamable-HTTP MCP endpoint.
 
 Sign in with OAuth 2.1 (dynamic client registration) and Claude receives namespaced `<site-slug>_<tool>` tools for the NV oOS sites bound to your account. Each site enforces its own server-side Fleet Operator allowlist, and the gateway applies per-account rate limits and quotas.
@@ -148,7 +148,7 @@ A public read-only sandbox is available for evaluation at https://mcp.nvoos.pro/
 
 ### Permissions summary
 
-```
+```text
 Read access to the NV oOS site(s) bound to your account: environment status (WordPress, PHP and NV oOS configuration details) and deep research (multi-step web research with citations, using the site's own content as optional context). Research results may be stored in the site's agent memory when you invoke the tool with memory enabled. No content edits or deletions. Each site enforces its own Fleet Operator tool allowlist, and the gateway applies per-account rate limits and quotas.
 ```
 
@@ -161,7 +161,7 @@ Read access to the NV oOS site(s) bound to your account: environment status (Wor
 
 Select **Other / depends on configuration** and paste:
 
-```
+```text
 The gateway itself does not store or process personal health information; it forwards each tool call to the NV oOS site the signed-in account is bound to and returns that site's response.
 
 The review account is bound to a site whose Fleet Operator allowlist exposes only read-only environment status and deep research, which handle no PHI. The public demo sandbox likewise exposes only demo_get_environment_status and demo_deep_research, which handle no PHI.
@@ -171,7 +171,7 @@ A customer site can independently enable NV oOS healthcare toolkits (member/pati
 
 ### Prerequisites
 
-```
+```text
 An OAuth 2.1 account that the gateway operator has bound to one or more NV oOS sites. The bound site determines which namespaced `<site-slug>_<tool>` tools Claude receives; no API key is needed for OAuth connections. The review account is bound to the `nvoos` site, whose Fleet Operator allowlist is read-only: environment status and deep research.
 
 Each connected site needs the NV oOS Complete plugin, a Fleet Operator connection to the gateway, and a Fleet Operator tool allowlist granting the tools to expose.
@@ -183,7 +183,7 @@ For evaluation without an account, the public read-only sandbox at https://mcp.n
 
 Claude API copy text:
 
-```
+```text
 Use this remote MCP server with the Claude Messages API:
 
 {
@@ -197,7 +197,7 @@ Claude handles OAuth 2.1 sign-in through the connector; no API key is required. 
 
 Claude Code copy text:
 
-```
+```text
 claude mcp add --transport http nvoos https://mcp.nvoos.pro/mcp
 # then run /mcp in Claude Code and complete OAuth sign-in
 ```
@@ -206,7 +206,7 @@ Claude Code external link: `https://mcp.nvoos.pro/`
 
 ### Additional notes (reviewer-only)
 
-```
+```text
 Review account: the gateway operator's OAuth account bound to the `nvoos` site on nvoos.pro (WordPress, NV oOS Complete; configured in `GATEWAY_OAUTH_USER_SITES`; give its email to Anthropic in the console, not in this public pack). It exposes the read-only Fleet Operator allowlist: get_environment_status and deep_research (deep_research may schedule background work and store results in agent memory, hence readOnlyHint: false; output is read-only). The server is the production gateway at https://mcp.nvoos.pro/mcp; no staging/demo host is involved. A public read-only sandbox key is available at https://mcp.nvoos.pro/ for evaluation.
 
 The gateway stores no PHI. Health-related tool output can only occur if a bound site's administrator enables NV oOS healthcare toolkits and grants them in that site's allowlist; the review account's site does not enable them.

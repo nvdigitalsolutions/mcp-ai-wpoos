@@ -8,7 +8,7 @@ This document explains how assistant defaults (system instructions, roles/profes
 
 The system uses a **layered approach** to ensure assistant defaults always reach the LLM:
 
-```
+```text
 Assistant Configuration (Database)
          ↓
 REST API Handler
@@ -61,7 +61,7 @@ When an assistant has assigned professional roles, the system:
 3. **Prepends** the role prompt to the existing system_prompt
 
 Example output:
-```
+```text
 # Your Roles and Capabilities
 
 You are an AI assistant with the following professional roles:
@@ -111,7 +111,7 @@ $options = $this->validator->sanitize_options(
 ```
 
 ### Logging
-```
+```text
 Event: rest_chat_assistant_config_loaded
 Data:
   - assistant_id
@@ -151,7 +151,7 @@ if ( isset( $options['system_prompt'] ) && '' !== $options['system_prompt'] ) {
 ```
 
 ### Logging
-```
+```text
 Event: sanitize_options_system_prompt
 Data:
   - provider
@@ -176,7 +176,7 @@ The router:
 3. Handles provider fallbacks
 
 ### Logging
-```
+```text
 Event: router_before_llm_call
 Data:
   - provider

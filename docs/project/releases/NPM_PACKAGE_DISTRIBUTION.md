@@ -95,7 +95,7 @@
 
 ## Documentation Structure
 
-```
+```text
 docs/
 ├── NPM_PACKAGE_DISTRIBUTION.md      # This file — executive summary
 ├── NPM_PUBLISHING_GUIDE.md          # Dual-registry publishing guide

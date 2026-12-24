@@ -470,7 +470,7 @@ define( 'DOING_CRON', true );
 ### Inline-Async Fallback (DISABLE_WP_CRON / broken loopback)
 
 `WP_MCP_AI_Tool_Async_Executor` consumes the [inline-async-tick
-pattern](../../../architecture/inline-async-tick-pattern.md). On hosts
+pattern](../architecture/inline-async-tick-pattern.md). On hosts
 where the WP-Cron loopback never fires (sites with
 `DISABLE_WP_CRON = true`, firewalled `wp-cron.php`, etc.), the
 executor:
@@ -520,12 +520,12 @@ the fallback path either way.
    - Example: Video generation via Gemini Veo 3.1 takes 60-120 seconds
    
    **Without `background-only`**:
-   ```
+   ```text
    User: Generate a video → Tool runs sync → HTTP timeout after 30-60s → Error
    ```
    
    **With `background-only`**:
-   ```
+   ```text
    User: Generate a video → Tool queued async → job_id returned → Cron executes → Client polls → Success
    ```
 

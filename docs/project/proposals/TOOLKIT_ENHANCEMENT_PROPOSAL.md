@@ -235,7 +235,7 @@ We propose organizing 301+ tools into **12 Functional Toolkits** with clear boun
 - **Archive Agent:** Organizes and tags media in library
 
 **Example Workflow:**
-```
+```text
 User uploads product photo → 
   Intake analyzes (quality: high, format: PNG) → 
   Processor 1: Convert to WebP → 

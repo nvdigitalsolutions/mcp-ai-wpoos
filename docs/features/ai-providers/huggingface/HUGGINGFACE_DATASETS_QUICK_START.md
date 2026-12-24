@@ -65,7 +65,7 @@ When the assistant uses the `huggingface_recommended_datasets` tool:
 
 ### Example Query
 
-```
+```text
 User: "What datasets can help with comment moderation?"
 
 Assistant (with Jigsaw & Civil Comments preferred):
@@ -78,42 +78,42 @@ Assistant (with Jigsaw & Civil Comments preferred):
 The ✓ icon indicates datasets that match your assistant's preferences.
 
 ### Example 1: Get Sentiment Analysis Examples
-```
+```text
 Please give me examples of sentiment analysis from the IMDB dataset
 
 [Assistant will use: huggingface_dataset_preview_rows(dataset="stanfordnlp/imdb", split="train", limit=5)]
 ```
 
 ### Example 2: Find Datasets for My Use Case
-```
+```text
 What datasets would be good for comment moderation on my WordPress site?
 
 [Assistant will use: huggingface_recommended_datasets(use_case="comment moderation", limit=5)]
 ```
 
 ### Example 3: Search Dataset Content
-```
+```text
 Search the SQuAD dataset for questions about "artificial intelligence"
 
 [Assistant will use: huggingface_dataset_search(dataset="rajpurkar/squad", split="train", query="artificial intelligence", limit=10)]
 ```
 
 ### Example 4: Get Paginated Dataset Rows
-```
+```text
 Get rows 100-110 from the IMDB training set
 
 [Assistant will use: huggingface_dataset_get_rows(dataset="stanfordnlp/imdb", split="train", offset=100, length=10)]
 ```
 
 ### Example 5: Filter Dataset by Criteria
-```
+```text
 Find all positive reviews (label = 1) in the IMDB dataset sorted by length
 
 [Assistant will use: huggingface_dataset_filter(dataset="stanfordnlp/imdb", split="train", where="label = 1", orderby="length DESC", length=20)]
 ```
 
 ### Example 6: Get Dataset Statistics
-```
+```text
 What are the statistics for the SQuAD training set?
 
 [Assistant will use: huggingface_dataset_get_statistics(dataset="rajpurkar/squad", split="train")]
@@ -293,31 +293,31 @@ Parameters:
 ### WordPress Use Cases
 
 #### 1. Improve Comment Moderation
-```
+```text
 Assistant, analyze my pending comments and suggest which ones might need moderation 
 based on the Civil Comments dataset patterns.
 ```
 
 #### 2. Generate Alt Text for Images
-```
+```text
 Using the Flickr30k dataset as examples, generate alt text for 
 the images I uploaded to my media library.
 ```
 
 #### 3. Summarize Long Articles
-```
+```text
 Summarize this blog post draft using the summarization style 
 from the CNN/DailyMail dataset.
 ```
 
 #### 4. Categorize Products
-```
+```text
 Help me categorize these new WooCommerce products using 
 examples from the Fashion MNIST dataset.
 ```
 
 #### 5. Multilingual Content
-```
+```text
 Show me examples of how to structure content in Spanish 
 using the Common Voice dataset.
 ```
@@ -325,7 +325,7 @@ using the Common Voice dataset.
 ## Advanced Usage
 
 ### Chaining Tools
-```
+```text
 1. First, find relevant dataset:
    huggingface_recommended_datasets(use_case="product reviews")
 
@@ -337,7 +337,7 @@ using the Common Voice dataset.
 ```
 
 ### Custom Workflows
-```
+```text
 Create a workflow that:
 1. Searches datasets for examples
 2. Analyzes patterns

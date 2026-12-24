@@ -63,6 +63,8 @@ Enforced by:
 |---------|-------------|--------------|---------|
 | [`nvoos-client-tools`](./nvoos-client-tools/) | Browser-native AI tool registry (summarize, sentiment, translate, embed, image, audio) | @huggingface/transformers (optional peer) | MIT |
 | [`nvoos-chat-memory`](./nvoos-chat-memory/) | Promise-based REST client for an AI chat memory bridge (wake-up, recall, store, audit, preferences) | Zero | MIT |
+| [`nvoos-content-graph-client`](./nvoos-content-graph-client/) | Typed REST client for the NV oOS Content Graph (`nvoos-content-graph/v1`) | Zero | MIT |
+| [`nvoos-graph-theme`](./nvoos-graph-theme/) | Content Graph rendering-decision engine — theme tokens, WCAG contrast math, icon resolution, Cytoscape stylesheet, layout presets | Zero | MIT |
 
 ### Tier 6 — TypeScript-Native SDK (New)
 
@@ -329,7 +331,7 @@ Each package has an `adapt-for-npm.cjs` build script that transforms the WordPre
 plugin source into a clean ES module:
 
 ```bash
-for pkg in nvoos-storage nvoos-markdown nvoos-events nvoos-http-client nvoos-clipboard nvoos-offline-sync nvoos-slash-commands nvoos-audio nvoos-dom-batcher nvoos-llm-worker nvoos-model-loader nvoos-transformers-client nvoos-client-tools nvoos-chat-memory nvoos-attachments nvoos-cron-status nvoos-transcription; do
+for pkg in nvoos-storage nvoos-markdown nvoos-events nvoos-http-client nvoos-clipboard nvoos-offline-sync nvoos-slash-commands nvoos-audio nvoos-dom-batcher nvoos-llm-worker nvoos-model-loader nvoos-transformers-client nvoos-client-tools nvoos-chat-memory nvoos-attachments nvoos-cron-status nvoos-transcription nvoos-graph-theme; do
   (cd $pkg && node adapt-for-npm.cjs)
 done
 ```

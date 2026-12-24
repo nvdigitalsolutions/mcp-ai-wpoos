@@ -4,7 +4,7 @@
 
 ## Synopsis
 
-```
+```text
 /markup-stats [--verbose|-v] [--json] [--reset]
 ```
 
@@ -20,7 +20,7 @@ Show aggregate markup telemetry counters tracked by `WP_MCP_AI_Markup_Telemetry`
 
 ## Examples
 
-```
+```text
 /markup-stats
 /markup-stats --verbose
 /markup-stats --json

@@ -23,7 +23,7 @@ The Demo Video Pipeline automates the production of feature demonstration videos
 
 ## File Layout
 
-```
+```text
 bin/
 ├── capture-demo-videos.sh          # Main entry point — orchestrates all phases
 ├── _video-template.js              # Base template for scene recording scripts

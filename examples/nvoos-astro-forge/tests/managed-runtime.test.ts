@@ -124,6 +124,16 @@ describe( 'managed runtime — proxy helper', () => {
 		expect( src ).not.toMatch( /https?:\/\// );
 	} );
 
+	it( 'never relays an HTML error page from the CMS for any proxied path', () => {
+		// A gated CMS answers an unknown REST/upload path with 404 text/html
+		// (its holding page). Relayed, `/api/__forge_probe__` and `/media/...`
+		// would carry an HTML body and verify-deploy-tree reads 404 HTML as
+		// "the route is missing". The helper turns it into a clean non-HTML 404.
+		expect( src ).toMatch( /upstream\.status\s*>=\s*400/ );
+		expect( src ).toContain( 'startsWith("text/html")' );
+		expect( src ).toContain( "'content-type': 'text/plain; charset=utf-8'" );
+	} );
+
 	it( 'bounds every upstream call and types the failure', () => {
 		// A hung CMS must not hold the worker, and a dead one must not surface
 		// as an unhandled 500. RFC 9110: 504 when no timely answer arrived,
@@ -196,6 +206,16 @@ describe( 'managed runtime — proxy routes', () => {
 		expect( src ).toContain( '`/wp-content/uploads/${rest}`' );
 		expect( src ).toContain( '../../lib/managed-proxy' );
 		expect( src ).toContain( 'x-nvoos-media-placeholder' );
+	} );
+
+	it( 'never relays an HTML error page from the CMS as a media asset', () => {
+		// A 404/503 + text/html from the CMS (maintenance/coming-soon holding
+		// page) must become a clean non-HTML 404 — otherwise an image URL gets an
+		// HTML body and a route check cannot tell it from a missing route.
+		const src = renderMediaProxyTs();
+		expect( src ).toMatch( /upstream\.status\s*>=\s*400/ );
+		expect( src ).toContain( "'content-type': 'text/plain; charset=utf-8'" );
+		expect( src ).toContain( 'status: 404' );
 	} );
 } );
 

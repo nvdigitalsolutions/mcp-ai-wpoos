@@ -1,6 +1,6 @@
 {
   "name": "mcp-ai-wpoos",
-  "version": "1.2.38",
+  "version": "1.2.41",
   "description": "NV oOS — AI assistant and MCP server framework for WordPress (GPL-3.0-or-later) and Laravel (proprietary runtime), with OpenAI, Gemini, Anthropic, DeepSeek, Hugging Face, Cloudflare, OpenRouter and Ollama integrations",
   "private": true,
   "scripts": {
@@ -164,7 +164,7 @@
     "webpack-dev-middleware@^8": ">=8.3.0",
     "langsmith": ">=0.6.0",
     "basic-ftp": ">=6.2.6 <7",
-    "axios": ">=1.20.0 <2",
+    "axios": ">=1.21.0 <2",
     "ip-address": ">=10.7.4",
     "zustand": "^4.5.6",
     "minimatch@^3": "3.1.5",
@@ -209,7 +209,7 @@
     "compression": ">=1.8.2 <2",
     "proxy-addr": ">=2.0.8 <3",
     "moment": ">=2.31.0 <3",
-    "postcss-selector-parser@^7": ">=7.1.6 <8",
+    "postcss-selector-parser@^7": ">=7.1.8 <8",
     "postcss-selector-parser@^6": ">=6.1.5 <7",
     "body-parser@^1": ">=1.20.9 <2",
     "body-parser@^2": ">=2.4.0 <3",
@@ -219,7 +219,9 @@
     "isomorphic-git": ">=1.38.6 <1.39",
     "cross-spawn": ">=7.1.2 <8",
     "terser": ">=5.51.4 <6",
-    "glob@^13": "14.0.6"
+    "glob@^13": "14.0.6",
+    "http-cache-semantics": ">=4.3.0 <5",
+    "parse5": "8.1.1"
   },
   "engines": {
     "node": ">=20.19.0",

@@ -358,7 +358,7 @@ Test hygiene, all learned from existing suites in this repo:
 
 **CLI (real concurrency).** A `bin/` script spawns N processes against the dev database, each claiming the same node, and asserts exactly one winner:
 
-```
+```text
 $ php bin/run-board-race.php --tasks=50 --claimants=16
 claimed 50/50 nodes, 0 double-claims, 0 unclaimed
 ```

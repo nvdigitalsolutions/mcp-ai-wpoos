@@ -53,7 +53,7 @@ gate when you do.
 
 A clean run ends with:
 
-```
+```text
 Summary: 33 passed, 0 failed, 0 skipped
 ```
 

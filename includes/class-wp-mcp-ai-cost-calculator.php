@@ -122,17 +122,10 @@ class WP_MCP_AI_Cost_Calculator {
 				'output'       => 15.00, // $15 per 1M output tokens.
 				'cached_input' => 0.30,  // $0.30 per 1M cached input tokens (90% off).
 			),
-			'gpt-5'                        => array(
-				'input'  => 1.25,
-				'output' => 10.00,
-			),
-			'gpt-5-mini'                   => array(
-				'input'  => 0.25,
-				'output' => 2.00,
-			),
-			'gpt-5-nano'                   => array(
-				'input'  => 0.05,
-				'output' => 0.40,
+			'gpt-6.3-astra'                => array(
+				'input'        => 8.00,   // $8 per 1M input tokens.
+				'output'       => 40.00,  // $40 per 1M output tokens.
+				'cached_input' => 0.40,   // $0.40 per 1M cached input tokens.
 			),
 			'gpt-4.1'                      => array(
 				'input'  => 2.00,
@@ -230,11 +223,36 @@ class WP_MCP_AI_Cost_Calculator {
 				'output'       => 7.50,   // $7.50 per 1M.
 				'cached_input' => 0.075,  // $0.075 per 1M cached input.
 			),
-			// Gemini 4 Argon (deprecated 2026-12-07; requests route to Carbon from December 15).
-			'gemini-4-argon'               => array(
-				'input'        => 4.00,   // $4.00 per 1M (launch promo ended 2026-11-30).
-				'output'       => 20.00,  // $20.00 per 1M.
-				'cached_input' => 0.20,   // $0.20 per 1M cached input (implicit caching only).
+			'gemini-helium'                 => array(
+				'input'        => 1.50,   // $1.50 per 1M.
+				'output'       => 7.50,   // $7.50 per 1M.
+				'cached_input' => 0.075,  // $0.075 per 1M cached input (implicit caching only).
+			),
+			'gemini-nano-banana-3'          => array(
+				'input'        => 1.50,   // $1.50 per 1M text/image/video input.
+				'output'       => 30.00,  // $30 per 1M image output.
+				'cached_input' => 0.075,
+			),
+			'gemini-live-1'                 => array(
+				'input'        => 0.75,   // $0.75 per 1M text input.
+				'output'       => 4.50,   // $4.50 per 1M text output.
+				'cached_input' => 0.0375,
+			),
+			'gemini-decision-2'             => array(
+				'input'  => 0.10,  // $0.10 per 1M input tokens; zero output tokens.
+				'output' => 0.00,
+			),
+			'gemini-decision-1'             => array(
+				'input'  => 0.10,  // $0.10 per 1M input tokens; zero output tokens.
+				'output' => 0.00,
+			),
+			'gemini-transcribe-1'           => array(
+				'input'  => 1.25,   // $1.25 per 1M audio input.
+				'output' => 7.50,   // $7.50 per 1M text output.
+			),
+			'gemini-transcribe-live-1'      => array(
+				'input'  => 2.50,   // $2.50 per 1M audio input.
+				'output' => 15.00,  // $15 per 1M text output.
 			),
 			'gemini-3.7-flash'              => array(
 				'input'        => 0.75,   // $0.75 per 1M (intro; standard $1.50 from Jan 1, 2027).
@@ -305,7 +323,7 @@ class WP_MCP_AI_Cost_Calculator {
 				'output' => 60.00,  // $60 per 1M (images, ~$0.067/image at 1024x1024).
 			),
 			// Gemini Nano Banana 2.1 (October 6, 2026 GA).
-			'gemini-nano-banana-2.1'       => array(
+			'gemini-nano-banana-2.1'        => array(
 				'input'  => 1.50,   // $1.50 per 1M (text/image/video).
 				'output' => 30.00,  // $30 per 1M (images, $0.0336 per 1K image).
 			),

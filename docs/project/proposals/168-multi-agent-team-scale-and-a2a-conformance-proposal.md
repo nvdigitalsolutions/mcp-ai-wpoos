@@ -151,7 +151,7 @@ A durable coordination store, one row per unit of work, keyed by run.
 
 **`tasks` row:**
 
-```
+```text
 id                uuid
 run_id            uuid          -- the board
 node_id           uuid          -- parent node in the decomposition tree (null = root)

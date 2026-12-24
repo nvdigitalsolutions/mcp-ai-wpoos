@@ -55,12 +55,23 @@ class ModelConfigManagerTest extends TestCase
         $this->assertArrayHasKey('fallback_model_id', $first);
         $this->assertArrayNotHasKey('kind', $first, 'The text catalogue must not carry the media schema.');
 
-        // A known media id must not be reachable through the text catalogue.
-        $ids = array_column($entries, 'model_id');
-        $this->assertNotContains('soul-2', $ids);
-        $this->assertNotContains('veo-3.1-generate-preview', $ids);
+        		// A known media id must not be reachable through the text catalogue.
+        		$ids = array_column($entries, 'model_id');
+        		$this->assertNotContains('soul-2', $ids);
+        		$this->assertNotContains('veo-3.1-generate-preview', $ids);
 
-        // Identity is the (provider, model_id) pair: the canonical catalogue
+        		// The mirror is a provider portfolio; the non-chat entries (image, video,
+        		// realtime, transcribe, decision) must not reach the text table. Their
+        		// prices are per image or per second, not per token.
+        		foreach (['gemini-nano-banana-3', 'gpt-image-2.6-sunburst', 'gemini-live-1', 'gemini-transcribe-1', 'gemini-decision-2', 'gemini-omni-1.2-flash'] as $mediaId) {
+        			$this->assertNotContains($mediaId, $ids, "Non-chat model {$mediaId} leaked into the text catalogue.");
+        		}
+
+        		foreach ($entries as $entry) {
+        			$this->assertSame('chat', $entry['modality'] ?? 'chat');
+        		}
+
+        		// Identity is the (provider, model_id) pair: the canonical catalogue
         // publishes `gpt-4o` under Azure and OpenAI with different lifecycle, so
         // there are fewer distinct ids than entries.
         $this->assertLessThan(count($entries), count(array_unique($ids)));

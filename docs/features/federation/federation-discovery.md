@@ -80,7 +80,7 @@ curl "https://yoursite.com/wp-json/ai-dir/v1/search?capability=transcribe_audio&
 - **Benefit:** Faster queries for JetEngine users while maintaining base compatibility
 - **Pattern:** Same as AI Assistants (CPT → CCT automatic synchronization)
 
-```
+```text
 AI Peer CPT (Primary Storage)
 ├── Post Type: ai_peer
 ├── Meta fields: site_name, site_url, mcp_url, jwks_uri, etc.
@@ -92,7 +92,7 @@ AI Peer CPT (Primary Storage)
 
 ### Data Flow
 
-```
+```text
 Site A (Publisher)
 ├── Publishes /.well-known/ai-peer
 ├── Lists capabilities, regions, policies

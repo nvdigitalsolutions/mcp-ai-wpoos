@@ -22,7 +22,7 @@ The badge automatically:
 
 ### Example Display
 
-```
+```text
 [Jobs: ⏳ 2 ✓ 5]
 ```
 
@@ -145,18 +145,18 @@ Jobs are classified based on WordPress cron state:
 
 When you ask the AI assistant to create a cron job:
 
-```
+```text
 User: "Create a cron job to email me daily at 9am"
 Assistant: *creates job using create_cron_job tool*
 ```
 
 The status badge will immediately show:
-```
+```text
 [Jobs: ⏳ 1]
 ```
 
 After the job runs at 9am, it updates to:
-```
+```text
 [Jobs: ✓ 1]
 ```
 

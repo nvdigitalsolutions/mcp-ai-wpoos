@@ -53,7 +53,7 @@ WordPress runs on MySQL, which lacks true Row-Level Security (unlike PostgreSQL 
 
 ### 3.1 Three-Layer Defense
 
-```
+```text
 ┌─────────────────────────────────────────────────────────┐
 │  Layer 1: Tenant Context Manager (singleton)             │
 │  Resolves tenant from: user meta → REST header →        │
@@ -73,7 +73,7 @@ WordPress runs on MySQL, which lacks true Row-Level Security (unlike PostgreSQL 
 
 ### 3.2 Tenant Hierarchy (Education Example)
 
-```
+```text
 School (tenant root)
 ├── Teacher → their ECAs + enrolled students
 ├── Student → own profile + enrolled ECAs + attendance

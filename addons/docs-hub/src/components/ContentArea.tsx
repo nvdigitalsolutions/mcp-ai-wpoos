@@ -169,20 +169,40 @@ function normalizeLinkPath( path: string ): string {
 }
 
 /**
- * Resolve an internal `.md` link on a LOCAL page to a SPA hash route.
+ * Directory index page candidates, in priority order.
+ *
+ * Mirrors the SPA/README convention (MkDocs accepts README.md as an
+ * index page; this repo has 120 README.md and 0 index.md): a directory
+ * link such as `getting-started/` resolves to `<dir>/readme` when that
+ * page is indexed, then `<dir>/index`, then `<dir>/<dirname>`.
+ *
+ * @param dirSlug The directory path as a slug (e.g. `getting-started/chat`).
+ * @return string[] Candidate slugs in priority order.
+ */
+function directoryIndexSlugs( dirSlug: string ): string[] {
+	const trimmed = dirSlug.replace( /\/+$/, '' );
+	if ( ! trimmed ) {
+		return [];
+	}
+	const lastSegment = trimmed.slice( trimmed.lastIndexOf( '/' ) + 1 );
+	return [ trimmed + '/readme', trimmed + '/index', trimmed ];
+}
+
+/**
+ * Resolve an internal `.md` link or a directory link on a LOCAL page to a
+ * SPA hash route.
  *
  * The server resolves the same way (slug map first, then the filesystem),
  * so the slug computed here matches the manifest when the target page is
+ * indexed. Directory links (no extension, optional trailing slash, e.g.
+ * `features/chat/`) resolve to the directory's index page when one is
  * indexed. Links to files that are not indexed (e.g. `.context/*` for
  * guests) are left untouched so the browser falls back to its default
  * behaviour instead of silently dropping the click.
  */
 function resolveLocalHref( href: string, pagePath: string, slugSet: Set<string> ): string {
-	// Absolute URLs and non-markdown links pass through untouched.
+	// Absolute URLs pass through untouched.
 	if ( /^[a-z][a-z0-9+.-]*:/i.test( href ) ) {
-		return href;
-	}
-	if ( ! /\.md(#[^)]*)?$/i.test( href ) ) {
 		return href;
 	}
 
@@ -192,14 +212,29 @@ function resolveLocalHref( href: string, pagePath: string, slugSet: Set<string> 
 
 	const sourceDir = pagePath.includes( '/' ) ? pagePath.replace( /\/[^/]*$/, '' ) : '';
 	const target = sourceDir ? sourceDir + '/' + hrefPath : hrefPath;
-	const slug = deriveSlugFromPath( normalizeLinkPath( target ) );
+	const normalized = normalizeLinkPath( target );
 
-	if ( ! slug || ! slugSet.has( slug ) ) {
-		return href;
+	if ( /\.md$/i.test( hrefPath ) ) {
+		const slug = deriveSlugFromPath( normalized );
+		if ( ! slug || ! slugSet.has( slug ) ) {
+			return href;
+		}
+		// Preserve heading anchors (e.g. #/slug#installation) for in-page scroll.
+		return '#/' + slug + fragment;
 	}
 
-	// Preserve heading anchors (e.g. #/slug#installation) for in-page scroll.
-	return '#/' + slug + fragment;
+	// Directory link: only resolve bare paths (no extension) to an index page.
+	if ( /\.[a-z0-9]+$/i.test( hrefPath.replace( /\/$/, '' ) ) ) {
+		return href;
+	}
+	const dirSlug = deriveSlugFromPath( normalized );
+	for ( const candidate of directoryIndexSlugs( dirSlug ) ) {
+		if ( slugSet.has( candidate ) ) {
+			return '#/' + candidate + fragment;
+		}
+	}
+
+	return href;
 }
 
 // ---------------------------------------------------------------------------
@@ -314,11 +349,27 @@ function renderCode( props: any, feedbackSlug?: string ) {
 	const { node, inline, className, children, ...rest } = props;
 	void rest;
 
-	if ( inline ) {
+	// react-markdown v10 no longer passes `inline` to the code component
+	// (it is undefined) — every inline `code` span was being routed through
+	// the block CodeBlock path and rendered as a full code block (regression
+	// in 0.17.0: `:::note` callout bodies turned into dark code panels).
+	// Detect inline the v10 way: no `language-*` class AND the raw text has
+	// no trailing newline (a fenced block always ends with `\n`).
+	const classNameStr = ( className ?? '' ) as string;
+	const rawText = ( ( node?.children ?? [] ) as Array<{ value?: string }> )
+		.map( ( child ) => child.value ?? '' )
+		.join( '' );
+	const isInlineCode =
+		inline === true ||
+		( inline === undefined &&
+			! /language-/.test( classNameStr ) &&
+			! rawText.endsWith( '\n' ) );
+
+	if ( isInlineCode ) {
 		return <code className={ className }>{ children }</code>;
 	}
 
-	const match = /language-(\w+)/.exec( className ?? '' );
+	const match = /language-(\w+)/.exec( classNameStr );
 	const lang = match ? match[ 1 ] : undefined;
 
 	// Extract raw text from hast node for the copy button.
@@ -358,28 +409,31 @@ const components: Components = {
 	},
 
 	// Container directives become callouts.
-	// remark-directive transforms :::note into a <section data-directive="note"> node.
-	// We intercept that with a custom div renderer.
+	// remark-directive transforms :::note into a container directive; the
+	// remarkDirectiveCallouts plugin adds hProperties { data-directive },
+	// which react-markdown v10 surfaces as a `data-directive` prop on this
+	// renderer (node.data.directiveName does NOT survive remark-rehype into
+	// the component — a real regression in 0.17.0 that flattened every
+	// callout to a plain div). Read the prop first, fall back to node.data
+	// for older react-markdown shapes.
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	div( props: any ) {
 		const { node, className, children, ...rest } = props as {
-			node: Element;
+			node?: Element;
 			className?: string;
 			children: React.ReactNode;
 			[ key: string ]: unknown;
 		};
-		void rest;
 
-		// Check if this is a directive container.
 		const nodeData = node?.data as
 			| { directiveName?: string; hProperties?: { title?: string } }
 			| undefined;
-		const directiveName = nodeData?.directiveName;
+		const rawDirective = ( rest[ 'data-directive' ] as string | undefined ) ?? nodeData?.directiveName;
 
-		if ( directiveName ) {
+		if ( rawDirective ) {
 			const titleNode = nodeData?.hProperties;
 			return (
-				<Callout variant={ directiveName as 'note' | 'tip' | 'warning' | 'danger' } title={ titleNode?.title }>
+				<Callout variant={ rawDirective as 'note' | 'tip' | 'warning' | 'danger' } title={ titleNode?.title }>
 					{ children }
 				</Callout>
 			);

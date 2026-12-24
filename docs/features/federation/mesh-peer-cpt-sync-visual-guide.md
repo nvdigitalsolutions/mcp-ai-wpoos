@@ -21,7 +21,7 @@
 
 **New Column Added**: "Type"
 
-```
+```text
 ┌────────────────────────────────────────────────────────────────────┐
 │ AI Peers                                                    Add New │
 ├────────────────────────────────────────────────────────────────────┤
@@ -44,7 +44,7 @@
 
 **New Field in Peer Information Box**:
 
-```
+```text
 ┌─────────────────────────────────────────────────────────┐
 │ Peer Information                                        │
 ├─────────────────────────────────────────────────────────┤
@@ -67,7 +67,7 @@
 **Behavior Changes**:
 
 **Before**:
-```
+```text
 Mesh Peer Sites
 ┌─────────────────────────────────────────────────────────┐
 │ Name          Site URL                    API Key       │
@@ -80,7 +80,7 @@ Mesh Peer Sites
 → Saving this created NO CPT entry ❌
 
 **After**:
-```
+```text
 Mesh Peer Sites
 ┌─────────────────────────────────────────────────────────┐
 │ Name          Site URL                    API Key       │
@@ -99,7 +99,7 @@ Mesh Peer Sites
 ### Adding a Mesh Peer
 
 1. **Navigate to Settings**
-   ```
+   ```text
    WordPress Admin → Settings → Advanced → Federation & Mesh
    ```
 
@@ -118,12 +118,12 @@ Mesh Peer Sites
    - Click "Save Changes"
 
 4. **View in AI Peers Menu**
-   ```
+   ```text
    WordPress Admin → AI Peers
    ```
    
    You will now see:
-   ```
+   ```text
    Production Server    [MESH]    ● Unknown    2 tools    global
                        (purple)
    ```
@@ -175,14 +175,14 @@ Mesh Peer Sites
 ### Problem: Mesh peer not appearing in AI Peers list
 
 **Check 1**: Are both required settings enabled?
-```
+```text
 Settings → Advanced → Federation & Mesh
 ☑ Enable Mesh Computing         ← Must be checked
 ☑ Enable Federation Directory   ← Must be checked
 ```
 
 **Check 2**: Did you save the mesh peer properly?
-```
+```text
 Mesh Peer Sites section:
 - Name field is filled ✓
 - Site URL field is filled ✓
@@ -190,7 +190,7 @@ Mesh Peer Sites section:
 ```
 
 **Check 3**: Is the AI Peers menu visible?
-```
+```text
 WordPress Admin sidebar → AI Peers
 If not visible, federation directory may not be enabled.
 ```
@@ -198,7 +198,7 @@ If not visible, federation directory may not be enabled.
 ### Problem: Duplicate AI Peer entries
 
 If you see:
-```
+```text
 Production Server (1)    [MESH]
 Production Server (2)    [MESH]
 ```

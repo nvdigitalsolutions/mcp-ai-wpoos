@@ -23,7 +23,7 @@ Retroactive Transcript Mining lets site administrators extract agent memories fr
 
 ## Architecture overview
 
-```
+```text
 Admin UI / REST call
        │
        ▼

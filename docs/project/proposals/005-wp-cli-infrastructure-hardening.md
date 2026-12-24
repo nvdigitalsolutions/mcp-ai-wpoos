@@ -58,7 +58,7 @@ A systematic audit of all 33 `wp mcp-ai` subcommands across Base (20 files) and 
 
 ### 2.2 Inheritance Tree
 
-```
+```text
 WP_CLI_Command                              ← WordPress core
 └── WP_MCP_AI_CLI_Base_Command (abstract)   ← Base: progress bars, batch, format_output, confirm
     ├── WP_MCP_AI_CLI_Assistant_Command

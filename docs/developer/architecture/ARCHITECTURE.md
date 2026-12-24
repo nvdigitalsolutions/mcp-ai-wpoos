@@ -104,7 +104,7 @@ graph LR
 
 ### High-Level Architecture
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────────────┐
 │                         Frontend Layer                               │
 │  ┌───────────┐  ┌───────────┐  ┌───────────┐  ┌───────────────────┐ │
@@ -297,7 +297,7 @@ See [orchestration/ORCHESTRATION-LAYER-ARCHITECTURE.md](orchestration/ORCHESTRAT
 
 ### Chat Request Flow
 
-```
+```text
  1. User sends message via frontend (shortcode / Elementor / chat bubble / TMA)
     ↓
  2. JavaScript chat.js validates and bundles message
@@ -333,7 +333,7 @@ See [REQUEST-FLOW-WALKTHROUGH.md](REQUEST-FLOW-WALKTHROUGH.md) for the full anno
 
 ### Tool Execution Flow
 
-```
+```text
  1. AI model requests tool execution (tool_calls array in response)
     ↓
  2. extract_tool_calls_from_response() normalises format
@@ -484,7 +484,7 @@ add_filter( 'wp_mcp_ai_authenticate_request', function( $user_id, $request ) {
 - `wp_mcp_ai_model_config` - Filter model configuration
 - `wp_mcp_ai_tool_list` - Filter available tools
 
-See [../guides/developer/architecture/DYNAMIC-CONFIGURATION-FILTERS.md](../guides/developer/architecture/DYNAMIC-CONFIGURATION-FILTERS.md) for complete list.
+See [../guides/developer/architecture/DYNAMIC-CONFIGURATION-FILTERS.md](DYNAMIC-CONFIGURATION-FILTERS.md) for complete list.
 
 ## Security Architecture
 
@@ -559,13 +559,13 @@ wp_cache_set( $key, $value, 'wp_mcp_ai' );
 - Lazy loading (load tools on demand)
 - SSE streaming (reduce perceived latency)
 
-See [../features/performance/PERFORMANCE-OPTIMIZATION.md](../features/performance/PERFORMANCE-OPTIMIZATION.md) for details.
+See [../features/performance/PERFORMANCE-OPTIMIZATION.md](../../features/performance/PERFORMANCE-OPTIMIZATION.md) for details.
 
 ## Testing Architecture
 
 ### Test Suite Structure
 
-```
+```text
 tests/
 ├── bootstrap.php              # PHPUnit bootstrap
 ├── test-*.php                # Unit tests (60+ files)
@@ -588,7 +588,7 @@ See [../../CONTRIBUTING.md](../../CONTRIBUTING.md) for testing guidelines.
 
 ## Directory Structure
 
-```
+```text
 mcp-ai-wpoos/
 ├── includes/                  # Core plugin code (761 PHP files)
 │   ├── a2a/                  # Agent-to-Agent protocol
@@ -645,10 +645,10 @@ mcp-ai-wpoos/
 ## Further Reading
 
 - **[REQUEST-FLOW-WALKTHROUGH.md](REQUEST-FLOW-WALKTHROUGH.md)** — End-to-end chat request trace
-- **[QUICK_REFERENCE.md](../QUICK_REFERENCE.md)** — Fast reference guide
-- **[DOCUMENTATION_INDEX.md](../DOCUMENTATION_INDEX.md)** — Complete documentation map
+- **[QUICK_REFERENCE.md](../../QUICK_REFERENCE.md)** — Fast reference guide
+- **[DOCUMENTATION_INDEX.md](../../DOCUMENTATION_INDEX.md)** — Complete documentation map
 - **[ORCHESTRATION-LAYER-ARCHITECTURE.md](orchestration/ORCHESTRATION-LAYER-ARCHITECTURE.md)** — Detailed orchestration layer analysis
-- **[hooks-reference.md](../hooks-reference.md)** — 543+ hooks reference (80+ actions, 460+ filters)
+- **[hooks-reference.md](../../reference/hooks/hooks-reference.md)** — 543+ hooks reference (80+ actions, 460+ filters)
 
 ## Version History
 

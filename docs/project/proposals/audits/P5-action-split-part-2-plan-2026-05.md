@@ -87,7 +87,7 @@ Every Part 2 PR must:
 4. Register the back-compat alias **in the same hook**, pointing the old slug at the most semantically-appropriate sub-tool. If the old tool dispatches across multiple new sub-tools, the alias target should be a thin shim sub-tool that re-dispatches based on the legacy action enum.
 5. Add tests covering: (a) the new sub-tools work, (b) the old slug still works through the alias, (c) the deprecation hook fires.
 6. Add an entry to `CHANGELOG.md` under the v1.3.0 section listing the old → new slug map.
-7. Update [`docs/tool-reference.md`](../../tool-reference.md) (or the live registry-driven equivalent) to list the new sub-tools and mark the old slug deprecated.
+7. Update [`docs/tool-reference.md`](../../../reference/tools/tool-reference.md) (or the live registry-driven equivalent) to list the new sub-tools and mark the old slug deprecated.
 8. After v1.4.0 ships, a single follow-up PR removes all aliases registered with `'remove' => '1.4.0'`.
 
 ---

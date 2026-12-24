@@ -28,7 +28,7 @@ class WP_MCP_AI_Tool_Get_GDACS_Events implements WP_MCP_AI_Tool_Interface, WP_MC
 	/**
 	 * Recommended chat completion model for assistants consuming the payload.
 	 */
-	const DEFAULT_MODEL = 'gpt-5';
+	const DEFAULT_MODEL = 'gpt-6.2-sol';
 
 	/**
 	 * {@inheritdoc}

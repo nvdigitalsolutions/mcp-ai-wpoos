@@ -229,7 +229,7 @@ real bundle exported from a staging site via
 
 ## 5. Estate State Machine
 
-```
+```text
 requested → cloudways_app → wp_installed → bundle_imported
    → credential_minted → console_deployed → gateway_bound
    → commerce_linked → listed → live
@@ -277,7 +277,7 @@ Rules:
 New directory `examples/nvoos-service-exchange/`, mirroring the verified
 console app anatomy:
 
-```
+```text
 examples/nvoos-service-exchange/
 ├── package.json          # name nvoos-service-exchange, react 19.1 / vite ^8 /
 │                         # vitest ^4 / typescript 5.8 / node >=20.19 (console pins)

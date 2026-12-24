@@ -28,7 +28,7 @@ Create a separate top-level admin menu "NV oOS Pro Dashboard" that provides:
 
 ### 2.1 WordPress Admin Navigation
 
-```
+```text
 WordPress Admin Sidebar
 ├── Dashboard
 ├── Posts
@@ -92,7 +92,7 @@ add_submenu_page( 'nvoos-pro-dashboard', 'Audit & Reporting', 'Reports', ... );
 
 **Layout:**
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │ NV oOS Pro Dashboard > Compliance Overview            [Pro Badge]│
 ├─────────────────────────────────────────────────────────────────┤
@@ -148,7 +148,7 @@ add_submenu_page( 'nvoos-pro-dashboard', 'Audit & Reporting', 'Reports', ... );
 
 **Layout:**
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │ NV oOS Pro Dashboard > ISO 27001 Management                      │
 ├─────────────────────────────────────────────────────────────────┤
@@ -194,7 +194,7 @@ add_submenu_page( 'nvoos-pro-dashboard', 'Audit & Reporting', 'Reports', ... );
 
 **Layout:**
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │ NV oOS Pro Dashboard > Audit & Reporting                         │
 ├─────────────────────────────────────────────────────────────────┤
@@ -252,7 +252,7 @@ add_submenu_page( 'nvoos-pro-dashboard', 'Audit & Reporting', 'Reports', ... );
 
 **Layout:**
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │ NV oOS Pro Dashboard > Risk Management                           │
 ├─────────────────────────────────────────────────────────────────┤
@@ -312,7 +312,7 @@ add_submenu_page( 'nvoos-pro-dashboard', 'Audit & Reporting', 'Reports', ... );
 
 ### 4.1 File Structure
 
-```
+```text
 addons/pro/includes/admin/
 ├── class-wp-mcp-ai-pro-dashboard.php          (Main dashboard class)
 ├── class-wp-mcp-ai-pro-dashboard-overview.php (Overview page)
@@ -392,7 +392,7 @@ class WP_MCP_AI_Pro_Dashboard {
 ### 4.3 Data Storage
 
 **Options Table:**
-```
+```text
 wp_options:
 ├── nvoos_pro_compliance_status        (Serialized compliance data)
 ├── nvoos_pro_risk_register            (Risk register data)
@@ -440,7 +440,7 @@ CREATE TABLE {$wpdb->prefix}nvoos_pro_risk_register (
 
 ### 4.4 REST API Endpoints
 
-```
+```text
 GET  /wp-json/nvoos-pro/v1/compliance/status
 GET  /wp-json/nvoos-pro/v1/compliance/controls
 PUT  /wp-json/nvoos-pro/v1/compliance/controls/{control_id}

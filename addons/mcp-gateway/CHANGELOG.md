@@ -1,5 +1,31 @@
 # Changelog — NV oOS MCP Gateway
 
+## [0.6.0] — 2026-12-20
+
+- **Route ladder failover (Proposal 215).** `GATEWAY_ROUTE_LADDER` gives a
+  tool an ordered candidate list (`pattern:slug>slug[?401]`); a `tools/call`
+  advances to the next healthy site on an eligible failure. Only `408`,
+  `429`, `502`, `503`, `504`, transport failures, and a `401` when opted in
+  (`?401`) fail over; `400`/`403` and policy effects (`-32001`/`-32002`) are
+  terminal. A failure after a JSON-RPC result was returned never replays
+  (RFC 9110 §9.2.2) unless the tool is on `GATEWAY_RETRY_SAFE_TOOLS`.
+  `GATEWAY_ROUTE_LADDER_MAX_ATTEMPTS` bounds candidates; one total deadline
+  bounds the chain. Default off — behaviour is unchanged without the env.
+- **Circuit breaker.** A site is skipped after `GATEWAY_BREAKER_THRESHOLD`
+  consecutive eligible failures and re-probed after
+  `GATEWAY_BREAKER_COOLDOWN_MS`. `/health` reports `breakers` per public
+  site, `/health/full` the full view; `GET /admin/route` shows the resolved
+  ladder and breaker state to the operator.
+- **Result metadata.** `tools/call` responses carry
+  `_meta.gateway.route = { requested, used, failover, attempts }`.
+- **Structured 401.** A `wp_mcp_ai_mcp_auth_required` 401 becomes
+  `error.data.code = "operator_token_stale"` and emits an `auth_expired`
+  audit event.
+- **Admin-token rotation overlap.** `GATEWAY_ADMIN_TOKEN_PREVIOUS` accepts
+  the previous operator token during a rotation window (warns once).
+- **Secret redaction.** Operator surfaces and logs redact credential-shaped
+  keys by default (`src/utils/redact.js`).
+
 ## [0.5.1] — 2026-12-15
 
 - Rewrote the `GET /` landing page for the OAuth/own-site story: OAuth 2.1

@@ -26,7 +26,7 @@ That's it. No coding required.
 2. Click **Add New**.
 3. In the title field at the top of the edit screen, enter:
 
-   ```
+   ```text
    My Workflow Bot
    ```
 
@@ -57,7 +57,7 @@ Enable the following two tools by ticking their checkboxes:
 
 In the **System Prompt** metabox, paste the following prompt and feel free to adjust the tone to match your site's voice:
 
-```
+```text
 You are My Workflow Bot, an AI assistant that helps draft and publish WordPress posts.
 
 When a user asks you to create or publish a post:
@@ -92,7 +92,7 @@ For extra safety — and to see the harness in action — you can also turn on t
 2. Make sure **My Workflow Bot** is the active assistant in the assistant selector.
 3. Type the following message and press **Enter** (or click **Send**):
 
-   ```
+   ```text
    Draft and publish a post about AI orchestration on WordPress.
    ```
 
@@ -102,7 +102,7 @@ For extra safety — and to see the harness in action — you can also turn on t
 
 You'll see a message in the chat UI similar to this:
 
-```
+```text
 ⏸ Approval requested
 
 Action: Publish post "AI Orchestration on WordPress: A Practical Guide"
@@ -145,7 +145,7 @@ Click the row to expand the full context panel. You'll see the draft title, the 
 
 Switch back to the chat tab. Within a second or two you'll see the assistant's agentic loop resume:
 
-```
+```text
 ✅ Approval received from admin.
 
 Publishing the post now…

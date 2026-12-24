@@ -35,7 +35,7 @@ Across the NV oOS platform, **16+ schedule and workflow presets** create WordPre
 
 ### 2.1 What Works
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────────┐
 │                    CURRENT BLOG WORKFLOW PATHS                     │
 │                                                                    │
@@ -121,7 +121,7 @@ A systematic audit of every schedule preset (21 toolkits, ~80+ presets) and work
 
 ### 2.3 The Three-Gap Problem
 
-```
+```text
 User expectation:
   "Weekly Blog Post Writer creates a draft post
    with a relevant featured image, using my
@@ -179,7 +179,7 @@ User expectation:
 
 Based on Anthropic's Effective Context Engineering (2025) and OpenAI's function-calling best practices:
 
-```
+```text
 SYSTEM PROMPT STRUCTURE:
 ├── <background_information>
 │   └── Site niche, audience, brand voice, existing content inventory
@@ -271,7 +271,7 @@ flowchart TD
 
 ### 4.2 Component Architecture
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────────┐
 │                    NEW / MODIFIED COMPONENTS                          │
 │                                                                       │
@@ -724,7 +724,7 @@ protected static function resolve_node_template_variables( $arguments, $node_res
 
 ## 7. Files Changed — Summary
 
-```
+```text
 NEW FILES:
   addons/pro/includes/services/class-wp-mcp-ai-featured-image-service.php
   addons/pro/includes/services/class-wp-mcp-ai-content-template-engine.php

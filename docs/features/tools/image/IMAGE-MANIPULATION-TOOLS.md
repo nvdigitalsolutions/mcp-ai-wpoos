@@ -218,13 +218,13 @@ All tools return a consistent response format:
 Tools can be chained together to create complex editing workflows:
 
 **Example 1**: Resize, then convert to WebP
-```
+```text
 1. resize_image: attachment_id=123, width=1200 → attachment_id=456
 2. convert_image_format: attachment_id=456, format=webp → final image
 ```
 
 **Example 2**: Crop to square, rotate, then resize
-```
+```text
 1. crop_image: attachment_id=123, aspect_ratio=1:1 → attachment_id=456
 2. rotate_image: attachment_id=456, angle=90 → attachment_id=789
 3. resize_image: attachment_id=789, width=800 → final image

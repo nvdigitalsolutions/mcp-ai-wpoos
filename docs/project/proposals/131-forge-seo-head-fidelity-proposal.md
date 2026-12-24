@@ -74,7 +74,7 @@ headless guidance.
 Both plugins emit a **final** title, typically `"Page - Site"`. The template
 appended its own suffix unconditionally:
 
-```
+```text
 Base.astro:  `${title} — ${siteTitle}`
 ```
 
@@ -144,7 +144,7 @@ per request (`/wp/v2/<rest_base>/<id>`), fail-soft.
 
 ### 2.3 The graph (`jsonLdGraph`, `seo-graph.ts`)
 
-```
+```text
 @graph:
   Organization  @id #organization   name, url, logo, sameAs?
   WebSite       @id #website        url, name, publisher→#organization,

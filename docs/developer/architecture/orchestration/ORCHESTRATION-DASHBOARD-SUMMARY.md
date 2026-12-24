@@ -183,7 +183,7 @@ Choose from 12 pre-configured profiles:
 
 ### Direct URL
 
-```
+```text
 https://yoursite.com/wp-admin/admin.php?page=wp-mcp-ai-dashboard&tab=orchestration
 ```
 

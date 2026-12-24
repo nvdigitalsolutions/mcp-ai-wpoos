@@ -7,7 +7,7 @@
 
 ## Synopsis
 
-```
+```text
 /run <workflow-id-or-name> [--dry-run] [--list] [--json]
 ```
 

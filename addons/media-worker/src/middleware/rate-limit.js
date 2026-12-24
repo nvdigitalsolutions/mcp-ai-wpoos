@@ -38,6 +38,7 @@ const GROUPS = {
 	crawl: { windowMs: 10 * 60 * 1000, limit: 20, envKey: 'CRAWL' },
 	workflow: { windowMs: 10 * 60 * 1000, limit: 30, envKey: 'WORKFLOW' },
 	status: { windowMs: 10 * 60 * 1000, limit: 120, envKey: 'STATUS' },
+	py: { windowMs: 10 * 60 * 1000, limit: 120, envKey: 'PY' },
 };
 
 /** All limiter instances (in-memory store by default; swappable). */
@@ -176,3 +177,6 @@ export const workflowLimiter = ( req, res, next ) => limiterFor( req, 'workflow'
 
 /** Status monitoring — heartbeats are frequent (5 min/site) but cheap. */
 export const statusLimiter = ( req, res, next ) => limiterFor( req, 'status' )( req, res, next );
+
+/** Python worker forwarder — geometry/CRS/barcode/audio routes (Proposal 221). */
+export const pyLimiter = ( req, res, next ) => limiterFor( req, 'py' )( req, res, next );

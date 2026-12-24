@@ -60,7 +60,7 @@ These tools use `WP_MCP_AI_Toolkit_Data_Store_Factory::get_store()` — the easi
 
 **Files to modify:**
 
-```
+```text
 addons/pro/includes/tools/crm/deals/
 ├── class-wp-mcp-ai-tool-create-deal.php      → get_store → get_tenant_store
 ├── class-wp-mcp-ai-tool-delete-deal.php      → get_store → get_tenant_store
@@ -110,7 +110,7 @@ Create `tests/tenant/test-crm-data-store-isolation.php`:
 - Priority: CRITICAL (PHI data)
 
 **Files to modify (~25 tool files):**
-```
+```text
 addons/pro/includes/tools/healthcare/
 ├── class-wp-mcp-ai-tool-create-member.php
 ├── class-wp-mcp-ai-tool-delete-member.php
@@ -144,7 +144,7 @@ addons/pro/includes/tools/healthcare/
 **Change needed:** Add `_tenant_id` post meta on create/update. Filter reads by tenant.
 
 **Files to modify (~15 tool files):**
-```
+```text
 addons/pro/includes/tools/calendar-booking/
 ├── class-wp-mcp-ai-tool-create-appointment.php
 ├── class-wp-mcp-ai-tool-create-event.php

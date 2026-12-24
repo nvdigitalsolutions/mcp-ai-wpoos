@@ -10,7 +10,7 @@ The tenant isolation system ensures that data belonging to Tenant A is never acc
 
 ### Three-Layer Defence
 
-```
+```text
 Layer 1: Tenant Context Manager (singleton)
   Resolves "who is the current tenant" from the request.
   Sources: REST header → user meta → assistant config → multisite

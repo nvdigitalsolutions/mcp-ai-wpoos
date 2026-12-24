@@ -231,7 +231,7 @@ These functions are automatically available in the chat interface:
 ## Testing
 
 Manual testing can be performed using:
-```
+```text
 tests/manual/test-chat-save-functions.html
 ```
 

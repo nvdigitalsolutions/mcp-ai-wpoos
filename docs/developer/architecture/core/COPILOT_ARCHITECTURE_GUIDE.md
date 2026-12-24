@@ -303,7 +303,7 @@ Each tool implements the same interface but provides different execution strateg
 
 ## Directory Structure
 
-```
+```text
 mcp-ai-wpoos/
 ├── mcp-ai-wpoos.php                 # Main plugin file (entry point)
 ├── includes/                      # All PHP includes
@@ -441,7 +441,7 @@ mcp-ai-wpoos/
 
 #### Tool System Hierarchy
 
-```
+```text
 WP_MCP_AI_Tool_Interface (interface)
     ├── WP_MCP_AI_Tool_Shortcuts_Interface (optional interface)
     ├── WP_MCP_AI_Tool_Fallback_Shortcut_Interface (optional interface)
@@ -466,7 +466,7 @@ Concrete Tool Implementations (73 classes):
 
 #### Admin Settings Hierarchy
 
-```
+```text
 WP_MCP_AI_Settings_Section (abstract class)
     ├── WP_MCP_AI_Section_Overview
     ├── WP_MCP_AI_Section_General
@@ -487,7 +487,7 @@ WP_MCP_AI_Settings_Section (abstract class)
 
 #### AI Client Hierarchy
 
-```
+```text
 Base AI Client (no formal inheritance, but consistent interface)
     ├── WP_MCP_AI_OpenAI_Client
     ├── WP_MCP_AI_Enhanced_OpenAI_Client (extends OpenAI functionality)
@@ -501,7 +501,7 @@ Managed by: WP_MCP_AI_Language_Model_Router (factory)
 
 #### Service Layer Hierarchy
 
-```
+```text
 Services (no base class, following service pattern)
     ├── WP_MCP_AI_Chat_Service
     ├── WP_MCP_AI_Assistant_Service
@@ -513,7 +513,7 @@ Services (no base class, following service pattern)
 
 #### Repository Layer Hierarchy
 
-```
+```text
 Repositories (no base class, following repository pattern)
     ├── WP_MCP_AI_Assistant_Repository
     ├── WP_MCP_AI_Credential_Repository
@@ -522,7 +522,7 @@ Repositories (no base class, following repository pattern)
 
 #### REST API Components
 
-```
+```text
 WP_MCP_AI_REST (main controller)
     Uses trait: WP_MCP_AI_REST_MCP_Methods
     
@@ -534,7 +534,7 @@ Helper Classes:
 
 ### Key Manager Classes
 
-```
+```text
 Singletons:
     ├── WP_MCP_AI_Tool_Registry
     ├── WP_MCP_AI_Container
@@ -1436,7 +1436,7 @@ array(
 - `X-Accel-Buffering: no`
 
 **Event Format**:
-```
+```text
 event: message
 data: {"type":"chunk","content":"text"}
 
@@ -2034,7 +2034,7 @@ public function handle_test_provider() {
 
 ### AJAX Flow Diagram
 
-```
+```text
 User Action (Click Button)
     ↓
 JavaScript Event Handler
@@ -2524,7 +2524,7 @@ class WP_MCP_AI_Tool_Query_Remote_Site implements
 - Manage AJAX requests
 
 **Menu Structure**:
-```
+```text
 NV oOS (Top-level menu)
 ├── Dashboard (Overview)
 ├── JetEngine Integration
@@ -4164,7 +4164,7 @@ public function check_limit( $user_id, $assistant_id ) {
 
 ### Chat Request Flow
 
-```
+```text
 1. Client Request
    ├─> WordPress REST API
    │   └─> /wp-json/mcp-ai/v1/chat
@@ -4215,7 +4215,7 @@ public function check_limit( $user_id, $assistant_id ) {
 
 ### Tool Execution Flow
 
-```
+```text
 1. Tool Call
    ├─> From AI response (during chat)
    │   └─> Embedded in chat completion
@@ -4258,7 +4258,7 @@ public function check_limit( $user_id, $assistant_id ) {
 
 ### Settings Save Flow
 
-```
+```text
 1. Form Submission
    ├─> Admin settings page
    └─> POST request

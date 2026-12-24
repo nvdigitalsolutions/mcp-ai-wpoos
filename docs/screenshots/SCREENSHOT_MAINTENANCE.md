@@ -81,7 +81,7 @@ node bin/check-screenshot-coverage.js
 
 ## File Organization
 
-```
+```text
 docs/screenshots/
 ├── INVENTORY.md              # Canonical page→screenshot map
 ├── SCREENSHOT_PROGRESS.md    # High-level status summary

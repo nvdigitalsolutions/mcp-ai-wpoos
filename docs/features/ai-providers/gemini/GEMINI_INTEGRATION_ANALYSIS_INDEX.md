@@ -14,9 +14,9 @@ Three comprehensive documents were created to analyze the Gemini integration fro
 
 | Document | Size | Audience | Purpose |
 |----------|------|----------|---------|
-| [Executive Summary](#executive-summary) | 11KB | Business/PM | Decision-making, ROI analysis |
-| [Capabilities Matrix](#capabilities-matrix) | 11KB | Developers/PM | Quick feature reference |
-| [Gap Analysis](#gap-analysis) | 31KB | Developers | Detailed technical specs |
+| [Executive Summary](#-executive-summary) | 11KB | Business/PM | Decision-making, ROI analysis |
+| [Capabilities Matrix](#-capabilities-matrix) | 11KB | Developers/PM | Quick feature reference |
+| [Gap Analysis](#-gap-analysis) | 31KB | Developers | Detailed technical specs |
 
 **Total Documentation:** 53KB across 3 files
 
@@ -210,7 +210,7 @@ Three comprehensive documents were created to analyze the Gemini integration fro
 ### Architecture Docs
 - [`GEMINI_OPENAI_TOOLS_ARCHITECTURE.md`](GEMINI_OPENAI_TOOLS_ARCHITECTURE.md) - Tool architecture
 - [`RESOURCE-MANAGEMENT.md`](../../performance/RESOURCE-MANAGEMENT.md) - Resource limits
-- [`ARCHITECTURE.md`](../../../architecture/ARCHITECTURE.md) - System architecture
+- [`ARCHITECTURE.md`](../../../developer/architecture/ARCHITECTURE.md) - System architecture
 
 ### API Reference
 - [`rest-api.md`](../../../reference/api/rest-api.md) - REST API documentation

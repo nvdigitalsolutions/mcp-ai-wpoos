@@ -50,7 +50,7 @@ Both interfaces are available during the transition period.
 ### Step 3: Converting a Simple Workflow
 
 **Old Workflow:**
-```
+```text
 Name: User Notification
 Steps:
 1. Command: /fetch-user
@@ -75,7 +75,7 @@ Steps:
 ### Step 4: Converting Conditional Logic
 
 **Old Workflow:**
-```
+```text
 1. Command: /check-status
 2. If result.status === "active":
    - Command: /process-active
@@ -100,7 +100,7 @@ Steps:
 ### Step 5: Converting Loops
 
 **Old Workflow:**
-```
+```text
 1. Command: /fetch-items
 2. Loop over items:
    - Command: /process-item
@@ -126,7 +126,7 @@ Steps:
 
 Not possible in old editor, now easy:
 
-```
+```text
 Trigger → Parallel
           ├─ Action A (Fetch Data 1)
           ├─ Action B (Fetch Data 2)
@@ -143,7 +143,7 @@ Trigger → Parallel
 
 Add human oversight to critical operations:
 
-```
+```text
 Trigger → Action (Prepare Report)
         → Approval (Manager Review)
         → Action (Send Report)
@@ -159,7 +159,7 @@ Trigger → Action (Prepare Report)
 
 Add delays between steps:
 
-```
+```text
 Trigger → Action (Send Email)
         → Delay (Wait 5 minutes)
         → Action (Send Follow-up)
@@ -225,7 +225,7 @@ The visual interface makes good naming more important:
 
 **Solution:** The Pro builder uses JSON for all parameters. Convert your parameters to valid JSON:
 
-```
+```text
 Old: user_id=123, action=update
 New: {"user_id": 123, "action": "update"}
 ```
@@ -315,6 +315,6 @@ Happy workflow building!
 ---
 
 **Next Steps:**
-1. Read the [Pro Workflow Builder Guide](/docs/pro-workflow-builder.md)
+1. Read the [Pro Workflow Builder Guide](../project/pro-workflow-builder.md)
 2. Try the [Interactive Tutorial](#) (Coming soon)
 3. Join the [Community Forum](https://nvdigitalsolutions.com/community)

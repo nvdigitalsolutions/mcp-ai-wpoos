@@ -64,7 +64,7 @@ docker-compose --version
 
 ### Request Flow
 
-```
+```text
 ┌─────────────┐         ┌──────────────┐         ┌─────────────┐
 │  WordPress  │ ──────→ │  Crawl4AI    │ ──────→ │  Browser    │
 │   Plugin    │  HTTP   │   Service    │  CDP    │   Pool      │
@@ -91,7 +91,7 @@ docker-compose --version
 
 ### File Structure
 
-```
+```text
 crawl4ai-service/
 ├── app.py              # Main FastAPI application
 ├── browser_pool.py     # Browser instance manager
@@ -769,7 +769,7 @@ class MarkdownConverter(HTMLParser):
 
 ### requirements.txt
 
-```
+```text
 fastapi==0.104.1
 uvicorn[standard]==0.24.0
 playwright==1.40.0
@@ -940,7 +940,7 @@ LOG_LEVEL=info
 
 Navigate to: **WordPress Admin → Settings → NV oOS → Crawl4AI**
 
-```
+```text
 ┌─────────────────────────────────────────┐
 │ Crawl4AI Base URL                       │
 │ http://localhost:8000                   │  ← Remote service URL
@@ -1144,7 +1144,7 @@ add_filter( 'wp_mcp_ai_crawl4ai_request_timeout', function() {
 
 - [CRAWL4AI_SERVICE_REFERENCE.md](./CRAWL4AI_SERVICE_REFERENCE.md) - API reference and deployment guides
 - [CRAWL4AI-JOB-TRACKING.md](./CRAWL4AI-JOB-TRACKING.md) - Job tracking implementation
-- [REST API Documentation](../../../reference/rest-api.md) - WordPress REST endpoints
+- [REST API Documentation](../../../reference/api/rest-api.md) - WordPress REST endpoints
 
 ---
 

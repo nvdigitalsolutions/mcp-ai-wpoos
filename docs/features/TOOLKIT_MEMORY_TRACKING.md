@@ -121,7 +121,7 @@ The system uses color-coded status badges to indicate overall memory usage:
 ## User Interface
 
 ### Display Format
-```
+```text
 Pro Toolkit Memory Usage
 ━━━━━━━━━━━━━━━━━━━━━━━━━
 256 MB estimated memory usage (5 toolkits enabled) [Moderate Usage]

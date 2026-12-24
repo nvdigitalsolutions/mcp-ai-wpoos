@@ -12,7 +12,7 @@ The memory usage display appears at the bottom of the Features subtab, below all
 
 ### Scenario 1: Low Usage (< 500 MB)
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │ 📊 Pro Toolkit Memory Usage                                     │
 ├─────────────────────────────────────────────────────────────────┤
@@ -38,7 +38,7 @@ The memory usage display appears at the bottom of the Features subtab, below all
 
 ### Scenario 2: Moderate Usage (500-799 MB)
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │ 📊 Pro Toolkit Memory Usage                                     │
 ├─────────────────────────────────────────────────────────────────┤
@@ -68,7 +68,7 @@ The memory usage display appears at the bottom of the Features subtab, below all
 
 ### Scenario 3: High Usage (≥ 800 MB)
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │ 📊 Pro Toolkit Memory Usage                                     │
 ├─────────────────────────────────────────────────────────────────┤
@@ -94,7 +94,7 @@ The memory usage display appears at the bottom of the Features subtab, below all
 
 ### Scenario 4: Maximum Load (All 33 Toolkits)
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │ 📊 Pro Toolkit Memory Usage                                     │
 ├─────────────────────────────────────────────────────────────────┤
@@ -137,7 +137,7 @@ When a user checks or unchecks a toolkit checkbox, the display updates immediate
 ### Example: Adding Video Production Toolkit
 
 **Before:**
-```
+```text
 632 MB estimated memory usage (8 toolkits enabled) [Moderate Usage]
      ^yellow text                                    ^yellow badge
 ```
@@ -145,7 +145,7 @@ When a user checks or unchecks a toolkit checkbox, the display updates immediate
 **User Action:** ✅ Checks "Enable Video Production Toolkit" checkbox
 
 **After (JavaScript updates immediately):**
-```
+```text
 888 MB estimated memory usage (9 toolkits enabled) [High Usage]
      ^red text (changed from yellow)                  ^red badge (changed from yellow)
 ```
@@ -153,14 +153,14 @@ When a user checks or unchecks a toolkit checkbox, the display updates immediate
 ### Example: Removing a Toolkit
 
 **Before:**
-```
+```text
 888 MB estimated memory usage (9 toolkits enabled) [High Usage]
 ```
 
 **User Action:** ⬜ Unchecks "Video Production Toolkit" checkbox (256 MB)
 
 **After:**
-```
+```text
 632 MB estimated memory usage (8 toolkits enabled) [Moderate Usage]
 ```
 
@@ -183,7 +183,7 @@ When a user checks or unchecks a toolkit checkbox, the display updates immediate
 ## Comparison: Before vs After
 
 ### Before (Count-Based Limit)
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │ 📊 Pro Toolkit Activation Status                                │
 ├─────────────────────────────────────────────────────────────────┤
@@ -212,7 +212,7 @@ When a user checks or unchecks a toolkit checkbox, the display updates immediate
 ```
 
 ### After (Memory-Based Tracking)
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │ 📊 Pro Toolkit Memory Usage                                     │
 ├─────────────────────────────────────────────────────────────────┤

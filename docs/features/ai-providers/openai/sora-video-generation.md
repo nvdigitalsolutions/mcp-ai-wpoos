@@ -146,7 +146,7 @@ Generated videos are automatically:
 - Use cinematic language for better results
 
 **Good Prompt Example**:
-```
+```text
 "Wide shot of a modern coffee shop interior at golden hour, 
 sunlight streaming through large windows, barista preparing 
 latte art, warm ambient lighting, shallow depth of field, 
@@ -199,7 +199,7 @@ cinematic composition"
 ## API Reference
 
 ### OpenAI Sora API Endpoint
-```
+```text
 POST https://api.openai.com/v1/videos
 ```
 

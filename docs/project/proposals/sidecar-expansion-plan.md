@@ -53,7 +53,7 @@ The PHP plugin independently implements similar functionality via:
 
 ## Architecture
 
-```
+```text
                      ┌──────────────────────────────────────┐
                      │        oOS Sidecar (:3100)            │
   PHP Plugin ───────▶│  /api/image/*   10 providers         │

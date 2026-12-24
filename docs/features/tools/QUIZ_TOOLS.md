@@ -407,30 +407,30 @@ new Chart(ctx, chartConfig);
 ## Workflow Example
 
 ### 1. Tutor Creates Quiz
-```
+```text
 Tutor uses create_quiz to create a new quiz with questions, time limit, and passing score.
 ```
 
 ### 2. Student Takes Quiz
-```
+```text
 Student uses list_quizzes to find available quizzes
 Student uses get_quiz to view questions (without answers)
 Student uses submit_quiz_answer to submit their responses
 ```
 
 ### 3. Tutor Grades Quiz
-```
+```text
 Tutor uses get_quiz_submissions to see all submissions
 Tutor uses grade_quiz to score each question and provide feedback
 ```
 
 ### 4. Student Views Results
-```
+```text
 Student uses get_quiz_results to see their score, answers, and feedback
 ```
 
 ### 5. Tutor Analyzes Performance
-```
+```text
 Tutor uses get_quiz_analytics to generate Chart.js visualizations
 Renders charts showing:
 - Score distribution across all students

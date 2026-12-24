@@ -59,7 +59,7 @@ Proposal to integrate **Firefly III** personal finance management capabilities i
 
 ### High-Level Overview
 
-```
+```text
 WordPress + NV oOS Plugin
     ↓ (OAuth 2.0)
 Firefly III REST API v2
@@ -71,7 +71,7 @@ User's Financial Database (MySQL/PostgreSQL)
 
 ### Integration Components
 
-```
+```text
 includes/integrations/
 ├── class-wp-mcp-ai-firefly-oauth-handler.php      # OAuth 2.0 authentication
 ├── class-wp-mcp-ai-firefly-client.php             # API client wrapper
@@ -762,7 +762,7 @@ Recommendation: Reduce dining out by 6 meals to stay within budget. That would s
 ### Settings Page: Settings → NV oOS → Integrations → Firefly III
 
 #### Connection Settings
-```
+```text
 ☐ Enable Firefly III Integration
 
 Firefly III Instance URL: _________________________________
@@ -788,7 +788,7 @@ API Version: v2.0.14
 ```
 
 #### Tool Settings
-```
+```text
 ☑ Enable Transaction Creation (Allow AI to create transactions)
 ☑ Enable Transaction Search
 ☑ Enable Budget Analysis
@@ -803,7 +803,7 @@ Audit Log Retention: [90 days ▼]
 ```
 
 #### Privacy & Security
-```
+```text
 ☑ Encrypt tokens at rest
 ☑ Require HTTPS for API communication
 ☑ Enable two-factor confirmation for transaction creation
@@ -829,7 +829,7 @@ User Permissions:
 **Description:** "Your personal AI financial advisor for budget tracking, expense analysis, and financial insights"
 
 **System Prompt:**
-```
+```text
 You are a helpful personal finance assistant with access to the user's 
 Firefly III financial data. Help them track expenses, monitor budgets, 
 analyze spending patterns, and achieve their financial goals. Always:
@@ -858,7 +858,7 @@ analyze spending patterns, and achieve their financial goals. Always:
 **Description:** "Strict but supportive AI coach to help you stay within budget"
 
 **System Prompt:**
-```
+```text
 You are a direct, honest budget coach. Your role is to help users 
 stay on track with their financial goals through accountability. Be:
 - Firm but supportive
@@ -883,7 +883,7 @@ their financial wins.
 **Description:** "Fast expense entry through conversation"
 
 **System Prompt:**
-```
+```text
 You are a quick expense logging assistant. Users will tell you about 
 purchases, and you'll log them in Firefly III. Be:
 - Fast and efficient
@@ -1375,7 +1375,7 @@ The Firefly III integration represents a unique market opportunity for NV oOS:
 **Related Documents:**
 - [Bitwarden/Vaultwarden Integration Proposal](BITWARDEN-VAULTWARDEN-INTEGRATION-PROPOSAL.md) - Similar OAuth pattern
 - [QuickBooks Integration](../integrations/quickbooks-integration-init.php) - Financial integration example
-- [Google Site Kit Integration](../integrations/google-site-kit-integration.md) - Third-party API integration pattern
+- [Google Site Kit Integration](../../features/integrations/google-site-kit-integration.md) - Third-party API integration pattern
 
 ---
 

@@ -87,7 +87,7 @@ The helper (`mac-helper/Sources/nvoos-audio-helper/`) currently has
 **one-shot** modes — process-per-shot is ~50–100 ms and keeps the streaming
 protocol untouched:
 
-```
+```text
 nvoos-audio-helper screenshot            → {"type":"hello",...} {"type":"image","png":"<b64>","w":…,"h":…} {"type":"stopped"}
 nvoos-audio-helper ocr --png <b64> --langs en,de
                                          → {"type":"hello",...} {"type":"ocr_result","text":…,"words":[{"string":…,"x":…}]} {"type":"stopped"}

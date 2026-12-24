@@ -54,7 +54,7 @@ existing `bin/` FFmpeg pipeline. Don't add a bundled encoder to the desktop app.
 
 ## 3. Architecture
 
-```
+```text
 Cognition (Rust)                                Workstation
 ┌──────────────────────────────┐                ┌───────────────────────────┐
 │ capture::session worker      │                │ bin/assemble-capture-     │
@@ -74,7 +74,7 @@ comparable. The GUI gets a `Send` handle it can start/stop without blocking.
 
 ### Module layout
 
-```
+```text
 src-tauri/src/capture/
   mod.rs       types, schema, defaults, pure helpers        (unit-tested)
   encode.rs    BGRA→RGB, downscale, JPEG, change signature   (unit-tested)

@@ -6,7 +6,7 @@ This document explains the complete back-and-forth communication flow when users
 ## Communication Flow for Transcribe Button
 
 ### Step 1: User Clicks Transcribe Button
-```
+```text
 User clicks button
   → handleTranscribeButtonClick(state)
     → Checks supportsAudioRecording()
@@ -14,7 +14,7 @@ User clicks button
 ```
 
 ### Step 2A: Record Audio Path
-```
+```text
 User chooses to record
   → startTranscribeRecording(state)
     → navigator.mediaDevices.getUserMedia({audio: true})
@@ -30,7 +30,7 @@ User chooses to record
 - Status: "Recording... tap to stop"
 
 ### Step 2B: Upload File Path
-```
+```text
 User chooses to upload file
   → state.transcribeInput.click()
     → handleTranscribeFileSelection(event, state)
@@ -39,7 +39,7 @@ User chooses to upload file
 ```
 
 ### Step 3: Stop Recording (if recording)
-```
+```text
 User clicks button again
   → stopTranscribeRecording(state)
     → state.mediaRecorder.stop()
@@ -49,7 +49,7 @@ User clicks button again
 ```
 
 ### Step 4: Upload Audio to WordPress
-```
+```text
 transcribeAudioFile(state, blob)
   → uploadAudioForTranscription(state, file)
     → POST state.config.uploadEndpoint
@@ -76,7 +76,7 @@ transcribeAudioFile(state, blob)
 - Added to `state.attachmentLibrary[fileId] = record`
 
 ### Step 5: Request Transcription
-```
+```text
 requestTranscription(state, record)
   → POST state.config.toolsEndpoint
     Payload: {
@@ -98,7 +98,7 @@ requestTranscription(state, record)
 5. Returns transcription text
 
 ### Step 6: Display Result
-```
+```text
 extractTranscriptionResult(response)
   → insertTranscriptionResult(state, result, record)
     → state.textarea.value = result.text
@@ -113,7 +113,7 @@ extractTranscriptionResult(response)
 ## Communication Flow for Voice Chat Button
 
 ### Step 1: User Clicks Voice Chat Button
-```
+```text
 User clicks button
   → handleVoiceChatButtonClick(state)
     → navigator.mediaDevices.getUserMedia({audio: true})
@@ -127,7 +127,7 @@ User clicks button
 - Status: "Recording... tap to stop"
 
 ### Step 2: Stop Recording
-```
+```text
 User clicks button again
   → state.voiceChatRecorder.stop()
     → Creates Blob from state.voiceChatChunks
@@ -135,7 +135,7 @@ User clicks button again
 ```
 
 ### Step 3: Upload & Transcribe
-```
+```text
 processVoiceChatAudio(state, blob)
   → uploadAudioForTranscription(state, file)
     (same as transcribe flow)
@@ -149,14 +149,14 @@ processVoiceChatAudio(state, blob)
 - Transcribe button **inserts into textarea** for editing
 
 ### Step 4: Auto-Send Message
-```
+```text
 state.textarea.value = result.text
 state.voiceChatModeActive = true
 form.dispatchEvent(new Event('submit'))
 ```
 
 ### Step 5: Auto-Play Response
-```
+```text
 When assistant response arrives:
   → appendMessage(..., { voiceChatModeActive: true })
     → attachSpeechButton(...) 
@@ -220,7 +220,7 @@ state.attachmentLibrary = {
 ### Server-Side File Flow
 
 #### 1. Upload Endpoint (`/files`)
-```
+```text
 POST /wp-json/mcp-ai/v1/files
   → WP_MCP_AI_REST_Files_Controller::upload()
     → wp_handle_upload()
@@ -229,7 +229,7 @@ POST /wp-json/mcp-ai/v1/files
 ```
 
 #### 2. Tool Execution (`/tools`)
-```
+```text
 POST /wp-json/mcp-ai/v1/tools
   → WP_MCP_AI_Tool_Transcribe_OpenAI_Audio::execute()
     → Gets attachment by ID
@@ -239,7 +239,7 @@ POST /wp-json/mcp-ai/v1/tools
 ```
 
 #### 3. Chat Message (`/chat-client`)
-```
+```text
 POST /wp-json/mcp-ai/v1/chat-client
   → Message includes attachment_id
     → AI provider receives file reference

@@ -1,5 +1,130 @@
 # NV oOS Docs Hub — Changelog
 
+## 0.17.2 — 2026-12-21
+
+Fix: directory links resolve to their landing page.
+
+- **Directory links work.** A link such as `[Getting Started](getting-started/)` or `[Chat](user-guides/chat)` now resolves
+  to the directory's indexed landing page — `<dir>/README.md` (repo convention; MkDocs accepts README.md as an index),
+  then `<dir>/index.md`, then the directory slug itself — in the SPA (`ContentArea.tsx` `resolveLocalHref`), the
+  server-side renderer (route + hash modes) and the broken-link report (an indexed directory index is no longer flagged).
+  Anchors are preserved (`features/chat/#setup` → `#/features/chat/readme#setup`). Unindexed directories and
+  non-markdown file links are left untouched.
+- **Tests:** `src/__tests__/components.test.tsx` (6 directory-link cases) + `tests/test-indexer.php` (2) +
+  `tests/test-renderer.php` (2). SPA dist rebuilt.
+
+## 0.17.1 — 2026-12-21
+
+Fix: callouts and inline code rendering (react-markdown v10 regression from 0.17.0).
+
+- **Callouts render again.** `:::note` / `:::tip` / `:::warning` / `:::danger` container
+  directives were flattened to plain divs because `node.data.directiveName` no longer
+  survives remark-rehype into the react-markdown v10 `div` renderer. The renderer now
+  reads the `data-directive` prop (the plugin's `hProperties`) and falls back to
+  `node.data.directiveName` for older shapes.
+- **Inline code renders inline again.** react-markdown v10 stopped passing `inline` to
+  the `code` component (undefined) — every inline `code` span was routed through the
+  block `CodeBlock` path (callout bodies like `:::note` turned into dark code panels).
+  Inline is now detected the v10 way: no `language-*` class and no trailing newline.
+- **Tests:** `src/__tests__/components.test.tsx` — callout variants + inline-code
+  regressions. SPA dist rebuilt.
+- **Demo content:** the Playground demo's first page now carries a frontmatter
+  description (subtitle instead of a duplicated opening paragraph).
+
+## 0.17.0 — 2026-12-19
+
+Design system integration & branding.
+
+- **Brand resolution (`NV_oOS_Docs_Hub_Brand`).** New class resolves the effective
+  brand identity (logo light/dark, name, tagline, favicon, OG image, accent, social)
+  from a single precedence chain: `nvoos_docs_hub_brand` filter → Docs Hub settings
+  (`org_logo_url`, `site_title`, `site_description`, `og_image_default`) → NV oOS
+  Design System Brand Kit (`nvoos_nds_brand`) → theme custom logo/site icon/name.
+  Exposed to the SPA via `build_config()['brand']` (only present, non-empty keys).
+- **Branded header.** The header renders a brand link (logo + wordmark) that falls
+  back to the built-in “Docs” label; light/dark logo swap via `data-theme`, accent
+  override (`--dh-accent-brand`), and a branded footer (name/tagline/social).
+- **Expanded Design System token bridge.** `--dh-*` now maps status colours, text
+  secondary, typography sizes/line-height, spacing, radius, shadows, focus ring and
+  normal transition to `--nds-*` with literal fallbacks; adds a forced high-contrast
+  block (`prefers-contrast: more`).
+- **Tests:** `src/__tests__/brand.test.tsx`, `tests/test-brand.php`. SPA dist rebuilt.
+- Docs: `README.md` filter table (`nvoos_docs_hub_brand`).
+
+## 0.16.0 — 2026-12-19
+
+Broken-link scope filter for links to repository files outside the indexed docs tree.
+
+- **`nvoos_docs_hub_broken_link_out_of_scope` filter.** New filter
+  `($out_of_scope, $href_path, $relative_path, $href)` allows a site to exclude
+  link targets that deliberately point outside the indexed documentation corpus
+  (for example `../CHANGELOG.md`, `../.context/*`, or excluded `docs/history/*`
+  snapshots) from the broken-links report and the manifest count. Defaults to
+  `false` — existing behaviour is unchanged.
+- **Tests:** `test-indexer.php` adds `test_broken_link_out_of_scope_filter`.
+- Docs: `README.md` filter table updated.
+
+## 0.15.0 — 2026-12-19
+
+Content-lint accuracy — plain-text handling, derived descriptions, owner and length filters.
+
+- **Plain-text pages (`.txt`).** Lint detects the `.txt` extension and skips
+  Markdown-only rules (`missing_title`, `multiple_h1`, `heading_hierarchy_skip`,
+  `unlabeled_code_fence`, `image_missing_alt`, `broken_anchor`, asset checks and
+  frontmatter parse errors). ASCII diagrams, narration scripts and config files
+  are no longer reported as malformed Markdown.
+- **Derived descriptions satisfy `missing_description`.** The lint engine reads
+  each manifest entry's `description` (frontmatter or excerpt derived by the
+  indexer) and mirrors the indexer's opening-paragraph fallback for unsaved
+  editor previews. Warning message is now "Page has no description (frontmatter
+  description or opening paragraph)."
+- **`nvoos_docs_hub_default_owner` filter.** New filter
+  `($owner, $slug, $relative_path)` supplies the default owner for pages without
+  a frontmatter `owner`. Applied by both the indexer (stored on the manifest
+  entry and reflected in audit ownership counts) and the lint engine (clears
+  `missing_owner`).
+- **`nvoos_docs_hub_lint_max_words` filter.** New filter
+  `($max_words, $slug, $relative_path)` adjusts the `page_too_long` word limit
+  (default 5,000); return `0` to disable the check for a page.
+- **`nvoos_docs_hub_lint_search_truncation_warning` filter.** New filter
+  `($record, $summary)` lets a site acknowledge an expected search-bundle
+  truncation and omit the manifest `search_index_truncated` lint warning; the
+  bundle's `truncated` flag and `nvoos_docs_hub_search_index_truncated` action
+  are unchanged.
+- **Inline-code anchor false positives fixed.** In-page anchor detection runs on
+  the line with inline code spans removed, so prose documenting `](#...)` is no
+  longer reported as a broken anchor.
+- **Tests:** `test-lint.php` covers plain-text skipping, retained Markdown rules,
+  inline-code anchors, derived descriptions, the default-owner filter (lint and
+  manifest) and the max-words filter; `test-editor-rest.php` preview lint
+  expectation updated.
+- Docs: `docs/metadata-schema.md` lint table and `README.md` filter table updated.
+
+## 0.14.0 — 2026-12-19
+
+Knowledge-base navigation — nested collapsible sidebar folder tree.
+
+- **Sidebar folder tree (`src/components/Sidebar.tsx`).** Page slugs are now
+  organised into nested collapsible folders per manifest group
+  (`features/ai-providers/gemini/overview` renders as Features → AI Providers →
+  Gemini → Overview) instead of a flat list. Root-level pages stay at the top
+  of each group, folders sort before pages alphabetically, and folder labels
+  are prettified with an acronym map (AI, API, MCP, REST, SPA, UI, UX, …).
+- **Progressive disclosure.** Folders start collapsed unless they contain the
+  active page; folders containing the current route auto-expand and clicking a
+  folder toggles it. Top-level plugin/source groups remain collapsible and
+  open by default. Accessible `aria-expanded` buttons with a focus-visible
+  outline and a caret hidden from screen readers.
+- **Styling (`src/styles/main.css`).** New folder-tree styles
+  (`.dh-sidebar-folder*`, `.dh-sidebar-list`) with indented children, a left
+  guide border and uppercase folder labels.
+- **Tests:** new `src/__tests__/sidebar.test.tsx` (4 tests: label prettifying,
+  tree building, collapsed-by-default + toggle, auto-expand of active
+  ancestors); `navigation.test.tsx` and `router-mode.test.tsx` updated to
+  expand the Features folder before navigating to nested pages.
+- Rebuilt `assets/dist/docs-hub.js` and `assets/dist/docs-hub.css`; version
+  0.14.0.
+
 ## 0.13.0 — 2026-12-18
 
 Knowledge-base parity — Phase 6.5: optional GitHub PR authoring mode (P6-10).

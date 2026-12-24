@@ -4,7 +4,7 @@
 
 ## Synopsis
 
-```
+```text
 /preset [--list] [--show=<id>] [--apply=<id>] [--active] [--json]
 ```
 
@@ -22,7 +22,7 @@ List, inspect, and apply orchestration presets via `WP_MCP_AI_Orchestration_Pres
 
 ## Examples
 
-```
+```text
 /preset
 /preset --active
 /preset --show=balanced

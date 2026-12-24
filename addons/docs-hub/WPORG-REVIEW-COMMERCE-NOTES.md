@@ -11,6 +11,18 @@ that introduces the commerce flow (ported from the Content Graph plugin's
 > while a rebuild runs). The checkout flow, its REST routes, and the
 > External Services disclosures are unchanged from 0.5.2.
 
+> **0.17.0 (2026-12-20):** no commerce-surface changes — the releases since
+> 0.5.3 (analytics, AI assistant, Docs Editor, GitHub PR authoring, route
+> mode, design-system branding, etc.) add no purchase or checkout paths.
+> The checkout flow, its REST routes, the vendor server and the External
+> Services disclosures are unchanged from 0.5.2. The new AI-assistant and
+> GitHub-PR-authoring hosts are disclosed in `readme.txt == External
+> Services ==` (OpenAI/Anthropic/Gemini/Ollama providers, `api.github.com`).
+
+> **0.17.1 (2026-12-21):** no commerce-surface changes — rendering bugfix
+> only (callout blocks and inline code; no PHP control flow or REST routes
+> touched, no new hosts).
+
 > This file is correspondence with the Plugin Review Team and is excluded
 > from the distribution ZIP via `.distignore` (`*.md` — docs-hub ships only
 > `readme.txt`).

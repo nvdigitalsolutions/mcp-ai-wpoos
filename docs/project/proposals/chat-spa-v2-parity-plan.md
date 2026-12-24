@@ -179,7 +179,7 @@ The legacy `chat.js` (~20,700 lines) contains **19 additional features** not yet
 
 Several gaps depend on the same foundations:
 
-```
+```text
 SSE Event Stream (mcp-ai/v1/chat-client)
   ├── Tool result annotations  → GAP-02 Job Cards, GAP-03 Agents, GAP-04 Async
   ├── Usage/cost annotations   → GAP-12 Usage Badges
@@ -200,7 +200,7 @@ The existing `sse-adapter.ts` already handles `tool_call_started`, `tool_call_co
 
 ### Code organization
 
-```
+```text
 src/
 ├── api/                      # (existing)
 ├── components/

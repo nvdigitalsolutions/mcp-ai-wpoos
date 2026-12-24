@@ -150,7 +150,7 @@ curl -X GET https://example.com/wp-json/mcp-ai/v1/tools \
 
 WordPress provides a built-in REST API test:
 
-```
+```text
 https://example.com/wp-json/
 ```
 
@@ -224,6 +224,6 @@ If none of the above solutions work:
 
 ### Related Documentation
 
-- [REST API Documentation](../../reference/api/rest-api.md)
-- [Tool Reference](../../reference/tools/tool-reference.md)
-- [Deployment Troubleshooting](../../getting-started/installation-setup/deployment-troubleshooting.md)
+- [REST API Documentation](../../../reference/api/rest-api.md)
+- [Tool Reference](../../../reference/tools/tool-reference.md)
+- [Deployment Troubleshooting](../../../getting-started/installation-setup/deployment-troubleshooting.md)

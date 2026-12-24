@@ -128,7 +128,7 @@ ISO/IEC 27001 compliance monitoring for security events and system health.
 4. **Priority 999**: Menu reordering function runs
 
 ### File Structure
-```
+```text
 includes/admin/
 ├── class-wp-mcp-ai-admin-orchestration-dashboard.php  (Base)
 ├── class-wp-mcp-ai-pro-dashboard.php                  (Pro - Monitoring Tab)
@@ -143,7 +143,7 @@ addons/pro/includes/admin/
 - Pro Dashboard Monitoring: `nvoos-pro-dashboard` + `&tab=monitoring`
 
 ## Related Documentation
-- [DeepSeek V4 Integration](../DEEPSEEK-V4-README.md)
+- [DeepSeek V4 Integration](../models/DEEPSEEK-V4-README.md)
 - [Orchestration Dashboard Implementation](../ORCHESTRATION_DASHBOARD_IMPLEMENTATION_SUMMARY.md)
 - [ISO 27001 Compliance](../WORDPRESS_ORG_COMPLIANCE_CERTIFICATION.md)
-- [Pro Dashboard Architecture](../architecture/core/ARCHITECTURE-CORE-PRO.md)
+- [Pro Dashboard Architecture](../../developer/architecture/core/ARCHITECTURE-CORE-PRO.md)

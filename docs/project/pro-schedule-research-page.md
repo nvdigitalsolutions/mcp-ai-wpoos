@@ -1,6 +1,6 @@
 # Research & Add Schedule (Pro)
 
-The **Research & Add Schedule** page is a chat-driven admin UI under **NV oOS Pro Dashboard → Research & Add Schedule**. It lets a user paste in a free-form list of recurring responsibilities and turn each line into a managed [Pro Schedule](./pro-schedule-manager.md) (with retry, failure notification, run history, and an optional assistant runner).
+The **Research & Add Schedule** page is a chat-driven admin UI under **NV oOS Pro Dashboard → Research & Add Schedule**. It lets a user paste in a free-form list of recurring responsibilities and turn each line into a managed [Pro Schedule](../features/pro-schedule-manager.md) (with retry, failure notification, run history, and an optional assistant runner).
 
 It mirrors the existing _Research & Add Task_ pattern and is powered by the new [`plan_schedules_from_workflow`](#tool-plan_schedules_from_workflow) Pro tool.
 
@@ -12,7 +12,7 @@ You have a list of recurring responsibilities — one per line — and you want 
 
 ### Admin / executive routine
 
-```
+```text
 Respond to emails
 Check WhatsApp messages on internal groups
 Follow up with the team on pending tasks from the previous day
@@ -26,7 +26,7 @@ Follow up on operational matters with supervisors and store managers
 
 ### Marketing / social media
 
-```
+```text
 ## Daily
 Respond to queries and requests (Ask Sophie, IG customers)
 Review social media posts and submit for approval
@@ -40,7 +40,7 @@ Coordinate with mall management for activations and events
 
 ### Mass-market sales
 
-```
+```text
 ## Daily
 Invoicing
 Mass market customer handling
@@ -207,6 +207,6 @@ This lets developers integrate the reminder stream with any custom workflow with
 
 ## See also
 
-- [Pro Schedule Manager](./pro-schedule-manager.md) — the existing UI for managing every Pro Schedule.
+- [Pro Schedule Manager](../features/pro-schedule-manager.md) — the existing UI for managing every Pro Schedule.
 - `WP_MCP_AI_Pro_Schedule_Manager::create_schedule()` — the underlying API.
 - The existing `Research & Add Task` page, which this page is modeled on.

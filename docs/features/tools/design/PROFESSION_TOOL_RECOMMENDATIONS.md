@@ -105,7 +105,7 @@ $playbook = $loader->build_playbook( $profession_post_id );
 
 The enhanced playbook structure now includes:
 
-```
+```text
 # [Profession Title] - Professional Playbook
 Generated: [timestamp]
 ---
@@ -311,7 +311,7 @@ The system is designed for easy extension:
 
 - [Tool Reference](../../../reference/tools/tool-reference.md) - Complete tool catalog
 - [Profession Playbooks README](../../../../includes/knowledge-base/profession-playbooks/README.md) - Playbook system overview
-- [Tool Selection Presets](../../../guides/user/assistants/tool-selection-presets.md) - UI for tool management
+- [Tool Selection Presets](../../../user-guides/assistants/tool-selection-presets.md) - UI for tool management
 
 ## Changelog
 

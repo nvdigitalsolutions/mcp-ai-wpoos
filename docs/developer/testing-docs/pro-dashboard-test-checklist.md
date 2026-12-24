@@ -10,7 +10,7 @@
 1. Navigate to: **WP Admin → NV oOS Pro → Overview**
 2. Open browser console (`F12`)
 3. Look for these console messages:
-   ```
+   ```text
    ✓ Pro Dashboard script loaded
    ✓ jQuery version: 3.x.x
    ✓ Initializing Pro Dashboard...

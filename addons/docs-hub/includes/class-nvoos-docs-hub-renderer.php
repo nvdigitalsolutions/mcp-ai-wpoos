@@ -658,16 +658,6 @@ class NV_oOS_Docs_Hub_Renderer {
 			$path     = substr( $href, 0, $hash_pos );
 		}
 
-		if ( ! preg_match( '/\.md$/i', $path ) ) {
-			if ( preg_match( '/\.(png|jpe?g|webp|gif|avif)$/i', $path ) && '' !== trim( (string) ( $args['asset_base_url'] ?? '' ) ) ) {
-				$asset = self::resolve_asset_url( $href, $args );
-				if ( '' !== $asset ) {
-					return $asset;
-				}
-			}
-			return $href;
-		}
-
 		$source = (string) $args['page_relative_path'];
 		$dir    = '';
 		$slash  = strrpos( $source, '/' );
@@ -676,19 +666,77 @@ class NV_oOS_Docs_Hub_Renderer {
 		}
 		$target = '' !== $dir ? $dir . '/' . $path : $path;
 		$target = self::normalize_path( $target );
-		$slug   = self::derive_slug_from_path( $target );
+
+		if ( ! preg_match( '/\.md$/i', $path ) ) {
+			if ( preg_match( '/\.(png|jpe?g|webp|gif|avif)$/i', $path ) && '' !== trim( (string) ( $args['asset_base_url'] ?? '' ) ) ) {
+				$asset = self::resolve_asset_url( $href, $args );
+				if ( '' !== $asset ) {
+					return $asset;
+				}
+			}
+
+			// Directory link (no extension): resolve to the directory index
+			// page (README / index / folder-name) when one is indexed, so a
+			// bare `getting-started/` link lands on its landing page.
+			if ( ! preg_match( '/\.[a-z0-9]+$/i', rtrim( $path, '/' ) ) ) {
+				$dir_slug = self::derive_slug_from_path( $target );
+				foreach ( self::directory_index_slugs( $dir_slug ) as $candidate ) {
+					if ( ! empty( $args['slugs'][ $candidate ] ) ) {
+						return self::route_url_for_slug( $candidate, $fragment, $args, $href );
+					}
+				}
+			}
+
+			return $href;
+		}
+
+		$slug = self::derive_slug_from_path( $target );
 
 		if ( '' === $slug || empty( $args['slugs'][ $slug ] ) ) {
 			return $href;
 		}
 
+		return self::route_url_for_slug( $slug, $fragment, $args, $href );
+	}
+
+	/**
+	 * Directory index page candidate slugs, in priority order.
+	 *
+	 * Mirrors the SPA resolver (ContentArea.tsx directoryIndexSlugs): a
+	 * directory link resolves to `<dir>/readme`, then `<dir>/index`, then
+	 * `<dir>` itself (the repo uses README.md for directory indexes).
+	 *
+	 * @since 0.17.2
+	 *
+	 * @param string $dir_slug The directory path as a slug (e.g. `getting-started/chat`).
+	 * @return string[] Candidate slugs in priority order.
+	 */
+	private static function directory_index_slugs( $dir_slug ) {
+		$dir_slug = trim( (string) $dir_slug, '/' );
+		if ( '' === $dir_slug ) {
+			return array();
+		}
+		return array( $dir_slug . '/readme', $dir_slug . '/index', $dir_slug );
+	}
+
+	/**
+	 * Build the rendered URL for a resolved slug in the active render mode.
+	 *
+	 * @since 0.17.2
+	 *
+	 * @param string $slug     Resolved page slug.
+	 * @param string $fragment Heading anchor fragment ('' when none).
+	 * @param array  $args     Renderer args.
+	 * @param string $href     Original href returned for unchanged modes.
+	 * @return string
+	 */
+	private static function route_url_for_slug( $slug, $fragment, $args, $href ) {
 		if ( 'route' === $args['mode'] && '' !== (string) $args['route_base_url'] ) {
 			return rtrim( (string) $args['route_base_url'], '/' ) . '/' . $slug . $fragment;
 		}
 		if ( 'hash' === $args['mode'] ) {
 			return '#/' . $slug . $fragment;
 		}
-
 		return $href;
 	}
 

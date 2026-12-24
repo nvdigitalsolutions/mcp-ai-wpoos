@@ -212,24 +212,24 @@ add_filter( 'wp_mcp_ai_web_browser_rate_limit', function() {
 ## Error Messages
 
 ### Local Fallback Limitations
-```
+```text
 Action "screenshot" requires a Playwright service. 
 Only navigate and extract are available in local fallback mode.
 ```
 
 ### SSRF Protection
-```
+```text
 Access to internal URLs is not allowed for security reasons.
 ```
 
 ### Rate Limiting
-```
+```text
 Browser automation rate limit exceeded. 
 Maximum 20 actions per hour allowed.
 ```
 
 ### Missing Permission
-```
+```text
 You do not have permission to use browser automation.
 ```
 

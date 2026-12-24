@@ -41,6 +41,15 @@ NV oOS is a **WordPress plugin** providing an AI Assistant framework with ~1,730
 | CPT Slugs | `mcp_ai_{type}` | `mcp_ai_assistant` |
 | Nonces | `wp_mcp_ai_{context}_{action}` | `wp_mcp_ai_assistant_save` |
 
+**WooCommerce product attributes — call `set_id()`.** A `WC_Product_Attribute`
+with `set_name( 'pa_brand' )` + term-ID options but no `set_id()` (so
+`is_taxonomy()` is false) is stored as a *custom* attribute, and the product
+page prints the **term IDs** (`1859`, `201`) instead of the labels. Build
+taxonomy attributes with `set_id( wc_attribute_taxonomy_id_by_name( 'brand' ) )`
++ term-ID options; custom attributes take option *names* as strings. See
+[`.context/conventions.md`](.context/conventions.md) → "WooCommerce Product
+Attributes".
+
 ## File Structure
 
 ```

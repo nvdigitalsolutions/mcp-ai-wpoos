@@ -19,6 +19,7 @@ This directory is subtree-synced to its standalone repository [`nvdigitalsolutio
 |---------|---------|
 | **Auto-discovery** | Scans `docs/` folders in the base plugin, every addon, and any configured root paths |
 | **React SPA** | Hash-router SPA with Sidebar → Content → Right-TOC three-column grid |
+| **Folder-tree navigation** | Nested, collapsible sidebar folders grouped by slug path (`features/ai-providers/gemini` → Features → AI Providers → Gemini); the active page's folders auto-expand |
 | **Full-text search** | Search 2.0: full-body, heading-aware, field-weighted search with phrases, prefixes, bounded typo tolerance, synonyms and boosts, highlighted snippets, source/tag/type filters and a results page + FlexSearch client-side fallback — see [`docs/search.md`](docs/search.md) |
 | **Markdown rendering** | GFM tables, task lists, fenced code blocks, `:::note/tip/warning/danger` callouts |
 | **Frontmatter metadata** | Descriptions, tags, verification badges, reading time, sidebar titles/icons — see [`docs/metadata-schema.md`](docs/metadata-schema.md) |
@@ -540,6 +541,13 @@ reference (settings, filters, template markup and status codes).
 | `nvoos_docs_hub_rebuild_chunk_size` | Number of files processed per chunked-rebuild tick (default `25`). |
 | `nvoos_docs_hub_rebuild_tick_budget` | Per-tick wall-clock budget in seconds (default `15`). |
 | `nvoos_docs_hub_max_files_total` | Aggregate cap on total indexed files per rebuild (default `5000`). |
+| `nvoos_docs_hub_remote_max_files` | Per-repository cap on remote Markdown / `.txt` files fetched during a rebuild (default `500`; receives `$max, $owner, $repo`). Selection filters and Excluded paths apply before the cap — see [`docs/remote-repos.md`](docs/remote-repos.md#file-cap-and-large-repositories). |
+| `nvoos_docs_hub_default_owner` | Default owner applied when a page has no frontmatter `owner` (receives `$owner, $slug, $relative_path`). Applied by the indexer (stored on the manifest entry and counted by the ownership audit) and the lint engine (clears `missing_owner`). |
+| `nvoos_docs_hub_lint_max_words` | Word-count limit before a `page_too_long` lint warning is emitted (default `5000`; return `0` to disable; receives `$max_words, $slug, $relative_path`). |
+| `nvoos_docs_hub_lint_search_truncation_warning` | Whether a size-trimmed search bundle records the `search_index_truncated` manifest lint warning (default `true`; the bundle's `truncated` flag is unaffected). |
+| `nvoos_docs_hub_broken_link_out_of_scope` | Return `true` to ignore a broken link target that points outside the indexed docs tree (receives `$out_of_scope, $href_path, $relative_path, $href`; default `false`). |
+| `nvoos_docs_hub_brand` | Filter the fully resolved Docs Hub brand identity (logo light/dark, name, tagline, favicon, OG image, accent, social; receives `$brand, $args, $kit`). Resolved from the Design System brand kit + settings; use this to override everything. |
+| `nvoos_docs_hub_brand_accent` | Filter the brand accent colour (a validated hex/rgb/hsl value applied to `--dh-accent-brand`). |
 | `nvoos_docs_hub_can_read_section` | Return `false` or `WP_Error` to restrict public REST access to a specific slug |
 | `nvoos_docs_hub_can_render` | Return `false` to suppress the shortcode/block output entirely (e.g. for role-gating) |
 | `nvoos_docs_hub_manifest` | Filter the final manifest array before caching |

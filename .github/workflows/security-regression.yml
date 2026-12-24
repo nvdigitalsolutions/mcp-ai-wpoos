@@ -213,3 +213,28 @@ jobs:
         if: always()
         run: |
           echo "Security regression guards completed. These checks are advisory for the current release cycle and will be made blocking once R-S-01, R-S-02, R-S-06 land."
+
+  host-identifiers:
+    name: No host/SSH identifiers in docs
+    runs-on: ubuntu-latest
+    # The repository is public; host SSH users/IPs/ports, Cloudways server/app
+    # ids, the dedicated key comment and the Hermes key path belong in the
+    # operator's password manager, never in a commit. Generic patterns are
+    # checked unconditionally; real values are supplied by the optional
+    # HOST_IDENTIFIER_DENYLIST secret (newline-separated) and never hard-coded.
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Selftest the guard
+        run: bash bin/check-no-host-identifiers.sh --selftest
+
+      - name: Scan changed docs/config for host identifiers
+        env:
+          HOST_IDENTIFIER_DENYLIST: ${{ secrets.HOST_IDENTIFIER_DENYLIST }}
+          BASE_REF: ${{ github.event.pull_request.base.sha }}
+        run: bash bin/check-no-host-identifiers.sh --changed "${BASE_REF:-origin/HEAD}"

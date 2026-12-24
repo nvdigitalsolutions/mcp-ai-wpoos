@@ -46,7 +46,7 @@ Establish security requirements for all user endpoint devices accessing organiza
 
 **Configuration Standards:**
 
-```
+```text
 Windows Endpoints:
 - Windows 10/11 Pro or Enterprise
 - BitLocker encryption enabled
@@ -329,7 +329,7 @@ function wp_mcp_ai_check_rate_limit( $user_id, $endpoint ) {
 
 **Mandatory Separation:**
 
-```
+```text
 Production Environment:
 - Domain: app.nvoos.pro
 - Database: prod-db.internal
@@ -364,7 +364,7 @@ Testing Environment:
 
 **Network Segregation:**
 
-```
+```text
 Firewall Rules:
 - Production → Staging: DENY
 - Production → Development: DENY

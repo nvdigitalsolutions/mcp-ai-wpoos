@@ -16,7 +16,7 @@ When the sidecar is available (`WP_MEDIA_WORKER_URL` constant set), all heavy op
 
 ## Architecture
 
-```
+```text
 WordPress (PHP)                          Media Worker (Node.js, Docker)
 ──────────────                           ──────────────────────────────
 wp_remote_post() ─────────────────────→  http://media-worker:3100

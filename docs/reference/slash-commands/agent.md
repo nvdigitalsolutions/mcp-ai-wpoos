@@ -7,7 +7,7 @@
 
 ## Synopsis
 
-```
+```text
 /agent [--list] [--status=<task_id>] [--cancel=<task_id>] [--send=<url> --message=<text>] [--discover=<url>] [--limit=<n>] [--json]
 ```
 

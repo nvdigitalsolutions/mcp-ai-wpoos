@@ -150,7 +150,7 @@ The full review, sources, and evidence tags are in the [research document](179-c
 
 ### 4.1 Architecture
 
-```
+```text
 ┌───────────────────┐  ┌───────────────────┐  ┌───────────────────┐
 │ Zed               │  │ Claude Code       │  │ Codex CLI         │
 │ threads.db (sqlite│  │ ~/.claude/        │  │ ~/.codex/         │

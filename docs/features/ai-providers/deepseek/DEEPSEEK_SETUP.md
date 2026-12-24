@@ -6,7 +6,7 @@
 >
 > **Not to be confused with** the _DeepSeek V4 Orchestration_ design (a
 > paper-inspired multi-agent coordination architecture inside NV oOS). See
-> [`docs/DEEPSEEK-V4-README.md`](../../DEEPSEEK-V4-README.md) for that.
+> [`docs/DEEPSEEK-V4-README.md`](../../../reference/models/DEEPSEEK-V4-README.md) for that.
 
 ---
 
@@ -130,7 +130,7 @@ DeepSeek's models do not all accept the same output-token key:
 
 Sending the wrong key is rejected with:
 
-```
+```text
 Unsupported parameter: 'max_tokens' is not supported with this model. Use 'max_completion_tokens' instead.
 ```
 

@@ -11,12 +11,12 @@ A quick-start checklist for hardening your NV oOS installation for production de
 NV oOS 1.2.0 automatically encrypts all third-party API keys at rest. No action needed. Keys are migrated from plaintext on first read.
 
 **Verify:**
-```
+```text
 wp option get wp_mcp_ai_master_key
 ```
 If this returns a base64 string, encryption is active.
 
-See: [`api-key-encryption.md`](api-key-encryption.md)
+See: [`api-key-encryption.md`](../developer/api-key-encryption.md)
 
 ---
 
@@ -94,7 +94,7 @@ Navigate to **NV oOS → Settings → Authentication**:
 These are **not plugin settings** — configure them at the web server or WAF level:
 
 ### Recommended WAF Rules
-```
+```text
 # Block plugin version disclosure
 Header unset X-Powered-By
 Header always unset X-Powered-By
@@ -141,7 +141,7 @@ NV oOS can send webhook notifications for security events. Configure the webhook
 If you upload DICOM medical imaging files:
 
 1. **Always** attach a PHI redaction callback to `wp_mcp_ai_dicom_strip_phi`
-2. See: [`dicom-phi-handling.md`](dicom-phi-handling.md)
+2. See: [`dicom-phi-handling.md`](../developer/dicom-phi-handling.md)
 3. Enable `log_file_access` for audit trail
 4. Set `api_error_verbosity` to **Safe** (prevents PHI in error messages)
 5. Configure short retention for uploaded files
@@ -162,7 +162,7 @@ If you upload DICOM medical imaging files:
 ## Quick Security Score
 
 Check your current posture:
-```
+```text
 wp mcp-ai security-posture
 ```
 Or visit: **NV oOS → Dashboard → Security → Overview**

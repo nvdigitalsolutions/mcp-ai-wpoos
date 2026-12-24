@@ -89,7 +89,7 @@ composer install --no-dev --classmap-authoritative
 **Before:** ~35+ packages (including dev dependencies)  
 **After:** 28 packages (production only)
 
-```
+```text
 vendor/
 ├── autoload.php
 ├── composer/
@@ -264,7 +264,7 @@ This setting tells Composer's autoloader to:
 
 Output of `composer show --no-dev`:
 
-```
+```text
 guzzlehttp/guzzle             7.10.0
 guzzlehttp/promises           2.3.0
 guzzlehttp/psr7               2.8.0

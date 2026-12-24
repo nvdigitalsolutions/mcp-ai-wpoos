@@ -1,7 +1,7 @@
 # NV oOS Quick Reference Guide
 
-**Version:** 1.2.38
-**Last Updated:** December 19, 2026
+**Version:** 1.2.41
+**Last Updated:** December 25, 2026
 
 This quick reference provides fast access to the most common tasks and commands for Open Operator System.
 
@@ -9,6 +9,9 @@ This quick reference provides fast access to the most common tasks and commands 
 
 ## Recent Updates (October–December 2026)
 
+- **v1.2.41** (December 25): **Content Graph 1.0.14 continuous lens exploration** (Proposal 231, #9108/#9111) — six additive opt-in explorer capabilities (lens mode `visual_lens_enabled`, depth-field focus `visual_depth_focus`, view presets `views`, basis chips `visual_color_by`, cluster level-of-detail `visual_cluster_mode`, auto-pilot tour `visual_tour_enabled`); two Proposal 065 npm packages (`nvoos-graph-theme`, `nvoos-content-graph-client` 1.1.0). **ShedCloud client-app tier** (Proposal 200, #9104) — new `addons/shed-client` 0.1.0-alpha.1 + `examples/nvoos-shed-pilot`; **MCP Gateway** tool-prefix validation (Proposal 225). **`research_product`** gpt-6 `max_completion_tokens` 400 fix (#9102). Twelve **npm advisories** patched (#9107/#9112/#9113). **Media Studio** Live Preview blueprint + NV Digital palette (#9109/#9110); WooCommerce `set_id()` trap docs (#9103). Three new skills (`design-stitch-design-framework`, `hermes-mcp-orchestration`, `hermes-bmad-context`) + a skill placement guard (#9105/#9106). Tool count unchanged ~413 base + ~1,471 Pro (~1,884), addons 36 (new shed-client; content-graph 1.0.14), packages 30, skills 103, security classes 13, base REST controllers 37, catalog 2026.12.20 (266 models, 18 catalog providers). Stale 1.2.39 ZIPs (30 files) removed. See `docs/project/plans/1.2.41-docs-catch-up.md`.
+- **v1.2.40** (December 22): **Robotics Mathematics Pro Toolkit** (Proposal 220, #9090) — 18 deterministic `robo_math_*` tools (rotations, transforms, forward/inverse kinematics, Jacobian, workspace, triangulation, LiDAR-to-points, sensor fusion, Kalman filter, path/obstacle/trajectory planning, PID step, simulate-step-response, RL policy evaluation, reward aggregation, deterministic SVG plot; gated by `enable_robotics_math_toolkit`). New **Python media-worker sidecar** (`addons/media-worker-py` 0.1.0 — 2D geometry, CRS, barcode decode, audio analysis/metadata). **Fleet Operator** operator MCP loop unblocked + **NV oOS WebUI bundle** (`extensions/nv-oos-webui-ops`). **Docs Hub 0.17.1 → 0.17.2** (directory links resolve to their landing page). **Dictation app** Unsloth Stage-2 provider, app 0.6.0. Tool count +18 Pro ~413 base + ~1,471 Pro (~1,884), addons 35 (Docs Hub 0.17.2, new media-worker-py 0.1.0), packages 28, skills 100, security classes 13, base REST controllers 37, catalog 2026.12.20 (266 models, 18 catalog providers). One in-window `@since 1.2.37` corrected to 1.2.40. Stale 1.2.38 ZIPs (30 files) + superseded docs-hub 0.17.1 ZIP removed. See `docs/project/plans/1.2.40-docs-catch-up.md`.
+- **v1.2.39** (December 21): **December 20, 2026 model catalog refresh (`2026.12.20`, #9054)** — 266 models across 18 catalog providers (new `gpt-6.3-astra`, `gemini-helium`, `gemini-live-1`/`-duplex-1`, `gemini-transcribe-1`/`-live-1`, `gemini-decision-1`/`-2`, `gemini-nano-banana-3`; `gpt-5` family and `gemini-4-argon` retired with migration entries); new optional `modality` field for the 19 non-chat entries, chat-only `get_models_by_provider()` default. **MCP Gateway 0.6.0** (Proposal 215: `GATEWAY_ROUTE_LADDER` failover, breaker, `GET /admin/route`, `GATEWAY_ADMIN_TOKEN_PREVIOUS`). **Docs Hub 0.17.1** (react-markdown v10 callout + inline-code rendering fix, sidebar folder tree, branding, lint accuracy, broken-link filter). **Astro Forge** Proposal 216 site MCP operator controls and publication-gate triage; **dictation app** Stage-2 provider chain; learning-repo patterns (cart math, ECA accessibility, cart UI states, `misk-example` theme); `bin/check-content-html.php`. Tool count ~413 base + ~1,453 Pro (~1,866) unchanged, addons 34 (Docs Hub 0.17.1, MCP Gateway 0.6.0), packages 28, skills 100, security classes 13, base REST controllers 37, catalog 2026.12.20 (266 models). Stale 1.2.37 ZIPs (30 files) + superseded docs-hub 0.13.0-0.17.0 ZIPs removed. See `docs/project/plans/1.2.39-docs-catch-up.md`.
 - **v1.2.38** (December 19): **Unsloth joins as the 19th chat provider** (Proposal 213) — a local, runtime-discovered OpenAI-compatible server (required API key stored encrypted and never echoed, `enable_tools: false`, streaming, thinking mode, vision) across the router, model config, admin settings/AJAX, embedded backend registry, Pro inference-backend selector, `lib/core` and the Laravel/Craft/WordPress `SettingsStore` maps. **Docs Hub 0.13.0** lands knowledge-base parity (Proposal 212 — app-shell routing/SEO, `llms.txt` + Docs MCP + Markdown export, privacy-first analytics/feedback, opt-in Ask AI assistant, wp-admin docs editor, opt-in GitHub PR authoring). **Graphic Editor Plus `add_logo`** gains the content-aware 25-box placement grid, busyness-driven size ladder, brand-hierarchy `logo_role`, anchor policy + `logo_allowed_anchors`, and solid-patch rescue + `logo_avoid_boxes`. **Media Studio 1.0.2** clears the wp.org review findings; **Vite/semver** advisories patched (three `glob` alerts stay open in #8866); Flowhub test isolation + CLI stub and the Velocity sync preflight fixed. Tool count ~413 base + ~1,453 Pro (~1,866) unchanged, addons 34 (Docs Hub 0.13.0, Media Studio 1.0.2), packages 28, skills 100, security classes 13, base REST controllers 37, catalog 2026.12.07 unchanged. Stale 1.2.36 ZIPs (30 files) + superseded `nvoos-docs-hub-v0.5.3.zip` removed. See `docs/project/plans/1.2.38-docs-catch-up.md`.
 - **v1.2.37** (December 17): **Robotics Training Pro Toolkit** (Proposal 210 — 24 `robotics_*` tools: Team Academy + the off-robot read-only Robot Companion) and **Flowhub Order Ahead** (Proposal 211 — 5 `flowhub_*` tools, OAuth2/Auth0 client, signed postback REST receiver, WP-CLI, `flowhub-order-ahead` skill) land in Pro. **ACP sessions become durable** on both hosts (`{prefix}mcp_ai_acp_sessions`, 30-day TTL, transcript projection, hourly reconcile; Laravel `DatabaseAcpSessionStore` plus reconcile/prune commands); `@nvdigitalsolutions/nvoos-acp` ships 0.1.3 (OIDC publishing, bare commands, parallel connect, non-stdio skipped). **MCP Gateway 0.5.1** adds per-user OAuth site binding, `GATEWAY_OAUTH_PUBLIC_SITES`, tool titles and an OAuth-first landing page; **Claude Gateway Plugin 0.1.4** scrubs the directory text scan; **source-available licensing** wording + Complete Console third-party notices; `graphic_editor_plus` gains vision-aware logo placement; Content Graph 1.0.13. Tool count ~413 base + ~1,453 Pro (~1,866 — +29 Pro), addons 34 (MCP Gateway 0.5.1, Claude Gateway Plugin 0.1.4), packages 28 (`nvoos-acp` 0.1.3), skills 100 (new `flowhub-order-ahead`), security classes 13, base REST controllers 37, catalog 2026.12.07 unchanged. See `docs/project/plans/1.2.37-docs-catch-up.md`.
 - **v1.2.36** (December 14): **ACP v1 registry agent and dual-host bridge** — the MIT `@nvdigitalsolutions/nvoos-acp` 0.1.0 stdio adapter (registry id `nv-oos`) drives a WordPress or Laravel assistant from Zed/JetBrains/any ACP client, with the ACP core in `lib/core`, WordPress `/wp-json/mcp-ai/v1/acp` routes and Laravel `/api/v1/acp*` parity behind `enable_acp_server` (guest tokens rejected, PHP 8.2+/`lib/core` required). **Bootstrap autoload** skips classmap-resolvable guarded requires and lazy-loads the Pro vendor autoloader via a prefix-scoped shim. **MCP Gateway 0.4.0** negotiates MCP `2025-11-25`, answers SSE `GET /mcp` with 405, validates `MCP-Protocol-Version`, logs labels/fingerprints instead of raw keys, and verifies Cloudflare Access JWTs. **Forge Bridge 0.8.0** adds cannabis licence verification, team invitations/appeals, brand link queue/matcher and read-only listing REST meta; **Fleet Operator 1.1.0** adds Claude Code/Codex config formats; **Claude Gateway Plugin 0.1.3**. **Astro Forge** defaults the managed proxy to the record origin, prerenders via a `src/pages` walk, probes ports before binding, returns an SVG placeholder for HTML-fallback media, emits Pagefind facets and adds `forge gate-install`/`gate-link`. Fixed the cron migration priority-skip (transcript retention init) and wired transcript retention into the monolith. Tool count ~413 base + ~1,424 Pro (~1,837), addons 34 (Fleet Operator 1.1.0, MCP Gateway 0.4.0, Claude Gateway Plugin 0.1.3), packages 28 (`nvoos-acp` 0.1.0), skills 99, security classes 13, base REST controllers 37, catalog 2026.12.07 unchanged. See `docs/project/plans/1.2.36-docs-catch-up.md`.
@@ -100,7 +103,7 @@ This quick reference provides fast access to the most common tasks and commands 
 
 - **v1.1.65** (August 28): Hardening & stability. OpenAI reasoning models (o-series/gpt-5) no longer receive `max_tokens`/`temperature` — `OpenAiCompatibleClient` strips unsupported parameters and retries 400 rejections with corrected payloads (`applyModelConstraints()`/`sendWithParameterCorrection()`). Content Graph AI embeddings stop 500ing (deliberate provider resolution — OpenAI preferred when keyed — honored `embeddings_model`, `\Throwable` guards) and graph context falls back to keyword search without an embeddings index (`graph_context_mode`). Media Worker ships the optional full-Crawl4AI proxy — env-gated `POST /api/crawl/full` + `GET /api/crawl/full/task/:id` with SSRF-validated targets and 503/502 envelopes (proposal 031 Phase 3) plus a strict-path `TEMP_ROOT` allowlist (028 Q5); worker stays v3.2.0. Security-posture findings closed (issue #5972): Algorave Tone.js eval confirmation gate + warning banner, TMA source-map removal, webhook `__return_true` justification comments. Chat/REST hardening: legacy `attachments` parameters tolerated, custom message roles work again, orphaned tool messages silently discarded, attachment prep errors propagated, sign-preserving transcript pagination. Webhook/shortcode fixes: Google Chat `verification_token` shared-secret auth, Slack link/italic conversion ordering, paper-store `collection` guards, idempotent scheduled-result block. Slash-command handler re-resolution + CSV list parsing; idempotent assistant-builder/Pro toolkit blocks; workflow AJAX double-output fix; TPM fallback to the bundled model catalog without JetEngine; legacy admin-settings cleanup + WP 7.0 connector registry guard; Graphify `*_key` sensitive fields + canonical `WP_Error`; `remote_wp_connection` list_connections guidance; Content Graph wp.org assets refreshed (icons v5, screenshot, page preview). Tool count unchanged: ~303 base + ~1,256 Pro (~1,559 total). See `docs/project/proposals/031-media-worker-crawl4ai-integration-plan.md`, `docs/operations/security/SECURITY_POSTURE.md`.
 
-- **v1.1.64** (August 26): Google Calendar connection & shared Google services — a new shared foundation in `includes/google/` (OAuth service, Calendar API v3 client, scope registry, credential resolver, sync + push) replaces four drifted Google OAuth copies, and a `google_calendar` connection type lands on both connection surfaces (base Settings → Integrations + Pro Remote Sites). Six new Pro tools in `addons/pro/includes/tools/google-workspace/` (`list_google_calendars`, `list_google_calendar_events`, `update_google_calendar_event`, `delete_google_calendar_event`, `check_google_calendar_availability` freeBusy, `quick_add_google_calendar_event`) join a reworked `create_google_calendar_event` (scope-enforced writes, Meet conferencing) and a real `sync_google_calendar`. Composio Connect hardening: verified account-health engine with live catalog-discovered probes, new `composio_manage_accounts` lifecycle tool (validate/reconnect/delete/prune), Health column + Verify/Reconnect in Remote Sites, identity-bound execution, nonce-gated app removal, deterministic zero-argument probes, proxied provider failures surfaced as real errors with reconnect guidance. Log hygiene: tools can declare non-loggable result fields (`WP_MCP_AI_Tool_Sensitive_Result_Interface`), credential-bearing URL query params are redacted from every logged string, and rolling log buffers get per-entry byte budgets + Data Management Compact/Delete. Fixed: validated-tool argument validation restored on Symfony 5.4, MCP JSON-RPC error envelopes + diagnostics page re-wired, Pro SPA v2 conversation/assistant sync, vision tools accept a 5–300s `timeout`, WP_Error envelope drift + cron/memory/elementor bugs. Tool count: ~303 base + ~1,256 Pro (~1,559 total). See `docs/developer/architecture/integrations/google-calendar-connection.md`, `docs/composio-connect.md`.
+- **v1.1.64** (August 26): Google Calendar connection & shared Google services — a new shared foundation in `includes/google/` (OAuth service, Calendar API v3 client, scope registry, credential resolver, sync + push) replaces four drifted Google OAuth copies, and a `google_calendar` connection type lands on both connection surfaces (base Settings → Integrations + Pro Remote Sites). Six new Pro tools in `addons/pro/includes/tools/google-workspace/` (`list_google_calendars`, `list_google_calendar_events`, `update_google_calendar_event`, `delete_google_calendar_event`, `check_google_calendar_availability` freeBusy, `quick_add_google_calendar_event`) join a reworked `create_google_calendar_event` (scope-enforced writes, Meet conferencing) and a real `sync_google_calendar`. Composio Connect hardening: verified account-health engine with live catalog-discovered probes, new `composio_manage_accounts` lifecycle tool (validate/reconnect/delete/prune), Health column + Verify/Reconnect in Remote Sites, identity-bound execution, nonce-gated app removal, deterministic zero-argument probes, proxied provider failures surfaced as real errors with reconnect guidance. Log hygiene: tools can declare non-loggable result fields (`WP_MCP_AI_Tool_Sensitive_Result_Interface`), credential-bearing URL query params are redacted from every logged string, and rolling log buffers get per-entry byte budgets + Data Management Compact/Delete. Fixed: validated-tool argument validation restored on Symfony 5.4, MCP JSON-RPC error envelopes + diagnostics page re-wired, Pro SPA v2 conversation/assistant sync, vision tools accept a 5–300s `timeout`, WP_Error envelope drift + cron/memory/elementor bugs. Tool count: ~303 base + ~1,256 Pro (~1,559 total). See `docs/developer/architecture/integrations/google-calendar-connection.md`, `docs/features/integrations/composio-connect.md`.
 
 - **v1.1.63** (August 23): Artifact Evolution Phases A–G — the Continual Harness Evolver + Meta-Harness become a gated Darwinian self-improvement loop for skills, prompts, and roles: artifact populations with fitness-weighted parent selection, failure-case replay + post-mutation verification, pre-commit admission gate (three critics), holdout-gated deployment with shadow A/B + drift rollback, evolution governor with human approval queue + lineage graphs + assistant-screen metabox; `evolve_harness` ↔ Evolver contract repaired; all opt-in, switches in Settings → Orchestration Layer. Pro: new Addons admin page (NV oOS Pro Dashboard → Addons) with one-click install/activate for standalone addons (nonce + `install_plugins` + allowlist). Chat saves offload JSON stringify to a browser storage worker above a 10,000-char threshold (kill-switch filter, sync fallback). Fixed: DeepSeek 400s on empty tool schema properties (`{}` never `[]`), OKF skill-knowledge conformance (`type: Skill` frontmatter on all 91 bundled SKILL.md files + restored reference files), Pro SPA v2 slash-command composer, and test-suite exit traps (`bin/sweep-tests.php`, AJAX test contracts, bare-exit test seams, toolkit MCP scope/URI fixes, SSE/Veo polling filters). Tool count unchanged: ~303 base + ~1,249 Pro (~1,552 total). See `docs/project/proposals/007-artifact-evolution.md`, `docs/project/proposals/032-chat-web-workers-wiring-implementation-plan.md`.
 
@@ -112,7 +115,7 @@ This quick reference provides fast access to the most common tasks and commands 
 
 - **v1.1.59** (August 19): Media Worker v3.2.0 — native `/api/crawl/*` endpoints (single-URL Markdown, batched crawling, link scans) with a static-first two-tier extraction pipeline and SSRF-guarded URLs, Crawl4AI-compatible facade for `run_crawl4ai_job` remote mode, LLM-based page extraction; toolkit memory estimate accounts for the worker sidecar. Research tools hardened — `semantic_content_search` embeddings via the shared provider abstraction (OpenAI, Gemini, Ollama, DigitalOcean; new Gemini embedding provider) with keyword fallback + model-mismatch skipping; `deep_research` provider-chain retries, reasoning-content fallback, no empty-report caching; new read-only base tools `list_terms` + `list_taxonomies`. Fixes: Docs Hub rebuild/broken-link staleness after in-place plugin updates (new `wp_mcp_ai_plugin_updated` action + version-mismatch rebuild guard; slug-map link resolution + clamped suggestions) and tool registration gaps (~32 orphaned base tools registered, legacy-format classes auto-wrapped, new `wp_mcp_ai_tools_init` hook). Tool count: ~300 base + ~1,243 Pro (~1,543 total).
 
-- **v1.1.58** (August 18): Composio Connect integration (Pro) — new `addons/pro/includes/composio/` subsystem (OAuth auth handler with state nonce, API client, trigger bridge, signed webhook controller) and six new beta tools (`composio_list_tools`, `composio_get_tool_schema`, `composio_list_connected_accounts`, `composio_create_connect_link`, `composio_execute_tool`, `composio_manage_triggers`) plus remote-sites admin/metabox panels; see `docs/composio-connect.md`. OOS runtime consolidation Phases 0–5.8 — parity foundations, tool-surface + security-gate parity, event-sourced session log, opt-in shadow mode with `wp mcp-ai oos parity` CLI, canary routing, scoped tools + compaction seam, Pro composition & child binding, telemetry single-path; see proposal 029. Standalone Graphify plugins renamed to Content Graph (`nvoos-content-graph`, `-ai`, `-ai-platform` v1.0.2); `addons/graphify/` unchanged. Fixes: Security Center `wp.apiRequest` error (`wp-api` enqueued on security tab) and deepmerge-ts CVE-2026-40345. Tool count: ~265 base + ~1,243 Pro (~1,508 total).
+- **v1.1.58** (August 18): Composio Connect integration (Pro) — new `addons/pro/includes/composio/` subsystem (OAuth auth handler with state nonce, API client, trigger bridge, signed webhook controller) and six new beta tools (`composio_list_tools`, `composio_get_tool_schema`, `composio_list_connected_accounts`, `composio_create_connect_link`, `composio_execute_tool`, `composio_manage_triggers`) plus remote-sites admin/metabox panels; see `docs/features/integrations/composio-connect.md`. OOS runtime consolidation Phases 0–5.8 — parity foundations, tool-surface + security-gate parity, event-sourced session log, opt-in shadow mode with `wp mcp-ai oos parity` CLI, canary routing, scoped tools + compaction seam, Pro composition & child binding, telemetry single-path; see proposal 029. Standalone Graphify plugins renamed to Content Graph (`nvoos-content-graph`, `-ai`, `-ai-platform` v1.0.2); `addons/graphify/` unchanged. Fixes: Security Center `wp.apiRequest` error (`wp-api` enqueued on security tab) and deepmerge-ts CVE-2026-40345. Tool count: ~265 base + ~1,243 Pro (~1,508 total).
 
 - **v1.1.56** (August 14): Media Worker v3.0.0 — multi-tenant shared worker mode v2.4.0 (`SITE_TOKENS` per-site isolation, per-site rate limits, `SITE_TOKENS_PREVIOUS` rotation); Phase 2 per-site provider keys (`SITE_PROVIDER_KEYS`, `PROVIDER_KEYS_STRICT`) with per-site usage counters, grouped temp TTLs (`TEMP_TTL_UPLOAD/VIDEO/BROWSER/DOC`), cluster-mode warnings + k6 load-test kit; Phase 3 operational scale (multisite per-blog tokens, usage reporter cron, `SITE_TOKEN_<SLUG>`/`SITE_PROVIDER_KEYS_<SLUG>` env merges, opt-in Redis rate-limit store `RATE_LIMIT_REDIS=1`, `PROVIDER_KEYS_FILE` hot-reload). Zero-downtime token rotation (`WORKER_API_TOKEN_PREVIOUS`), Canvas v3 napi prebuilds, Cloudways readiness, live route fixes. Worker routing expansion: document generation, OCR, video frames, health charts, email, QR/translate/PDF, vectorization — all with local fallbacks; Pro settings lists worker-routed packages. Hermes tooling: WebUI MCP server (`bin/hermes-mcp-server.js`), SSH bridge (`bin/mcp-bridge-ssh.js`), skill sync (`bin/hermes-skill-sync.js`), Zed Console profile. Proposals 026/027/028. Addon count: 26. Bundled skills: 74 base + 41 Pro. Coding-time skills: 51.
 - **v1.1.55** (August 13): MCP agent compatibility — JSON-RPC errors return HTTP 200 (SDK compat), legacy HTTP+SSE transport with credential-bound session store, tool rate limiter settings + credential-token exemption, GET/HEAD exempt from request quota, raw `cred_*` authorization headers, bounded async tool polling (~45s). New Hermes Fleet Operator addon (scoped `op_` operator credentials, admin page, WP-CLI, config generator, skills pack, runbook). Media Worker v2.2.0 security hardening (timing-safe token auth, SSRF guard, sandboxed Puppeteer, rate limiting, Helmet, health endpoints) + `WP_MEDIA_WORKER_TOKEN` constant + Velocity cloud setup guide. RabbitMQ status widget fix (settings registry read + AJAX handler registration). Database connection pooling stance (Proposal 023): RabbitMQ gating, atomic concurrency slots, PDO persistent connections, Site Health checks. PostCSS >=8.5.26 (GHSA-6g55-p6wh-862q). Media worker subtree sync workflow. Addon count: 26. Bundled skills: 74 base + 41 Pro. Coding-time skills: 51.
@@ -299,7 +302,7 @@ cp -r . /path/to/wordpress/wp-content/plugins/mcp-ai-wpoos/
 ![Create Assistant](screenshots/admin/61-create-assistant.png)
 *Create Assistant page with 204 profession templates*
 
-```
+```text
 1. Navigate to AI Assistants → Add New
 2. Enter title and description
 3. Select available tools
@@ -309,7 +312,7 @@ cp -r . /path/to/wordpress/wp-content/plugins/mcp-ai-wpoos/
 ```
 
 ### Using Chat Interface
-```
+```text
 1. Add [mcp_ai_chat assistant="ID"] to page
 2. Type message in chat box
 3. Press Enter or click Send
@@ -318,7 +321,7 @@ cp -r . /path/to/wordpress/wp-content/plugins/mcp-ai-wpoos/
 ```
 
 ### Uploading Files to Chat
-```
+```text
 1. Click attachment icon in chat
 2. Select file (images, PDFs, documents)
 3. Add message describing what to do with file
@@ -327,7 +330,7 @@ cp -r . /path/to/wordpress/wp-content/plugins/mcp-ai-wpoos/
 ```
 
 ### Creating Prompt Shortcuts
-```
+```text
 1. Edit assistant
 2. Find "Prompt Shortcuts" meta box
 3. Click "Add Shortcut"
@@ -394,7 +397,7 @@ npm run lint:js:fix
 ## 🛠 Tool Categories & Common Tools
 
 ### Content Management
-```
+```text
 - search_content - Search posts/pages
 - save_post - Create/update content
 - get_recent_posts - List latest posts
@@ -402,7 +405,7 @@ npm run lint:js:fix
 ```
 
 ### AI Generation
-```
+```text
 - generate_openai_image - Create images
 - generate_openai_speech - Text to speech
 - transcribe_openai_audio - Audio to text
@@ -410,7 +413,7 @@ npm run lint:js:fix
 ```
 
 ### Research
-```
+```text
 - web_search - Search DuckDuckGo/Brave
 - run_crawl4ai_job - Crawl websites
 - get_open_meteo_forecast - Weather data
@@ -418,7 +421,7 @@ npm run lint:js:fix
 ```
 
 ### Operations
-```
+```text
 - get_site_summary - Site overview
 - get_site_health - Health checks
 - get_system_logs - View logs
@@ -431,7 +434,7 @@ npm run lint:js:fix
 ## 🔐 Security & Authentication
 
 ### Generating Assistant Credentials
-```
+```text
 1. Edit assistant
 2. Find "API Credentials" meta box
 3. Click "Generate Credential"
@@ -451,7 +454,7 @@ add_filter( 'wp_mcp_ai_chat_capability', function( $cap ) {
 ```
 
 ### Auth0 Setup (ChatGPT)
-```
+```text
 1. Settings → NV oOS
 2. Add Auth0 Domain
 3. Add Auth0 Audience
@@ -461,7 +464,7 @@ add_filter( 'wp_mcp_ai_chat_capability', function( $cap ) {
 ```
 
 ### WordPress.com/Gravatar Bridge
-```
+```text
 1. Settings → NV oOS → Authentication
 2. Enable WordPress.com/Gravatar identity bridge
 3. (Optional) Configure userinfo endpoint
@@ -519,7 +522,7 @@ composer show rahul900day/tiktoken-php
 ## 🌐 REST API Quick Reference
 
 ### Base URL
-```
+```text
 https://your-site.com/wp-json/mcp-ai/v1
 ```
 
@@ -587,7 +590,7 @@ X-WP-MCP-AI-Guest: guest_token_here
 ## 🐛 Troubleshooting Quick Fixes
 
 ### Chat Not Working
-```
+```text
 1. Check OpenAI API key in settings
 2. Verify assistant is published
 3. Check user has edit_posts capability (or use allow_guests="true")
@@ -596,7 +599,7 @@ X-WP-MCP-AI-Guest: guest_token_here
 ```
 
 ### Tool Execution Fails
-```
+```text
 1. Verify tool is enabled for assistant
 2. Check user has required capability
 3. Ensure dependencies are installed (WooCommerce, JetEngine, etc.)
@@ -605,7 +608,7 @@ X-WP-MCP-AI-Guest: guest_token_here
 ```
 
 ### API Rate Limiting
-```
+```text
 1. Check OpenAI account limits
 2. Review request timeout settings
 3. Enable rate limit protection in settings
@@ -614,7 +617,7 @@ X-WP-MCP-AI-Guest: guest_token_here
 ```
 
 ### File Upload Issues
-```
+```text
 1. Check file MIME type is allowed
 2. Verify file size < 5MB (default)
 3. Check WordPress upload_max_filesize
@@ -652,7 +655,7 @@ $usage = $tracker->get_usage( $user_id );
 ```
 
 ### Performance Monitoring
-```
+```text
 1. Enable logging temporarily
 2. Review response times in logs
 3. Check database query counts
@@ -725,7 +728,7 @@ add_action( 'wp_mcp_ai_before_tool_execution', function( $tool, $args, $context 
 ## 🎨 Customization
 
 ### Chat Theme Colors
-```
+```text
 Settings → NV oOS → Chat Theme
 - Primary Color
 - Secondary Color
@@ -790,7 +793,7 @@ Discovery endpoint: `GET /.well-known/mcp` (returns JSON array of all enabled to
 ## 💡 Pro Tips
 
 ### Performance Optimization
-```
+```text
 - Enable object caching (Redis, Memcached)
 - Use transients for expensive operations
 - Limit tool selection per assistant
@@ -799,7 +802,7 @@ Discovery endpoint: `GET /.well-known/mcp` (returns JSON array of all enabled to
 ```
 
 ### Security Best Practices
-```
+```text
 - Never commit API keys to version control
 - Use environment variables for secrets
 - Limit guest access to specific assistants
@@ -808,7 +811,7 @@ Discovery endpoint: `GET /.well-known/mcp` (returns JSON array of all enabled to
 ```
 
 ### Cost Management
-```
+```text
 - Start with gpt-4o-mini model
 - Monitor token usage via dashboard
 - Set up usage alerts in OpenAI

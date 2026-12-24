@@ -10,7 +10,7 @@
 > layers: `examples/nvoos-astro-velocity/src/lib/commerce/types.ts` (Astro SSR)
 > and `addons/nvoos-astro-bridge/src/types/index.ts` (the CMS SPA). Where the
 > three disagree, the disagreement is recorded in
-> [§17 Drift register](#17-drift-register) — it is **not** silently resolved.
+> [§10 Drift register](#10-drift-register) — it is **not** silently resolved.
 
 ---
 
@@ -120,7 +120,7 @@ the bridge: `astro_not_found`, `astro_invalid_source`, `astro_missing_name`,
 Applied by `BaseController::set_cache_headers_on_public_gets()` (B1, priority
 10) to anonymous 2xx `GET`s:
 
-```
+```text
 Cache-Control: public, s-maxage=300, stale-while-revalidate=60
 ETag: "<md5 of wp_json_encode(body)>"
 Cache-Tag: <collection>[,<collection>:<id>]
@@ -177,7 +177,7 @@ preserved for the rewrite to fire.
 |---|---|---|---|
 | `page` | int ≥ 1 | `1` | |
 | `limit` | int 1–100 | **`10` on `/products`**, `100` elsewhere | Term collections ignore it (§2.3) |
-| `sort` | string | `date` | `/products` only: `date`, `-date`, `price`, `-price`, `rating`, `-rating`, `name`, `-name`. **Bare = DESC, `-` prefix = ASC** — see §17 D18 |
+| `sort` | string | `date` | `/products` only: `date`, `-date`, `price`, `-price`, `rating`, `-rating`, `name`, `-name`. **Bare = DESC, `-` prefix = ASC** — see §10 D18 |
 | `status` | `publish`\|`draft`\|`any` | `publish` | `/products`, `/content/pages`, `/content/posts`, `/local` only |
 | `where` | brackets **or** JSON string | `{}` | See §2.2 |
 | `preview_token` | string | — | `/local` and any route read by the SSR preview flow |
@@ -187,7 +187,7 @@ preserved for the rewrite to fire.
 
 Wire form is bracket-expanded, one param per value:
 
-```
+```text
 ?where[category][equals]=5
 &where[colors][in]=1&where[colors][in]=2
 &where[name][like]=sofa
@@ -202,7 +202,7 @@ collections. Both forms must be accepted.
 
 | Collection | `page`/`limit` | `sort` | `where` | `status` |
 |---|---|---|---|---|
-| `products` | yes (default 10) | yes | `id.equals`, `name.like`, `category`/`brand`/`colors`/`statuses` `.equals`/`.in` (native) + `price.gt/gte/lt/lte` (woo) — see §17 D19 | yes (manage-gated) |
+| `products` | yes (default 10) | yes | `id.equals`, `name.like`, `category`/`brand`/`colors`/`statuses` `.equals`/`.in` (native) + `price.gt/gte/lt/lte` (woo) — see §10 D19 | yes (manage-gated) |
 | `categories` | **ignored** | no | no | no |
 | `brands` | **ignored** | no | no | no |
 | `colors` | **ignored** | no | no | no |
@@ -227,7 +227,7 @@ Term collections return the whole set as one page:
 Cookie session (`wordpress_logged_in_*`) + `X-WP-Nonce` header. The nonce is
 minted per-session by `GET /auth/nonce`:
 
-```
+```text
 GET /api/auth/nonce                       # public
 200 {"nonce":"<opaque>"}
 ```
@@ -277,7 +277,7 @@ wire for guests — it only fires for a session whose user record vanished.
 | `name` | string | `display_name`, falling back to `user_login` |
 | `canManage` | bool | `current_user_can('manage_astro')` |
 | `adminUrl` | string | `''` when `canManage` is false; absolute wp-admin URL otherwise |
-| `capabilities` | string[] | **Role caps only**, sorted — see §17 D7 |
+| `capabilities` | string[] | **Role caps only**, sorted — see §10 D7 |
 | `readOnlyCollections` | string[] | `["statuses"]` when products source is `woo`/`both`, else `[]` |
 
 The `/manage` gate uses only `id`/`email`/`name`/`canManage`; the CMS SPA
@@ -366,7 +366,7 @@ Document — native source (`ProductTransformer`), key order as built:
 | `promotion` | Promotion \| null | full embedded object, not a ref |
 | `createdAt`/`updatedAt` | string | `YYYY-MM-DD HH:MM:SS` |
 | `source` | `"native"` \| `"woocommerce"` | |
-| `status` | string | WP post status; **absent from the route's JSON schema** (§17 D2) |
+| `status` | string | WP post status; **absent from the route's JSON schema** (§10 D2) |
 
 Woo source (`WooProductSource`) emits the same key set with these differences:
 `status` appears earlier (after `isFeatured`), `source` is `"woocommerce"`,
@@ -388,7 +388,7 @@ Woo source (`WooProductSource`) emits the same key set with these differences:
 ```
 
 `stock` is `int | null` (`null` when Woo returns `''`). `image` is **always a
-string** in the PHP output (`''` when absent) — see §17 D3.
+string** in the PHP output (`''` when absent) — see §10 D3.
 
 **Listing semantics.** `GET /products` merges every active source: each source
 paginates independently and the pages are concatenated (native first, then
@@ -487,7 +487,7 @@ Routes: standard five-verb CRUD **plus** `GET /promocodes/validate?code=…`
 | `name` / `title` | string | `''` when unset |
 | `code` | string | post title, uppercased by convention only |
 | `discount` | int | percent |
-| `expiresAt` | string | **Display format `M j, Y`**, `''` when unset — see §17 D6 |
+| `expiresAt` | string | **Display format `M j, Y`**, `''` when unset — see §10 D6 |
 | `isActive` | bool | |
 | `logo` | string | media URL, `''` when unset |
 

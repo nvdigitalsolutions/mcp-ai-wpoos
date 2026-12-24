@@ -33,7 +33,7 @@ and hardening discipline.
 
 ## 2. Architecture
 
-```
+```text
 ┌─ Cloudways Velocity (single Node process) ──────────────────────────────┐
 │  gateway app:                                                            │
 │    token auth (X-MCP-Token, timing-safe) → native MCP server             │
@@ -222,7 +222,7 @@ not already present.
 
 ## 9. Deployment flow & CI
 
-```
+```text
 monorepo PR (addons/mcp-wordpress-gateway/**)
   → merge to alpha-working/main
   → sync workflow (git subtree split, ~20 min)

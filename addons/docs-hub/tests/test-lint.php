@@ -133,6 +133,7 @@ class Test_Docs_Hub_Lint extends WP_UnitTestCase {
 		$files  = array(
 			'bad-yaml.md'  => "---\ntitle: Ok\nthis is not yaml\n---\n\n# Bad YAML\n",
 			'no-title.md'  => "Just a paragraph with no heading.\n",
+			'no-desc.md'   => "---\ntitle: No Desc\nowner: team\n---\n\n# No Desc\n",
 			'bad-enums.md' => "---\ntitle: Bad Enums\ndescription: x\nowner: team\ntype: bogus\nstatus: archived\nboost: 99\n---\n\n# Bad Enums\n",
 		);
 		$result = NV_oOS_Docs_Hub_Lint::run( $this->build_slug_map( $files ) );
@@ -140,7 +141,12 @@ class Test_Docs_Hub_Lint extends WP_UnitTestCase {
 		$this->assertContains( 'frontmatter_parse_error', $this->codes_for( $result, 'bad-yaml' ) );
 		$no_title_codes = $this->codes_for( $result, 'no-title' );
 		$this->assertContains( 'missing_title', $no_title_codes );
-		$this->assertContains( 'missing_description', $no_title_codes );
+		// A leading paragraph is a usable derived excerpt, so the no-title
+		// page is not missing a description.
+		$this->assertNotContains( 'missing_description', $no_title_codes );
+		// A heading-only page has no frontmatter description and no opening
+		// paragraph to derive one from.
+		$this->assertContains( 'missing_description', $this->codes_for( $result, 'no-desc' ) );
 
 		$enum_codes = $this->codes_for( $result, 'bad-enums' );
 		$this->assertContains( 'invalid_type', $enum_codes );
@@ -317,6 +323,164 @@ class Test_Docs_Hub_Lint extends WP_UnitTestCase {
 		$this->assertArrayHasKey( 'warnings', $manifest['lint_summary'] );
 		$this->assertArrayHasKey( 'by_code', $manifest['lint_summary'] );
 		$this->assertGreaterThan( 0, $manifest['lint_summary']['warnings'] );
+	}
+
+	/**
+	 * Inline code mentioning <img> or Markdown image syntax must not be
+	 * reported as an image missing alt text, while raw HTML images without
+	 * alt text are still flagged.
+	 *
+	 * @return void
+	 */
+	public function test_inline_code_images_are_not_flagged_missing_alt() {
+		$map = $this->build_slug_map(
+			array(
+				'inline-code.md' => "---\ntitle: Inline Code Images\ndescription: d\nowner: o\n---\n\n# Inline Code Images\n\nRenders `<img>` tags for attachments.\n\nUse `![](no-alt.png)` syntax in examples.\n",
+				'raw-image.md'   => "---\ntitle: Raw Image\ndescription: d\nowner: o\n---\n\n# Raw Image\n\n<img src=\"example.png\">\n",
+			)
+		);
+
+		$result = NV_oOS_Docs_Hub_Lint::run( $map );
+
+		$this->assertNotContains( 'image_missing_alt', $this->codes_for( $result, 'inline-code' ) );
+		$this->assertContains( 'image_missing_alt', $this->codes_for( $result, 'raw-image' ) );
+	}
+
+	/**
+	 * Plain-text (.txt) pages are not Markdown and must skip the Markdown
+	 * structure rules: heading/title checks, code fences, images and anchors.
+	 *
+	 * @return void
+	 */
+	public function test_plain_text_pages_skip_markdown_rules() {
+		$txt = "# comment one\n# comment two\n# comment three\n\n```\nunlabeled code\n```\n\n![](no-alt.png)\n\n[Missing](#does-not-exist)\n";
+
+		$map    = $this->build_slug_map( array( 'notes.txt' => $txt ) );
+		$result = NV_oOS_Docs_Hub_Lint::run( $map );
+		$codes  = $this->codes_for( $result, 'notes' );
+
+		$this->assertNotContains( 'missing_title', $codes );
+		$this->assertNotContains( 'multiple_h1', $codes );
+		$this->assertNotContains( 'heading_hierarchy_skip', $codes );
+		$this->assertNotContains( 'unlabeled_code_fence', $codes );
+		$this->assertNotContains( 'image_missing_alt', $codes );
+		$this->assertNotContains( 'broken_anchor', $codes );
+	}
+
+	/**
+	 * Markdown pages keep the Markdown structure rules.
+	 *
+	 * @return void
+	 */
+	public function test_markdown_pages_keep_markdown_rules() {
+		$md = "---\ntitle: Notes\ndescription: d\nowner: o\n---\n\n# Notes\n\n# Second H1\n\n```\nunlabeled code\n```\n\n![](no-alt.png)\n\n[Missing](#does-not-exist)\n";
+
+		$result = NV_oOS_Docs_Hub_Lint::run( $this->build_slug_map( array( 'notes.md' => $md ) ) );
+		$codes  = $this->codes_for( $result, 'notes' );
+
+		$this->assertContains( 'multiple_h1', $codes );
+		$this->assertContains( 'unlabeled_code_fence', $codes );
+		$this->assertContains( 'image_missing_alt', $codes );
+		$this->assertContains( 'broken_anchor', $codes );
+	}
+
+	/**
+	 * Inline code examples of anchor links are not real links.
+	 *
+	 * @return void
+	 */
+	public function test_inline_code_anchor_links_are_not_flagged() {
+		$md = "---\ntitle: Anchors\ndescription: d\nowner: o\n---\n\n# Anchors\n\nWrite `](#somewhere)` to document a fragment link.\n\n[Real broken link](#still-missing)\n";
+
+		$result = NV_oOS_Docs_Hub_Lint::run( $this->build_slug_map( array( 'anchors.md' => $md ) ) );
+		$items  = array_values(
+			array_filter(
+				$result['items'],
+				function ( $item ) {
+					return 'anchors' === $item['slug'] && 'broken_anchor' === $item['code'];
+				}
+			)
+		);
+
+		$this->assertCount( 1, $items );
+		$this->assertStringContainsString( '#still-missing', $items[0]['message'] );
+	}
+
+	/**
+	 * The opening paragraph satisfies missing_description, while the
+	 * generated manifest description is also accepted.
+	 *
+	 * @return void
+	 */
+	public function test_opening_paragraph_satisfies_missing_description() {
+		$files  = array(
+			'excerpt.md' => "---\ntitle: Excerpt\nowner: team\n---\n\n# Excerpt\n\nThe opening paragraph doubles as the description.\n",
+			'empty.md'   => "---\ntitle: Empty\nowner: team\n---\n\n# Empty\n\n```\ncode only\n```\n",
+		);
+		$result = NV_oOS_Docs_Hub_Lint::run( $this->build_slug_map( $files ) );
+
+		$this->assertNotContains( 'missing_description', $this->codes_for( $result, 'excerpt' ) );
+		$this->assertContains( 'missing_description', $this->codes_for( $result, 'empty' ) );
+	}
+
+	/**
+	 * nvoos_docs_hub_default_owner supplies the owner when frontmatter has none,
+	 * and the indexer stores it on the manifest entry.
+	 *
+	 * @return void
+	 */
+	public function test_default_owner_filter_applies_to_lint_and_manifest() {
+		$filter = static function () {
+			return 'Docs Team';
+		};
+		add_filter( 'nvoos_docs_hub_default_owner', $filter );
+
+		try {
+			$map    = $this->build_slug_map(
+				array( 'unowned.md' => "---\ntitle: Unowned\ndescription: d\n---\n\n# Unowned\n" )
+			);
+			$result = NV_oOS_Docs_Hub_Lint::run( $map );
+
+			$this->assertSame( 'Docs Team', $map['unowned']['owner'] );
+			$this->assertNotContains( 'missing_owner', $this->codes_for( $result, 'unowned' ) );
+		} finally {
+			remove_filter( 'nvoos_docs_hub_default_owner', $filter );
+		}
+	}
+
+	/**
+	 * nvoos_docs_hub_lint_max_words is filterable and 0 disables the check.
+	 *
+	 * @return void
+	 */
+	public function test_max_words_filter() {
+		$map    = $this->build_slug_map(
+			array( 'long.md' => "---\ntitle: Long\ndescription: d\nowner: o\n---\n\n# Long\n\n" . str_repeat( 'word ', 5100 ) )
+		);
+		$result = NV_oOS_Docs_Hub_Lint::run( $map );
+		$this->assertContains( 'page_too_long', $this->codes_for( $result, 'long' ) );
+
+		$raise = static function () {
+			return 10000;
+		};
+		add_filter( 'nvoos_docs_hub_lint_max_words', $raise );
+		try {
+			$raised = NV_oOS_Docs_Hub_Lint::run( $map );
+			$this->assertNotContains( 'page_too_long', $this->codes_for( $raised, 'long' ) );
+		} finally {
+			remove_filter( 'nvoos_docs_hub_lint_max_words', $raise );
+		}
+
+		$disable = static function () {
+			return 0;
+		};
+		add_filter( 'nvoos_docs_hub_lint_max_words', $disable );
+		try {
+			$disabled = NV_oOS_Docs_Hub_Lint::run( $map );
+			$this->assertNotContains( 'page_too_long', $this->codes_for( $disabled, 'long' ) );
+		} finally {
+			remove_filter( 'nvoos_docs_hub_lint_max_words', $disable );
+		}
 	}
 
 	/**

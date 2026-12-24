@@ -92,19 +92,19 @@ Even without a mesh network, AI routing provides significant benefits:
 Navigate to **Settings → NV oOS** and configure at least two providers:
 
 **OpenAI** (Cloud - Fast, Most Capable):
-```
+```text
 API Key: sk-...
 Default Model: gpt-4o-mini
 ```
 
 **Google Gemini** (Cloud - Alternative):
-```
+```text
 API Key: ...
 Default Model: gemini-1.5-flash
 ```
 
 **Ollama** (Local - Private, Free):
-```
+```text
 Endpoint URL: http://localhost:11434
 Model: llama3
 ```
@@ -113,7 +113,7 @@ Model: llama3
 
 Edit your assistant and scroll to **Mesh Compute Routing**:
 
-```
+```text
 Routing Strategy: AI Optimized
 ☑ Enable Retry
 Max Retries: 3
@@ -128,7 +128,7 @@ Max Retries: 3
 #### 3. How It Works
 
 **Example 1: Simple Question**
-```
+```text
 User: "What is 2+2?"
 AI Router: 
   - Complexity: 2/10
@@ -137,7 +137,7 @@ AI Router:
 ```
 
 **Example 2: Complex Analysis**
-```
+```text
 User: "Analyze the quarterly financial report and provide detailed insights..."
 AI Router:
   - Complexity: 9/10
@@ -146,7 +146,7 @@ AI Router:
 ```
 
 **Example 3: Private Data**
-```
+```text
 User: "Summarize this customer PII data..."
 AI Router:
   - Detects sensitive data
@@ -155,7 +155,7 @@ AI Router:
 ```
 
 **Example 4: Rate Limited**
-```
+```text
 User: "Generate 10 blog posts..."
 AI Router:
   - Starts with: OpenAI GPT-4o-mini
@@ -193,7 +193,7 @@ AI Router:
 2. On hub servers, configure Ollama with llama3-70b for complex tasks
 3. On all sites, enable mesh and add compute hubs as peers
 4. Configure assistants with:
-   ```
+   ```text
    Routing Strategy: AI Optimized
    Compute Hubs: hub-1, hub-2, hub-3
    Enable Retry: Yes
@@ -232,13 +232,13 @@ AI Router:
 
 **Configuration**:
 1. Local machine:
-   ```
+   ```text
    Ollama: llama3, mistral, codellama
    Enable mesh, generate inbound key
    ```
 
 2. Staging sites:
-   ```
+   ```text
    Add local machine as peer
    Routing: Preferred with Fallback
    Preferred: Local machine (dev)
@@ -256,14 +256,14 @@ AI Router:
 
 **Configuration**:
 1. VPS Server (compute hub):
-   ```
+   ```text
    Ollama: llama3-70b, mixtral-8x7b
    OpenAI: gpt-4o (for hardest tasks)
    Static IP or domain
    ```
 
 2. All sites (any host):
-   ```
+   ```text
    Enable mesh
    Add VPS as compute hub
    Routing: AI Optimized
@@ -294,7 +294,7 @@ AI Router:
 4. Retries with next-best on failure
 
 **Example scoring**:
-```
+```text
 Prompt: "Explain quantum mechanics in detail"
 Complexity: 8/10
 
@@ -390,7 +390,7 @@ A **compute hub** is a peer site designated for heavy workloads:
 **3 Servers, 50 Sites Setup**:
 
 **Server 1** (Compute Hub):
-```
+```text
 Specs: 8 cores, 32GB RAM, GPU
 Ollama: llama3-70b, mixtral-8x7b
 Sites: 5 sites
@@ -398,7 +398,7 @@ Role: Compute hub for complex tasks
 ```
 
 **Server 2** (Compute Hub):
-```
+```text
 Specs: 8 cores, 32GB RAM
 OpenAI: High rate limit tier
 Sites: 10 sites
@@ -406,14 +406,14 @@ Role: Cloud compute hub
 ```
 
 **Server 3** (Regular):
-```
+```text
 Specs: 4 cores, 8GB RAM
 Sites: 35 sites
 Role: Handle local simple queries
 ```
 
 **Routing Configuration** (all 50 sites):
-```
+```text
 Routing Strategy: AI Optimized
 Compute Hubs: server-1, server-2
 Preferred Peers: [leave empty for auto]
@@ -642,7 +642,7 @@ add_filter( 'wp_mcp_ai_mesh_router_cost_factor', function( $score, $provider ) {
 - [Mesh Compute Pooling](mesh-compute-pooling.md) - Authentication and architecture
 - [Tool Reference](../../reference/tools/tool-reference.md) - All built-in tools including mesh tools (800+ total; live registry is authoritative)
 - [REST API](../../reference/api/rest-api.md) - Mesh API endpoints
-- [Best Practices](../../guides/developer/best-practices/BEST_PRACTICES.md) - Usage recommendations
+- [Best Practices](../../developer/best-practices/BEST_PRACTICES.md) - Usage recommendations
 
 ---
 

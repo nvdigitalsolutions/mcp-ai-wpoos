@@ -47,7 +47,7 @@ npm install @nvdigitalsolutions/nvoos-storage@0.1.0-alpha.2
 
 ## Full Documentation
 
-See [docs/npm-alpha-publishing.md](docs/npm-alpha-publishing.md) for complete guide.
+See [docs/npm-alpha-publishing.md](npm-alpha-publishing.md) for complete guide.
 
 ## Workflow
 
@@ -64,6 +64,6 @@ Click "Run workflow", enter version, click "Run workflow"
 
 ## Support
 
-- Documentation: [docs/npm-alpha-publishing.md](docs/npm-alpha-publishing.md)
+- Documentation: [docs/npm-alpha-publishing.md](npm-alpha-publishing.md)
 - Issues: https://github.com/nvdigitalsolutions/mcp-ai-wpoos/issues
 - Email: hello@nvdigitalsolutions.com

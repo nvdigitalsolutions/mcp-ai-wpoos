@@ -40,6 +40,9 @@
     "vitest": "^4.1.11"
   },
   "overrides": {
+    "parse5": "8.1.1",
+    "parse5-parser-stream": "8.1.1",
+    "parse5-htmlparser2-tree-adapter": "8.0.2",
     "semver@^7": ">=7.8.6 <8",
     "minimatch@^11": ">=11.0.10 <12",
     "minimatch@^10": ">=11.0.10 <12",
@@ -63,7 +66,8 @@
     "@tiptap/extension-floating-menu": "3.30.5",
     "@tiptap/extension-highlight": "3.30.5",
     "@vitest/mocker": ">=4.1.12 <5",
-    "cross-spawn": ">=7.1.2 <8"
+    "cross-spawn": ">=7.1.2 <8",
+    "es-toolkit": "1.53.1"
   },
   "type": "module"
 }

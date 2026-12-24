@@ -40,7 +40,7 @@
 
 Search each major provider for model changes:
 
-```
+```text
 "OpenAI API models deprecated discontinued [MONTH] [YEAR]"
 "Anthropic Claude models latest [MONTH] [YEAR] deprecated sunset"
 "Google Gemini models latest [MONTH] [YEAR] deprecated"
@@ -704,3 +704,100 @@ deprecated `gpt-realtime-2` and `gpt-live-1` on 2026-12-01 (shutdown
   `test-enhanced-openai-client-stabilization`, `test-get-environment-status-tool`.
 - `lib/core/`, `plugins/nvoos-content-graph-*`, and the `examples/nvoos-dictate`
   engine defaults were flagged, not edited, per the track boundary.
+
+## This Month's Changes (December 20, 2026)
+
+Mid-month refresh (catalog version **2026.12.20**, **266 models** across 18
+providers — 262 at the December 7 pass). Sources fetched 2026-12-20: OpenAI
+deprecations, models and pricing pages; Google Gemini changelog, deprecations,
+pricing and models pages (incl. Gemini Helium); Anthropic model deprecations;
+DeepSeek pricing. No change to Anthropic, DeepSeek, Kimi or Z.AI lineups.
+
+### New Models Added to Catalog
+| Model | Provider | Notes |
+|---|---|---|
+| `gpt-6.3-astra` | openai | Released 2026-12-11. $8/$40 per 1M, cached input $0.40/1M; long context (>272K) $16/$60; batch $4/$20; Fast $16/$80. 1.05M ctx, 128K out, text + image + audio in. Fallback `gpt-6.2-astra`. |
+| `gemini-helium` | gemini | GA 2026-12-18, successor to `gemini-4-hydrogen`. $1.50/$7.50 per 1M (batch/flex $0.75/$3.75), 1M ctx, 64K out, free tier. Fallback `gemini-4-hydrogen`. |
+| `gemini-live-1` | gemini | Realtime speech-to-speech. Text $0.75/$4.50; audio $3/$12 per 1M. Modality `realtime`. |
+| `gemini-live-duplex-1` | gemini | Realtime duplex (v1beta), $0.09/min audio. Modality `realtime`. |
+| `gemini-transcribe-1` | gemini | $1.25/$7.50 per 1M. Modality `transcribe`. |
+| `gemini-transcribe-live-1` | gemini | $2.50/$15 per 1M. Modality `transcribe`. |
+| `gemini-decision-2` | gemini | $0.10 per 1M input, zero output tokens. Modality `decision`. |
+| `gemini-decision-1` | gemini | Superseded by `gemini-decision-2`; kept for stored references. Modality `decision`. |
+| `gemini-nano-banana-3` | gemini | GA 2026-12-08. $1.50 in / $7.50 text out / $30 image out per 1M, 1K–8K. Fallback `gemini-nano-banana-2.1`. Modality `image`. |
+
+### Status Changes / Removals
+| Model | Change | Reason |
+|---|---|---|
+| `gpt-5`, `gpt-5-mini`, `gpt-5-nano`, `gpt-5-pro` | Removed | OpenAI shut these down 2026-12-11 (notice window expired). Migration entries added: `gpt-5` → `gpt-6.2-sol`, `gpt-5-mini` → `gpt-6.1-terra`, `gpt-5-nano` → `gpt-6-luna`, `gpt-5-pro` → `gpt-6.2-sol`. |
+| `gemini-4-argon` | Removed | Google shut it down 2026-12-15 (requests auto-routed to `gemini-4-carbon`). Migration entry added: `gemini-4-argon` → `gemini-4-carbon`. |
+| `gemini-4-hydrogen`, `gemini-4-neon` | Fallback updated → `gemini-helium` | Helium (GA 2026-12-18) supersedes Hydrogen on the same rate card; Neon's fallback is Helium too. |
+| OpenAI `gpt-4.1`, `gpt-4.1-mini`, `gpt-4o`, `gpt-4o-mini` | Stay deprecated | Shutdown 2027-01-14 → `gpt-6-luna`; still servable, removal + migration entries queued for the January run. |
+| `gpt-4.1-turbo` | Stay as-is for now | Sunset 2026-12-31. |
+
+### Default Changes
+| Setting | Old | New |
+|---|---|---|
+| `WP_MCP_AI_Tool_Get_Gdacs_Events::DEFAULT_MODEL` | `gpt-5` | `gpt-6.2-sol` |
+| OpenAI admin fallback lists | included `gpt-5` family | `gpt-6.3-astra`, `gpt-6.2-sol`, `gpt-6.2-astra` |
+| Gemini provider fallback list | `gemini-4-argon` | `gemini-helium` |
+| Token-budget OpenAI alternatives | `gpt-5*` entries | `gpt-6.3-astra`, `gpt-6.2-sol`, `gpt-6.2-astra` |
+
+No default was silently bumped beyond the retired-model repair above: the
+`gpt-6.2-sol` / `gemini-4-carbon` defaults set on December 7 remain current.
+
+### Pricing Added
+| Model | Input / Output per 1M | Cached input | Notes |
+|---|---|---|---|
+| `gpt-6.3-astra` | $8 / $40 | $0.40 | Long context (>272K) $16/$60; batch $4/$20; Fast $16/$80. Added to cost calculator (per 1M), usage tracker (per 1K) and token-budget context map (1,050,000). |
+| `gemini-helium` | $1.50 / $7.50 | $0.075 | Batch/flex $0.75/$3.75. |
+| `gemini-live-1` | text $0.75 / $4.50 | — | Audio $3/$12 per 1M. |
+| `gemini-transcribe-1` | $1.25 / $7.50 | — | — |
+| `gemini-transcribe-live-1` | $2.50 / $15 | — | — |
+| `gemini-decision-1` / `-2` | $0.10 input / $0 output | — | Zero output tokens. |
+| `gemini-nano-banana-3` | $1.50 in / $7.50 text out | — | Image output $30 per 1M. |
+
+### Migration Map Additions
+| Legacy ID | Target |
+|---|---|
+| `gemini-4-argon` | `gemini-4-carbon` |
+| `gpt-5` | `gpt-6.2-sol` |
+| `gpt-5-mini` | `gpt-6.1-terra` |
+| `gpt-5-nano` | `gpt-6-luna` |
+| `gpt-5-pro` | `gpt-6.2-sol` |
+
+### `modality` field (new)
+The catalog is a provider portfolio: it always carried non-chat entries (Gemini
+Live, image generation, video, omni) alongside chat models, but had no field to
+tell them apart. A `modality` key is now present on the **19 non-chat entries**:
+
+| Modality | Entries |
+|---|---|
+| `realtime` | `gemini-4-live`, `gemini-live-1`, `gemini-live-duplex-1`, `gemini-4-live-translate`, `gemini-3.1-flash-live-preview`, `gemini-3.8-live` |
+| `transcribe` | `gemini-transcribe-1`, `gemini-transcribe-live-1` |
+| `decision` | `gemini-decision-1`, `gemini-decision-2` |
+| `video` | `gemini-omni-1.2-flash` |
+| `image` | `gemini-3.1-flash-image`, `gemini-nano-banana-2.1`, `gemini-nano-banana-3`, `gpt-image-2`, `gpt-image-2.5-sunburst`, `gpt-image-2.5-flare`, `gpt-image-2.6-sunburst`, `gpt-image-2.6-flare` |
+
+Chat models **omit** the key (implied `chat`), so existing filter-added entries
+without a modality keep working. `Model_Config::get_models_by_provider()` now
+takes an optional `$modality = 'chat'` argument; the default filters non-chat
+models out of every chat dropdown, and `null` returns all modalities. The Laravel
+mirror carries the field too, and `ModelConfigCatalogue::entries()` filters it to
+`chat` so the text table stays chat-only (247 chat models, 18 providers).
+
+### Notes
+- 266 models across 18 providers (chat 247, image 8, realtime 6, transcribe 2,
+  decision 2, video 1).
+- Laravel mirror regenerated with `bin/generate-laravel-model-catalog.php`
+  (266 models written, `modality` included); `resources/settings/catalogue.json`
+  Gemini image + dropdown labels updated (`gemini-4-argon` → `gemini-helium`).
+- Test drift fixed in `test-model-catalog`, `test-model-config` (new
+  `test_get_models_by_provider_filters_by_modality`), `test-cost-calculator`,
+  `test-admin-settings`, `test-model-pricing-checker`,
+  `test-model-rate-limits-cct`, `test-gdacs-tool`, and the Laravel
+  `ModelConfigManagerTest` (media ids must not reach the text catalogue).
+- `lib/core/` and `plugins/nvoos-content-graph-*` mirrors were flagged, not
+  edited, per the track boundary.
+- OpenAI realtime / GPT-Live ids remain settings-level defaults
+  (`openai_realtime_model = gpt-realtime-2.1`), not catalog entries.

@@ -362,7 +362,7 @@ Admin UI toggles allow gradual adoption per site.
 - 📖 **Implementation Status:** [WEBLLM-IMPLEMENTATION-STATUS.md](./WEBLLM-IMPLEMENTATION-STATUS.md)
 - 📖 **Full Technical Proposal:** [WEB-LLM-NPM-ENHANCEMENT-PROPOSAL.md](./WEB-LLM-NPM-ENHANCEMENT-PROPOSAL.md)
 - 📚 **Current Docs:** [../features/ai-providers/embedded/README.md](../features/ai-providers/embedded/README.md)
-- 🏗️ **Architecture:** [../architecture/ARCHITECTURE.md](../architecture/ARCHITECTURE.md)
+- 🏗️ **Architecture:** [../architecture/ARCHITECTURE.md](../../developer/architecture/ARCHITECTURE.md)
 
 ---
 

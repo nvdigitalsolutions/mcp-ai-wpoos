@@ -144,7 +144,7 @@ A real-time operations monitoring tool that:
 do_action( 'wp_mcp_ai_queue_alert', $snapshot );
 ```
 
-See [hooks-reference.md](../hooks-reference.md#erlang-c--queue-operations-hooks) for the full `$snapshot` schema and usage examples.
+See [hooks-reference.md](../reference/hooks/hooks-reference.md#erlang-c--queue-operations-hooks) for the full `$snapshot` schema and usage examples.
 
 ---
 
@@ -215,5 +215,5 @@ $sla = WP_MCP_AI_Erlang_C::service_level( $agents, $arrival_rate, $avg_handle_ti
 ## Related Documentation
 
 - [`docs/reference/tools/tool-reference.md`](../reference/tools/tool-reference.md#erlang-c-queuing-theory-tools) — concise tool entries
-- [`docs/hooks-reference.md`](../hooks-reference.md#erlang-c--queue-operations-hooks) — `wp_mcp_ai_queue_alert` action
+- [`docs/hooks-reference.md`](../reference/hooks/hooks-reference.md#erlang-c--queue-operations-hooks) — `wp_mcp_ai_queue_alert` action
 - [`docs/features/LITTLES_LAW_INTEGRATION.md`](LITTLES_LAW_INTEGRATION.md) — Little's Law integration notes

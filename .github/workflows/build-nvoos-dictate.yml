@@ -243,21 +243,24 @@ jobs:
           New-Item -ItemType Directory -Force -Path $dirs | Out-Null
 
       # ort-sys downloads its pinned ONNX Runtime bundle into a per-user cache
-      # (`<cache_dir>/dfbin/<target>/<bundle-hash>/onnxruntime`) that lives
-      # outside `target/`, so Swatinem/rust-cache never restores it and every
-      # fresh runner re-downloads from parcel.pyke.io. The crate hard-codes a
-      # 1800 s request timeout with no retry, so one stalled connection can
-      # burn half an hour and fail the job (2026-12-02 feature matrix, on the
-      # cold cache that followed a Cargo.lock change). Cache it explicitly;
-      # the bundle hash in the path makes a restored older entry harmless —
-      # a version change writes a new `<hash>` directory and ignores it.
+      # (`<cache_dir>/ort.pyke.io/dfbin/<target>/<bundle-hash>/onnxruntime`)
+      # that lives outside `target/`, so Swatinem/rust-cache never restores it
+      # and every fresh runner re-downloads from parcel.pyke.io. The crate
+      # hard-codes a 1800 s request timeout with no retry, so one stalled
+      # connection can burn half an hour and fail the job (2026-12-02 feature
+      # matrix, on the cold cache that followed a Cargo.lock change). Cache it
+      # explicitly; the bundle hash in the path makes a restored older entry
+      # harmless — a version change writes a new `<hash>` directory and ignores
+      # it. The per-OS roots are `xdg`-aware: `$XDG_CACHE_HOME` or
+      # `~/.cache/ort.pyke.io` (Linux), `~/Library/Caches/ort.pyke.io` (macOS),
+      # `%LOCALAPPDATA%/ort.pyke.io` (Windows).
       - name: Cache ONNX Runtime (ort-sys)
         uses: actions/cache@v4
         with:
           path: |
-            ~/.cache/dfbin
-            ~/Library/Caches/dfbin
-            ~/AppData/Local/dfbin
+            ~/.cache/ort.pyke.io
+            ~/Library/Caches/ort.pyke.io
+            ~/AppData/Local/ort.pyke.io
           key: ort-dfbin-${{ runner.os }}-${{ hashFiles('examples/nvoos-dictate/src-tauri/Cargo.lock') }}
           restore-keys: |
             ort-dfbin-${{ runner.os }}-
@@ -487,6 +490,42 @@ jobs:
             softwareupdate --install-rosetta --agree-to-license
           fi
 
+      # ort-sys (pulled by the `gestures`/`vision`/`memory` legs of the
+      # feature union) downloads its pinned ONNX Runtime bundle into
+      # `~/Library/Caches/ort.pyke.io/dfbin/<target>/<bundle-hash>/onnxruntime`
+      # — outside `target/`, so Swatinem/rust-cache never restores it. The
+      # universal build compiles BOTH arch slices, so the bundle is needed for
+      # `aarch64-apple-darwin` and `x86_64-apple-darwin`; a cold cache whose
+      # Swatinem entry still carries the cached ort-sys link path links against
+      # a directory that no longer exists (2026-12-21: `library 'onnxruntime'
+      # not found`). Cache the bundle explicitly and warm both slices with a
+      # bounded retry, mirroring the Windows feature-matrix job.
+      - name: Cache ONNX Runtime (ort-sys)
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/ort.pyke.io
+          key: ort-dfbin-${{ runner.os }}-${{ hashFiles('examples/nvoos-dictate/src-tauri/Cargo.lock') }}
+          restore-keys: |
+            ort-dfbin-${{ runner.os }}-
+
+      - name: Warm the ONNX Runtime bundle for both slices (retry stalls)
+        shell: bash
+        run: |
+          for target in aarch64-apple-darwin x86_64-apple-darwin; do
+            ok=0
+            for attempt in 1 2; do
+              if cargo check --manifest-path src-tauri/Cargo.toml --all-targets --no-default-features --features gestures --target "$target"; then
+                ok=1
+                break
+              fi
+              echo "::warning::ONNX Runtime warm-up ($target) attempt ${attempt} failed; retrying in 30s"
+              sleep 30
+            done
+            if [ "$ok" -ne 1 ]; then
+              exit 1
+            fi
+          done
+
       # `tauri build` runs beforeBuildCommand (npm run build = webview dist,
       # required by generate_context!) and beforeBundleCommand
       # (build:helper = Swift sidecar lipo'd universal via
@@ -540,7 +579,7 @@ jobs:
           echo "launching $BIN (native)"
           "$BIN" > /tmp/nvoos-boot-native.log 2>&1 &
           BOOT_PID=$!
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             sleep 1
             if ! kill -0 "$BOOT_PID" 2>/dev/null; then
               echo "app exited before the 30 s mark (native) — boot log:"
@@ -574,7 +613,7 @@ jobs:
           # Tear down the native instance cleanly first — the single-instance
           # guard must not redirect this boot to a dying process.
           pkill -f "$APP/Contents/MacOS" 2>/dev/null || true
-          for i in $(seq 1 10); do
+          for _ in $(seq 1 10); do
             pgrep -f "$APP/Contents/MacOS" >/dev/null 2>&1 || break
             sleep 1
           done
@@ -583,7 +622,7 @@ jobs:
           echo "launching $BIN (Intel slice under Rosetta)"
           arch -x86_64 "$BIN" > /tmp/nvoos-boot-rosetta.log 2>&1 &
           BOOT_PID=$!
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             sleep 1
             if ! kill -0 "$BOOT_PID" 2>/dev/null; then
               echo "app exited before the 30 s mark (rosetta) — boot log:"

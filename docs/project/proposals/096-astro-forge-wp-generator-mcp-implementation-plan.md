@@ -12,7 +12,7 @@
 
 ## 1. File map
 
-```
+```text
 examples/nvoos-astro-forge/
   package.json                # SDK v2, octokit, sanitize-html, zod; scripts: build/lint/test/e2e/forge
   src/

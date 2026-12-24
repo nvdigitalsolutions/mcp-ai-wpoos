@@ -238,4 +238,55 @@ describe('site MCP conformance', () => {
 		expect(doc.authorization_servers).toEqual(['https://as.example']);
 		expect(doc.bearer_methods_supported).toEqual(['header']);
 	});
+
+	it('answers 404 with an empty body when the operator kill-switch disables the endpoint', async () => {
+		const { origin, prm } = await start({ ...PUBLIC_READ, NVOOS_MCP_ENABLED: '0' });
+		expect(prm).toBeUndefined();
+		const response = await fetch(`${origin}/mcp`, {
+			method: 'POST',
+			headers: modernHeaders('tools/list'),
+			body: JSON.stringify(modernBody('tools/list', undefined)),
+		});
+		expect(response.status).toBe(404);
+		expect(await response.text()).toBe('');
+	});
+
+	it('narrows tools/list to the NVOOS_MCP_TOOLS allowlist without widening access', async () => {
+		const { origin } = await start({
+			...PUBLIC_READ,
+			NVOOS_MCP_TOOLS: 'site_status,eca_list',
+		});
+		const { status, body } = await rpc(origin, 'tools/list');
+		expect(status).toBe(200);
+		const names = ((body.result?.tools as Array<{ name: string }>) ?? []).map((tool) => tool.name);
+		expect(names).toEqual(['site_status', 'eca_list']);
+
+		// A tool the allowlist excludes is rejected as unknown at HTTP 200.
+		const excluded = await rpc(origin, 'tools/call', { arguments: {} }, 'eca_get');
+		expect(excluded.status).toBe(200);
+		expect(excluded.body.error?.code).toBe(-32601);
+
+		// A write tool is still denied by scope (allowlist never widens access):
+		// the scope challenge fires before the allowlist check.
+		const write = await rpc(origin, 'tools/call', { arguments: {} }, 'rebuild_trigger');
+		expect(write.status).toBe(401);
+	});
+
+	it('rejects an allowlist-excluded tool for a scope-satisfying principal with -32601', async () => {
+		const { origin } = await start({
+			...WRITE_READ_AUTH,
+			NVOOS_MCP_TOOLS: 'site_status,eca_list',
+		});
+		// The `ops` token has mcp:write, so scope passes — but rebuild_trigger is
+		// not in the allowlist, so it is rejected as an unknown tool at HTTP 200.
+		const { status, body } = await rpc(
+			origin,
+			'tools/call',
+			{ arguments: {} },
+			'rebuild_trigger',
+			'nvoos_mcp_ops_write-secret'
+		);
+		expect(status).toBe(200);
+		expect(body.error?.code).toBe(-32601);
+	});
 });

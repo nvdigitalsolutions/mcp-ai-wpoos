@@ -234,7 +234,7 @@ Add an "Owns / must not own" table to `addons/pro/includes/tools/crm/README.md` 
 
 **New engine:** `WP_MCP_AI_CRM_Import_Gate` (class file under `crm/profile/`). It is deterministic, takes **no** model call, and returns one decision per row:
 
-```
+```text
 decide( array $row, array $context ): array
   disposition: store | skip_non_buyer | skip_excluded | skip_duplicate | skip_suppressed | review
   fit_status:  fit | marginal | unfit | unknown
@@ -297,7 +297,7 @@ Reuse `WP_MCP_AI_CRM_Identity::find_lead_by_email()` and the existing phone look
 
 Replace the boolean-only check with a **status contract**:
 
-```
+```text
 WP_MCP_AI_CRM_Suppression::status( string $identifier, string $channel ): string
   → 'clear' | 'suppressed' | 'unknown'
 ```

@@ -1318,14 +1318,14 @@ The phased approach allows for incremental value delivery, risk mitigation, and 
 ## References
 
 1. DeepSeek V4 Technical Overview
-2. Current NV oOS Orchestration Architecture ([docs/architecture/orchestration/ORCHESTRATION-LAYER-ARCHITECTURE.md](../architecture/orchestration/ORCHESTRATION-LAYER-ARCHITECTURE.md))
-3. NV oOS Roadmap ([docs/ROADMAP.md](../ROADMAP.md))
+2. Current NV oOS Orchestration Architecture ([docs/architecture/orchestration/ORCHESTRATION-LAYER-ARCHITECTURE.md](../../developer/architecture/orchestration/ORCHESTRATION-LAYER-ARCHITECTURE.md))
+3. NV oOS Roadmap ([docs/ROADMAP.md](../../ROADMAP.md))
 4. Multi-Agent Orchestration Research (Milvus.io, DeepWiki)
 5. MCP Specification 2024-11-05
 
 ## Appendix A: Architecture Diagrams
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │                  Enhanced Orchestration Layer                    │
 ├─────────────────────────────────────────────────────────────────┤

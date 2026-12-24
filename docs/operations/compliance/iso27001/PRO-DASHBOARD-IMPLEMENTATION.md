@@ -181,7 +181,7 @@ add_filter( 'wp_mcp_ai_pro_dashboard_available', '__return_true' );
 
 ### File Structure
 
-```
+```text
 includes/admin/
 ├── class-wp-mcp-ai-pro-dashboard.php      (20.5KB)
 └── class-wp-mcp-ai-pro-dashboard-rest.php (11.4KB)
@@ -199,24 +199,24 @@ docs/compliance/iso27001/
 ### REST API Endpoints
 
 #### Compliance Status
-```
+```text
 GET /wp-json/mcp-ai/v1/pro/compliance/status
 ```
 Returns current compliance percentage, control counts, certification status.
 
 #### Controls Management
-```
+```text
 GET /wp-json/mcp-ai/v1/pro/controls?category=A.5&status=implemented
 ```
 List and filter ISO 27001 controls.
 
-```
+```text
 PUT /wp-json/mcp-ai/v1/pro/controls/{id}
 ```
 Update control status (Pro only).
 
 #### Report Generation
-```
+```text
 POST /wp-json/mcp-ai/v1/pro/reports/generate
 {
   "type": "pdf",
@@ -226,19 +226,19 @@ POST /wp-json/mcp-ai/v1/pro/reports/generate
 Generate compliance reports (Pro only).
 
 #### Risk Register
-```
+```text
 GET /wp-json/mcp-ai/v1/pro/risks
 ```
 Access complete risk register with scores and treatments.
 
 #### Security Events
-```
+```text
 GET /wp-json/mcp-ai/v1/pro/events?limit=10
 ```
 Retrieve recent security events and incidents.
 
 #### Framework Status
-```
+```text
 GET /wp-json/mcp-ai/v1/pro/frameworks
 ```
 Multi-framework compliance status (ISO 27001, SOC 2, HIPAA, GDPR).

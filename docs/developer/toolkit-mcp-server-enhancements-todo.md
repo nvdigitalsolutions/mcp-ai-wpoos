@@ -1,3 +1,11 @@
+# Pro Toolkit MCP Server Settings Enhancement — Remaining TODO Items
+
+Backlog of the remaining work for the "enhance all pro toolkit
+MCP server / settings pages like the CRM enhancements" initiative. The notes
+are kept as PHP comments so they can be lifted directly into the toolkit
+settings classes.
+
+```php
 <?php
 /**
  * Pro Toolkit MCP Server Settings Enhancement — Remaining TODO Items
@@ -206,3 +214,4 @@
 // F.1 — Audit nonce/authorization patterns.
 // F.2 — Token scoping (read-only, tools-only, specific-tool-allowlist).
 // F.3 — Configuration change audit trail.
+```

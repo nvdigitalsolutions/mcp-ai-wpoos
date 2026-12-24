@@ -7,7 +7,7 @@ metadata:
   plugin: mcp-ai-wpoos
   plugin-version: "1.2.11"
   plugin-version-tested: "1.2.11"
-  last-updated: "2026-12-11"
+  last-updated: "2026-12-24"
 ---
 
 # NV oOS WordPress.org Submission — Readiness Playbook
@@ -79,6 +79,7 @@ Classes 14–20 were added from the media-studio 1.0.0 wp.org first review
 | 18 | **Unnecessary core admin include** | `require_once ABSPATH . 'wp-admin/includes/file.php'` for `wp_upload_bits()` | delete; keep only includes whose function lives there (`image.php` for attachment metadata) |
 | 19 | **Outbound step defaults ON** | AI alt text / remote enrichment runs unless the caller opts out | opt-in by default; update REST schema, service, Pro callers and the readme |
 | 20 | **Dynamic gettext in registries** | `__( $row['label'], 'slug' )` | literal `labels()` map keyed by id; never `__()` a variable |
+| 21 | **Nested interactive elements** (`<button>` in `<button>`, `<a>` in `<a>`, `<button>` in `<a>`) | browser ejects the inner element, so a delegated handler scoped to the parent never fires; controls dead in a real browser while phpcs/PCP/`php -l`/PHPUnit stay green | use a non-interactive container (`<div role="group">`, `<span>`) for the wrapper; probe `document.querySelectorAll('#parent [data-action]').length` > 0 |
 
 Fast triage of the code-level ones:
 
@@ -100,13 +101,16 @@ grep -rnE "function [a-zA-Z_]+\([^)]*[A-Za-z_]+ \$[a-zA-Z_]+ *= *null" includes/
 grep -rn "wp-admin/includes/file.php" includes/ --include="*.php"         # 18
 grep -rn "'default' *=> *true" includes/ --include="*.php"               # 19
 grep -rnE "(^|[^a-zA-Z_])(__|_e|_x|esc_html__|esc_attr__)\(\s*\$" includes/  # 20
+grep -rnE "<button[^>]*>.*<button|<a [^>]*>.*<a |<a [^>]*>.*<button" includes/ --include="*.php"  # 21
 ```
 
 **Four of these are invisible to PCP *and* to a green suite** (1, 2, 11 and
-13), and they are the ones that broke shipped features. If a plugin stores
-HTML in a post type, shows success/error messages after `admin-post.php`,
-swaps another plugin's hooks, or validates URL-bearing HTML, write the Docker
-tests for those **before** the first review upload — not after.
+13) — plus class 21 (invalid DOM nesting), which a real browser silently
+"fixes" by ejecting the inner control. They are the ones that broke shipped
+features. If a plugin stores HTML in a post type, shows success/error messages
+after `admin-post.php`, swaps another plugin's hooks, renders nested
+interactive markup, or validates URL-bearing HTML, write the Docker tests for
+those **before** the first review upload — not after.
 
 ## The 18 official wp.org guidelines (with repo mapping)
 
@@ -393,7 +397,7 @@ submission track, NOT something to allowlist. The docs-hub ZIP is clean
 
 | Code | Verdict | Handling |
 |---|---|---|
-| `PluginCheck.CodeAnalysis.Offloading.OffloadedContent` | False positive | Allowlist — flags literal `raw.githubusercontent.com` hosts in the SSRF-hardened, host-allowlisted remote fetcher (disclosed in `readme.txt == External Services ==`). On docs-hub 0.5.2/0.5.3 the rows come from `blueprints/seed-content.php` (the Playground demo seed) — the PCP staging includes `blueprints/`, the real ZIP excludes it, so those rows never ship |
+| `PluginCheck.CodeAnalysis.Offloading.OffloadedContent` | False positive | Allowlist — flags literal `raw.githubusercontent.com` hosts in the SSRF-hardened, host-allowlisted remote fetcher (disclosed in `readme.txt == External Services ==`). On docs-hub 0.5.2/0.5.3 the rows come from `blueprints/seed-content.php` (the Playground demo seed) — the PCP staging includes `blueprints/`, the real ZIP excludes it, so those rows never ship. On 0.17.1 the three rows are the settings help text (`class-nvoos-docs-hub-settings.php:2476`) and the `ALLOWED_HOSTS` const + raw-URL build (`class-nvoos-docs-hub-remote-repo.php:50,202`). **Do not obfuscate the host literal** (split/`implode`/base64) to silence the sniff — allowlist it and disclose; reviewers read obfuscation as dodging the check |
 | `WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedTraitFound` | Intentional (docs-hub) | Warning only — the `WP_MCP_AI_Inline_Async_Tick_Trait` stub must carry the BASE plugin's trait name so the real trait replaces it when NV oOS is active |
 | `WordPress.WP.I18n.TextDomainMismatch` | Real blocker (base) | Text domain must equal the wp.org slug/dir name; the repo domain is `mcp-ai-wpoos`. Needs the slug migration track — do not allowlist |
 | `no_plugin_readme` | Real or mount artifact | readme.txt must sit at the ZIP root. If it does and PCP still fires, suspect the bind-mount truncation (pitfall 5) |
@@ -402,6 +406,7 @@ submission track, NOT something to allowlist. The docs-hub ZIP is clean
 | `mismatched_plugin_name` | Warning | The readme `=== Title ===` must equal the plugin header `Plugin Name` exactly. A marketing suffix (“— Brand Tokens & Emails”) triggers it; keep the short name in both |
 | `plugin_header_tested_up_to_not_allowed` | ERROR | Declare `Tested up to` **only in readme.txt**, never in the plugin header. PCP errors on the duplicate |
 | `upgrade_notice_limit` | Warning | Each version's `== Upgrade Notice ==` entry must be ≤300 characters. Long migration notes belong in the Changelog |
+| `readme_parser_warnings_trimmed_section_description` | Warning — **visible to committers on the wp.org #developers page**, but not an error | The wp.org readme parser truncates every section at **2,500 characters** (except `== Frequently Asked Questions ==` and `== Changelog ==`, which get 5,000). The admin notice says "2,500 words" — it is **characters**. Fix: keep `== Description ==` under 2,500 chars; moving prose to another section does not help (every section is capped). Verify with a regex length count (`== Description ==(.*?)\n== Installation ==`), not the API `sections.description` length — the API renders the whole untruncated text so it will look fine. Hit on docs-hub 0.17.0 (6,278 chars → 2,464, SVN r3880900, 2026-12-21). Same cap applies to `== Privacy ==`, `== External Services ==`, etc. |
 | `DiscouragedFunctions.load_plugin_textdomainFound` | Warning | Omit `load_plugin_textdomain()` for wp.org-hosted plugins; WP auto-loads language packs. Keep it only for non-standard `Domain Path`s |
 | `hidden_files` | ERROR | No dotfiles in the ZIP. `languages/.gitkeep` is the classic offender — add it to `.distignore`, `.gitattributes` (`export-ignore`) and the staging tar excludes |
 | `WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound` | Warning | Hook names must derive from the plugin prefix/slug (`nvoos_nds_*`), not a short abbreviation (`nds_*`). Rename before the first wp.org release |
@@ -666,6 +671,17 @@ Run these against the BUILT ZIP / its extracted tree, never the working copy:
 4. **Version sweep on EVERY increment**, including patch versions created by a
    feature commit: header, constant, `Stable tag`, changelog, POT, and the
    `.wordpress-org/README.md` runbook examples.
+   **The constant and POT drift in practice** — content-graph 1.1.0 shipped
+   with `NVOOS_CONTENT_GRAPH_VERSION` still at `1.0.13` and
+   `Project-Id-Version: … 1.0.13` while the header and `Stable tag` were 1.1.0;
+   no gate compares them. Sweep once with a grep before tagging:
+   `grep -rn "<VERSION_CONSTANT>\|Version:\|Stable tag\|Project-Id-Version"`
+   over the plugin + readme + `.pot` + `.wordpress-org/README.md`.
+   A plugin with no pot script regenerates via `wp i18n make-pot` (Docker
+   `wordpress:cli-php8.2`); confirm msgid count never drops.
+   Adding a file to `.distignore` is a **tri-sync** job too — mirror it in the
+   build script's rsync `--exclude` list and the CI workflow's rsync list
+   (e.g. `changelog.txt`).
 5. **PHP 8.4 deprecation lint** — `php:8.4-cli` over every shipped `.php`, fail
    on any `Deprecated:` output. This is the only gate that catches implicit
    nullables; 8.2/8.3 lint and PCP are silent about them.
@@ -872,6 +888,22 @@ purpose: it is the **source** repo. The installable ZIP is still built from
 | A public GitHub release/tag already exists for that version | **Bump** (1.0.0 → 1.0.1). Two different artifacts must never share one version |
 | wp.org already approved / SVN `tags/<v>` exists | **Bump** — SVN tags are immutable; a new ZIP needs a new tag and a new `Stable tag` |
 
+**Bump choreography (docs-hub 0.17.0 → 0.17.1, 2026-12-21):** the version
+number lives in the plugin header `Version:`, `NVOOS_DOCS_HUB_VERSION`, and
+readme `Stable tag`, plus an `== Changelog ==` entry and an `== Upgrade Notice ==`
+entry (≤300 chars) — and `CHANGELOG.md`. Also bump the POT header
+(`Project-Id-Version` changes when the plugin header does; regenerate AFTER
+the bump), rebuild the SPA dist, rebuild the ZIP AFTER the POT regen, then
+`svn copy trunk tags/<v>` + commit trunk/tag/assets together. A ZIP built
+before the POT regen still carries the old `Project-Id-Version`. The live
+0.17.1 tag was released r3880937; the API reports the new version within
+minutes of the import (poll the plugin-info API).
+
+**A shipped UI bug in an already-tagged release still gets a bump**
+(docs-hub 0.17.1: react-markdown v10 flattened callouts to plain divs and
+routed inline code through the block `CodeBlock`). Do not silently amend a
+tagged SVN copy; bump, changelog, fix, release.
+
 Before re-uploading, keep the artifact manifest honest: `Size`, `SHA-256` and
 the validation table in the submission pack must describe the **exact** ZIP
 being uploaded (`sha256sum dist/<slug>-<v>.zip`). A reviewer comparing bytes
@@ -1040,6 +1072,14 @@ Layout mirrors `plugins/nvoos-content-graph/.wordpress-org/`:
   trunk-only readme edit (new FAQ entry, caption tweak) does not surface on
   the plugin page until the next tagged release. Confirm by diffing the
   page's last FAQ against `trunk/readme.txt` and `tags/<stable>/readme.txt`.
+- **A readme fix to a shipped release must land in BOTH `trunk/readme.txt`
+  and `tags/<stable>/readme.txt` in the same SVN commit.** The directory reads
+  the stable-tag copy, so a trunk-only readme edit (the 2,500-char Description
+  trim, a FAQ correction) does not clear the import warning on the plugin page
+  until the next tag. Committed both on docs-hub 0.17.0 (SVN r3880900,
+  2026-12-21). The `#developers` import-warning notice is computed at import
+  time — it clears on the next import, not immediately; verify the tag copy
+  with `svn cat https://plugins.svn.wordpress.org/<slug>/tags/<ver>/readme.txt`.
 - **Adding screenshots does not invalidate the plugin-info cache.** The
   authoritative source is
   `https://api.wordpress.org/plugins/info/1.2/?action=plugin_information&request[slug]=<slug>`:
@@ -1068,7 +1108,15 @@ Templates in `bin/`: `capture-nvoos-content-graph-screenshots.js` (origin),
    in 20–60s (`setDefaultTimeout(240000)`).
 3. Element captures for settings widgets; viewport/fullPage for the frontend.
 4. Verify with a pixel-level QA pass (sub-agent can decode text/layout
-   without vision) before committing.
+   without vision) before committing. **Look at the rendered text, not just
+   the layout** — a screenshot pass is how the 0.17.0 docs-hub react-markdown
+   regression was caught: `:::note` callout bodies rendered as dark code
+   panels showing `:::note` literally, and inline `` `code` `` became a block
+   `CodeBlock`. react-markdown v10 no longer passes `inline` to the `code`
+   component and no longer preserves `node.data.directiveName` through
+   remark-rehype into the `div` component: detect inline by the missing
+   `language-` class + no trailing newline, and read the `data-directive`
+   prop (`hProperties`) for directives. Fixed in docs-hub 0.17.1 (PR #9077).
 
 ### Asset sizes and the scripted icon/banner pipeline (verified 2026-12-11)
 
@@ -1090,6 +1138,41 @@ Templates in `bin/`: `capture-nvoos-content-graph-screenshots.js` (origin),
   outside the repo); never in the ZIP.
 - Captions in `readme.txt` pair with the file ordinals — no gaps, no extra
   lines (see the contract above).
+
+### Recolouring an existing listing set to a new brand palette (verified 2026-12-24)
+
+When the listing art is on the wrong palette but the capture environment is
+gone (the QA container was torn down, the shared site moved on), you do not
+need to re-shoot: **hue-rotate the warm family in place, keeping S and V**.
+Text, the contrast ratios and the layout survive untouched because only the
+hue changes.
+
+- **Recolour the demo document, not the chrome.** The Media Studio screenshots
+  are plain WordPress admin grey; the brand colour lives in the *demo
+  document* (bottle still, backdrop) and in the Brand Lock palette swatches.
+  Don't try to rebrand WordPress admin chrome.
+- **Hue band:** target the warm family, `hue 0.02–0.17` plus `h ≥ 0.94`
+  (terracotta → cream), then `colorsys.hsv_to_rgb(target_hue + (hue - 0.08)
+  * 0.35, sat, val)`. Rotate around the band centre, not flat, so the gradient
+  and anti-aliased edges stay smooth.
+- **Carve out the semantic swatches.** The warning orange (`#ff9800`, hue
+  ~0.08, high saturation) and the Success green (`#4c6b3c`) sit in or beside
+  the band and get wrongly tinted blue if you don't exclude them (`s > 0.40`
+  is a good guard for the warning swatch). Check the Brand Lock palette shot
+  after a recolour — it is the one screenshot where the wrong-palette pixels
+  are most visible.
+- **Keep the originals:** copy the source PNGs into
+  `assets/_originals/` and have the script read from there, so the recolour
+  is idempotent (a re-run doesn't stack rotations). Exclude `_originals/`
+  from SVN; it's a working artifact, not a listing asset.
+- **Two variants:** when producing a primary + alternate (e.g. teal and
+  `-blue`), suffix the alternate with `-blue` and list both sets in the
+  `.wordpress-org/README.md` asset table, marking the unsuffixed set as the
+  one the directory serves. Keep the caption contract on the unsuffixed set
+  only — `readme.txt` captions pair by ordinal, not filename.
+- Script names: `bin/generate-wporg-assets.py` (icon + banner, two variants)
+  and `bin/recolor-wporg-screenshots.py` (screenshots). Both are Pillow-only,
+  not shipped in the ZIP.
 
 ### Clean one-off capture environment (don't mutate the shared QA site)
 
@@ -1150,6 +1233,33 @@ Capture pitfalls (all hit in practice):
   with viewport-relative `clip` from `locator.boundingBox()`.
 - **Red error rows in listing shots** — clip admin captures to exclude
   broken-link tables (they read negatively at thumbnail size).
+- **`docker cp`/WP-CLI-created uploads are root-owned — `chown` before seeding.**
+  Running `wp eval-file` via the cli container creates
+  `wp-content/uploads/...` owned by root; the apache user then silently fails
+  `file_put_contents` (rebuild reports `success:true, pages:0`, the cache dir
+  stays empty). `docker exec nds-demo chown -R www-data:www-data
+  /var/www/html/wp-content/uploads`, and run the rebuild as `www-data` inside
+  the web container (`docker exec -u www-data nds-demo php -r '…'`).
+- **Default sources may not include `uploads`.** `get_settings()` uses
+  `uploads` only on a fresh option; after activation an option may exist with
+  the old `base,addons,root` default and a local-content rebuild indexes 0
+  pages. Set `sources => ['uploads']` on the throwaway stack and re-run
+  `NV_oOS_Docs_Hub_Rebuild_Job::run()`.
+- **Reset a stale rebuild state before the settings-page shot.** A failed
+  WP-CLI rebuild leaves `nvoos_docs_hub_rebuild_state` showing `0 / N (0%)`
+  with disabled buttons; `delete_option('nvoos_docs_hub_rebuild_state')`
+  makes the card read `done — N / N (100%)`.
+- **Hide the admin bar + notices for admin shots.** An element clip of
+  `.nvoos-dh-remote-repo-row` captured the `#wpadminbar` cutting across the
+  top, and a plugin notice added a yellow band under the title. Inject
+  `#wpadminbar { display:none !important; }` and remove
+  `.notice,.updated,.error,.update-nag` before the capture.
+- **Avoid a duplicated subtitle.** A page without frontmatter `description`
+  falls back to the first paragraph as the H1 subtitle, repeating the body.
+  Add a short `description:` to the demo frontmatter.
+- **Capture at a fresh demo with 0 broken links.** The shared QA site's
+  4,577-page / 2,254-broken-link index reads badly in a listing shot; the
+  throwaway stack's 10-page demo is the honest, clean listing.
 - **Icon/banner artwork can be scripted** — render HTML/SVG at DPR 2 and
   downscale with GD (see "Asset sizes and the scripted icon/banner
   pipeline"). Hand-drawn masters still work; a scripted render keeps the
@@ -1246,6 +1356,13 @@ taller fullPage shot:
 - `== Screenshots ==` section with `1. Alt text` lines matching
   `screenshot-{N}.png` in SVN assets; add when the PNGs land.
 - `Stable tag` must equal the plugin header `Version`; `Tested up to` latest WP.
+- **Section length caps are CHARACTERS, not words**: every readme section is
+  truncated at 2,500 chars by the wp.org parser (FAQ and Changelog get 5,000).
+  A `readme_parser_warnings_trimmed_section_description` PCP warning and the
+  "Description section is too long and was truncated" notice on the plugin's
+  `#developers` page both mean the same thing. Trim the section; do not
+  relocate the text to another capped section. Check all sections, not just
+  Description — Privacy / External Services have been over the cap too.
   `Tested up to` must be **major.minor only** (`7.1`) — when the value
   matches the latest stable, a patch-level value (`7.1.1`) is a PCP ERROR
   `invalid_tested_upto_minor` ("The version number should only include major

@@ -73,7 +73,7 @@
 
 ### 0.2 Phase dependencies
 
-```
+```text
 M0 ──► M1 ──► M2 ──► M3 ──► M4 ──► M5
                         │
                         └──► (E2E needs M2 merged; settings can trail)
@@ -541,7 +541,7 @@ export function buildViewModel(stats: BuilderStats): BuilderViewModel;
 
 ### 4.3 Component sketch
 
-```
+```text
 <Builder>
   <RunBar>                 sources · since · project · subagents · out dir · Generate/Cancel
   <Progress>               phase label · bar · done/total · elapsed
@@ -675,7 +675,7 @@ Wire into the existing `test:ui` script or a new `check:builder-types`, and into
 
 Only if G0's delta is ≤ 2 MiB:
 
-```
+```text
 # scripts/feature-union.txt
 fastconformer,parakeet,whisper,silero-vad,camera,vision,gestures,agent,mcp,snippet,snippet-onnx,document,snippet-pdf,memory,capture,builder
 ```
@@ -741,7 +741,7 @@ Keep the default-feature test job green — it is the proof that the app still b
 
 ### New
 
-```
+```text
 src-tauri/src/builder_ipc.rs
 src-tauri/tests/builder_control.rs            (optional split from builder_pipeline.rs)
 src/views/Builder.tsx
@@ -755,7 +755,7 @@ docs/project/proposals/180-cognition-builder-profile-panel-implementation-plan.m
 
 ### Changed
 
-```
+```text
 src-tauri/src/builder/mod.rs          + ~150 lines (control surface, default_out_dir)
 src-tauri/src/builder/error.rs        + Cancelled
 src-tauri/src/builder/sources/mod.rs  + cancel flag on ReadOptions (additive, default None)
@@ -774,7 +774,7 @@ docs/builder-profile.md               + Panel section
 
 ### Explicitly unchanged
 
-```
+```text
 src-tauri/src/builder/contract.rs
 src-tauri/src/builder/metrics.rs
 src-tauri/src/builder/report.rs

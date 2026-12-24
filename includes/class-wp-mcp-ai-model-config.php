@@ -305,6 +305,7 @@ class WP_MCP_AI_Model_Config {
 			$configs[ $model_id ] = array(
 				'name'                      => $name,
 				'provider'                  => isset( $model_data['provider'] ) ? $model_data['provider'] : '',
+				'modality'                  => isset( $model_data['modality'] ) ? (string) $model_data['modality'] : 'chat',
 				'tpm'                       => isset( $model_data['tpm_limit'] ) ? absint( $model_data['tpm_limit'] ) : 0,
 				'rpm'                       => isset( $model_data['rpm_limit'] ) ? absint( $model_data['rpm_limit'] ) : 0,
 				'tpd'                       => 0, // Not in CCT, calculate from TPM if needed.
@@ -574,18 +575,36 @@ class WP_MCP_AI_Model_Config {
 	/**
 	 * Get models for a specific provider from Model Config.
 	 *
+	 * Defaults to chat modality so provider default-model dropdowns never
+	 * offer non-chat models (image / video / realtime / transcribe / decision).
+	 * Pass `null` to return every modality, or a specific value to filter.
+	 *
 	 * @since 1.0.0
-	 * @param string $provider Provider slug (e.g., 'openai', 'anthropic').
+	 * @since 1.2.39 Added the $modality filter (defaults to 'chat').
+	 *
+	 * @param string      $provider Provider slug (e.g., 'openai', 'anthropic').
+	 * @param string|null $modality Modality to filter by, or null for all.
 	 * @return array Associative array of model_id => model_name.
 	 */
-	public static function get_models_by_provider( $provider ) {
+	public static function get_models_by_provider( $provider, $modality = 'chat' ) {
 		$all_configs = self::get_all_configs();
 		$models      = array();
 
 		foreach ( $all_configs as $model_id => $config ) {
-			if ( isset( $config['provider'] ) && $config['provider'] === $provider ) {
-				$models[ $model_id ] = isset( $config['name'] ) ? $config['name'] : $model_id;
+			if ( ! isset( $config['provider'] ) || $config['provider'] !== $provider ) {
+				continue;
 			}
+
+			if ( null !== $modality ) {
+				// Absent modality implies chat for backwards compatibility with
+				// custom catalog entries added via the wp_mcp_ai_model_catalog filter.
+				$entry_modality = isset( $config['modality'] ) ? $config['modality'] : 'chat';
+				if ( $entry_modality !== $modality ) {
+					continue;
+				}
+			}
+
+			$models[ $model_id ] = isset( $config['name'] ) ? $config['name'] : $model_id;
 		}
 
 		return $models;

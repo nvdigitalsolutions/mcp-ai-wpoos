@@ -3,7 +3,7 @@
  * Plugin Name: NV oOS Docs Hub
  * Plugin URI:  https://nvdigitalsolutions.com/wpoos
  * Description: React-based documentation browser for NV oOS. Discovers, indexes, and renders Markdown docs from the base plugin and every addon in a GitBook-style SPA. Shortcode [nvoos_docs] embeds it on any page.
- * Version:     0.13.0
+ * Version:     0.17.2
  * Requires at least: 6.0
  * Requires PHP: 7.4
  * Author: NV Digital Solutions
@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /** Plugin version. */
-define( 'NVOOS_DOCS_HUB_VERSION', '0.13.0' );
+define( 'NVOOS_DOCS_HUB_VERSION', '0.17.2' );
 
 /** Absolute path to this plugin file. */
 define( 'NVOOS_DOCS_HUB_FILE', __FILE__ );
@@ -124,6 +124,7 @@ if ( ! function_exists( 'fnmatch' ) ) {
 
 // Load core classes.
 require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-plugin.php';
+require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-brand.php';
 require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-remote-repo.php';
 require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-scanner.php';
 require_once NVOOS_DOCS_HUB_PATH . 'includes/class-nvoos-docs-hub-frontmatter.php';

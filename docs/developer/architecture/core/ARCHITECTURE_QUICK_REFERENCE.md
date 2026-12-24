@@ -10,13 +10,13 @@
 
 - **Full Guide**: [COPILOT_ARCHITECTURE_GUIDE.md](./COPILOT_ARCHITECTURE_GUIDE.md) (3,652 lines)
 - **Verification Report**: [ARCHITECTURE_VERIFICATION_REPORT.md](../../implementation-history/2025/summaries/ARCHITECTURE_VERIFICATION_REPORT.md)
-- **Main Documentation**: [DOCUMENTATION_INDEX.md](../../DOCUMENTATION_INDEX.md)
+- **Main Documentation**: [DOCUMENTATION_INDEX.md](../../../DOCUMENTATION_INDEX.md)
 
 ---
 
 ## 📁 File Structure (Quick Map)
 
-```
+```text
 mcp-ai-wpoos/
 ├── mcp-ai-wpoos.php           # Core plugin file (loaded by base version)
 ├── wp-mcp-ai-base.php         # Base version entry point (renamed to mcp-ai-wpoos-base.php in base distribution)
@@ -269,21 +269,21 @@ wp_mcp_ai_option_name  // snake_case with prefix
 ## 🔄 Data Flow
 
 ### Chat Request Flow
-```
+```text
 Client → REST API → Authenticator → Validator → 
 Rate Limiter → Chat Service → AI Router → AI Client → 
 Tool Service (if needed) → Response
 ```
 
 ### Tool Execution Flow
-```
+```text
 Request → Authentication → Tool Registry → 
 Capability Check → Parameter Validation → 
 Tool::execute() → Result Formatting → Response
 ```
 
 ### Settings Save Flow
-```
+```text
 Form Submit → AJAX Handler → Capability Check → 
 Section Validation → Section Sanitization → 
 Settings Repository → Database → Action Hook

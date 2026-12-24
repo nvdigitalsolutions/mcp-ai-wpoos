@@ -2912,7 +2912,7 @@ var handleParsingAllValues = (form, key, value) => {
   else form[key] = [value];
 };
 var handleParsingNestedValues = (form, key, value, state) => {
-  if (/(?:^|\.)__proto__\./.test(key)) return;
+  if (/(?:^|\.)(?:__proto__|constructor\.prototype)\./.test(key)) return;
   let nestedForm = form;
   const keys = key.split(".", 34);
   if (keys.length > 33) throwNestingLimitExceeded();
@@ -2971,14 +2971,18 @@ var getPattern = (label, next) => {
   if (match2) {
     const cacheKey = `${label}#${next}`;
     if (!patternCache[cacheKey]) {
-      if (match2[2]) patternCache[cacheKey] = next && next[0] !== ":" && next[0] !== "*" ? [
+      if (match2[2]) patternCache[cacheKey] = next === "" ? [
         cacheKey,
         match2[1],
-        new RegExp(`^${match2[2]}(?=/${next})`)
+        new RegExp(`^(?:${match2[2]})(?=/$)`)
+      ] : next && next[0] !== ":" && next[0] !== "*" ? [
+        cacheKey,
+        match2[1],
+        new RegExp(`^(?:${match2[2]})(?=/${next})`)
       ] : [
         label,
         match2[1],
-        new RegExp(`^${match2[2]}$`)
+        new RegExp(`^(?:${match2[2]})$`)
       ];
       else patternCache[cacheKey] = [
         label,
@@ -3006,7 +3010,7 @@ var tryDecode = (str, decoder) => {
 var decodeURIWithPreservedPercent = (value) => decodeURI(value.includes("%25") ? value.replace(/%25/g, "%2525") : value);
 var getPath = (request) => {
   const url = request.url;
-  const start = url.indexOf("/", url.indexOf(":") + 4);
+  const start = url.charCodeAt(0) === 47 ? 0 : url.indexOf("/", url.indexOf(":") + 4);
   let i = start;
   for (; i < url.length; i++) {
     const charCode = url.charCodeAt(i);
@@ -3886,6 +3890,14 @@ var createMountedRequest = (c, pathPrefix, routePath2) => {
   const url = new URL(rawUrl);
   url.pathname = path.replace(/[\\\t\n\r]/g, encodeURIComponent);
   if (path.includes("%")) {
+    let decoded;
+    try {
+      decoded = decodeURI(path);
+    } catch {
+    }
+    if (decoded === void 0) {
+      if (tryDecode(url.pathname, (value) => decodeURI(value.replace(/%25/g, "%2525"))) !== path) throw new HTTPException(400, { message: "Invalid mounted path" });
+    }
   }
   return new Request(url, c.req.raw);
 };
@@ -4122,7 +4134,7 @@ var Hono = class Hono2 {
       if (res) return res;
       await next();
     };
-    this.#addRoute("ALL", mergePath(path, "*"), handler);
+    this.#addRoute("ALL", /(?:^|\/)\*$/.test(path) ? path : mergePath(path, "*"), handler);
     return this;
   }
   #addRoute(method, path, handler, baseRoutePath) {
@@ -4141,7 +4153,13 @@ var Hono = class Hono2 {
     throw err;
   }
   #dispatch(request, executionCtx, env, method) {
-    if (method === "HEAD") return (async () => new Response(null, await this.#dispatch(request, executionCtx, env, "GET")))();
+    if (method === "HEAD") return (async () => {
+      const res = await this.#dispatch(request, executionCtx, env, "GET");
+      const headRes = new Response(null, res);
+      res.body?.cancel().catch(() => {
+      });
+      return headRes;
+    })();
     const path = this.getPath(request, { env });
     const matchResult = this.router.match(method, path);
     const c = new Context(request, {
@@ -4563,11 +4581,13 @@ var Node3 = class Node4 {
       curNode = child;
       if (isParam) possibleKeys.add(pattern[1]);
     }
-    curNode.#methods.push({ [method]: {
+    const methodMap = createNullObject();
+    methodMap[method] = {
       handler,
       possibleKeys: [...possibleKeys],
       score: ++order
-    } });
+    };
+    curNode.#methods.push(methodMap);
   }
   #pushHandlerSets(handlerSets, node, method, nodeParams, params) {
     for (let i = 0, len = node.#methods.length; i < len; i++) {
@@ -4611,7 +4631,7 @@ var Node3 = class Node4 {
           if (typeof pattern === "string") {
             if (pattern === "*" || part.startsWith(pattern.slice(0, -1))) {
               this.#pushHandlerSets(handlerSets, child, method, node.#params);
-              if (pattern === "*") {
+              if (pattern === "*" && part !== "") {
                 child.#params = params;
                 tempNodes.push(child);
               }
@@ -5349,11 +5369,11 @@ connectApp.post("/start", async (c) => {
     return errorResponse(400, "invalid_email", "A valid email is required.");
   }
   const site = parseHttpUrl(body.site_url);
-  const returnUrl = parseHttpUrl(body.return_url);
-  const cancelUrl = parseHttpUrl(body.cancel_url);
   if (!site) {
     return errorResponse(400, "invalid_site_url", "site_url must be an absolute http(s) URL.");
   }
+  const returnUrl = parseHttpUrl(body.return_url);
+  const cancelUrl = parseHttpUrl(body.cancel_url);
   if (!returnUrl || !cancelUrl) {
     return errorResponse(
       400,

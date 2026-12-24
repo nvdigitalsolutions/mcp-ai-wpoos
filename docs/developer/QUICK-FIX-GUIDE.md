@@ -28,7 +28,7 @@ This ensures perfect consistency between:
 ### Step 1: Verify Your Google Cloud Console Configuration
 
 Make absolutely sure the redirect URI in Google Cloud Console is **exactly**:
-```
+```text
 https://bots.nvdigital.solutions/wp-admin/admin.php?wp_mcp_ai_oauth=gmail_callback
 ```
 
@@ -64,7 +64,7 @@ If you still get `redirect_uri_mismatch`:
 1. Go to https://console.cloud.google.com/apis/credentials
 2. Click on your OAuth 2.0 Client ID
 3. Under **"Authorized redirect URIs"**, verify you have:
-   ```
+   ```text
    https://bots.nvdigital.solutions/wp-admin/admin.php?wp_mcp_ai_oauth=gmail_callback
    ```
 4. If it's wrong, fix it and **Save**
@@ -84,31 +84,31 @@ If it shows `http://` or a different domain, that's your problem! The WordPress 
 #### C. Common Mistakes to Avoid
 
 ❌ **Wrong Protocol**
-```
+```text
 http://bots.nvdigital.solutions/wp-admin/admin.php?wp_mcp_ai_oauth=gmail_callback
 ```
 ✅ Must use `https://`
 
 ❌ **Wrong Parameter Name**
-```
+```text
 https://bots.nvdigital.solutions/wp-admin/admin.php?action=gmail_callback
 ```
 ✅ Must use `wp_mcp_ai_oauth` (not `action`)
 
 ❌ **HTML Encoded Ampersand**
-```
+```text
 https://bots.nvdigital.solutions/wp-admin/admin.php?page=test&amp;oauth_handler=callback
 ```
 ✅ Must use `&` (not `&amp;`)
 
 ❌ **Extra Trailing Slash**
-```
+```text
 https://bots.nvdigital.solutions/wp-admin/admin.php/?wp_mcp_ai_oauth=gmail_callback
 ```
 ✅ No slash before the `?`
 
 ❌ **Wrong Domain**
-```
+```text
 https://nvdigital.solutions/wp-admin/admin.php?wp_mcp_ai_oauth=gmail_callback
 ```
 ✅ Must use exact domain from WordPress site URL

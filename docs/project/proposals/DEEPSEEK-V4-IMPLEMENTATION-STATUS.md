@@ -534,7 +534,7 @@ The DeepSeek V4 orchestration enhancements have a **strong foundation** with 60%
 ### Appendix A: File Inventory
 
 **Implemented Files:**
-```
+```text
 includes/agents/
 ├── class-wp-mcp-ai-agent-role-base.php (218 lines)
 ├── class-wp-mcp-ai-agent-role-planner.php (243 lines)
@@ -550,7 +550,7 @@ includes/interfaces/
 ```
 
 **Missing Files (Need Creation):**
-```
+```text
 includes/tools/
 ├── class-wp-mcp-ai-tool-create-agent-team.php (NEW)
 ├── class-wp-mcp-ai-tool-delegate-to-agent.php (NEW)
@@ -571,7 +571,7 @@ includes/tools/
 ### Appendix C: Integration Test Scenarios
 
 **Test 1: Research Team Workflow**
-```
+```text
 User Query: "Create a market analysis report on AI trends"
 → Planner (project_manager): Decomposes into research + analysis + writing
 → Executor 1 (data_scientist): Gathers data, analyzes trends
@@ -581,7 +581,7 @@ User Query: "Create a market analysis report on AI trends"
 ```
 
 **Test 2: Content Creation Team**
-```
+```text
 User Query: "Design a blog post with infographic"
 → Planner (creative_director): Plans content structure + visual
 → Executor 1 (content_writer): Writes blog post text
@@ -591,7 +591,7 @@ User Query: "Design a blog post with infographic"
 ```
 
 **Test 3: E-commerce Team**
-```
+```text
 User Query: "Optimize product listings for search"
 → Planner (ecommerce_strategist): Identifies products + optimization opportunities
 → Executor 1 (copywriter): Rewrites product descriptions

@@ -1,7 +1,7 @@
 ---
 type: Skill
 name: design-image-optimization
-description: Optimize images for web performance — format conversion (WebP, AVIF), responsive sizing, compression, background removal, lazy loading, and WordPress media library integration. Uses MCP bridge tools (resize_image, remove_background) as primary; the Design Stack media worker (Sharp) as fallback for advanced/batch processing. Use when you need to resize images for social media, convert formats for faster page loads, remove backgrounds from product photos, generate alt text, or batch-process an entire media library.
+description: Optimize images for web performance — WebP/AVIF conversion, responsive sizing, compression, background removal, lazy loading, WordPress media library. MCP bridge tools primary; Design Stack media worker fallback. Use to resize, convert formats, remove backgrounds, write alt text or batch-process.
 license: Proprietary. See LICENSE.txt
 metadata:
   type: Skill

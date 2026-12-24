@@ -26,7 +26,7 @@ This document provides end-to-end (E2E) validation procedures for the Kimi AI pr
 #### Steps:
 
 1. **Enable Kimi Provider**
-   ```
+   ```text
    WP Admin → NV oOS Settings → Connectors → Kimi
    - Check "Enable Kimi"
    - Enter API key
@@ -35,7 +35,7 @@ This document provides end-to-end (E2E) validation procedures for the Kimi AI pr
    ```
 
 2. **Create Test Assistant**
-   ```
+   ```text
    WP Admin → Assistants → Add New
    - Name: "Streaming Test Assistant"
    - Provider: "Kimi (Moonshot AI)"
@@ -49,7 +49,7 @@ This document provides end-to-end (E2E) validation procedures for the Kimi AI pr
    - Filter by "XHR" or "Fetch"
 
 4. **Test Chat Interface**
-   ```
+   ```text
    Navigate to assistant chat page (frontend)
    Type: "Tell me a short story about AI"
    Press Enter
@@ -58,12 +58,12 @@ This document provides end-to-end (E2E) validation procedures for the Kimi AI pr
 5. **Verify Streaming**
    - Look for network request to `/wp-json/mcp-ai/v1/chat`
    - Check Response Headers:
-     ```
+     ```text
      Content-Type: text/event-stream
      Cache-Control: no-cache
      ```
    - Watch for SSE data chunks:
-     ```
+     ```text
      data: {"choices":[{"delta":{"content":"Once"}}]}
      data: {"choices":[{"delta":{"content":" upon"}}]}
      data: {"choices":[{"delta":{"content":" a"}}]}
@@ -79,7 +79,7 @@ This document provides end-to-end (E2E) validation procedures for the Kimi AI pr
 - ✅ No JavaScript errors in console
 
 #### Success Criteria:
-```
+```text
 [PASS] Text appears progressively in chat window
 [PASS] SSE headers present in response
 [PASS] Response completes without errors
@@ -123,7 +123,7 @@ This document provides end-to-end (E2E) validation procedures for the Kimi AI pr
 #### Test Cases:
 
 **Case 3.1: Invalid API Key**
-```
+```text
 1. Enter invalid API key in settings
 2. Save
 3. Try to send message
@@ -133,7 +133,7 @@ This document provides end-to-end (E2E) validation procedures for the Kimi AI pr
 **Expected**: User-friendly error: "Kimi API key is not configured or invalid"
 
 **Case 3.2: Network Interruption**
-```
+```text
 1. Start a streaming request
 2. Disconnect network (or throttle to offline)
 3. Verify error handling
@@ -142,7 +142,7 @@ This document provides end-to-end (E2E) validation procedures for the Kimi AI pr
 **Expected**: Error message appears, chat UI remains functional
 
 **Case 3.3: Rate Limiting**
-```
+```text
 1. Send multiple rapid requests
 2. Check for 429 responses
 ```
@@ -160,14 +160,14 @@ This document provides end-to-end (E2E) validation procedures for the Kimi AI pr
 #### Steps:
 
 1. **Enable Tool-Aware Model**
-   ```
+   ```text
    WP Admin → Assistants → Edit
    - Select model: "kimi-k2.6" (supports tools)
    - Enable tools in "Tools" tab
    ```
 
 2. **Assign Simple Tool**
-   ```
+   ```text
    Enable tool: "get_current_time"
    Schema:
    {
@@ -178,7 +178,7 @@ This document provides end-to-end (E2E) validation procedures for the Kimi AI pr
    ```
 
 3. **Test Tool Detection**
-   ```
+   ```text
    User: "What time is it?"
    ```
 
@@ -216,7 +216,7 @@ This document provides end-to-end (E2E) validation procedures for the Kimi AI pr
 #### Steps:
 
 1. **Enable Weather Tool**
-   ```
+   ```text
    Tool: "get_weather"
    Schema:
    {
@@ -236,7 +236,7 @@ This document provides end-to-end (E2E) validation procedures for the Kimi AI pr
    ```
 
 2. **Trigger Tool Call**
-   ```
+   ```text
    User: "What's the weather in Beijing?"
    ```
 
@@ -263,7 +263,7 @@ This document provides end-to-end (E2E) validation procedures for the Kimi AI pr
 4. **Verify Tool Execution**
    - Check server logs for tool execution
    - Verify response includes tool result:
-     ```
+     ```text
      Assistant: "The weather in Beijing is sunny with a temperature of 22°C."
      ```
 
@@ -287,7 +287,7 @@ This document provides end-to-end (E2E) validation procedures for the Kimi AI pr
    - `search_web`
 
 2. **Complex Query**
-   ```
+   ```text
    User: "What's the weather in Tokyo and what time is it there?"
    ```
 
@@ -310,14 +310,14 @@ This document provides end-to-end (E2E) validation procedures for the Kimi AI pr
 #### Test Cases:
 
 **Case 4.1: Invalid Tool Arguments**
-```
+```text
 User: "Get weather for [invalid location]"
 ```
 
 **Expected**: Kimi handles error gracefully, may retry or ask for clarification
 
 **Case 4.2: Tool Execution Failure**
-```
+```text
 1. Temporarily break tool implementation
 2. Trigger tool call
 3. Verify error handling
@@ -326,7 +326,7 @@ User: "Get weather for [invalid location]"
 **Expected**: Error logged, user sees helpful message
 
 **Case 4.3: Tool Timeout**
-```
+```text
 1. Create slow tool (sleep 30s)
 2. Trigger tool call
 3. Verify timeout handling

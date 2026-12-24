@@ -7,7 +7,7 @@
 
 ## Synopsis
 
-```
+```text
 /schedule [list|show|create|pause|resume|delete|run|history] [<id>] [flags]
 ```
 

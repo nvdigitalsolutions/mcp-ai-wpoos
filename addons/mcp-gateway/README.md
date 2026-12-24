@@ -112,6 +112,7 @@ endpoint. See Proposal 206 §5.8.
 | `GET /admin/policy` | Operator token | Effective policy + quota table (read-only) |
 | `POST /admin/policy-sim` | Operator token | Replay a candidate policy against recorded calls |
 | `GET /admin/catalog` | Operator token | Fleet catalog with per-site lifecycle states |
+| `GET /admin/route` | Operator token | Resolved route ladder + breaker state (read-only) |
 | `GET /` | public | Human landing page (directory reviewers) |
 
 ## Configuration (env only)
@@ -150,6 +151,12 @@ endpoint. See Proposal 206 §5.8.
 | `SHADOW_POLICY` | no | Shadow ruleset (JSON string) — evaluated and logged, never enforced. |
 | `GEO_MAP` | no | JSON object mapping public key ids to ISO country codes (used when not behind a trusted proxy). Keys may be raw public keys or their `GATEWAY_KEY_LABELS` label / fingerprint. |
 | `GATEWAY_ADMIN_TOKEN` | no | Operator token enabling the `/admin/*` surface (inert without it). |
+| `GATEWAY_ADMIN_TOKEN_PREVIOUS` | no | Rotation overlap — previous operator token accepted during a rotation window (warns once). |
+| `GATEWAY_ROUTE_LADDER` | no | Per-tool failover: `pattern:slug>slug[?401],…` — e.g. `deep_research:site-a>site-b`. **Default off.** (Proposal 215) |
+| `GATEWAY_ROUTE_LADDER_MAX_ATTEMPTS` | no | Max candidates tried per call (default `3`). |
+| `GATEWAY_BREAKER_THRESHOLD` | no | Consecutive eligible failures before a site's breaker opens (default `5`). |
+| `GATEWAY_BREAKER_COOLDOWN_MS` | no | Open → half-open cooldown (default `30000`). |
+| `GATEWAY_RETRY_SAFE_TOOLS` | no | Glob allowlist of **idempotent** tools that may fail over on any non-policy failure even when a result was surfaced (e.g. `get_*,read_*`). Default: only transport/no-result failures are retried. Policy effects are always terminal. |
 | `AUDIT_SINK_URL` / `AUDIT_SINK_SECRET` | no | HMAC-signed webhook for governance events (deny, quota_exceeded, call_ok…). Must be set together. |
 | `SITE_LIFECYCLE` | no | Per-site catalog states: `slug-a:draft,slug-b:published` (default `published`). |
 
@@ -165,6 +172,20 @@ NVOOS_SITE_DEMO_SITE_TOKEN=op_xxxx.SECRET
 AUTH_MODE=strict
 TRUST_PROXY=1
 ```
+
+### Binding the ShedCloud shim as a site (Proposal 200)
+
+`addons/shed-client` is a stdio→HTTP shim for Shed's MCP server. It binds
+like any other site — slug `shed` → `NVOOS_SITE_SHED_*`:
+
+```env
+NVOOS_SITE_SHED_URL=http://127.0.0.1:8473/mcp
+NVOOS_SITE_SHED_TOKEN=<shim shared secret>
+GATEWAY_PUBLIC_KEYS=<key>=shed
+```
+
+Tools surface as `shed_shed_<tool>`. See `addons/shed-client/README.md` and
+`addons/shed-client/env.example` for the shim side and the write gate.
 
 ## Policy & quotas (Proposal 094)
 
@@ -241,6 +262,38 @@ recorded calls (argument keys only) and diffs it against the live policy.
   explicit safety hints.
 - v1 aggregation limitation: `resources/*` and `prompts/*` use the first
   bound site.
+
+## Route ladder & circuit breaker (Proposal 215)
+
+By default a tool name resolves to **one** site, as above. `GATEWAY_ROUTE_LADDER`
+adds an ordered candidate list so a `tools/call` can fail over to the next
+healthy site:
+
+```env
+GATEWAY_ROUTE_LADDER=deep_research:site-a>site-b,get_environment_status:site-a>site-b
+```
+
+- `pattern` is the bare upstream tool name (glob `*` allowed, most-specific wins —
+the same grammar as `TOOL_QUOTAS`). `>` separates candidates; `?401` opts in to
+failing over on an upstream `401` (default off — a 401 is a stale-credential
+fault, RFC 9110 §15.5.2).
+- **Only eligible failures fail over**: `429`, `408`, `502`, `503`, `504`, a
+transport failure, and a `401` only when opted in. `403`/`400`/policy effects
+(`-32001`/`-32002`) are terminal; a failure **after a response body began** is
+terminal too (a `tools/call` is not idempotent — RFC 9110 §9.2.2).
+- **Candidates never widen a key's reach**: a candidate is only tried when it is
+in the key's binding *and* passes policy. The ladder can pick among sites the
+key already reaches, never add one.
+- **Circuit breaker**: a site is skipped after `GATEWAY_BREAKER_THRESHOLD`
+consecutive eligible failures; `/health` reports the breaker state per public
+site, `/health/full` reports the full view. State is in-memory per process.
+- **Result metadata**: a `tools/call` response carries
+`_meta.gateway.route = { requested, used, failover, attempts }` so a client and
+a trace can see which candidate answered. `GET /admin/route` exposes the
+resolved ladder and breaker state to operators.
+- **Structured 401**: a `wp_mcp_ai_mcp_auth_required` 401 becomes
+`error.data.code = "operator_token_stale"` and emits an `auth_expired` audit
+event (gateway-ops runbook step 1, automated).
 
 ## Behavior & security
 

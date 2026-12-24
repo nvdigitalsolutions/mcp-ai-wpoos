@@ -246,7 +246,7 @@ See `class-wp-mcp-ai-tool-generate-image-alt-text.php` for a complete example of
 ## Commit Pattern
 
 Use descriptive commit messages:
-```
+```text
 Add file_id and url support to [tool-name] tool
 
 - Add WP_MCP_AI_Attachment_File_Resolver trait

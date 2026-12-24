@@ -110,7 +110,7 @@ This proposal recommends building a new **Transparency Infrastructure** across t
 
 ### 4.1 Three-Layer Transparency Infrastructure
 
-```
+```text
 ┌─────────────────────────────────────────────────┐
 │                  User-Facing Layer                │
 │  ┌──────────────┐  ┌──────────────┐              │

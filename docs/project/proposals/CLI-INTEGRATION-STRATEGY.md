@@ -30,7 +30,7 @@ You're not just looking for task planning - you want **autonomous code developme
 
 ### Three-Tier Implementation
 
-```
+```text
 ┌────────────────────────────────────────────────────────────────┐
 │                    NV oOS Pro Addon                             │
 ├────────────────────────────────────────────────────────────────┤
@@ -679,7 +679,7 @@ class WP_MCP_AI_Pro_Emergency_Controls {
 
 ### Main Dashboard Features
 
-```
+```text
 WordPress Admin → NV oOS Pro → AI Development
 
 ┌─────────────────────────────────────────────────────────────┐
@@ -729,7 +729,7 @@ WordPress Admin → NV oOS Pro → AI Development
 
 ### Live Session Monitor (Separate Page)
 
-```
+```text
 WordPress Admin → NV oOS Pro → Session Monitor → #abc123
 
 ┌─────────────────────────────────────────────────────────────┐
@@ -788,7 +788,7 @@ WordPress Admin → NV oOS Pro → Session Monitor → #abc123
 
 ### New Pro Settings Section
 
-```
+```text
 WordPress Admin → Settings → NV oOS Pro → AI Development
 
 ┌─────────────────────────────────────────────────────────────┐
@@ -937,7 +937,6 @@ wp mcp-ai pro test-cli --tool=copilot
 ```
 
 All green? You're ready to use AI Development Assistant! 🎉
-```
 
 ## Revised Implementation Timeline
 

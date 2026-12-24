@@ -1657,5 +1657,5 @@ This comprehensive enhancement proposal leverages the latest web-llm capabilitie
 **Contributors:** AI Architecture Team  
 **Related Documents:**
 - [docs/features/ai-providers/embedded/README.md](../features/ai-providers/embedded/README.md)
-- [docs/DOCUMENTATION_INDEX.md](../DOCUMENTATION_INDEX.md)
-- [docs/architecture/ARCHITECTURE.md](../architecture/ARCHITECTURE.md)
+- [docs/DOCUMENTATION_INDEX.md](../../DOCUMENTATION_INDEX.md)
+- [docs/architecture/ARCHITECTURE.md](../../developer/architecture/ARCHITECTURE.md)

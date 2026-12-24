@@ -25,7 +25,7 @@ The orchestration dashboard at **`https://bots.nvdigital.solutions/wp-admin/admi
 
 ### Dashboard Layout
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────┐
 │  DeepSeek V4 Multi-Agent Orchestration                      │
 ├──────────────────────────────────────────────────────────────┤
@@ -63,7 +63,7 @@ The orchestration dashboard at **`https://bots.nvdigital.solutions/wp-admin/admi
 
 ### Workflow States
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────┐
 │  State: INITIALIZED 🟡                                       │
 ├──────────────────────────────────────────────────────────────┤
@@ -100,7 +100,7 @@ The orchestration dashboard at **`https://bots.nvdigital.solutions/wp-admin/admi
 
 ## Complete Workflow Lifecycle
 
-```
+```text
 1. CREATE AGENT TEAM
    ↓
    AI Assistant calls: create_agent_team

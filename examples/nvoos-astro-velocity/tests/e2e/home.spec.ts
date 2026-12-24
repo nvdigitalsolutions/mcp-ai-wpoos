@@ -9,6 +9,7 @@
 // ---------------------------------------------------------------------------
 
 import { expect, test } from '@playwright/test';
+import { chooseTheme } from './theme-helpers';
 
 test.describe('home — no JS', () => {
 	test.use({ javaScriptEnabled: false });
@@ -79,11 +80,10 @@ test('footer theme badge tracks the active theme and its version', async ({ page
 	const badge = page.locator('[data-theme-badge]');
 	await expect(badge).toHaveText('Theme: light');
 
-	// Cycle light → dark (core mode, no version) → example-brand (v1.0.0).
-	const toggle = page.locator('[data-theme-toggle]');
-	await toggle.click();
+	// light → dark (core mode, no version) → example-brand (v1.0.0).
+	await chooseTheme(page, 'dark');
 	await expect(badge).toHaveText('Theme: dark');
-	await toggle.click();
+	await chooseTheme(page, 'example-brand');
 	await expect(badge).toHaveText('Theme: example-brand v1.0.0');
 });
 

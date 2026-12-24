@@ -117,7 +117,7 @@ Created a comprehensive automation suite that reduces setup time from **45 minut
 - ✅ Docker Compose configuration
 
 **Test Results:**
-```
+```text
 Total Tests: 10
 Passed:      17
 Failed:      0
@@ -206,7 +206,7 @@ If automation cannot be used, follow detailed manual instructions in `docs/scree
 
 ### Setup Script Flow
 
-```
+```text
 Start
   ↓
 Check Prerequisites (Docker, API key)
@@ -228,7 +228,7 @@ End
 
 ### Playwright Automation Flow
 
-```
+```text
 Start
   ↓
 Launch Browser (1920x1080)

@@ -1,0 +1,88 @@
+{
+  "id": "nv-oos-webui-ops",
+  "name": "NV oOS WebUI Ops",
+  "description": "NV oOS operator panel for the Hermes WebUI: a rail button + overlay that shows live WebUI/agent health, MCP server/tool counts, active profile and model, and lets you DRAFT (never auto-run) a tool prompt into the composer. Also registers the NV oOS skin. Read-only same-origin fetches only; no sidecar, no network_external.",
+  "version": "0.1.0",
+  "author": "nv-oos",
+  "assets": {
+    "scripts": [
+      "assets/nv-oos-webui-ops.js"
+    ],
+    "stylesheets": [
+      "assets/nv-oos-webui-ops.css"
+    ]
+  },
+  "capabilities": [
+    "manifest-bundle"
+  ],
+  "lifecycle": {
+    "webui_restart_required": false,
+    "sidecar_start_required": false,
+    "native_host_start_required": false,
+    "native_host_autostart": "none"
+  },
+  "screenshots": [],
+  "permissions": {
+    "webui_api": {
+      "read": [
+        "health/agent",
+        "system/health",
+        "mcp/tools",
+        "mcp/servers",
+        "profiles",
+        "profile/active",
+        "models"
+      ],
+      "write": []
+    },
+    "webui_navigation": true,
+    "dom": {
+      "owned": true,
+      "mutates_core_views": false
+    },
+    "storage": {
+      "owned": [
+        "hermes-ext-nv-oos-webui-ops"
+      ],
+      "shared_webui_keys": []
+    },
+    "loopback_sidecar": false,
+    "native_host": false,
+    "filesystem": {
+      "arbitrary": false,
+      "serves_bundled_assets": true
+    },
+    "network_external": false,
+    "registers_skin": true,
+    "drafts_composer_prompt": true,
+    "never_executes_tools": true
+  },
+  "settings_schema": [
+    {
+      "key": "show_badge",
+      "type": "boolean",
+      "label": "Show NV oOS rail button",
+      "description": "Show the NV oOS button in the WebUI rail.",
+      "default": true
+    },
+    {
+      "key": "poll_seconds",
+      "type": "integer",
+      "label": "Refresh interval (seconds)",
+      "description": "How often the open panel refreshes health and tool data (paused while the tab is hidden).",
+      "default": 30
+    },
+    {
+      "key": "default_tab",
+      "type": "enum",
+      "label": "Default tab",
+      "description": "Which tab the panel opens on.",
+      "options": [
+        { "value": "overview", "label": "Overview" },
+        { "value": "tools", "label": "Tools" },
+        { "value": "health", "label": "Health" }
+      ],
+      "default": "overview"
+    }
+  ]
+}

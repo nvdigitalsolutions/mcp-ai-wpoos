@@ -41,7 +41,7 @@ The agentic workflow enables AI assistants to autonomously execute tools in a lo
 
 ### Component Overview
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │                         Frontend                             │
 │  ┌──────────────────────────────────────────────────────┐  │
@@ -86,7 +86,7 @@ The agentic workflow enables AI assistants to autonomously execute tools in a lo
 3. **HTTP POST** → `/chat-client` endpoint
 4. **Authentication** → Nonce, bearer token, or Auth0
 5. **Agentic Loop Execution**:
-   ```
+   ```text
    iteration = 0
    while iteration < max_iterations:
        response = LLM(messages)
@@ -362,7 +362,7 @@ return 15; // Chat client default
 ```
 
 **Priority Flow:**
-```
+```text
 Per-Assistant Config (highest)
     ↓
 Admin Setting (filter_max_agentic_iterations)
@@ -410,19 +410,19 @@ vendor/bin/phpunit tests/test-agentic-workflow-tool-types.php
 ### Manual Testing
 
 1. **Basic Flow:**
-   ```
+   ```text
    User: "What's the weather in Paris?"
    Expected: Tool call to weather API, then response
    ```
 
 2. **Multi-Tool:**
-   ```
+   ```text
    User: "Get recent posts and current time"
    Expected: 2 tool calls, combined response
    ```
 
 3. **Complex Workflow:**
-   ```
+   ```text
    User: "Create a blog post about the weather in London"
    Expected: Weather lookup → Content generation → Post creation
    ```
@@ -548,10 +548,10 @@ add_action( 'wp_mcp_ai_agentic_metrics', function( $metrics ) {
 
 ## Additional Resources
 
-- [Tool Reference](../../reference/tools/tool-reference.md) - Complete list of tools (~1,747; live registry authoritative)
-- [REST API Documentation](../../reference/api/rest-api.md) - API endpoints and authentication
-- [Testing Guide](../../guides/developer/testing/TESTING-CHAT-OPTIMIZATIONS.md) - Performance testing
-- [Quick Reference](../../QUICK_REFERENCE.md) - Common tasks
+- [Tool Reference](../../../reference/tools/tool-reference.md) - Complete list of tools (~1,747; live registry authoritative)
+- [REST API Documentation](../../../reference/api/rest-api.md) - API endpoints and authentication
+- [Testing Guide](../../testing-docs/TESTING-CHAT-OPTIMIZATIONS.md) - Performance testing
+- [Quick Reference](../../../QUICK_REFERENCE.md) - Common tasks
 
 ---
 

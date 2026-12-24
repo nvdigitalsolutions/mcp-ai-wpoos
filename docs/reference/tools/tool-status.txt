@@ -1,4 +1,8 @@
-# Tool Status Labels
+---
+title: Tool Status Map
+description: Per-tool stability labels used by the Tools Manager (stable, beta, dev, experimental, bug, deprecated).
+---
+# Tool Status Map
 #
 # This file defines status labels for tools displayed in the Tools Manager.
 # Format: tool_slug = status_label

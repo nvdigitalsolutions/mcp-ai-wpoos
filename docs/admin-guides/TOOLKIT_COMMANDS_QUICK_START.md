@@ -209,7 +209,7 @@ All commands return a consistent response structure:
 
 ### Using in Chat
 Simply type the command in the chat interface:
-```
+```text
 /content-draft --topic="My New Blog Post"
 ```
 

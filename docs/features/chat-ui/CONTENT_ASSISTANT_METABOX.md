@@ -37,7 +37,7 @@ The Content Assistant metabox provides context-aware AI assistance directly with
 
 ### File Locations
 
-```
+```text
 includes/
   metaboxes/
     class-wp-mcp-ai-content-assistant-metabox.php  # Main metabox class
@@ -273,12 +273,12 @@ add_filter( 'wp_mcp_ai_content_assistant_context_data', function( $context, $pos
 
 - [Project Management AI Assistant Metabox](../addons/pro/includes/metaboxes/) - Reference implementation
 - [Chat Interface Documentation](./CHAT_INTERFACE.md)
-- [REST API Documentation](./rest-api.md)
-- [Tool System Documentation](./tool-reference.md)
+- [REST API Documentation](../../reference/api/rest-api.md)
+- [Tool System Documentation](../../reference/tools/tool-reference.md)
 
 ## Support
 
 For issues or feature requests, see:
 - [GitHub Issues](https://github.com/nvdigitalsolutions/mcp-ai-wpoos/issues)
 - [Contributing Guidelines](../CONTRIBUTING.md)
-- [Documentation Index](./DOCUMENTATION_INDEX.md)
+- [Documentation Index](../../DOCUMENTATION_INDEX.md)

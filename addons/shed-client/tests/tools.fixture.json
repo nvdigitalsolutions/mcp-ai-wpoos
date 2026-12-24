@@ -1,0 +1,19 @@
+{
+	"_note": "Captured from the published shedcloud@0.10.0 package (src/mcp.js, tools/list) on 2026-12-22. Used by the drift gate in shed-client.test.js: the policy mirror in src/shed-tools.js must list exactly these tools. Update only when intentionally bumping SHED_VERSION.",
+	"protocolVersion": "2025-06-18",
+	"serverInfo": { "name": "shed", "version": "0.10.0" },
+	"tools": [
+		"shed_add_entries",
+		"shed_data",
+		"shed_delete",
+		"shed_deploy",
+		"shed_info",
+		"shed_init",
+		"shed_list",
+		"shed_login",
+		"shed_remove_entries",
+		"shed_share",
+		"shed_update_entry",
+		"shed_whoami"
+	]
+}

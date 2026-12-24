@@ -51,7 +51,7 @@ This architecture enables:
 
 ### Architecture Diagram
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────┐
 │                    End-User Layer                            │
 │                                                              │
@@ -602,9 +602,9 @@ The mesh request simply forwards the chat payload to the peer site's `/chat` end
 - [Simple JWT Login Integration](../../reference/api/authentication.md) - Optional JWT authentication integration
 - [Tool Reference](../../reference/tools/tool-reference.md) - All built-in tools including `query_remote_site` (800+ total; live registry is authoritative)
 - [REST API Documentation](../../reference/api/rest-api.md) - REST endpoint specifications
-- [Orchestration Layer Architecture](../../architecture/orchestration/ORCHESTRATION-LAYER-ARCHITECTURE.md) - Distributed orchestration design
+- [Orchestration Layer Architecture](../../developer/architecture/orchestration/ORCHESTRATION-LAYER-ARCHITECTURE.md) - Distributed orchestration design
 - [Remote Client Setup](../../getting-started/installation-setup/remote-client-setup.md) - Connecting external MCP clients
-- [Best Practices](../../guides/developer/best-practices/BEST_PRACTICES.md) - Usage recommendations
+- [Best Practices](../../developer/best-practices/BEST_PRACTICES.md) - Usage recommendations
 
 ---
 

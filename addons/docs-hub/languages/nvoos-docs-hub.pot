@@ -2,465 +2,1747 @@
 # This file is distributed under the GPLv3 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: NV oOS Docs Hub 0.5.3\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/plugin\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-08T14:02:29+00:00\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.12.0\n"
+"POT-Creation-Date: 2026-12-20T19:29:52+00:00\n"
+"Project-Id-Version: NV oOS Docs Hub 0.17.1\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nvoos-docs-hub\n"
 "X-Domain: nvoos-docs-hub\n"
+"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
-#: nvoos-docs-hub.php
-#: includes/admin/class-nvoos-docs-hub-settings.php:266
-#: includes/admin/class-nvoos-docs-hub-settings.php:267
+#: nvoos-docs-hub.php:3
+#: includes/admin/class-nvoos-docs-hub-settings.php:280
+#: includes/admin/class-nvoos-docs-hub-settings.php:281
+#: includes/class-nvoos-docs-hub-privacy.php:86
+#: includes/class-nvoos-docs-hub-privacy.php:102
 msgid "NV oOS Docs Hub"
 msgstr ""
 
 #. Plugin URI of the plugin
-#: nvoos-docs-hub.php
+#: nvoos-docs-hub.php:4
 msgid "https://nvdigitalsolutions.com/wpoos"
 msgstr ""
 
 #. Description of the plugin
-#: nvoos-docs-hub.php
+#: nvoos-docs-hub.php:5
 msgid "React-based documentation browser for NV oOS. Discovers, indexes, and renders Markdown docs from the base plugin and every addon in a GitBook-style SPA. Shortcode [nvoos_docs] embeds it on any page."
 msgstr ""
 
 #. Author of the plugin
-#: nvoos-docs-hub.php
+#: nvoos-docs-hub.php:9
 msgid "NV Digital Solutions"
 msgstr ""
 
 #. Author URI of the plugin
-#: nvoos-docs-hub.php
+#: nvoos-docs-hub.php:10
 msgid "https://nvdigitalsolutions.com"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:67
-msgid "Enter owner and repo first."
+#: includes/admin/class-nvoos-docs-hub-editor.php:48
+#: includes/admin/class-nvoos-docs-hub-editor.php:49
+#: includes/admin/class-nvoos-docs-hub-editor.php:216
+#: includes/admin/class-nvoos-docs-hub-settings.php:964
+msgid "Docs Editor"
 msgstr ""
 
 #. translators: Loading indicator text.
-#: includes/admin/class-nvoos-docs-hub-settings.php:69
+#: includes/admin/class-nvoos-docs-hub-editor.php:112
+#: includes/admin/class-nvoos-docs-hub-settings.php:73
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:661
 msgid "Loading…"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:70
-msgid "files found."
+#: includes/admin/class-nvoos-docs-hub-editor.php:113
+msgid "No editable pages found. Create one to get started."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:114
+msgid "Select a page or create a new one."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:115
+#: includes/admin/class-nvoos-docs-hub-editor.php:243
+msgid "New page"
+msgstr ""
+
+#. translators: Default title shown for a page without a title.
+#: includes/admin/class-nvoos-docs-hub-editor.php:117
+msgid "Untitled"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:118
+msgid "Saving…"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:119
+msgid "Saved."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:120
+msgid "Save failed."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:121
+msgid "No changes to save."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:122
+msgid "Rendering preview…"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:123
+msgid "Preview failed."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:124
+msgid "Rebuild queued"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:125
+msgid "Building documentation…"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:126
+msgid "Published. Rebuild complete."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:127
+msgid "Rebuild failed."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:128
+msgid "Restoring…"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:129
+msgid "Revision restored."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:130
+msgid "Restore this revision? The current content will be saved as a new revision first."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:131
+msgid "Restore"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:132
+msgid "Renaming…"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:133
+msgid "Page renamed."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:134
+msgid "Rename this page? The old slug is kept as a redirect alias."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:135
+msgid "View changes"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:136
+#: includes/admin/class-nvoos-docs-hub-editor.php:486
+msgid "No revisions yet."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:137
+msgid "No content issues found."
+msgstr ""
+
+#. translators: Lint severity label.
+#: includes/admin/class-nvoos-docs-hub-editor.php:139
+msgid "Errors"
+msgstr ""
+
+#. translators: Lint severity label.
+#: includes/admin/class-nvoos-docs-hub-editor.php:141
+msgid "Warnings"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:142
+msgid "Insert image"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:143
+msgid "Insert docs image"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:144
+msgid "The media library is not available."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:145
+#: includes/admin/class-nvoos-docs-hub-editor.php:256
+msgid "Insert media"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:146
+msgid "You have unsaved changes. Continue?"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:147
+msgid "Request failed."
+msgstr ""
+
+#. translators: Diff panel title (from → to).
+#: includes/admin/class-nvoos-docs-hub-editor.php:149
+#, php-format
+msgid "Changes: %1$s → %2$s"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:150
+#: includes/class-nvoos-docs-hub-privacy.php:209
+msgid "Revision"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:151
+msgid "Current content"
+msgstr ""
+
+#. translators: 1: author display name, 2: change summary.
+#: includes/admin/class-nvoos-docs-hub-editor.php:153
+#, php-format
+msgid "%1$s — %2$s"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:154
+msgid "Enter a slug (file path) for the new page."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:155
+msgid "Enter a new slug first."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:156
+msgid "No matching pages."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:157
+msgid "not indexed yet"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:158
+msgid "No differences."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:159
+msgid "Diff truncated."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:160
+#: includes/admin/class-nvoos-docs-hub-editor.php:257
+msgid "Propose change"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:161
+msgid "Opening pull request…"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:162
+msgid "Pull request opened."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:163
+msgid "Could not open the pull request."
+msgstr ""
+
+#. translators: 1: repository owner, 2: repository name.
+#: includes/admin/class-nvoos-docs-hub-editor.php:165
+#, php-format
+msgid "Open a pull request on %1$s/%2$s with your changes? A maintainer must review and merge it — it will not be merged automatically."
+msgstr ""
+
+#. translators: 1: repository owner, 2: repository name.
+#: includes/admin/class-nvoos-docs-hub-editor.php:167
+#, php-format
+msgid "Remote page from %1$s/%2$s. Changes are submitted as a pull request and are published only after a maintainer merges it."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:168
+msgid "GitHub PR"
+msgstr ""
+
+#. translators: 1: pull request number, 2: branch name.
+#: includes/admin/class-nvoos-docs-hub-editor.php:170
+#, php-format
+msgid "Pull request #%1$s opened from branch %2$s."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:171
+msgid "View pull request"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:203
+msgid "You do not have permission to access the Docs Editor."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:204
+msgid "Forbidden"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:220
+msgid "The Docs Editor is disabled. Enable it in Settings → NV oOS Docs Hub to create and edit documentation pages."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:221
+msgid "Open settings"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:227
+msgid "Create and edit pages from the uploaded documentation source. Changes are saved as Markdown files and published by a background rebuild; drafts stay hidden from visitors."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:231
+msgid "View rebuild status"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:239
+msgid "Documentation pages"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:241
+msgid "Filter pages"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:242
+msgid "Filter pages…"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:253
+msgid "Publish"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:254
+msgid "Save draft"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:255
+#: includes/admin/class-nvoos-docs-hub-editor.php:468
+msgid "Preview"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:293
+msgid "Published"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:294
+msgid "Draft"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:295
+msgid "Deprecated"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:298
+msgid "None"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:299
+msgid "Tutorial"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:300
+msgid "How-to"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:301
+msgid "Reference"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:302
+msgid "Explanation"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:305
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:752
+msgid "Not verified"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:306
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:749
+msgid "Verified"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:307
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:751
+msgid "Outdated"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:308
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:750
+msgid "Expired"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:312
+msgid "Page details"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:315
+msgid "Title"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:320
+msgid "Description"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:325
+msgid "Slug (file path)"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:327
+msgid "Lowercase letters, digits, hyphens and slashes. For a new page this becomes the file path, e.g. guides/getting-started."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:331
+msgid "Order"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:336
+msgid "Status"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:345
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:711
+msgid "Type"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:354
+msgid "Tags (comma-separated)"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:359
+msgid "Keywords (comma-separated)"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:364
+msgid "Audience (comma-separated)"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:369
+msgid "Owner"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:374
+msgid "Verification status"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:383
+msgid "Verification expiry (YYYY-MM-DD)"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:388
+msgid "Visibility"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:389
+msgid "Hidden from navigation"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:390
+msgid "Noindex (search engines)"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:391
+msgid "Searchable in the docs site"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:395
+msgid "Search boost (0.1–10)"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:400
+msgid "Aliases (one per line)"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:416
+msgid "Content"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:417
+msgid "Markdown"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:420
+msgid "Change summary (optional)"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:435
+msgid "Rename"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:437
+#: includes/class-nvoos-docs-hub-privacy.php:203
+msgid "New slug"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:439
+msgid "Rename page"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:440
+msgid "The old slug is kept as an alias and redirects visitors to the new URL."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:454
+msgid "Content checks"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:484
+msgid "Revisions"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:485
+msgid "Each save stores the previous version (up to the configured limit). Restoring snapshots the current content first."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:489
+msgid "Changes"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:504
+#: includes/class-nvoos-docs-hub-privacy.php:176
+msgid "Created"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:505
+#: includes/class-nvoos-docs-hub-privacy.php:177
+msgid "Updated"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:506
+#: includes/class-nvoos-docs-hub-privacy.php:178
+msgid "Renamed"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:507
+#: includes/class-nvoos-docs-hub-privacy.php:179
+msgid "Restored"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:527
+msgid "Recent edits"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:530
+msgid "No edits have been recorded yet."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:536
+msgid "When"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:536
+msgid "User"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:536
+#: includes/admin/class-nvoos-docs-hub-insights.php:406
+#: includes/admin/class-nvoos-docs-hub-insights.php:467
+#: includes/admin/class-nvoos-docs-hub-settings.php:1999
+#: includes/class-nvoos-docs-hub-privacy.php:189
+msgid "Action"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:536
+#: includes/admin/class-nvoos-docs-hub-insights.php:249
+#: includes/admin/class-nvoos-docs-hub-insights.php:342
+#: includes/admin/class-nvoos-docs-hub-insights.php:404
+#: includes/admin/class-nvoos-docs-hub-insights.php:463
+#: includes/admin/class-nvoos-docs-hub-insights.php:519
+#: includes/admin/class-nvoos-docs-hub-insights.php:532
+#: includes/admin/class-nvoos-docs-hub-insights.php:545
+msgid "Page"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:536
+#: includes/class-nvoos-docs-hub-privacy.php:193
+#: includes/class-nvoos-docs-hub-renderer.php:870
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:669
+msgid "Note"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-editor.php:543
+msgid "Unknown user"
+msgstr ""
+
+#. translators: %s: new page slug.
+#: includes/admin/class-nvoos-docs-hub-editor.php:549
+#, php-format
+msgid "Renamed to %s"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:58
+#: includes/admin/class-nvoos-docs-hub-insights.php:59
+#: includes/admin/class-nvoos-docs-hub-insights.php:154
+msgid "Docs Hub Insights"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:146
+#: includes/admin/class-nvoos-docs-hub-insights.php:230
+msgid "Traffic"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:147
+#: includes/admin/class-nvoos-docs-hub-insights.php:270
+#: includes/admin/class-nvoos-docs-hub-settings.php:621
+#: includes/class-nvoos-docs-hub-router.php:226
+#: includes/class-nvoos-docs-hub-router.php:231
+#: includes/class-nvoos-docs-hub-seo.php:366
+#: includes/class-nvoos-docs-hub-seo.php:372
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:701
+msgid "Search"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:148
+#: includes/admin/class-nvoos-docs-hub-insights.php:320
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:803
+msgid "Assistant"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:149
+#: includes/admin/class-nvoos-docs-hub-insights.php:435
+msgid "Feedback"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:150
+#: includes/admin/class-nvoos-docs-hub-insights.php:498
+msgid "Content health"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:158
+msgid "Documentation analytics are disabled. Enable analytics in NV oOS Docs Hub settings to collect privacy-friendly traffic and search metrics. Content health data is still shown below."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:162
+msgid "Insights sections"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:186
+msgid "From"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:188
+msgid "To"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:190
+msgid "Filter"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:202
+msgid "Last 7 days"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:214
+msgid "Last 30 days"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:226
+msgid "Last 90 days"
+msgstr ""
+
+#. translators: 1: total views, 2: pages viewed, 3: human views, 4: agent views, 5: crawler views.
+#: includes/admin/class-nvoos-docs-hub-insights.php:236
+#, php-format
+msgid "%1$d views across %2$d pages (human %3$d, agent %4$d, crawler %5$d)."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:246
+msgid "Export events CSV"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:250
+msgid "Views"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:254
+msgid "No page views recorded in this range."
+msgstr ""
+
+#. translators: 1: searches, 2: clicks, 3: CTR %, 4: zero-result searches.
+#: includes/admin/class-nvoos-docs-hub-insights.php:276
+#, php-format
+msgid "%1$d searches, %2$d clicks (CTR %3$s%%), %4$d zero-result searches."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:285
+msgid "Export searches CSV"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:286
+msgid "Top queries"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:289
+#: includes/admin/class-nvoos-docs-hub-insights.php:305
+msgid "Query"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:290
+#: includes/admin/class-nvoos-docs-hub-insights.php:306
+msgid "Searches"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:294
+msgid "No searches recorded in this range."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:302
+msgid "Zero-result queries"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:310
+msgid "No zero-result searches in this range."
+msgstr ""
+
+#. translators: 1: answers, 2: refusals, 3: tokens, 4: up votes, 5: down votes, 6: satisfaction percentage or dash.
+#: includes/admin/class-nvoos-docs-hub-insights.php:327
+#, php-format
+msgid "%1$d answers, %2$d refusals, %3$d answer tokens, feedback %4$d up / %5$d down (satisfaction %6$s%%)."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:338
+msgid "Export assistant CSV"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:339
+msgid "Top cited pages"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:343
+msgid "Citations"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:347
+msgid "No citations recorded in this range."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:355
+msgid "Recent assistant refusals"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:358
+#: includes/admin/class-nvoos-docs-hub-insights.php:403
+#: includes/admin/class-nvoos-docs-hub-insights.php:462
+#: includes/class-nvoos-docs-hub-privacy.php:197
+msgid "Date"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:359
+msgid "Page context"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:360
+msgid "Question"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:374
+msgid "No assistant refusals recorded in this range."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:390
+msgid "Recent assistant feedback"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:405
+#: includes/admin/class-nvoos-docs-hub-insights.php:465
+#: includes/class-nvoos-docs-hub-privacy.php:151
+msgid "Rating"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:410
+msgid "No assistant feedback recorded in this range."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:423
+#: includes/admin/class-nvoos-docs-hub-insights.php:486
+#: includes/admin/class-nvoos-docs-hub-settings.php:1328
+msgid "Dismiss"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:426
+#: includes/admin/class-nvoos-docs-hub-insights.php:489
+msgid "Dismissed"
+msgstr ""
+
+#. translators: 1: total feedback, 2: up votes, 3: down votes, 4: open items.
+#: includes/admin/class-nvoos-docs-hub-insights.php:441
+#, php-format
+msgid "%1$d feedback items (%2$d up, %3$d down, %4$d open)."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:450
+msgid "Export feedback CSV"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:464
+#: includes/class-nvoos-docs-hub-privacy.php:147
+msgid "Kind"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:466
+#: includes/class-nvoos-docs-hub-privacy.php:155
+msgid "Comment"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:471
+msgid "No feedback recorded in this range."
+msgstr ""
+
+#. translators: 1: total pages, 2: expired, 3: stale, 4: unowned, 5: broken links, 6: lint errors, 7: lint warnings.
+#: includes/admin/class-nvoos-docs-hub-insights.php:505
+#, php-format
+msgid "%1$d pages: %2$d expired verification, %3$d stale, %4$d unowned, %5$d broken links, %6$d lint errors, %7$d lint warnings."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:517
+msgid "Expired verification"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:519
+msgid "Expires"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:522
+msgid "No expired pages."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:530
+msgid "Stale pages"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:532
+msgid "Age (days)"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:535
+msgid "No stale pages."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:543
+msgid "Unowned pages"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:548
+msgid "All pages have an owner."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:570
+msgid "You do not have permission to dismiss feedback."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:574
+#: includes/admin/class-nvoos-docs-hub-insights.php:598
+#: includes/rest/class-nvoos-docs-hub-editor-rest.php:146
+#: includes/rest/class-nvoos-docs-hub-rest.php:671
+#: includes/rest/class-nvoos-docs-hub-rest.php:941
+msgid "Nonce verification failed."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-insights.php:594
+msgid "You do not have permission to dismiss this notice."
 msgstr ""
 
 #: includes/admin/class-nvoos-docs-hub-settings.php:71
+msgid "Enter owner and repo first."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:74
+msgid "files found."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:75
 msgid "No Markdown files found in this ref / path."
 msgstr ""
 
 #. translators: Loading indicator text.
-#: includes/admin/class-nvoos-docs-hub-settings.php:100
+#: includes/admin/class-nvoos-docs-hub-settings.php:106
 msgid "Importing…"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:101
+#: includes/admin/class-nvoos-docs-hub-settings.php:107
 msgid "Imported. A rebuild will run automatically."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:102
+#: includes/admin/class-nvoos-docs-hub-settings.php:108
 msgid "Import failed."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:103
+#: includes/admin/class-nvoos-docs-hub-settings.php:109
 msgid "Import request failed."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:104
+#: includes/admin/class-nvoos-docs-hub-settings.php:110
 msgid "Invalid JSON file."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:161
-#: includes/admin/class-nvoos-docs-hub-settings.php:1241
-msgid "Get NV oOS Complete"
+#: includes/admin/class-nvoos-docs-hub-settings.php:111
+msgid "Testing…"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:162
-msgid "Pay"
+#: includes/admin/class-nvoos-docs-hub-settings.php:112
+msgid "Connection OK"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:163
-#: includes/admin/class-nvoos-docs-hub-settings.php:1018
-msgid "Cancel"
-msgstr ""
-
-#: includes/admin/class-nvoos-docs-hub-settings.php:164
-msgid "Close"
-msgstr ""
-
-#: includes/admin/class-nvoos-docs-hub-settings.php:165
-msgid "Payments are processed securely by Stripe. Your card never touches this server."
-msgstr ""
-
-#: includes/admin/class-nvoos-docs-hub-settings.php:166
-msgid "The payment form could not be started. Please reload the page and try again."
-msgstr ""
-
-#: includes/admin/class-nvoos-docs-hub-settings.php:167
-msgid "Loading secure payment form…"
-msgstr ""
-
-#: includes/admin/class-nvoos-docs-hub-settings.php:168
-msgid "Get the free NV oOS base version — no payment required"
-msgstr ""
-
-#: includes/admin/class-nvoos-docs-hub-settings.php:169
-msgid "NV oOS is still in active development and testing. Your purchase includes updates and email support — and is covered by our 30-day money-back guarantee."
+#: includes/admin/class-nvoos-docs-hub-settings.php:113
+msgid "Connection failed:"
 msgstr ""
 
 #: includes/admin/class-nvoos-docs-hub-settings.php:170
-msgid "One-time payment — no subscription"
+#: includes/admin/class-nvoos-docs-hub-settings.php:2184
+msgid "Get NV oOS Complete"
 msgstr ""
 
 #: includes/admin/class-nvoos-docs-hub-settings.php:171
-msgid "Introductory price — prices are subject to change."
+msgid "Pay"
 msgstr ""
 
 #: includes/admin/class-nvoos-docs-hub-settings.php:172
-msgid "VAT may be added at checkout based on your country."
+#: includes/admin/class-nvoos-docs-hub-settings.php:1927
+msgid "Cancel"
 msgstr ""
 
 #: includes/admin/class-nvoos-docs-hub-settings.php:173
-msgid "Includes 1 year of updates and email support on this site."
+msgid "Close"
 msgstr ""
 
 #: includes/admin/class-nvoos-docs-hub-settings.php:174
-msgid "Try it risk-free — 30-day money-back guarantee"
+msgid "Payments are processed securely by Stripe. Your card never touches this server."
 msgstr ""
 
 #: includes/admin/class-nvoos-docs-hub-settings.php:175
-msgid "Instant download and automatic install"
+msgid "The payment form could not be started. Please reload the page and try again."
 msgstr ""
 
 #: includes/admin/class-nvoos-docs-hub-settings.php:176
-msgid "Included in NV oOS Complete"
+msgid "Loading secure payment form…"
 msgstr ""
 
 #: includes/admin/class-nvoos-docs-hub-settings.php:177
-msgid "The full NV oOS plugin — base + Pro"
+msgid "Get the free NV oOS base version — no payment required"
 msgstr ""
 
 #: includes/admin/class-nvoos-docs-hub-settings.php:178
-msgid "1 year of updates"
+msgid "NV oOS is still in active development and testing. Your purchase includes updates and email support — and is covered by our 30-day money-back guarantee."
 msgstr ""
 
 #: includes/admin/class-nvoos-docs-hub-settings.php:179
-msgid "Email support directly from the developer"
+msgid "One-time payment — no subscription"
 msgstr ""
 
 #: includes/admin/class-nvoos-docs-hub-settings.php:180
-msgid "Access to the NV oOS ecosystem when it launches — included at no extra cost"
+msgid "Introductory price — prices are subject to change."
 msgstr ""
 
 #: includes/admin/class-nvoos-docs-hub-settings.php:181
-msgid "Your purchase directly funds the next features. Owners like you shape the roadmap — tell us what to build next."
+msgid "VAT may be added at checkout based on your country."
 msgstr ""
 
 #: includes/admin/class-nvoos-docs-hub-settings.php:182
-msgid "Share your ideas"
+msgid "Includes 1 year of updates and email support on this site."
 msgstr ""
 
 #: includes/admin/class-nvoos-docs-hub-settings.php:183
-msgid "Delivery starts immediately. By downloading, you acknowledge that you lose your EU right of withdrawal for this digital content."
+msgid "Try it risk-free — 30-day money-back guarantee"
 msgstr ""
 
 #: includes/admin/class-nvoos-docs-hub-settings.php:184
-msgid "What happens next"
+msgid "Instant download and automatic install"
 msgstr ""
 
 #: includes/admin/class-nvoos-docs-hub-settings.php:185
-msgid "A receipt is on its way to your email."
+msgid "Included in NV oOS Complete"
 msgstr ""
 
 #: includes/admin/class-nvoos-docs-hub-settings.php:186
-msgid "NV oOS Complete is installed and activated."
+msgid "The full NV oOS plugin — base + Pro"
 msgstr ""
 
 #: includes/admin/class-nvoos-docs-hub-settings.php:187
-msgid "Your license key is saved — keep it safe."
+msgid "1 year of updates"
 msgstr ""
 
 #: includes/admin/class-nvoos-docs-hub-settings.php:188
-msgid "Watch the changelog for updates — your NV oOS ecosystem access arrives with the launch, at no extra cost."
+msgid "Email support directly from the developer"
 msgstr ""
 
 #: includes/admin/class-nvoos-docs-hub-settings.php:189
+msgid "Access to the NV oOS ecosystem when it launches — included at no extra cost"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:190
+msgid "Your purchase directly funds the next features. Owners like you shape the roadmap — tell us what to build next."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:191
+msgid "Share your ideas"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:192
+msgid "Delivery starts immediately. By downloading, you acknowledge that you lose your EU right of withdrawal for this digital content."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:193
+msgid "What happens next"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:194
+msgid "A receipt is on its way to your email."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:195
+msgid "NV oOS Complete is installed and activated."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:196
+msgid "Your license key is saved — keep it safe."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:197
+msgid "Watch the changelog for updates — your NV oOS ecosystem access arrives with the launch, at no extra cost."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:198
 msgid "View changelog"
 msgstr ""
 
 #. translators: %s: support email address.
-#: includes/admin/class-nvoos-docs-hub-settings.php:192
+#: includes/admin/class-nvoos-docs-hub-settings.php:201
 #, php-format
 msgid "Questions? Email %s"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:195
+#: includes/admin/class-nvoos-docs-hub-settings.php:204
 msgid "Something went wrong. Please try again."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:196
+#: includes/admin/class-nvoos-docs-hub-settings.php:205
 msgid "Stripe failed to load. Check your network connection and try again."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:197
+#: includes/admin/class-nvoos-docs-hub-settings.php:206
 msgid "Recording your license and installing NV oOS Complete…"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:198
+#: includes/admin/class-nvoos-docs-hub-settings.php:207
 msgid "You’re all set!"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:199
+#: includes/admin/class-nvoos-docs-hub-settings.php:208
 msgid "Reload page"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:200
+#: includes/admin/class-nvoos-docs-hub-settings.php:209
 msgid "License key"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:201
+#: includes/admin/class-nvoos-docs-hub-settings.php:210
 msgid "Test mode — no real payment will be taken."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:202
+#: includes/admin/class-nvoos-docs-hub-settings.php:211
 msgid "Check again"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:203
+#: includes/admin/class-nvoos-docs-hub-settings.php:212
 msgid "Start a new purchase"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:204
+#: includes/admin/class-nvoos-docs-hub-settings.php:213
 msgid "The checkout service is unavailable right now. Redirecting you to the product page to complete your purchase…"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:205
+#: includes/admin/class-nvoos-docs-hub-settings.php:214
 msgid "Verify"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:206
+#: includes/admin/class-nvoos-docs-hub-settings.php:215
 msgid "Payment is still processing. Click Verify once it completes."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:207
+#: includes/admin/class-nvoos-docs-hub-settings.php:216
 msgid "Payment did not complete. Status: "
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:208
+#: includes/admin/class-nvoos-docs-hub-settings.php:217
 msgid "Download ZIP manually"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:209
+#: includes/admin/class-nvoos-docs-hub-settings.php:218
 msgid "I have read and agree to the Terms of Service and the Refund Policy, including the 30-day money-back guarantee."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:210
+#: includes/admin/class-nvoos-docs-hub-settings.php:219
 msgid "Terms of Service"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:211
+#: includes/admin/class-nvoos-docs-hub-settings.php:220
 msgid "Refund Policy"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:212
+#: includes/admin/class-nvoos-docs-hub-settings.php:221
 msgid "Please agree to the Terms of Service and Refund Policy to continue."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:213
+#: includes/admin/class-nvoos-docs-hub-settings.php:222
 msgid "Email for receipt and refunds"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:214
+#: includes/admin/class-nvoos-docs-hub-settings.php:223
 msgid "you@example.com"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:215
+#: includes/admin/class-nvoos-docs-hub-settings.php:224
 msgid "Please enter a valid email address for your receipt."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:216
+#: includes/admin/class-nvoos-docs-hub-settings.php:225
 msgid "Prefer to install manually? Download the ZIP and upload it via Plugins → Add New Plugin → Upload Plugin."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:217
+#: includes/admin/class-nvoos-docs-hub-settings.php:226
 msgid "Country (for VAT records)"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:218
+#: includes/admin/class-nvoos-docs-hub-settings.php:227
 msgid "Other / Non-EU"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:219
+#: includes/admin/class-nvoos-docs-hub-settings.php:228
 msgid "Street address"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:220
+#: includes/admin/class-nvoos-docs-hub-settings.php:229
 msgid "City"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:221
+#: includes/admin/class-nvoos-docs-hub-settings.php:230
 msgid "Postal code (optional)"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:222
+#: includes/admin/class-nvoos-docs-hub-settings.php:231
 msgid "EU purchases require a billing address. Please complete the address fields."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:294
+#: includes/admin/class-nvoos-docs-hub-settings.php:308
 msgid "General Settings"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:301
+#: includes/admin/class-nvoos-docs-hub-settings.php:315
 msgid "Enable Addon"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:307
+#: includes/admin/class-nvoos-docs-hub-settings.php:321
 msgid "Enable the Docs Hub documentation browser."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:313
+#: includes/admin/class-nvoos-docs-hub-settings.php:327
 msgid "Allow Public (Guest) Access"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:319
+#: includes/admin/class-nvoos-docs-hub-settings.php:333
 msgid "When enabled, the documentation browser is accessible to all visitors without logging in. Disable to require a WordPress account."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:325
+#: includes/admin/class-nvoos-docs-hub-settings.php:339
 msgid "Default Theme"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:332
+#: includes/admin/class-nvoos-docs-hub-settings.php:346
 msgid "Auto (system preference)"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:333
+#: includes/admin/class-nvoos-docs-hub-settings.php:347
 msgid "Light"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:334
+#: includes/admin/class-nvoos-docs-hub-settings.php:348
 msgid "Dark"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:341
-msgid "Enable Search"
+#: includes/admin/class-nvoos-docs-hub-settings.php:355
+msgid "Browser Layout"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:347
-msgid "Show the search box in the documentation browser."
+#: includes/admin/class-nvoos-docs-hub-settings.php:362
+msgid "Locked to the viewport (default — app shell, panes scroll)"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:353
-msgid "Enable Sidebar"
+#: includes/admin/class-nvoos-docs-hub-settings.php:363
+msgid "Bounded height (independently scrolls, capped height)"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:359
-msgid "Show the navigation sidebar."
-msgstr ""
-
-#: includes/admin/class-nvoos-docs-hub-settings.php:365
-msgid "Include per-addon README/CHANGELOG"
+#: includes/admin/class-nvoos-docs-hub-settings.php:364
+msgid "Auto (legacy page flow — host page scrolls)"
 msgstr ""
 
 #: includes/admin/class-nvoos-docs-hub-settings.php:371
-msgid "Index each addon's top-level README.md and CHANGELOG.md alongside its docs/ tree. Disable to surface only the plugin-root files."
+msgid "Theme Token Source"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:377
-msgid "Home Page Slug"
+#: includes/admin/class-nvoos-docs-hub-settings.php:378
+msgid "Auto (use Design System tokens when present)"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:383
-msgid "Slug of the page shown by default (e.g. \"readme\")."
+#: includes/admin/class-nvoos-docs-hub-settings.php:379
+msgid "Design System tokens"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:389
-msgid "GitHub Repository URL"
+#: includes/admin/class-nvoos-docs-hub-settings.php:380
+msgid "Plugin tokens only"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:395
-msgid "Base URL for \"Edit on GitHub\" links (e.g. https://github.com/org/repo/blob/main)."
+#: includes/admin/class-nvoos-docs-hub-settings.php:387
+msgid "Review Interval (days)"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:401
-msgid "Uploaded Docs Folder"
+#: includes/admin/class-nvoos-docs-hub-settings.php:393
+msgid "Pages not modified within this many days are flagged as stale by the lint engine. Default: 90."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:399
+msgid "Site Description"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:405
+msgid "Short description of this documentation site, used as a meta/llms.txt fallback."
 msgstr ""
 
 #: includes/admin/class-nvoos-docs-hub-settings.php:411
-msgid "Documentation Sources"
+msgid "Documentation Site Title"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:418
-msgid "Enabled Sources"
+#: includes/admin/class-nvoos-docs-hub-settings.php:417
+msgid "Title used for llms.txt and skill.md. Defaults to the site name followed by “Docs”."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:427
-msgid "Include .context/ Files"
+#: includes/admin/class-nvoos-docs-hub-settings.php:423
+msgid "Docs URL Base"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:433
-msgid "Include .context/*.md files. Warning: these are only visible to users with manage_options capability."
+#: includes/admin/class-nvoos-docs-hub-settings.php:429
+msgid "URL segment for pretty page URLs, Markdown exports and the llms.txt mirror (default: docs → /docs/{slug} and /docs/{slug}.md). Lowercase letters, numbers and hyphens only."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:440
-msgid "Remote Repositories"
+#: includes/admin/class-nvoos-docs-hub-settings.php:435
+msgid "Enable llms.txt"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:441
+msgid "Publish /llms.txt for AI agents and assistants."
 msgstr ""
 
 #: includes/admin/class-nvoos-docs-hub-settings.php:447
+msgid "Enable llms-full.txt"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:453
+msgid "Publish /llms-full.txt with every visible page concatenated as Markdown."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:459
+msgid "llms-full.txt Size Limit (bytes)"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:465
+msgid "Maximum size of the generated llms-full.txt (default: 2097152 = 2 MB). Requests above the limit receive HTTP 413."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:471
+msgid "Enable skill.md"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:477
+msgid "Publish /skill.md (an explicit skill.md in the uploads docs folder overrides the generated capability summary)."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:483
+msgid "Enable Docs MCP Server"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:489
+msgid "Publish the read-only Docs MCP endpoint (/mcp) and its discovery documents (/.well-known/mcp)."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:495
+msgid "Enable Search"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:501
+msgid "Show the search box in the documentation browser."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:507
+msgid "Enable Sidebar"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:513
+msgid "Show the navigation sidebar."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:519
+msgid "Include per-addon README/CHANGELOG"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:525
+msgid "Index each addon's top-level README.md and CHANGELOG.md alongside its docs/ tree. Disable to surface only the plugin-root files."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:531
+msgid "Home Page Slug"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:537
+msgid "Slug of the page shown by default (e.g. \"readme\")."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:543
+msgid "GitHub Repository URL"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:549
+msgid "Base URL for \"Edit on GitHub\" links (e.g. https://github.com/org/repo/blob/main)."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:555
+msgid "Uploaded Docs Folder"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:565
+msgid "Routing & SEO"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:572
+msgid "Pretty URLs (Route Mode)"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:578
+msgid "Serve every documentation page at a real URL (/{base}/{slug}) with server-rendered content, SEO metadata, JSON-LD, canonical sitemap entries, redirects and ETag/304 caching. Requires pretty permalinks; the shortcode, block, hash routes and embed modes keep working either way."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:584
+msgid "Default Social Image URL"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:590
+msgid "Optional absolute URL (https://…) of a default Open Graph / Twitter image used when a page has no <code>og_image</code> frontmatter value. Recommended size: 1200×630."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:596
+msgid "Organization Name"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:602
+msgid "Organization name used in schema.org JSON-LD structured data. Defaults to the site title."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:608
+msgid "Organization Logo URL"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:614
+msgid "Optional absolute URL (https://…) of the organization logo for JSON-LD. Defaults to the site icon when set."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:628
+msgid "Maximum Results"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:634
+msgid "Default maximum number of results returned by the search page and REST API (1–50, default 20)."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:640
+msgid "Typo Tolerance"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:646
+msgid "Enable bounded typo tolerance (fuzzy matching) for query terms of four or more characters. Matches at edit distance 1–2 rank below exact matches."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:652
+msgid "Search Results Page"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:658
+msgid "Show the “See all results” link in the search dropdown and expose the full search results page with filters and highlighted snippets."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:664
+msgid "Synonyms"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:671
+msgid "Optional. One rule per line in the form <code>term => synonym1, synonym2</code>. Synonyms expand a query term at reduced weight (0.7×). Frontmatter can also tune ranking: <code>boost</code> (0.1–10), <code>keywords</code> (weighted like tags) and <code>searchable: false</code> to exclude a page from search."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:678
+msgid "Documentation Sources"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:685
+msgid "Enabled Sources"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:694
+msgid "Include .context/ Files"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:700
+msgid "Include .context/*.md files. Warning: these are only visible to users with manage_options capability."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:707
+msgid "Remote Repositories"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:714
 msgid "Enable Remote Repositories"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:456
+#: includes/admin/class-nvoos-docs-hub-settings.php:723
 msgid "Public GitHub Repositories"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:479
+#: includes/admin/class-nvoos-docs-hub-settings.php:733
+msgid "Analytics & Feedback"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:740
+msgid "Enable Documentation Analytics"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:746
+msgid "Collect privacy-friendly page views, searches and agent reads (no IP addresses, user agents, cookies or persistent identifiers). Off by default."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:752
+msgid "Analytics Retention (days)"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:758
+msgid "Events and daily counters older than this many days are deleted automatically (1–365, default 90)."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:764
+msgid "Enable Feedback"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:770
+msgid "Show the “Was this page helpful?” widget and accept feedback submissions. Off by default."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:776
+msgid "Feedback Types"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:785
+msgid "Collect Feedback Email"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:791
+msgid "Allow visitors to optionally leave an email address with feedback so the team can follow up. Off by default."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:797
+msgid "Store Assistant Questions"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:803
+msgid "Opt-in: store up to 200 characters of each assistant question in the analytics events table so you can review unanswered questions. Off by default — only aggregate counts (answers, refusals, tokens, cited pages) are recorded."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:810
+msgid "AI Assistant"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:817
+msgid "Assistant Mode"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:824
+msgid "Off by default. BYO provider sends questions and documentation excerpts to the provider you configure below. NV oOS mode reuses the active NV oOS base plugin’s configured AI provider and API keys."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:830
+msgid "Provider"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:837
+msgid "OpenAI-compatible (OpenAI, LM Studio, vLLM)"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:838
+msgid "Anthropic"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:839
+msgid "Google Gemini"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:840
+msgid "Ollama (local)"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:842
+msgid "Used in BYO provider mode. The NV oOS mode uses the provider configured in the NV oOS base plugin."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:848
+msgid "Model"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:854
+msgid "Leave blank for the provider default (openai_compat: gpt-4o-mini, anthropic: claude-3-5-haiku-latest, gemini: gemini-2.0-flash, ollama: llama3.2:3b). In NV oOS mode a value here overrides the base plugin’s model."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:860
+msgid "Base URL"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:866
+msgid "Optional. HTTPS is required except for localhost / 127.0.0.1 / ::1 (local models). Defaults: openai_compat https://api.openai.com/v1, ollama http://127.0.0.1:11434. Ignored for Anthropic and Gemini."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:872
+msgid "API Key"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:881
+msgid "Starter Questions"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:888
+msgid "Optional. One suggested question per line (up to 6 lines, 160 characters each) shown as starter chips in the assistant drawer."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:894
+msgid "Support Email"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:900
+msgid "Optional. Shown when the assistant cannot answer from the docs."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:906
+msgid "Support URL"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:912
+msgid "Optional. A help-desk or contact page link shown with refusals."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:918
+msgid "Max Answer Tokens"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:924
+msgid "Maximum tokens per answer (100–2000, default 700)."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:930
+msgid "Daily Request Cap"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:936
+msgid "Site-wide daily limit on assistant questions (0 = unlimited). Requests are also limited to 20 per minute per visitor."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:942
+msgid "Request Timeout (seconds)"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:948
+msgid "Timeout for provider requests, 5–120 seconds (default 30)."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:954
+msgid "Test Connection"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:971
+msgid "Enable Docs Editor"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:977
+msgid "Allow users with the edit capability (manage_options by default) to create and edit uploaded documentation pages in wp-admin, with preview, lint, revisions, restore and rename. Off by default."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:983
+msgid "Editable Sources"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:992
+msgid "Revisions Kept per Page"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:998
+msgid "Number of revision snapshots kept for each page (1–100, default 20). Older snapshots are pruned automatically."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1005
+msgid "GitHub PR Authoring"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1012
+msgid "Enable GitHub PR Authoring"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1018
+msgid "Allow editors to propose changes to pages imported from GitHub repositories by opening pull requests. Requires the write token below. Off by default; pull requests are never merged automatically."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1024
+msgid "GitHub Write Token"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1041
+msgid "The Docs Editor adds a wp-admin screen (Settings → Docs Editor) for creating and editing documentation pages stored in the uploaded docs folder. Every save is snapshotted into the revisions store before the file is written, previews are rendered with the sanitized server-side Markdown renderer, and the index is rebuilt automatically after each change. Pages from the base plugin, addons, repository root and .context stay read-only. Pages imported from GitHub repositories can be proposed as pull requests when GitHub PR Authoring below is enabled."
+msgstr ""
+
+#. translators: %s: admin page URL for the Docs Editor.
+#: includes/admin/class-nvoos-docs-hub-settings.php:1047
+#, php-format
+msgid "Editor screen: %s"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1048
+msgid "Settings → Docs Editor"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1071
+msgid "Uploaded Docs (wp-content/uploads/nvoos-docs-hub/content/)"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1073
+msgid "Only the uploaded docs folder is writable. The base plugin docs, addon docs, repository root and .context files stay read-only. GitHub remote pages can be proposed as pull requests when GitHub PR Authoring is enabled."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1086
+msgid "GitHub PR authoring lets editors propose changes to pages imported from GitHub repositories by opening a pull request (new branch, commit and pull request) — pull requests are never merged automatically. It is off by default and requires your own write-scoped GitHub token, stored server-side in a non-autoloaded option and never sent to the browser. Requests go only to api.github.com, server-side over HTTPS, and only after an editor confirms a proposal in the Docs Editor."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1103
+msgid "A GitHub write token is configured through the NVOOS_DOCS_HUB_GITHUB_WRITE_TOKEN constant in wp-config.php. The saved option is ignored while the constant is defined."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1116
+msgid "Enter a new token to replace the saved one"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1116
+msgid "GitHub write token"
+msgstr ""
+
+#. translators: %s: masked GitHub token showing the last four characters
+#: includes/admin/class-nvoos-docs-hub-settings.php:1122
+#, php-format
+msgid "Saved token: %s. Leave blank to keep the current token."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1129
+msgid "Clear the saved GitHub write token"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1133
+msgid "Stored server-side in a non-autoloaded option and never sent to the browser. Needs write access to repository Contents and Pull requests (fine-grained token: Contents and Pull requests read/write; classic token: repo scope). You can also define the NVOOS_DOCS_HUB_GITHUB_WRITE_TOKEN constant in wp-config.php."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1148
+msgid "Off (no AI assistant)"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1149
+msgid "BYO provider (your own API key or local model)"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1152
+msgid "NV oOS base plugin (use its configured AI provider)"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1166
+msgid "An opt-in “Ask AI” assistant answers questions from your indexed documentation with citations. When enabled, each question, the current page title and the retrieved documentation excerpts are sent to the configured AI provider (server-side, over HTTPS). No question text is stored unless you enable “Store Assistant Questions” above. The assistant is off by default."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1170
+msgid "The NV oOS assistant mode is not available because the NV oOS base plugin (with its language model router) is not active. BYO provider mode works standalone."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1191
+msgid "An API key is configured through the NVOOS_DOCS_HUB_ASSISTANT_KEY constant in wp-config.php. The saved option is ignored while the constant is defined."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1204
+msgid "Enter a new key to replace the saved one"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1204
+msgid "API key"
+msgstr ""
+
+#. translators: %s: masked API key showing the last four characters
+#: includes/admin/class-nvoos-docs-hub-settings.php:1210
+#, php-format
+msgid "Saved key: %s. Leave blank to keep the current key."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1217
+msgid "Clear the saved API key"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1221
+msgid "Stored server-side in a non-autoloaded option and never sent to the browser. Leave blank for Ollama. You can also define the NVOOS_DOCS_HUB_ASSISTANT_KEY constant in wp-config.php."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1237
+msgid "Test connection"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1241
+msgid "Save your changes first, then test. Sends a one-word “ping” completion to the configured provider using the saved settings."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1261
 msgid "Welcome to NV oOS Docs Hub."
 msgstr ""
 
 #. translators: %s: absolute path to the uploads content folder.
-#: includes/admin/class-nvoos-docs-hub-settings.php:483
+#: includes/admin/class-nvoos-docs-hub-settings.php:1265
 #, php-format
 msgid "Drop Markdown files into %s, then rebuild the index to publish them. To import documentation from public GitHub repositories instead, enable Remote Repositories below."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:537
+#: includes/admin/class-nvoos-docs-hub-settings.php:1319
 msgid "Heads up:"
 msgstr ""
 
 #. translators: %s: absolute path to the uploads content folder.
-#: includes/admin/class-nvoos-docs-hub-settings.php:541
+#: includes/admin/class-nvoos-docs-hub-settings.php:1323
 #, php-format
 msgid "You are indexing only legacy local filesystem sources. Most installations should use the Uploaded docs folder instead (%s), or enable Remote Repositories above to import from GitHub."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:546
-msgid "Dismiss"
-msgstr ""
-
-#: includes/admin/class-nvoos-docs-hub-settings.php:574
+#: includes/admin/class-nvoos-docs-hub-settings.php:1356
 msgid "Permission denied."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:581
+#: includes/admin/class-nvoos-docs-hub-settings.php:1363
 msgid "No data received."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:586
+#: includes/admin/class-nvoos-docs-hub-settings.php:1368
 msgid "Invalid JSON structure."
 msgstr ""
 
 #. translators: %d: number of remote repos imported
-#: includes/admin/class-nvoos-docs-hub-settings.php:627
+#: includes/admin/class-nvoos-docs-hub-settings.php:1409
 #, php-format
 msgid "Imported %d remote repository. A rebuild will run automatically. Refresh the page to see the changes."
 msgid_plural "Imported %d remote repositories. A rebuild will run automatically. Refresh the page to see the changes."
@@ -468,17 +1750,17 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: page count, 2: broken link count
-#: includes/admin/class-nvoos-docs-hub-settings.php:667
+#: includes/admin/class-nvoos-docs-hub-settings.php:1449
 #, php-format
 msgid "Documentation rebuilt successfully. %1$d pages indexed, %2$d broken links found."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:680
+#: includes/admin/class-nvoos-docs-hub-settings.php:1462
 msgid "Documentation rebuild failed. Please check PHP error logs."
 msgstr ""
 
 #. translators: %d: number of rows dropped
-#: includes/admin/class-nvoos-docs-hub-settings.php:826
+#: includes/admin/class-nvoos-docs-hub-settings.php:1668
 #, php-format
 msgid "%d remote repository row was dropped because owner or repo was empty."
 msgid_plural "%d remote repository rows were dropped because owner or repo was empty."
@@ -486,361 +1768,571 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: number of rows, 2: example owner/repo label
-#: includes/admin/class-nvoos-docs-hub-settings.php:838
+#: includes/admin/class-nvoos-docs-hub-settings.php:1680
 #, php-format
 msgid "%1$d remote repository row (e.g. \"%2$s\") was dropped because the owner or repo name contains invalid characters. Only letters, digits, hyphens, underscores, and dots are allowed."
 msgid_plural "%1$d remote repository rows (e.g. \"%2$s\") were dropped because the owner or repo name contains invalid characters. Only letters, digits, hyphens, underscores, and dots are allowed."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:961
+#: includes/admin/class-nvoos-docs-hub-settings.php:1761
+msgid "Route mode turns each documentation page into an indexable URL with server-rendered content, metadata and structured data. The WordPress sitemap only includes documentation pages when route mode is enabled (it never emits hash fragment URLs)."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1764
+msgid "Pretty permalinks are currently disabled, so route URLs fall back to query-parameter URLs (?nvoos_docs_route=page&nvoos_docs_slug=…)."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1870
 msgid "NV oOS Docs Hub Settings"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:964
+#: includes/admin/class-nvoos-docs-hub-settings.php:1873
 msgid "Documentation Index Status"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:966
+#: includes/admin/class-nvoos-docs-hub-settings.php:1875
 msgid "Last Built:"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:971
+#: includes/admin/class-nvoos-docs-hub-settings.php:1880
 msgid "Never"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:976
+#: includes/admin/class-nvoos-docs-hub-settings.php:1885
 msgid "Total Pages:"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:980
+#: includes/admin/class-nvoos-docs-hub-settings.php:1889
 msgid "Broken Links:"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:983
+#: includes/admin/class-nvoos-docs-hub-settings.php:1892
 msgid "View details &amp; fix"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:989
+#: includes/admin/class-nvoos-docs-hub-settings.php:1898
 msgid "Rebuild status:"
 msgstr ""
 
 #. translators: 1: processed, 2: total, 3: percentage
-#: includes/admin/class-nvoos-docs-hub-settings.php:997
+#: includes/admin/class-nvoos-docs-hub-settings.php:1906
 #, php-format
 msgid "%1$d / %2$d (%3$d%%)"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1007
+#: includes/admin/class-nvoos-docs-hub-settings.php:1916
 msgid "Last error:"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1012
+#: includes/admin/class-nvoos-docs-hub-settings.php:1921
 msgid "Rebuild Documentation Index"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1015
+#: includes/admin/class-nvoos-docs-hub-settings.php:1924
 msgid "Resume"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1029
+#: includes/admin/class-nvoos-docs-hub-settings.php:1938
 msgid "Rebuild now (synchronous)"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1039
+#: includes/admin/class-nvoos-docs-hub-settings.php:1943
+msgid "Content Quality (Lint)"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1946
+msgid "Errors:"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1950
+msgid "Warnings:"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1955
+msgid "By rule:"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1966
+msgid "No lint summary yet — rebuild the documentation index to compute it."
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1969
+msgid "Run"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1969
+msgid "for item-level details, or call the admin REST endpoint"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:1979
 msgid "Broken Link Details"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1041
+#: includes/admin/class-nvoos-docs-hub-settings.php:1981
 msgid "These internal documentation links could not be resolved. Accept a suggestion to fix the link in the source file, or run a rebuild to refresh the manifest."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1046
+#: includes/admin/class-nvoos-docs-hub-settings.php:1986
 msgid "Accept All Suggestions"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1054
+#: includes/admin/class-nvoos-docs-hub-settings.php:1994
 msgid "Source Page"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1055
+#: includes/admin/class-nvoos-docs-hub-settings.php:1995
 msgid "Broken Target"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1056
+#: includes/admin/class-nvoos-docs-hub-settings.php:1996
 msgid "Best Suggestion"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1057
+#: includes/admin/class-nvoos-docs-hub-settings.php:1997
 msgid "Confidence"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1058
+#: includes/admin/class-nvoos-docs-hub-settings.php:1998
 msgid "Method"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1059
-msgid "Action"
-msgstr ""
-
-#: includes/admin/class-nvoos-docs-hub-settings.php:1105
+#: includes/admin/class-nvoos-docs-hub-settings.php:2048
 msgid "Remote source — fix in the source repository"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1108
+#: includes/admin/class-nvoos-docs-hub-settings.php:2051
 msgid "Accept fix"
 msgstr ""
 
 #. translators: %s: CLI command
-#: includes/admin/class-nvoos-docs-hub-settings.php:1125
+#: includes/admin/class-nvoos-docs-hub-settings.php:2068
 #, php-format
 msgid "To fix links interactively, run: %s"
 msgstr ""
 
 #. translators: %s: error message
-#: includes/admin/class-nvoos-docs-hub-settings.php:1147
+#: includes/admin/class-nvoos-docs-hub-settings.php:2090
 #, php-format
 msgid "Error rendering settings sections: %s"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1170
+#: includes/admin/class-nvoos-docs-hub-settings.php:2113
 msgid "Export / Import Settings"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1172
+#: includes/admin/class-nvoos-docs-hub-settings.php:2115
 msgid "Download your Docs Hub configuration as JSON or restore a previously exported file. Importing overwrites the current settings (a rebuild will be triggered automatically)."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1177
+#: includes/admin/class-nvoos-docs-hub-settings.php:2120
 msgid "Export Settings (JSON)"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1183
+#: includes/admin/class-nvoos-docs-hub-settings.php:2126
 msgid "Import Settings (JSON)"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1196
+#: includes/admin/class-nvoos-docs-hub-settings.php:2139
 msgid "Note: Exported files do NOT include Personal Access Tokens. After importing, re-enter your tokens and save. If your server runs Nginx, add a location rule to deny direct access to the cache directory:"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1234
+#: includes/admin/class-nvoos-docs-hub-settings.php:2177
 msgid "Unlock AI-powered features"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1237
+#: includes/admin/class-nvoos-docs-hub-settings.php:2180
 msgid "Install the NV oOS Complete bundle to enable semantic extraction, AI chat, embeddings, and agent memory for your documentation site. Supports 13 AI providers with a single API key."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1244
+#: includes/admin/class-nvoos-docs-hub-settings.php:2187
 msgid "Learn more"
 msgstr ""
 
 #. translators: %s: absolute path to the uploads content folder, wrapped in <code>.
-#: includes/admin/class-nvoos-docs-hub-settings.php:1332
+#: includes/admin/class-nvoos-docs-hub-settings.php:2345
 #, php-format
 msgid "Uploaded docs folder (%s) <em>(recommended)</em>"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1340
+#: includes/admin/class-nvoos-docs-hub-settings.php:2353
 msgid "Base Plugin (<code>mcp-ai-wpoos/docs/</code>)"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1341
+#: includes/admin/class-nvoos-docs-hub-settings.php:2354
 msgid "Addons (<code>addons/*/docs/</code> and <code>README.md</code>)"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1342
+#: includes/admin/class-nvoos-docs-hub-settings.php:2355
 msgid "Repository root files (<code>README.md</code>, <code>CHANGELOG.md</code>, etc.)"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1343
+#: includes/admin/class-nvoos-docs-hub-settings.php:2356
 msgid "Context files (<code>.context/*.md</code>) — only visible to manage_options users"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1366
+#: includes/admin/class-nvoos-docs-hub-settings.php:2379
 msgid "Advanced — local filesystem sources (legacy)"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1370
+#: includes/admin/class-nvoos-docs-hub-settings.php:2383
 msgid "These sources index Markdown from the local plugin install. Most installations should leave them OFF and use the Uploaded docs folder above. They are kept available for local development and monorepo setups."
 msgstr ""
 
+#: includes/admin/class-nvoos-docs-hub-settings.php:2413
+msgid "Page feedback (“Was this page helpful?”)"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:2414
+msgid "Section feedback (after level-2 headings)"
+msgstr ""
+
+#: includes/admin/class-nvoos-docs-hub-settings.php:2415
+msgid "Code block feedback"
+msgstr ""
+
 #. translators: %s: absolute path to the uploads docs folder.
-#: includes/admin/class-nvoos-docs-hub-settings.php:1403
+#: includes/admin/class-nvoos-docs-hub-settings.php:2444
 #, php-format
 msgid "Drop Markdown (<code>.md</code>) or text (<code>.txt</code>) files into %s — subfolders become sections. Rebuild the index to publish them."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1430
+#: includes/admin/class-nvoos-docs-hub-settings.php:2471
 msgid "Import Markdown from public GitHub repositories"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1434
+#: includes/admin/class-nvoos-docs-hub-settings.php:2475
 msgid "Off by default — leave it off to run the plugin 100% locally. When enabled, the plugin contacts api.github.com and raw.githubusercontent.com (server-side, over HTTPS) to fetch repository files, and only after you configure at least one repository below and trigger a rebuild. No GitHub account is required."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1452
+#: includes/admin/class-nvoos-docs-hub-settings.php:2493
 msgid "Import Markdown documentation from public GitHub repositories. Remote import is opt-in: enable it above, then add repositories below. Files are fetched from the GitHub API over HTTPS and cached locally for 24 hours. Only public repos (or private repos accessible with a Personal Access Token) are supported."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1458
+#: includes/admin/class-nvoos-docs-hub-settings.php:2499
 msgid "Pick exactly which files to index:"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1459
+#: includes/admin/class-nvoos-docs-hub-settings.php:2500
 msgid "After entering an Owner and Repository, click \"Browse files in repo…\" to load the file tree, then check the files or folders you want indexed. Switch \"File selection\" to \"Selected files / folders only\" to limit indexing to just those entries."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1482
+#: includes/admin/class-nvoos-docs-hub-settings.php:2523
 msgid "Remote import is currently disabled. Enable \"Remote Repositories\" above to add GitHub repositories."
 msgstr ""
 
 #. translators: %d: 1-based row index
-#: includes/admin/class-nvoos-docs-hub-settings.php:1516
+#: includes/admin/class-nvoos-docs-hub-settings.php:2557
 #, php-format
 msgid "NV oOS Docs Hub: remote repository row #%d was stored in an unexpected shape and has been reset to defaults. Please re-enter the values and save."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1541
+#: includes/admin/class-nvoos-docs-hub-settings.php:2582
 msgid "Owner *"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1551
+#: includes/admin/class-nvoos-docs-hub-settings.php:2592
 msgid "Repository *"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1561
+#: includes/admin/class-nvoos-docs-hub-settings.php:2602
 msgid "Branch / Tag"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1568
+#: includes/admin/class-nvoos-docs-hub-settings.php:2609
 msgid "Branch name, tag, or commit SHA. Default: HEAD (latest commit on default branch)."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1572
+#: includes/admin/class-nvoos-docs-hub-settings.php:2613
 msgid "Label"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1577
+#: includes/admin/class-nvoos-docs-hub-settings.php:2618
 msgid "e.g. My Plugin Docs"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1579
+#: includes/admin/class-nvoos-docs-hub-settings.php:2620
 msgid "Human-readable name shown in the sidebar."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1583
+#: includes/admin/class-nvoos-docs-hub-settings.php:2624
 msgid "Path prefix"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1590
+#: includes/admin/class-nvoos-docs-hub-settings.php:2631
 msgid "Optional: restrict to a subdirectory (e.g. \"docs\"). Leave blank to index the whole repo."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1594
+#: includes/admin/class-nvoos-docs-hub-settings.php:2635
 msgid "Access Token"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1599
+#: includes/admin/class-nvoos-docs-hub-settings.php:2640
 msgid "(saved — enter new value to change)"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1599
+#: includes/admin/class-nvoos-docs-hub-settings.php:2640
 msgid "Optional GitHub PAT"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1603
+#: includes/admin/class-nvoos-docs-hub-settings.php:2644
 msgid "Optional GitHub Personal Access Token. Raises the rate limit from 60 to 5000 req/hr. Required for private repositories."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1608
+#: includes/admin/class-nvoos-docs-hub-settings.php:2649
 msgid "File selection"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1616
+#: includes/admin/class-nvoos-docs-hub-settings.php:2657
 msgid "All Markdown / .txt files"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1617
+#: includes/admin/class-nvoos-docs-hub-settings.php:2658
 msgid "— index everything (with optional excludes below)."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1624
+#: includes/admin/class-nvoos-docs-hub-settings.php:2665
 msgid "Path prefix only"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1625
+#: includes/admin/class-nvoos-docs-hub-settings.php:2666
 msgid "— restrict to the \"Path prefix\" field above."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1632
+#: includes/admin/class-nvoos-docs-hub-settings.php:2673
 msgid "Selected files / folders only"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1633
+#: includes/admin/class-nvoos-docs-hub-settings.php:2674
 msgid "— pick exactly which files to index."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1638
+#: includes/admin/class-nvoos-docs-hub-settings.php:2679
 msgid "Browse files"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1643
+#: includes/admin/class-nvoos-docs-hub-settings.php:2684
 msgid "Browse files in repo…"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1648
+#: includes/admin/class-nvoos-docs-hub-settings.php:2689
 msgid "Bypass the 10-minute cache and re-fetch from GitHub"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1649
+#: includes/admin/class-nvoos-docs-hub-settings.php:2690
 msgid "Refresh"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1654
+#: includes/admin/class-nvoos-docs-hub-settings.php:2695
 msgid "Verify the owner, repo, and ref are reachable without saving"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1655
+#: includes/admin/class-nvoos-docs-hub-settings.php:2696
 msgid "Test"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1662
+#: includes/admin/class-nvoos-docs-hub-settings.php:2703
 msgid "Tree results are cached for 10 minutes. Click \"Refresh\" to bypass the cache."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1667
+#: includes/admin/class-nvoos-docs-hub-settings.php:2708
 msgid "Selected paths"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1675
+#: includes/admin/class-nvoos-docs-hub-settings.php:2716
 msgid "One repo-relative path per line. Trailing \"/\" includes everything beneath that directory. Used only when \"Selected files / folders only\" is chosen above."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1680
+#: includes/admin/class-nvoos-docs-hub-settings.php:2721
 msgid "Excluded paths"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1688
+#: includes/admin/class-nvoos-docs-hub-settings.php:2729
 msgid "Optional. One repo-relative path per line. Always applied — useful with \"All Markdown / .txt files\" mode."
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1696
+#: includes/admin/class-nvoos-docs-hub-settings.php:2737
 msgid "✕ Remove this repository"
 msgstr ""
 
 #. translators: %s: error message
-#: includes/admin/class-nvoos-docs-hub-settings.php:1709
+#: includes/admin/class-nvoos-docs-hub-settings.php:2750
 #, php-format
 msgid "Error rendering remote repository settings: %s"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1727
+#: includes/admin/class-nvoos-docs-hub-settings.php:2768
 msgid "+ Add Repository"
 msgstr ""
 
-#: includes/admin/class-nvoos-docs-hub-settings.php:1730
+#: includes/admin/class-nvoos-docs-hub-settings.php:2771
 msgid "Fetched files are cached for 24 hours. Click \"Rebuild Documentation Index\" after adding or removing repos to refresh immediately."
+msgstr ""
+
+#: includes/assistant/abstract-nvoos-docs-hub-assistant-provider.php:143
+msgid "Could not encode the assistant request."
+msgstr ""
+
+#: includes/assistant/abstract-nvoos-docs-hub-assistant-provider.php:176
+msgid "The AI provider returned a response that is too large."
+msgstr ""
+
+#: includes/assistant/abstract-nvoos-docs-hub-assistant-provider.php:189
+msgid "The AI provider returned an invalid response."
+msgstr ""
+
+#: includes/assistant/abstract-nvoos-docs-hub-assistant-provider.php:213
+msgid "The AI provider returned an empty response."
+msgstr ""
+
+#: includes/assistant/abstract-nvoos-docs-hub-assistant-provider.php:304
+msgid "The AI provider endpoint URL is invalid."
+msgstr ""
+
+#: includes/assistant/abstract-nvoos-docs-hub-assistant-provider.php:311
+msgid "The AI provider endpoint URL must not include credentials."
+msgstr ""
+
+#: includes/assistant/abstract-nvoos-docs-hub-assistant-provider.php:319
+msgid "The AI provider endpoint URL must use HTTPS."
+msgstr ""
+
+#: includes/assistant/abstract-nvoos-docs-hub-assistant-provider.php:326
+msgid "The AI provider endpoint must use HTTPS (plain HTTP is only allowed for localhost)."
+msgstr ""
+
+#: includes/assistant/abstract-nvoos-docs-hub-assistant-provider.php:346
+msgid "The AI provider did not respond in time. Please try again."
+msgstr ""
+
+#: includes/assistant/abstract-nvoos-docs-hub-assistant-provider.php:352
+msgid "The AI provider could not be reached. Please try again later."
+msgstr ""
+
+#: includes/assistant/abstract-nvoos-docs-hub-assistant-provider.php:377
+msgid "The AI provider rejected the API key. Check the assistant API key in the settings."
+msgstr ""
+
+#: includes/assistant/abstract-nvoos-docs-hub-assistant-provider.php:385
+#: includes/assistant/class-nvoos-docs-hub-assistant-provider-nvoos.php:243
+msgid "The AI provider is rate limiting requests. Please try again shortly."
+msgstr ""
+
+#: includes/assistant/abstract-nvoos-docs-hub-assistant-provider.php:392
+msgid "The AI provider rejected the request. Check the model name in the assistant settings."
+msgstr ""
+
+#: includes/assistant/abstract-nvoos-docs-hub-assistant-provider.php:399
+msgid "The AI provider is temporarily unavailable. Please try again later."
+msgstr ""
+
+#: includes/assistant/abstract-nvoos-docs-hub-assistant-provider.php:405
+msgid "The AI provider returned an unexpected error."
+msgstr ""
+
+#: includes/assistant/class-nvoos-docs-hub-assistant-provider-anthropic.php:61
+#: includes/assistant/class-nvoos-docs-hub-assistant-provider-gemini.php:55
+#: includes/assistant/class-nvoos-docs-hub-assistant-provider-openai.php:47
+#: includes/assistant/class-nvoos-docs-hub-assistant.php:198
+msgid "No API key has been configured for the documentation assistant."
+msgstr ""
+
+#: includes/assistant/class-nvoos-docs-hub-assistant-provider-nvoos.php:73
+msgid "The NV oOS provider does not make direct HTTP requests."
+msgstr ""
+
+#: includes/assistant/class-nvoos-docs-hub-assistant-provider-nvoos.php:126
+#: includes/assistant/class-nvoos-docs-hub-assistant.php:151
+msgid "The NV oOS base plugin is not active, so the NV oOS assistant mode is unavailable."
+msgstr ""
+
+#: includes/assistant/class-nvoos-docs-hub-assistant-provider-nvoos.php:160
+msgid "The NV oOS language model router is not available."
+msgstr ""
+
+#: includes/assistant/class-nvoos-docs-hub-assistant-provider-nvoos.php:192
+msgid "The NV oOS AI request failed. Please try again later."
+msgstr ""
+
+#: includes/assistant/class-nvoos-docs-hub-assistant-provider-nvoos.php:203
+msgid "The NV oOS AI provider returned an invalid response."
+msgstr ""
+
+#: includes/assistant/class-nvoos-docs-hub-assistant-provider-nvoos.php:250
+msgid "The NV oOS AI provider rejected its credentials. Check the API keys in the NV oOS settings."
+msgstr ""
+
+#: includes/assistant/class-nvoos-docs-hub-assistant-provider-nvoos.php:257
+msgid "The NV oOS AI provider rejected the request. Check the NV oOS model settings."
+msgstr ""
+
+#: includes/assistant/class-nvoos-docs-hub-assistant-provider-nvoos.php:264
+msgid "The NV oOS AI provider is not fully configured. Add a provider API key in the NV oOS settings."
+msgstr ""
+
+#: includes/assistant/class-nvoos-docs-hub-assistant-provider-nvoos.php:271
+msgid "The NV oOS AI provider is temporarily unavailable. Please try again later."
+msgstr ""
+
+#: includes/assistant/class-nvoos-docs-hub-assistant-provider-nvoos.php:277
+msgid "The NV oOS AI provider returned an error. Please try again later."
+msgstr ""
+
+#: includes/assistant/class-nvoos-docs-hub-assistant-provider-ollama.php:59
+msgid "The Ollama base URL is invalid."
+msgstr ""
+
+#: includes/assistant/class-nvoos-docs-hub-assistant-provider-ollama.php:66
+msgid "The Ollama endpoint must use HTTPS unless it runs on localhost."
+msgstr ""
+
+#: includes/assistant/class-nvoos-docs-hub-assistant-settings.php:533
+msgid "The \"NV oOS\" assistant mode requires the NV oOS base plugin to be active and expose its language model router. The assistant was left off."
+msgstr ""
+
+#: includes/assistant/class-nvoos-docs-hub-assistant-settings.php:552
+msgid "The assistant base URL was rejected. Use an https:// URL (plain http:// is only allowed for localhost / 127.0.0.1 / ::1)."
+msgstr ""
+
+#: includes/assistant/class-nvoos-docs-hub-assistant-settings.php:565
+msgid "The assistant support email address is not valid and was discarded."
+msgstr ""
+
+#: includes/assistant/class-nvoos-docs-hub-assistant.php:143
+#: includes/assistant/class-nvoos-docs-hub-assistant.php:248
+#: includes/rest/class-nvoos-docs-hub-rest.php:541
+msgid "The documentation assistant is not enabled."
+msgstr ""
+
+#: includes/assistant/class-nvoos-docs-hub-assistant.php:213
+msgid "The configured AI provider adapter is not available."
+msgstr ""
+
+#. translators: 1: minimum length, 2: maximum length
+#: includes/assistant/class-nvoos-docs-hub-assistant.php:263
+#, php-format
+msgid "The question must be between %1$d and %2$d characters."
+msgstr ""
+
+#: includes/assistant/class-nvoos-docs-hub-assistant.php:277
+#: includes/rest/class-nvoos-docs-hub-rest.php:599
+msgid "The selected text is too long. Select a shorter passage and try again."
+msgstr ""
+
+#: includes/assistant/class-nvoos-docs-hub-assistant.php:457
+msgid "I could not find an answer to that question in the documentation. Try rephrasing your question, browse the docs, or use the support link below."
+msgstr ""
+
+#: includes/assistant/class-nvoos-docs-hub-assistant.php:484
+msgid "Too many assistant questions. Please wait a moment and try again."
+msgstr ""
+
+#: includes/assistant/class-nvoos-docs-hub-assistant.php:501
+msgid "The daily limit for assistant questions has been reached. Please try again tomorrow."
+msgstr ""
+
+#: includes/assistant/class-nvoos-docs-hub-assistant.php:1032
+msgid "The NV oOS base plugin is not active."
 msgstr ""
 
 #. translators: %s: error message.
@@ -898,7 +2390,7 @@ msgid "NV oOS Complete installed and activated."
 msgstr ""
 
 #: includes/checkout/class-nvoos-docs-hub-checkout-rest.php:131
-#: includes/rest/class-nvoos-docs-hub-rest.php:288
+#: includes/rest/class-nvoos-docs-hub-rest.php:618
 msgid "Administrator access required."
 msgstr ""
 
@@ -935,6 +2427,256 @@ msgstr ""
 
 #: includes/checkout/class-nvoos-docs-hub-checkout-rest.php:372
 msgid "Your license is recorded — you can also download the NV oOS Complete ZIP manually and upload it on the Plugins screen."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-audit.php:216
+msgid "Provide a valid page slug."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-audit.php:222
+#: includes/class-nvoos-docs-hub-markdown.php:116
+#: includes/mcp/class-nvoos-docs-hub-mcp-tools.php:494
+#: includes/mcp/class-nvoos-docs-hub-mcp-tools.php:505
+#: includes/rest/class-nvoos-docs-hub-rest.php:779
+#: includes/rest/class-nvoos-docs-hub-rest.php:798
+#: includes/rest/class-nvoos-docs-hub-rest.php:1518
+#: includes/rest/class-nvoos-docs-hub-rest.php:1521
+msgid "Page not found."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-audit.php:228
+msgid "This page has no local file path."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-audit.php:233
+msgid "This page source is read-only; frontmatter cannot be modified."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-audit.php:239
+msgid "The uploads documentation directory does not exist."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-audit.php:242
+msgid "Invalid page path."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-audit.php:247
+msgid "Symlinked files cannot be verified."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-audit.php:251
+msgid "The page file was not found on disk."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-audit.php:255
+msgid "The page file escapes the documentation directory."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-audit.php:259
+msgid "The page file is not writable."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-audit.php:263
+msgid "The page file is too large to update."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-audit.php:268
+msgid "Could not read the page file."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-audit.php:281
+msgid "Status must be verified, outdated or not_verified."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-audit.php:319
+msgid "Could not update the frontmatter block."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-audit.php:324
+msgid "Could not create a temporary file."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-audit.php:329
+msgid "Could not write the updated page file."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-audit.php:337
+msgid "Could not replace the page file."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-discovery.php:95
+#: includes/class-nvoos-docs-hub-discovery.php:100
+#: includes/class-nvoos-docs-hub-llms.php:192
+#: includes/class-nvoos-docs-hub-routes.php:221
+#: includes/class-nvoos-docs-hub-routes.php:225
+#: includes/class-nvoos-docs-hub-routes.php:229
+#: includes/class-nvoos-docs-hub-routes.php:231
+#: includes/class-nvoos-docs-hub-skill.php:42
+msgid "Not found."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-feedback.php:135
+#: includes/rest/class-nvoos-docs-hub-rest.php:1511
+msgid "A valid page slug is required."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-feedback.php:156
+msgid "Feedback requires a rating or a comment."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-feedback.php:216
+msgid "Could not save feedback."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-github-pr.php:497
+msgid "This page is not from a remote GitHub repository."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-github-pr.php:506
+#: includes/class-nvoos-docs-hub-github-pr.php:777
+msgid "GitHub repository details for this page are incomplete. Rebuild the documentation index and try again."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-github-pr.php:515
+msgid "The cached copy of this page is not available. Rebuild the documentation index and try again."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-github-pr.php:529
+msgid "The cached copy of this page is not available."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-github-pr.php:539
+msgid "The cached copy of this page could not be read."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-github-pr.php:603
+msgid "The repository file path is not valid."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-github-pr.php:631
+msgid "The GitHub API URL is invalid."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-github-pr.php:638
+msgid "GitHub API requests must use HTTPS."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-github-pr.php:645
+msgid "The GitHub API URL must not include credentials."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-github-pr.php:652
+msgid "The GitHub API URL uses an unsupported port."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-github-pr.php:659
+msgid "GitHub PR requests are only allowed to api.github.com."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-github-pr.php:748
+#: includes/rest/class-nvoos-docs-hub-editor-rest.php:529
+msgid "GitHub PR authoring is disabled. Enable it in Settings → NV oOS Docs Hub."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-github-pr.php:755
+#: includes/class-nvoos-docs-hub-github-pr.php:1196
+#: includes/rest/class-nvoos-docs-hub-editor-rest.php:536
+msgid "No GitHub write token is configured. Add one under Settings → NV oOS Docs Hub → GitHub PR Authoring."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-github-pr.php:769
+msgid "Only pages imported from a GitHub repository can be proposed as pull requests."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-github-pr.php:788
+msgid "The page is too large to submit as a pull request."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-github-pr.php:827
+msgid "The file no longer exists in the repository. Rebuild the index and try again."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-github-pr.php:1049
+#: includes/class-nvoos-docs-hub-github-pr.php:1057
+msgid "The file was not found in the repository."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-github-pr.php:1188
+msgid "Unsupported GitHub API method."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-github-pr.php:1214
+msgid "GitHub did not respond in time. Please try again."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-github-pr.php:1220
+msgid "GitHub could not be reached. Please try again later."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-github-pr.php:1230
+msgid "GitHub returned a response that was too large."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-github-pr.php:1305
+msgid "GitHub rejected the write token. Check the token in Settings → NV oOS Docs Hub → GitHub PR Authoring."
+msgstr ""
+
+#. translators: %d: number of seconds to wait before retrying.
+#: includes/class-nvoos-docs-hub-github-pr.php:1327
+#, php-format
+msgid "GitHub rate limit reached. Try again in %d seconds."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-github-pr.php:1334
+msgid "The GitHub token does not have permission for this repository. It needs write access to Contents and Pull requests."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-github-pr.php:1343
+msgid "The repository, branch or file was not found on GitHub."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-github-pr.php:1352
+msgid "GitHub reported a conflict while creating the branch or pull request."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-github-pr.php:1362
+msgid "A branch with this name already exists. Wait a minute and try again."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-github-pr.php:1369
+msgid "GitHub rejected the change. Check the repository permissions and try again."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-github-pr.php:1378
+msgid "GitHub is temporarily unavailable. Please try again later."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-github-pr.php:1385
+msgid "GitHub returned an unexpected error."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-github-pr.php:1400
+msgid "GitHub returned an unexpected response."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-github-pr.php:1451
+msgid "This pull request was proposed through the Docs Editor."
+msgstr ""
+
+#. translators: %s: editor change summary.
+#: includes/class-nvoos-docs-hub-github-pr.php:1460
+#, php-format
+msgid "Summary: %s"
+msgstr ""
+
+#. translators: 1: site title, 2: site URL.
+#: includes/class-nvoos-docs-hub-github-pr.php:1465
+#, php-format
+msgid "Site: %1$s (%2$s)"
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-github-pr.php:1468
+msgid "Opened automatically by an editor and not merged automatically."
 msgstr ""
 
 #. translators: %s: file path
@@ -989,8 +2731,180 @@ msgstr ""
 msgid "Failed to replace source file with corrected content."
 msgstr ""
 
-#: includes/class-nvoos-docs-hub-plugin.php:564
+#: includes/class-nvoos-docs-hub-llms.php:198
+msgid "Documentation index has not been built yet."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-llms.php:238
+msgid "llms-full.txt exceeds the configured size limit."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-media.php:194
+#: includes/class-nvoos-docs-hub-media.php:270
+msgid "Asset not found."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-media.php:350
+msgid "Use lowercase letters, digits, hyphens and slashes for the media folder — with no leading slash and no \"..\" segments."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-media.php:385
+#: includes/class-nvoos-docs-hub-media.php:392
+#: includes/class-nvoos-docs-hub-media.php:420
+#: includes/class-nvoos-docs-hub-media.php:626
+msgid "The media folder is not valid."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-media.php:402
+#: includes/class-nvoos-docs-hub-media.php:573
+#: includes/class-nvoos-docs-hub-media.php:581
+#: includes/class-nvoos-docs-hub-writer.php:385
+#: includes/class-nvoos-docs-hub-writer.php:655
+msgid "The documentation content folder is not available."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-media.php:409
+msgid "The media folder could not be created."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-media.php:438
+#: includes/class-nvoos-docs-hub-media.php:548
+msgid "Only PNG, JPEG, WebP, GIF and AVIF images can be uploaded."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-media.php:480
+msgid "Could not allocate a unique file name."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-media.php:508
+#: includes/class-nvoos-docs-hub-media.php:699
+msgid "No uploaded file was received."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-media.php:517
+msgid "The uploaded file is empty."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-media.php:524
+#: includes/class-nvoos-docs-hub-media.php:708
+msgid "The uploaded image is larger than the 5 MB limit."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-media.php:601
+#: includes/class-nvoos-docs-hub-media.php:617
+#: includes/class-nvoos-docs-hub-media.php:638
+msgid "The uploaded image could not be saved."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-media.php:715
+msgid "The upload failed. Please try again."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-plugin.php:676
 msgid "NV oOS Docs Hub: the NV oOS base plugin is not active. Documentation discovery from the base plugin will be skipped."
+msgstr ""
+
+#. translators: %d: number of expired pages.
+#: includes/class-nvoos-docs-hub-plugin.php:690
+#, php-format
+msgid "%d documentation page has expired verification."
+msgid_plural "%d documentation pages have expired verification."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/class-nvoos-docs-hub-plugin.php:694
+msgid "Review content health"
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-privacy.php:62
+msgid "Documentation analytics and feedback"
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-privacy.php:63
+msgid "This site publishes documentation with NV oOS Docs Hub. Both analytics and feedback are opt-in features that are disabled by default."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-privacy.php:64
+msgid "When documentation analytics are enabled, the plugin stores privacy-friendly event records: the page slug or search query, the event type (view, search, click or agent read), a coarse traffic class (human, agent, crawler or unknown), and a timestamp. No IP addresses, user-agent strings, cookies or persistent visitor identifiers are stored."
+msgstr ""
+
+#. translators: %d: retention period in days.
+#: includes/class-nvoos-docs-hub-privacy.php:67
+#, php-format
+msgid "Analytics events and daily counters are kept for %d days and then deleted automatically."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-privacy.php:70
+msgid "When feedback is enabled, visitors may submit a rating and an optional comment for a documentation page, section or code block. If the site owner enables the feedback email option, an optional email address may also be stored with the feedback so the team can follow up. Feedback is stored in the site’s own WordPress database and is removed only when an administrator deletes it or uninstalls the plugin."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-privacy.php:71
+msgid "When the Docs Editor is enabled, the plugin keeps an edit audit log of documentation changes (create, update, rename and restore). Each entry stores the WordPress user ID of the editor, the affected page slug, the action, an optional change summary and a timestamp. The log keeps the most recent 200 entries and never stores page content. Edit-log entries can be exported or anonymised through the WordPress privacy tools."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-privacy.php:72
+msgid "You can ask the site owner for a copy of your feedback data or its erasure using the WordPress privacy tools. Analytics records contain no personal identifiers, so there is nothing to export or erase there."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-privacy.php:139
+msgid "Docs Hub feedback"
+msgstr ""
+
+#. translators: %d: feedback row id
+#: includes/class-nvoos-docs-hub-privacy.php:140
+#, php-format
+msgid "Feedback #%d"
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-privacy.php:143
+#: includes/class-nvoos-docs-hub-privacy.php:185
+msgid "Page slug"
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-privacy.php:159
+msgid "Page URL"
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-privacy.php:163
+msgid "Submitted"
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-privacy.php:180
+msgid "Proposed change"
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-privacy.php:215
+msgid "Branch"
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-privacy.php:221
+msgid "Pull request"
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-privacy.php:228
+msgid "Docs Hub edit history"
+msgstr ""
+
+#. translators: %s: documentation page slug.
+#: includes/class-nvoos-docs-hub-privacy.php:230
+#, php-format
+msgid "Edit on %s"
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-privacy.php:262
+msgid "No Docs Hub feedback matched this email address."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-privacy.php:299
+msgid "No Docs Hub feedback matched this email address. Analytics records contain no personal identifiers and nothing needs to be erased."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-privacy.php:301
+msgid "Docs Hub feedback comments and email addresses were erased. Analytics records contain no personal identifiers."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-privacy.php:304
+msgid "Docs Hub edit-log entries were anonymised: the user link was removed while the page slug, action and timestamp remain."
 msgstr ""
 
 #: includes/class-nvoos-docs-hub-remote-repo.php:122
@@ -1001,79 +2915,296 @@ msgstr ""
 msgid "Remote repo owner/repo contains invalid characters."
 msgstr ""
 
-#: includes/class-nvoos-docs-hub-remote-repo.php:378
+#: includes/class-nvoos-docs-hub-remote-repo.php:379
 msgid "Failed to parse GitHub tree API response."
 msgstr ""
 
 #. translators: %s: GitHub API error message
-#: includes/class-nvoos-docs-hub-remote-repo.php:390
+#: includes/class-nvoos-docs-hub-remote-repo.php:391
 #, php-format
 msgid "GitHub API rate limit reached: %s Add a Personal Access Token in Docs Hub settings for a higher limit (5 000 req/hr)."
 msgstr ""
 
 #. translators: %s: GitHub API error message
-#: includes/class-nvoos-docs-hub-remote-repo.php:398
+#: includes/class-nvoos-docs-hub-remote-repo.php:399
 #, php-format
 msgid "GitHub API error: %s"
 msgstr ""
 
 #. translators: 1: tree item count, 2: owner/repo name
-#: includes/class-nvoos-docs-hub-remote-repo.php:411
+#: includes/class-nvoos-docs-hub-remote-repo.php:412
 #, php-format
 msgid "The Git tree for %2$s is too large (%1$d entries) and was truncated by GitHub. Set a \"Path prefix\" in the repo settings to restrict scanning to a subdirectory (e.g. \"docs\"), or split the repository across multiple rows with different prefixes."
 msgstr ""
 
-#: includes/class-nvoos-docs-hub-remote-repo.php:661
+#: includes/class-nvoos-docs-hub-remote-repo.php:663
 msgid "Owner and repo are required."
 msgstr ""
 
-#: includes/class-nvoos-docs-hub-remote-repo.php:667
+#: includes/class-nvoos-docs-hub-remote-repo.php:669
 msgid "Owner / repo contain invalid characters."
 msgstr ""
 
-#: includes/class-nvoos-docs-hub-remote-repo.php:821
+#: includes/class-nvoos-docs-hub-remote-repo.php:823
 msgid "Only HTTPS URLs are supported for remote repository fetches."
 msgstr ""
 
-#: includes/class-nvoos-docs-hub-remote-repo.php:830
+#: includes/class-nvoos-docs-hub-remote-repo.php:832
 msgid "Could not determine host for remote URL."
 msgstr ""
 
 #. translators: %s: hostname
-#: includes/class-nvoos-docs-hub-remote-repo.php:849
+#: includes/class-nvoos-docs-hub-remote-repo.php:851
 #, php-format
 msgid "Remote host \"%s\" is not in the docs-hub allowlist."
 msgstr ""
 
 #. translators: %s: error message
-#: includes/class-nvoos-docs-hub-remote-repo.php:864
+#: includes/class-nvoos-docs-hub-remote-repo.php:866
 #, php-format
 msgid "DNS resolution error for %s."
 msgstr ""
 
 #. translators: %s: error message
-#: includes/class-nvoos-docs-hub-remote-repo.php:910
+#: includes/class-nvoos-docs-hub-remote-repo.php:912
 #, php-format
 msgid "Remote documentation fetch failed: %s"
 msgstr ""
 
 #. translators: %d: HTTP status code
-#: includes/class-nvoos-docs-hub-remote-repo.php:919
+#: includes/class-nvoos-docs-hub-remote-repo.php:921
 #, php-format
 msgid "Remote documentation host returned HTTP %d."
 msgstr ""
 
-#: includes/class-nvoos-docs-hub-remote-repo.php:928
+#: includes/class-nvoos-docs-hub-remote-repo.php:930
 msgid "Remote documentation response exceeded the size cap."
 msgstr ""
 
-#: includes/class-nvoos-docs-hub-remote-repo.php:960
-#: includes/class-nvoos-docs-hub-remote-repo.php:1008
+#: includes/class-nvoos-docs-hub-remote-repo.php:962
+#: includes/class-nvoos-docs-hub-remote-repo.php:1010
 msgid "Remote documentation host resolves to a private or reserved address."
 msgstr ""
 
-#: includes/class-nvoos-docs-hub-remote-repo.php:997
+#: includes/class-nvoos-docs-hub-remote-repo.php:999
 msgid "Remote documentation host did not resolve."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-renderer.php:872
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:670
+msgid "Tip"
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-renderer.php:874
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:671
+msgid "Warning"
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-renderer.php:876
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:672
+msgid "Danger"
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-revisions.php:155
+msgid "The revision snapshot is larger than the 2 MB limit."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-revisions.php:274
+#: includes/class-nvoos-docs-hub-revisions.php:282
+#: includes/class-nvoos-docs-hub-revisions.php:290
+#: includes/class-nvoos-docs-hub-revisions.php:299
+#: includes/class-nvoos-docs-hub-revisions.php:624
+msgid "Revision not found."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-revisions.php:372
+#: includes/class-nvoos-docs-hub-revisions.php:711
+msgid "The documentation writer is not available."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-revisions.php:387
+#: includes/class-nvoos-docs-hub-revisions.php:724
+#: includes/class-nvoos-docs-hub-writer.php:472
+#: includes/class-nvoos-docs-hub-writer.php:726
+#: includes/class-nvoos-docs-hub-writer.php:848
+msgid "The documentation file could not be read."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-revisions.php:576
+#: includes/class-nvoos-docs-hub-writer.php:262
+#: includes/rest/class-nvoos-docs-hub-editor-rest.php:552
+#: includes/rest/class-nvoos-docs-hub-rest.php:582
+msgid "The page slug is not valid."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-revisions.php:597
+msgid "The revisions folder is not available."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-revisions.php:604
+#: includes/class-nvoos-docs-hub-revisions.php:631
+#: includes/class-nvoos-docs-hub-revisions.php:640
+msgid "The revisions folder is not usable."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-revisions.php:616
+#: includes/class-nvoos-docs-hub-revisions.php:647
+msgid "The revisions folder could not be created."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-revisions.php:917
+msgid "The revision path is not usable."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-revisions.php:931
+#: includes/class-nvoos-docs-hub-revisions.php:942
+msgid "The revision could not be written."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-router.php:224
+#: includes/mcp/class-nvoos-docs-hub-mcp-tools.php:36
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:696
+msgid "Search documentation"
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-router.php:301
+msgid "Page not found"
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-router.php:304
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:737
+msgid "No documentation page exists for:"
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-router.php:310
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:736
+msgid "Page Not Found"
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-router.php:312
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:738
+msgid "← Back to documentation home"
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-router.php:538
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:283
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:634
+msgid "Documentation browser"
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-router.php:560
+#: includes/class-nvoos-docs-hub-seo.php:588
+#: includes/class-nvoos-docs-hub-seo.php:625
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:666
+msgid "Home"
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-router.php:597
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:665
+msgid "Breadcrumb"
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-router.php:611
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:686
+msgid "← Previous"
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-router.php:612
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:689
+msgid "Next →"
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-router.php:626
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:683
+msgid "Page navigation"
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-routes.php:267
+#: includes/rest/class-nvoos-docs-hub-rest.php:1426
+#: includes/rest/class-nvoos-docs-hub-rest.php:1783
+msgid "Too many requests. Please try again later."
+msgstr ""
+
+#. translators: %s: site title
+#: includes/class-nvoos-docs-hub-skill.php:137
+#, php-format
+msgid "Documentation for %s."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-writer.php:289
+msgid "Use lowercase letters, digits, hyphens and underscores for the file path, ending in .md — with no leading slash and no \"..\" segments."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-writer.php:397
+msgid "This page comes from a read-only source and cannot be edited here."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-writer.php:448
+msgid "Documentation page not found."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-writer.php:639
+msgid "The page content is empty."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-writer.php:646
+#: includes/class-nvoos-docs-hub-writer.php:751
+#: includes/class-nvoos-docs-hub-writer.php:896
+#: includes/class-nvoos-docs-hub-writer.php:986
+msgid "The page is larger than the 1 MB limit."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-writer.php:662
+msgid "The uploaded documentation source is not editable."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-writer.php:674
+#: includes/class-nvoos-docs-hub-writer.php:862
+msgid "A documentation page already exists at that path."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-writer.php:827
+msgid "The new slug must differ from the current slug."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-writer.php:836
+msgid "The new slug may only contain lowercase letters, digits, hyphens and single slashes (no underscores, double hyphens or leading \"docs/\")."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-writer.php:871
+msgid "The new slug resolves to the same file as the current slug."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-writer.php:927
+msgid "The page could not be renamed because the original file could not be removed."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-writer.php:979
+msgid "The revision content is empty."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-writer.php:1047
+#: includes/class-nvoos-docs-hub-writer.php:1079
+#: includes/class-nvoos-docs-hub-writer.php:1103
+#: includes/class-nvoos-docs-hub-writer.php:1135
+msgid "The documentation path contains a symbolic link and cannot be edited."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-writer.php:1087
+msgid "A file exists where a directory is required for this path."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-writer.php:1095
+msgid "The documentation directory could not be created."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-writer.php:1114
+msgid "The documentation path resolves outside the content folder."
+msgstr ""
+
+#: includes/class-nvoos-docs-hub-writer.php:1150
+#: includes/class-nvoos-docs-hub-writer.php:1161
+msgid "The documentation file could not be written."
 msgstr ""
 
 #. translators: %s: current rebuild phase name
@@ -1082,88 +3213,831 @@ msgstr ""
 msgid "Docs Hub rebuild: %s"
 msgstr ""
 
-#: includes/jobs/class-nvoos-docs-hub-rebuild-job.php:121
-#: includes/jobs/class-nvoos-docs-hub-rebuild-pipeline.php:708
+#: includes/jobs/class-nvoos-docs-hub-rebuild-job.php:150
+#: includes/jobs/class-nvoos-docs-hub-rebuild-pipeline.php:760
 msgid "Atomic swap failed: staging cache empty or unwritable."
 msgstr ""
 
-#: includes/rest/class-nvoos-docs-hub-rest.php:96
+#: includes/mcp/class-nvoos-docs-hub-mcp-tools.php:37
+msgid "Search the documentation index and return matching pages with snippets."
+msgstr ""
+
+#: includes/mcp/class-nvoos-docs-hub-mcp-tools.php:45
+msgid "Search query text."
+msgstr ""
+
+#: includes/mcp/class-nvoos-docs-hub-mcp-tools.php:52
+msgid "Maximum number of results to return."
+msgstr ""
+
+#: includes/mcp/class-nvoos-docs-hub-mcp-tools.php:56
+msgid "Optional source filter (base, addons, uploads, …)."
+msgstr ""
+
+#: includes/mcp/class-nvoos-docs-hub-mcp-tools.php:60
+msgid "Optional tag filter."
+msgstr ""
+
+#: includes/mcp/class-nvoos-docs-hub-mcp-tools.php:66
+msgid "Optional result offset for pagination."
+msgstr ""
+
+#: includes/mcp/class-nvoos-docs-hub-mcp-tools.php:80
+msgid "Read a documentation page"
+msgstr ""
+
+#: includes/mcp/class-nvoos-docs-hub-mcp-tools.php:81
+msgid "Read a documentation page as Markdown, optionally limited to a section anchor and a maximum character count."
+msgstr ""
+
+#: includes/mcp/class-nvoos-docs-hub-mcp-tools.php:87
+msgid "Page slug (preferred), e.g. \"getting-started\"."
+msgstr ""
+
+#: includes/mcp/class-nvoos-docs-hub-mcp-tools.php:91
+#: includes/mcp/class-nvoos-docs-hub-mcp-tools.php:150
+msgid "Alternative page path or URL; normalized to a slug."
+msgstr ""
+
+#: includes/mcp/class-nvoos-docs-hub-mcp-tools.php:95
+msgid "Optional heading anchor to return only that section."
+msgstr ""
+
+#: includes/mcp/class-nvoos-docs-hub-mcp-tools.php:102
+msgid "Maximum characters of Markdown to return."
+msgstr ""
+
+#: includes/mcp/class-nvoos-docs-hub-mcp-tools.php:115
+msgid "List documentation pages"
+msgstr ""
+
+#: includes/mcp/class-nvoos-docs-hub-mcp-tools.php:116
+msgid "List documentation pages visible to the current visitor, with URLs and verification metadata."
+msgstr ""
+
+#: includes/mcp/class-nvoos-docs-hub-mcp-tools.php:122
+msgid "Optional slug prefix filter."
+msgstr ""
+
+#: includes/mcp/class-nvoos-docs-hub-mcp-tools.php:126
+msgid "Optional source filter."
+msgstr ""
+
+#: includes/mcp/class-nvoos-docs-hub-mcp-tools.php:139
+msgid "Submit documentation feedback"
+msgstr ""
+
+#: includes/mcp/class-nvoos-docs-hub-mcp-tools.php:140
+msgid "Report an issue or suggestion about a documentation page. Rate-limited; never include personal data."
+msgstr ""
+
+#: includes/mcp/class-nvoos-docs-hub-mcp-tools.php:146
+msgid "Page slug the feedback refers to."
+msgstr ""
+
+#: includes/mcp/class-nvoos-docs-hub-mcp-tools.php:156
+msgid "Feedback message (10–2000 characters)."
+msgstr ""
+
+#: includes/mcp/class-nvoos-docs-hub-mcp-tools.php:162
+msgid "Feedback category."
+msgstr ""
+
+#. translators: %s: tool name
+#: includes/mcp/class-nvoos-docs-hub-mcp-tools.php:199
+#, php-format
+msgid "Unknown tool: %s"
+msgstr ""
+
+#: includes/mcp/class-nvoos-docs-hub-mcp-tools.php:214
+msgid "query must be a string between 1 and 200 characters."
+msgstr ""
+
+#: includes/mcp/class-nvoos-docs-hub-mcp-tools.php:234
+#: includes/mcp/class-nvoos-docs-hub-mcp-tools.php:364
+msgid "The documentation index has not been built yet."
+msgstr ""
+
+#: includes/mcp/class-nvoos-docs-hub-mcp-tools.php:294
+msgid "Section anchor not found on this page."
+msgstr ""
+
+#: includes/mcp/class-nvoos-docs-hub-mcp-tools.php:430
+msgid "message must be between 10 and 2000 characters."
+msgstr ""
+
+#: includes/mcp/class-nvoos-docs-hub-mcp-tools.php:441
+#: includes/rest/class-nvoos-docs-hub-rest.php:1472
+msgid "Too many feedback submissions. Please try again later."
+msgstr ""
+
+#. translators: %d: feedback row id
+#: includes/mcp/class-nvoos-docs-hub-mcp-tools.php:467
+#, php-format
+msgid "Feedback recorded (id #%d)."
+msgstr ""
+
+#: includes/mcp/class-nvoos-docs-hub-mcp-tools.php:487
+msgid "Provide a valid page slug or path."
+msgstr ""
+
+#: includes/mcp/class-nvoos-docs-hub-mcp.php:69
+msgid "Request body is too large."
+msgstr ""
+
+#: includes/mcp/class-nvoos-docs-hub-mcp.php:77
+msgid "Rate limit exceeded. Please try again later."
+msgstr ""
+
+#: includes/mcp/class-nvoos-docs-hub-mcp.php:86
+msgid "Parse error: invalid JSON."
+msgstr ""
+
+#: includes/mcp/class-nvoos-docs-hub-mcp.php:94
+msgid "Invalid Request: jsonrpc must be \"2.0\"."
+msgstr ""
+
+#: includes/mcp/class-nvoos-docs-hub-mcp.php:97
+msgid "Invalid Request: method is required."
+msgstr ""
+
+#: includes/mcp/class-nvoos-docs-hub-mcp.php:177
+msgid "Invalid params: tool name is required."
+msgstr ""
+
+#. translators: %s: JSON-RPC method name
+#: includes/mcp/class-nvoos-docs-hub-mcp.php:211
+#, php-format
+msgid "Method not found: %s"
+msgstr ""
+
+#: includes/rest/class-nvoos-docs-hub-editor-rest.php:126
+msgid "The Docs Editor is disabled. Enable it in Settings → NV oOS Docs Hub."
+msgstr ""
+
+#: includes/rest/class-nvoos-docs-hub-editor-rest.php:134
+msgid "You do not have permission to edit documentation."
+msgstr ""
+
+#: includes/rest/class-nvoos-docs-hub-editor-rest.php:273
+msgid "Provide either a page slug to update or a new file path to create."
+msgstr ""
+
+#: includes/rest/class-nvoos-docs-hub-editor-rest.php:387
+msgid "Provide a revision ID to compare from."
+msgstr ""
+
+#: includes/rest/class-nvoos-docs-hub-editor-rest.php:395
+#: includes/rest/class-nvoos-docs-hub-editor-rest.php:431
+msgid "Revisions are not available."
+msgstr ""
+
+#: includes/rest/class-nvoos-docs-hub-editor-rest.php:423
+msgid "Provide the revision ID to restore."
+msgstr ""
+
+#: includes/rest/class-nvoos-docs-hub-editor-rest.php:478
+msgid "Provide the new page slug."
+msgstr ""
+
+#: includes/rest/class-nvoos-docs-hub-editor-rest.php:520
+msgid "GitHub PR authoring is not available."
+msgstr ""
+
+#: includes/rest/class-nvoos-docs-hub-editor-rest.php:543
+msgid "Confirm the pull request before submitting it to GitHub."
+msgstr ""
+
+#: includes/rest/class-nvoos-docs-hub-editor-rest.php:613
+msgid "Media uploads are not available."
+msgstr ""
+
+#: includes/rest/class-nvoos-docs-hub-editor-rest.php:621
+msgid "You do not have permission to upload media."
+msgstr ""
+
+#: includes/rest/class-nvoos-docs-hub-editor-rest.php:667
+msgid "Status must be publish, draft or deprecated."
+msgstr ""
+
+#. translators: %s: submitted status value.
+#: includes/rest/class-nvoos-docs-hub-editor-rest.php:753
+#, php-format
+msgid "Unknown status \"%s\" (allowed: published, draft, deprecated)."
+msgstr ""
+
+#. translators: %s: submitted type value.
+#: includes/rest/class-nvoos-docs-hub-editor-rest.php:769
+#, php-format
+msgid "Unknown content type \"%s\" (allowed: tutorial, how-to, reference, explanation)."
+msgstr ""
+
+#. translators: %s: submitted verification status value.
+#: includes/rest/class-nvoos-docs-hub-editor-rest.php:787
+#, php-format
+msgid "Unknown verification status \"%s\" (allowed: verified, outdated, expired, not_verified)."
+msgstr ""
+
+#: includes/rest/class-nvoos-docs-hub-editor-rest.php:831
+msgid "The documentation rebuild service is not available."
+msgstr ""
+
+#: includes/rest/class-nvoos-docs-hub-rest.php:116
 msgid "Run synchronously instead of enqueueing chunks."
 msgstr ""
 
-#: includes/rest/class-nvoos-docs-hub-rest.php:143
+#: includes/rest/class-nvoos-docs-hub-rest.php:163
 msgid "Array of fix entries."
 msgstr ""
 
-#: includes/rest/class-nvoos-docs-hub-rest.php:154
+#: includes/rest/class-nvoos-docs-hub-rest.php:174
 msgid "Slug of the source page (unambiguous; preferred over source path)."
 msgstr ""
 
-#: includes/rest/class-nvoos-docs-hub-rest.php:169
+#: includes/rest/class-nvoos-docs-hub-rest.php:189
 msgid "Validate without writing changes."
 msgstr ""
 
-#: includes/rest/class-nvoos-docs-hub-rest.php:216
+#: includes/rest/class-nvoos-docs-hub-rest.php:462
 msgid "Index into the saved remote_repos array (so the persisted token can be reused without round-tripping it through the browser)."
 msgstr ""
 
-#: includes/rest/class-nvoos-docs-hub-rest.php:248
+#: includes/rest/class-nvoos-docs-hub-rest.php:494
 msgid "You must be logged in to view this documentation."
 msgstr ""
 
-#: includes/rest/class-nvoos-docs-hub-rest.php:268
-#: includes/rest/class-nvoos-docs-hub-rest.php:424
+#: includes/rest/class-nvoos-docs-hub-rest.php:514
+#: includes/rest/class-nvoos-docs-hub-rest.php:792
 msgid "You do not have permission to view this documentation section."
 msgstr ""
 
-#: includes/rest/class-nvoos-docs-hub-rest.php:396
+#: includes/rest/class-nvoos-docs-hub-rest.php:562
+msgid "The question must be between 2 and 2000 characters."
+msgstr ""
+
+#: includes/rest/class-nvoos-docs-hub-rest.php:648
+msgid "You do not have permission to view documentation insights."
+msgstr ""
+
+#: includes/rest/class-nvoos-docs-hub-rest.php:760
 msgid "Invalid page slug."
 msgstr ""
 
-#: includes/rest/class-nvoos-docs-hub-rest.php:415
-msgid "Page not found."
-msgstr ""
-
-#: includes/rest/class-nvoos-docs-hub-rest.php:449
+#: includes/rest/class-nvoos-docs-hub-rest.php:832
 msgid "Search query is required."
 msgstr ""
 
-#: includes/rest/class-nvoos-docs-hub-rest.php:522
-msgid "Nonce verification failed."
+#: includes/rest/class-nvoos-docs-hub-rest.php:853
+msgid "Invalid search type filter."
 msgstr ""
 
-#: includes/rest/class-nvoos-docs-hub-rest.php:533
+#: includes/rest/class-nvoos-docs-hub-rest.php:952
 msgid "Documentation rebuild failed."
 msgstr ""
 
-#: includes/rest/class-nvoos-docs-hub-rest.php:607
+#: includes/rest/class-nvoos-docs-hub-rest.php:1026
 msgid "You do not have permission to fix links."
 msgstr ""
 
-#: includes/rest/class-nvoos-docs-hub-rest.php:617
+#: includes/rest/class-nvoos-docs-hub-rest.php:1036
 msgid "A documentation rebuild is currently in progress. Please wait until it completes before fixing links."
 msgstr ""
 
-#: includes/rest/class-nvoos-docs-hub-rest.php:628
+#: includes/rest/class-nvoos-docs-hub-rest.php:1047
 msgid "No fix entries provided."
 msgstr ""
 
-#: includes/rest/class-nvoos-docs-hub-rest.php:719
+#: includes/rest/class-nvoos-docs-hub-rest.php:1138
 msgid "Remote repositories are disabled. Enable them in Settings → NV oOS Docs Hub to use the file picker."
 msgstr ""
 
+#: includes/rest/class-nvoos-docs-hub-rest.php:1436
+msgid "Event payload is too large."
+msgstr ""
+
+#: includes/rest/class-nvoos-docs-hub-rest.php:1441
+msgid "Request must include an events array."
+msgstr ""
+
+#: includes/rest/class-nvoos-docs-hub-rest.php:1444
+msgid "At most 25 events may be sent per request."
+msgstr ""
+
+#: includes/rest/class-nvoos-docs-hub-rest.php:1464
+msgid "Feedback is not enabled."
+msgstr ""
+
+#: includes/rest/class-nvoos-docs-hub-rest.php:1504
+msgid "Feedback must be submitted from this site."
+msgstr ""
+
+#: includes/rest/class-nvoos-docs-hub-rest.php:1535
+msgid "This feedback type is not enabled."
+msgstr ""
+
+#: includes/rest/class-nvoos-docs-hub-rest.php:1546
+msgid "Rating must be up, down or omitted."
+msgstr ""
+
+#: includes/rest/class-nvoos-docs-hub-rest.php:1554
+msgid "Please provide a valid email address."
+msgstr ""
+
+#: includes/rest/class-nvoos-docs-hub-rest.php:1628
+msgid "A valid feedback id is required."
+msgstr ""
+
+#: includes/rest/class-nvoos-docs-hub-rest.php:1631
+msgid "Feedback item not found."
+msgstr ""
+
+#: includes/rest/class-nvoos-docs-hub-rest.php:1635
+msgid "Could not dismiss feedback."
+msgstr ""
+
+#: includes/rest/class-nvoos-docs-hub-rest.php:1663
+msgid "Unknown export dataset."
+msgstr ""
+
+#: includes/rest/class-nvoos-docs-hub-rest.php:1696
+#: includes/rest/class-nvoos-docs-hub-rest.php:1755
+#: includes/rest/class-nvoos-docs-hub-rest.php:1775
+msgid "The documentation assistant is not available."
+msgstr ""
+
+#: includes/rest/class-nvoos-docs-hub-rest.php:1700
+msgid "The assistant request is too large."
+msgstr ""
+
+#: includes/rest/class-nvoos-docs-hub-rest.php:1794
+msgid "Rating must be up or down."
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:88
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:785
+msgid "Documentation assistant"
+msgstr ""
+
 #. translators: %s: settings page link
-#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:113
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:218
 #, php-format
 msgid "Docs Hub: Public (guest) access is currently disabled. Visitors who are not logged in will see a login prompt instead of the documentation browser. %s"
 msgstr ""
 
-#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:114
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:219
 msgid "Update settings"
 msgstr ""
 
-#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:165
-msgid "Documentation browser"
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:635
+msgid "No documentation pages found."
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:636
+msgid "Add Markdown files to your"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:637
+msgid "directory and trigger a rebuild."
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:638
+msgid "Could not load documentation"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:639
+msgid "Loading documentation"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:640
+msgid "Loading documentation…"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:641
+msgid "Skip to main content"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:642
+msgid "Docs"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:643
+msgid "Open navigation"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:644
+msgid "Close navigation"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:645
+msgid "Switch to light theme"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:646
+msgid "Switch to dark theme"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:647
+msgid "Focus mode"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:648
+msgid "Enter focus mode"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:649
+msgid "Exit focus mode"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:652
+msgid "Connect AI"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:653
+msgid "Copy MCP server URL"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:654
+msgid "Copy install command"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:655
+msgid "View llms.txt"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:656
+msgid "View this page as Markdown"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:657
+msgid "Copy failed"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:660
+msgid "Loading"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:662
+msgid "Could not load page"
+msgstr ""
+
+#. translators: %s: callout type label (Note, Tip, Warning or Danger).
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:674
+#, php-format
+msgid "%s callout"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:677
+msgid "Copy code"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:678
+msgid "Copied!"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:679
+msgid "Copy"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:680
+msgid "✓ Copied"
+msgstr ""
+
+#. translators: %s: title of the previous documentation page.
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:685
+#, php-format
+msgid "Previous: %s"
+msgstr ""
+
+#. translators: %s: title of the next documentation page.
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:688
+#, php-format
+msgid "Next: %s"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:692
+msgid "On this page"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:695
+msgid "Search docs…"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:697
+msgid "Search results"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:698
+msgid "No results found."
+msgstr ""
+
+#. translators: %s: search query.
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:703
+#, php-format
+msgid "Search results for “%s”"
+msgstr ""
+
+#. translators: %s: search query.
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:705
+#, php-format
+msgid "Search results for “%s” — Docs"
+msgstr ""
+
+#. translators: %d: number of matching results.
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:707
+#, php-format
+msgid "%d results"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:708
+msgid "Searching…"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:709
+msgid "Enter a search term to find documentation pages."
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:710
+msgid "Source"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:712
+msgid "Tag"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:713
+msgid "Filter by source"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:714
+msgid "Filter by type"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:715
+msgid "Filter by tag"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:716
+msgid "All sources"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:717
+msgid "All types"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:718
+msgid "All tags"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:719
+msgid "Clear filters"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:720
+msgid "Could not load search results."
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:721
+msgid "Try again"
+msgstr ""
+
+#. translators: %s: search query.
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:723
+#, php-format
+msgid "No results for “%s”. Try a different search or browse the documentation."
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:724
+msgid "Go to documentation home"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:725
+msgid "Search pagination"
+msgstr ""
+
+#. translators: 1: current page number, 2: total pages.
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:727
+#, php-format
+msgid "Page %1$d of %2$d"
+msgstr ""
+
+#. translators: 1: total number of results, 2: search query.
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:729
+#, php-format
+msgid "See all %1$d results for “%2$s”"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:732
+msgid "Documentation navigation"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:733
+msgid "No documents indexed yet."
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:741
+msgid "Last updated:"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:742
+msgid "Edit this page on GitHub (opens in a new tab)"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:743
+msgid "✏ Edit on GitHub"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:744
+msgid "Edit this page"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:745
+msgid "✏ Edit this page"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:746
+msgid "Edit this page in the Docs Editor (opens in a new tab)"
+msgstr ""
+
+#. translators: %s: verification status label (Verified, Expired, Outdated or Not verified).
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:754
+#, php-format
+msgid "Verification status: %s"
+msgstr ""
+
+#. translators: %s: page owner / team name.
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:756
+#, php-format
+msgid "Owner: %s"
+msgstr ""
+
+#. translators: %s: verification expiry date.
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:758
+#, php-format
+msgid "Expires: %s"
+msgstr ""
+
+#. translators: %d: estimated reading time in minutes.
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:760
+#, php-format
+msgid "%d min read"
+msgstr ""
+
+#. translators: %s: documentation page title.
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:762
+#, php-format
+msgid "%s — Docs"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:765
+msgid "Was this page helpful?"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:766
+msgid "Was this section helpful?"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:767
+msgid "Was this code helpful?"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:768
+msgid "Thanks for your feedback"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:769
+msgid "Yes, this was helpful"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:770
+msgid "No, this was not helpful"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:771
+msgid "👍 Yes"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:772
+msgid "👎 No"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:773
+msgid "👍"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:774
+msgid "👎"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:775
+msgid "Add a comment (optional)"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:776
+msgid "Tell us what could be better…"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:777
+msgid "Email (optional)"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:778
+msgid "Submit feedback"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:779
+msgid "Could not submit feedback. Please try again."
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:780
+msgid "Page feedback"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:783
+msgid "Ask AI"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:784
+msgid "Ask about this page"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:786
+msgid "Close assistant"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:787
+msgid "Ask a question about the documentation"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:788
+msgid "Ask a question about the docs…"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:789
+msgid "Send"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:790
+msgid "Thinking…"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:791
+msgid "Answers are generated from these docs; verify critical details."
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:792
+msgid "Sources"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:793
+msgid "Try asking:"
+msgstr ""
+
+#. translators: %s: documentation page title.
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:795
+#, php-format
+msgid "Using page context: %s"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:796
+msgid "Including the selected text."
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:797
+msgid "Need more help?"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:798
+msgid "Contact support"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:799
+msgid "Could not get an answer. Please try again."
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:800
+msgid "Too many questions right now. Please wait a moment and try again."
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:801
+msgid "Yes, this answer was helpful"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:802
+msgid "No, this answer was not helpful"
+msgstr ""
+
+#: includes/shortcode/class-nvoos-docs-hub-shortcode.php:804
+msgid "You"
+msgstr ""
+
+#: includes/block/assistant/block.json
+msgctxt "block title"
+msgid "NV oOS Docs Assistant"
+msgstr ""
+
+#: includes/block/assistant/block.json
+msgctxt "block description"
+msgid "Embeds the NV oOS Docs Hub AI assistant."
 msgstr ""
 
 #: includes/block/block.json

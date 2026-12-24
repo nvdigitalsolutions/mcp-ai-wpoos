@@ -49,7 +49,7 @@ Research confirms that **integrating Google Site Kit with NV oOS is highly feasi
 ## Technical Approach
 
 ### Architecture
-```
+```text
 Base Plugin (v1.2.0+)
 ├── includes/integrations/
 │   ├── class-wp-mcp-ai-sitekit-integration.php  # Core integration (13KB)
@@ -172,31 +172,31 @@ if ( class_exists( 'Google\\Site_Kit\\Plugin' ) ) {
 ## Use Cases Enabled
 
 ### 1. Analytics Insights
-```
+```text
 User: "How is my website traffic this month?"
 AI: Retrieves and analyzes Analytics data, provides trends and insights
 ```
 
 ### 2. SEO Optimization
-```
+```text
 User: "Which keywords should I target?"
 AI: Analyzes Search Console data, identifies opportunities
 ```
 
 ### 3. Content Performance
-```
+```text
 User: "Which blog posts need updating?"
 AI: Combines Analytics + Search Console, provides prioritized recommendations
 ```
 
 ### 4. Performance Monitoring
-```
+```text
 User: "How fast is my site?"
 AI: Checks PageSpeed scores, provides optimization recommendations
 ```
 
 ### 5. Automated Reporting
-```
+```text
 User: "Give me my weekly report"
 AI: Generates comprehensive performance summary with key metrics
 ```
@@ -276,7 +276,7 @@ AI: Generates comprehensive performance summary with key metrics
 ## Settings & Configuration
 
 ### Admin Settings (Settings → NV oOS → Integrations)
-```
+```text
 Google Site Kit Integration
 ├── [ ] Enable Site Kit Integration
 ├── Cache Duration: [15 minutes ▼]
@@ -286,7 +286,7 @@ Google Site Kit Integration
 ```
 
 ### Per-Assistant Configuration
-```
+```text
 Assistant Editor → Tools Tab
 ├── [x] sitekit_get_analytics
 ├── [x] sitekit_get_search_console  

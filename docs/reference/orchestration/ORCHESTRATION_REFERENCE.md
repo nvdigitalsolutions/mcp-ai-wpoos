@@ -4,7 +4,7 @@
 **Plugin Version:** 1.2.0
 **Since:** 1.0.0 (core), 1.1.0 (multi-agent), 1.1.1 (presets/reasoning/load-balancing), 1.2.0 (PSO optimizer)
 
-> **Not the same as the LLM harness.** This document covers the *infrastructure* layer — how requests are routed, executed, budgeted, and monitored. For the per-assistant *epistemic* layer (cues, reasoning traces, retrieval-with-provenance, self-refine, memory scoping), see [`docs/llm-harness.md`](llm-harness.md), which includes a side-by-side comparison and an interaction diagram. The short version: the harness sits on top of orchestration. Orchestration is always on; the harness is opt-in per assistant.
+> **Not the same as the LLM harness.** This document covers the *infrastructure* layer — how requests are routed, executed, budgeted, and monitored. For the per-assistant *epistemic* layer (cues, reasoning traces, retrieval-with-provenance, self-refine, memory scoping), see [`docs/llm-harness.md`](../../features/llm-harness.md), which includes a side-by-side comparison and an interaction diagram. The short version: the harness sits on top of orchestration. Orchestration is always on; the harness is opt-in per assistant.
 
 ---
 
@@ -33,7 +33,7 @@ The NV oOS orchestration layer transforms WordPress's request-based PHP architec
 
 ### Service Hierarchy
 
-```
+```text
 Chat Request
   │
   ├── Language Model Router (9 providers)
@@ -429,7 +429,7 @@ Particle Swarm Optimization (PSO) automatically tunes orchestration parameters b
 
 ### PSO Formula
 
-```
+```text
 V_i^{t+1} = W · V_i^t + c₁ · U₁ · (pb_i − P_i^t) + c₂ · U₂ · (gb − P_i^t)
 P_i^{t+1} = P_i^t + V_i^{t+1}
 ```
@@ -478,7 +478,7 @@ Each assistant's position is a 7-dimensional vector:
 
 Fitness is calculated from `wp_mcp_ai_agentic_metrics` data after each agentic loop:
 
-```
+```text
 fitness = speed_score × (0.4 + 0.3 × cache_efficiency + 0.3 × iteration_efficiency)
 ```
 
@@ -565,7 +565,7 @@ Tools with any of these capability flags are routed to async execution:
 
 ### Decision Flow
 
-```
+```text
 Tool Request
   ├── Has async capability flag? → Queue to Async Executor
   ├── Force async parameter? → Queue to Async Executor

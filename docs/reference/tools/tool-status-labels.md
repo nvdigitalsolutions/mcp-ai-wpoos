@@ -33,13 +33,13 @@ Tools marked with the `bug` status are **automatically disabled** when the plugi
 
 Status labels are managed in the `tool-status.txt` file in the documentation directory:
 
-```
+```text
 /mcp-ai-wpoos/docs/tool-status.txt
 ```
 
 ### File Format
 
-```
+```text
 # Comments start with #
 # Format: tool_slug = status_label
 
@@ -95,7 +95,7 @@ if ( null !== $status_labels ) {
 
 1. Open `docs/tool-status.txt`
 2. Add a line with the tool slug and desired status:
-   ```
+   ```text
    my_custom_tool = beta
    ```
 3. Save the file
@@ -106,7 +106,7 @@ if ( null !== $status_labels ) {
 When a critical bug is discovered:
 
 1. Edit `docs/tool-status.txt`:
-   ```
+   ```text
    problematic_tool = bug
    ```
 2. Save and commit
@@ -117,7 +117,7 @@ When a critical bug is discovered:
 ### Removing a Status Label
 
 Simply delete or comment out the line:
-```
+```text
 # problematic_tool = bug
 ```
 
@@ -222,4 +222,4 @@ Potential improvements for consideration:
 
 - [Tools Manager UI](../includes/admin/sections/class-wp-mcp-ai-section-tools.php)
 - [Tool Registry](../includes/class-wp-mcp-ai-tool-registry.php)
-- [Tool Reference](reference/tools/tool-reference.md)
+- [Tool Reference](tool-reference.md)

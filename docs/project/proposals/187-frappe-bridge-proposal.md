@@ -101,7 +101,7 @@ A Frappe/ERPNext shop that wants NV oOS has three bad options and one good one.
 
 ### 3.1 Component view
 
-```
+```text
 Browser (React 19 + @rtcamp/frappe-ui-react 1.3.0)
   │  same-origin /api/method/nvoos_bridge.api.*
   │  session cookie + X-Frappe-CSRF-Token
@@ -407,7 +407,7 @@ authoritative breakdown with gates and acceptance criteria.
 
 ## Appendix A — Repository layout
 
-```
+```text
 examples/nvoos-frappe-bridge/          # == apps/nvoos_bridge on a bench
 ├── README.md
 ├── pyproject.toml

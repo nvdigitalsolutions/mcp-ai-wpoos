@@ -69,7 +69,7 @@ Base limits for each tier:
 
 The Per Tool page shows effective limits for each tier based on the multiplier:
 
-```
+```text
 Multiplier: 2.0×
 Effective Limits:
   F: 100,000 (50k × 2.0)

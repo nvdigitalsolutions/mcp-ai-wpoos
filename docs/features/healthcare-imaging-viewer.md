@@ -128,7 +128,7 @@ The viewer is bootstrapped with [Cornerstone3D](https://github.com/cornerstonejs
 
 ### Viewer Layout
 
-```
+```text
 ┌─────────────────────────────────────────────────────┐
 │  ← Back   Study UID label   [W/L toolbar] [Tools]   │
 ├────────────────────┬────────────────────────────────┤
@@ -244,7 +244,7 @@ dicom_files[]=@study1_slice2.dcm
 
 ### DICOM Storage Layout
 
-```
+```text
 {wp-uploads}/mcp-ai-imaging/
 └── {StudyInstanceUID}/
     ├── .htaccess          ← "Deny from all" — blocks direct HTTP access
@@ -412,7 +412,7 @@ update_option( 'wp_mcp_ai_settings', array_merge(
 
 DICOM files are stored at:
 
-```
+```text
 {WordPress uploads dir}/mcp-ai-imaging/{StudyInstanceUID}/
 ```
 
@@ -436,8 +436,8 @@ The directory is created automatically on first upload. To customise the path, f
 
 ## Related Documentation
 
-- [health-wellness-document-tools.md](../health-wellness-document-tools.md) — PDF, Excel, and document processing tools for health records
-- [health-wellness-document-tools-quick-reference.md](../health-wellness-document-tools-quick-reference.md) — Quick reference for health document tools
+- [health-wellness-document-tools.md](tools/health-wellness-document-tools.md) — PDF, Excel, and document processing tools for health records
+- [health-wellness-document-tools-quick-reference.md](tools/health-wellness-document-tools-quick-reference.md) — Quick reference for health document tools
 - [compliance/hipaa/](../compliance/hipaa/) — Full HIPAA Security Rule compliance assessment
-- [telegram-mini-app-templates.md](../telegram-mini-app-templates.md) — Health & Wellness and Medical Vitals Telegram Mini App templates
+- [telegram-mini-app-templates.md](telegram-mini-app-templates.md) — Health & Wellness and Medical Vitals Telegram Mini App templates
 - [SECURITY.md](../../SECURITY.md) — Plugin security policies and responsible disclosure

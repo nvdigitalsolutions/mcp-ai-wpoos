@@ -3,12 +3,12 @@
 ## Problem Statement
 
 Attachment ID is not being displayed in the chat UI when files are attached using the attach file button. The metadata shows:
-```
+```text
 219.3 KB • image/jpeg
 ```
 
 But should show:
-```
+```text
 219.3 KB • image/jpeg • ID: 2360
 ```
 

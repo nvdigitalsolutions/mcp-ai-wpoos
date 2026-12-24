@@ -646,7 +646,7 @@ $batch_size = isset( $options['batch-size'] )
 ```
 
 Add to help text:
-```
+```text
 echo "  --batch-size=N      Process N jobs per batch (default: 3)\n";
 ```
 

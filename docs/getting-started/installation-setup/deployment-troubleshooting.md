@@ -10,13 +10,13 @@ triaging production incidents.
 When running `npm install` or `composer install --no-dev --classmap-authoritative` after cloning the repository, you get one of these errors:
 
 **npm error:**
-```
+```text
 Error: ENOENT: no such file or directory, uv_cwd
     at process.wrappedCwd [as cwd]
 ```
 
 **composer error:**
-```
+```text
 sh: 0: getcwd() failed: No such file or directory
 Composer could not find a composer.json file in
 ```
@@ -564,32 +564,32 @@ Add to your `.htaccess`:
 #### WP Rocket
 1. Go to Settings → WP Rocket → Advanced Rules
 2. Add to "Never Cache URL(s)":
-   ```
+   ```text
    /wp-json/(.*)
    ```
 3. Add to "Never Cache Cookies":
-   ```
+   ```text
    wordpress_logged_in_
    ```
 
 #### W3 Total Cache
 1. Go to Performance → Page Cache
 2. Add to "Never cache the following pages":
-   ```
+   ```text
    /wp-json/
    ```
 
 #### WP Super Cache
 1. Go to Settings → WP Super Cache → Advanced
 2. Add to "Rejected URLs":
-   ```
+   ```text
    /wp-json/
    ```
 
 #### LiteSpeed Cache
 1. Go to LiteSpeed Cache → Cache → Excludes
 2. Add to "Do Not Cache URIs":
-   ```
+   ```text
    /wp-json/
    ```
 

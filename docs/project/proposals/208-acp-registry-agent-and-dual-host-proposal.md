@@ -162,7 +162,7 @@ Full citations and nuances are in the research ledger. The requirements that con
 
 ## 5. Reference Architecture
 
-```
+```text
 ┌───────────────────────────────────────────────────────────────────────────────┐
 │  ACP client (Zed, JetBrains, …)                                               │
 │  spawns the adapter as a stdio subprocess, speaks ACP v1 JSON-RPC (NDJSON)    │

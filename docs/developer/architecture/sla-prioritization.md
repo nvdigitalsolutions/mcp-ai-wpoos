@@ -4,7 +4,7 @@
 **Version:** 1.2.0  
 **Status:** Implemented
 
-> **🆕 v1.2.0 Enhancement:** SLA Manager now includes [comprehensive compliance tracking and analytics](../features/LITTLES_LAW_INTEGRATION.md#3-sla-manager-integration) with percentile calculations and dashboard aggregation.
+> **🆕 v1.2.0 Enhancement:** SLA Manager now includes [comprehensive compliance tracking and analytics](../../features/LITTLES_LAW_INTEGRATION.md#3-sla-manager-integration) with percentile calculations and dashboard aggregation.
 
 ## Overview
 
@@ -85,7 +85,7 @@ SLA-based prioritization ensures critical operations get resources first while b
 
 ### The Formula
 
-```
+```text
 L = λ × W
 
 Where:
@@ -150,7 +150,7 @@ workers = ceil(ρ) = ceil(1.0) = 1 worker minimum
 
 ## Architecture
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │                         Tool Registry                            │
 │  Each tool declares capabilities:                                │

@@ -41,7 +41,7 @@ this monorepo (for review convenience) but is **deployed independently** as a
 Cloudflare Worker — it is not a WordPress plugin and does not run inside
 WordPress. The architecture:
 
-```
+```text
 WordPress (NV oOS plugin)
         │  (HTTPS, Bearer Connect Token)
         ▼
@@ -134,7 +134,7 @@ namespace. The plugin calls these endpoints with `Authorization: Bearer <connect
 
 ## Settings UI flow
 
-```
+```text
 Plugin admin (NV oOS → NV oOS Cloud)
   ├─ "Connect NV oOS Cloud" button  → opens https://nvoos.cloud/connect?site_url=…
   │      Stripe Checkout for $25 → redirects back with ?token=<connect_token>

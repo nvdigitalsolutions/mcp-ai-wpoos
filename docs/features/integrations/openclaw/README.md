@@ -42,7 +42,7 @@ This directory contains documentation about OpenClaw-inspired features in NV oOS
 ## Quick Access
 
 ### Multi-Agent Dashboard
-```
+```text
 https://your-site.com/wp-admin/admin.php?page=mcp-ai-multi-agent
 ```
 
@@ -55,7 +55,7 @@ View and manage 6 specialized agents:
 6. Publisher (database executor)
 
 ### Orchestration Dashboard
-```
+```text
 https://your-site.com/wp-admin/admin.php?page=mcp-ai-orchestration
 ```
 
@@ -125,8 +125,8 @@ Extend current patterns:
 ## External Links
 
 - [OpenClaw GitHub Repository](https://github.com/openclaw/openclaw)
-- [PRO_PLUGIN_ENHANCEMENT_CHECKLIST](../../proposals/PRO_PLUGIN_ENHANCEMENT_CHECKLIST.md)
-- [PRO_PLUGIN_ENHANCEMENT_SLASH_COMMANDS](../../proposals/PRO_PLUGIN_ENHANCEMENT_SLASH_COMMANDS.md)
+- [PRO_PLUGIN_ENHANCEMENT_CHECKLIST](../../../project/proposals/PRO_PLUGIN_ENHANCEMENT_CHECKLIST.md)
+- [PRO_PLUGIN_ENHANCEMENT_SLASH_COMMANDS](../../../project/proposals/PRO_PLUGIN_ENHANCEMENT_SLASH_COMMANDS.md)
 - [Multi-Agent Dashboard Preview](../../MULTI_AGENT_DASHBOARD_PREVIEW.md)
 - [Orchestration Dashboard Summary](../../ORCHESTRATION_DASHBOARD_IMPLEMENTATION_SUMMARY.md)
 

@@ -7,6 +7,14 @@
  *
  * - wp_mcp_ai_pre_validate_bearer_token  Validate op_xxxx.SECRET tokens.
  * - wp_mcp_ai_map_bearer_to_user_id      Map operator to its authorizing user.
+ * - wp_mcp_ai_default_assistant_for_request  Skip the site default assistant
+ *                                            for operator requests so the
+ *                                            allowlist (not an unrelated
+ *                                            assistant's toolset) bounds tools.
+ * - wp_mcp_ai_tool_call_full_registry_when_unscoped  Let an operator
+ *                                            tools/call run against the full
+ *                                            registry (allowlist-enforced) when
+ *                                            no assistant resolves.
  * - wp_mcp_ai_mcp_tools_list             Scope tools/list to the allowlist.
  * - wp_mcp_ai_pre_execute_tool           Enforce the allowlist on tools/call
  *                                        (and deny write tools in read mode).
@@ -41,8 +49,43 @@ class WP_MCP_AI_Operator_Authenticator {
 		add_filter( 'wp_mcp_ai_pre_validate_bearer_token', array( $this, 'pre_validate_bearer' ), 10, 3 );
 		add_filter( 'wp_mcp_ai_map_bearer_to_user_id', array( $this, 'map_bearer_user' ), 10, 3 );
 		add_filter( 'wp_mcp_ai_mcp_tools_list', array( $this, 'scope_tools_list' ), 10, 2 );
+		add_filter( 'wp_mcp_ai_default_assistant_for_request', array( $this, 'skip_default_assistant' ), 10, 1 );
+		add_filter( 'wp_mcp_ai_tool_call_full_registry_when_unscoped', array( $this, 'allow_unscoped_tool_call' ), 10, 2 );
 		add_filter( 'wp_mcp_ai_pre_execute_tool', array( $this, 'enforce_tool_call' ), 10, 4 );
 		add_action( 'wp_mcp_ai_after_tool_execution', array( $this, 'audit_tool_execution' ), 10, 4 );
+	}
+
+	/**
+	 * Operator credentials are not capped by the site's default assistant.
+	 *
+	 * The operator allowlist (scope_tools_list) is the authority for what an
+	 * operator credential may call. Without this, an operator would inherit the
+	 * default-assistant toolset and its allowlist would be intersected with
+	 * that unrelated assistant's tools (often yielding an empty tools/list).
+	 *
+	 * @param int $default_assistant The default assistant ID.
+	 * @return int 0 when an operator credential is authenticating this request.
+	 */
+	public function skip_default_assistant( $default_assistant ) {
+		return null === self::$current_operator ? $default_assistant : 0;
+	}
+
+	/**
+	 * Allow an operator tool call to run against the full tool registry.
+	 *
+	 * With the default assistant skipped (skip_default_assistant), no assistant
+	 * resolves on an operator tools/call; the base would otherwise reject the
+	 * call with wp_mcp_ai_missing_assistant. The operator allowlist (enforced on
+	 * tools/call via wp_mcp_ai_pre_execute_tool) is the actual scope, so the
+	 * full registry is the correct candidate pool.
+	 *
+	 * @param bool            $allow   Existing opt-in value (false = base default).
+	 * @param WP_REST_Request $request Current REST request.
+	 * @return bool True when an operator credential is authenticating this request.
+	 */
+	public function allow_unscoped_tool_call( $allow, $request ) {
+		unset( $request ); // Context only.
+		return null === self::$current_operator ? $allow : true;
 	}
 
 	/**

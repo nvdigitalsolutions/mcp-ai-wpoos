@@ -9,7 +9,7 @@ End-to-end trace of a chat message through every layer of NV oOS — from the br
 
 ## Overview
 
-```
+```text
 Browser sendChat()
   → POST /wp-json/mcp-ai/v1/chat-client
     → Authentication (5 methods)
@@ -46,7 +46,7 @@ The user types a message and clicks Send (or presses Enter).
 
 The WordPress REST API dispatches the request to:
 
-```
+```text
 Route:    /wp-json/mcp-ai/v1/chat-client  (POST)
 Class:    WP_MCP_AI_REST_Chat_Controller
 Method:   handle_chat_client_request()
@@ -94,7 +94,7 @@ The assistant configuration determines:
 
 Before calling the AI provider, the handler sends SSE headers:
 
-```
+```text
 Content-Type: text/event-stream; charset=UTF-8
 Cache-Control: no-cache, no-store, must-revalidate, no-transform
 X-Accel-Buffering: no
@@ -134,7 +134,7 @@ The client's `create_chat_completion()` method is called with:
 
 The agentic loop is the core innovation — it allows the AI to call tools iteratively:
 
-```
+```text
 ┌─────────────────────────────────────────────────┐
 │              Agentic Loop                       │
 │  iteration = 0                                  │
@@ -230,7 +230,7 @@ Events sent to the browser during the lifecycle:
 | `error` | (error details) | Error at any stage |
 
 All events follow the SSE specification (RFC 6202):
-```
+```text
 event: status
 data: {"type":"thinking","message":"Processing your request..."}
 
@@ -282,7 +282,7 @@ data: {"content":"Here is the answer...","role":"assistant"}
 | `wp_mcp_ai_chat_capability` | Filter | `edit_posts` | Required capability for chat |
 | `wp_mcp_ai_model_config` | Filter | assistant config | Override model/provider selection |
 
-See [hooks-reference.md](../hooks-reference.md) for the full 543+ hook catalogue.
+See [hooks-reference.md](../../reference/hooks/hooks-reference.md) for the full 543+ hook catalogue.
 
 ---
 

@@ -54,7 +54,7 @@ The MCP specification defines four canonical annotations ([spec blog](https://bl
 
 ### 2.1 System Diagram
 
-```
+```text
 wp_abilities_api_init (hook)
         │
         ├──► Category Registrar     → registers 5–8 discovery categories
@@ -321,7 +321,7 @@ function map_flags_to_annotations( array $flags ): array {
 
 ### 6.1 Test Pyramid
 
-```
+```text
         ┌──────────┐
         │ E2E: MCP  │  ← Manual: Claude Desktop / Copilot smoke test (Phase 0, 1, 2)
         │ Adapter   │

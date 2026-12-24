@@ -4,7 +4,7 @@
 
 ### Before: No Way to Test
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────────┐
 │ Mesh Peer Sites                                                     │
 ├─────────────────────────────────────────────────────────────────────┤
@@ -20,7 +20,7 @@
 
 ### After: Test Button Added
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────────────────┐
 │ Mesh Peer Sites                                                          │
 ├──────────────────────────────────────────────────────────────────────────┤
@@ -40,7 +40,7 @@
 
 ### Step 1: Click Test Button
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────────────────┐
 │ Name              Site URL                   API Key        Actions     │
 ├──────────────────────────────────────────────────────────────────────────┤
@@ -52,7 +52,7 @@
 
 ### Step 2A: Success Result
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────────────────┐
 │ Name              Site URL                   API Key        Actions     │
 ├──────────────────────────────────────────────────────────────────────────┤
@@ -71,7 +71,7 @@ Auto-dismisses after 5 seconds
 
 ### Step 2B: Failure Result
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────────────────┐
 │ Name              Site URL                   API Key        Actions     │
 ├──────────────────────────────────────────────────────────────────────────┤
@@ -93,7 +93,7 @@ Auto-dismisses after 7 seconds
 
 ### Fully Healthy Connection
 
-```
+```text
 ✅ Connection test successful! (Production Server)
    • Site is reachable
    • Federation enabled
@@ -104,7 +104,7 @@ Auto-dismisses after 7 seconds
 
 ### Partially Working (Degraded)
 
-```
+```text
 ✅ Connection test successful! (Development Site)
    • Site is reachable
    • Federation enabled
@@ -115,7 +115,7 @@ Auto-dismisses after 7 seconds
 
 ### Without API Key
 
-```
+```text
 ✅ Connection test successful! (Partner Site)
    • Site is reachable
    • Federation enabled
@@ -130,7 +130,7 @@ Auto-dismisses after 7 seconds
 
 ### 1. Site Not Reachable
 
-```
+```text
 ❌ Site is not reachable: Connection timed out
 
 Possible causes:
@@ -142,7 +142,7 @@ Possible causes:
 
 ### 2. Federation Not Enabled
 
-```
+```text
 ❌ Well-known endpoint not accessible: 
    Well-known endpoint returned status 404
 
@@ -154,7 +154,7 @@ Possible causes:
 
 ### 3. Authentication Failed
 
-```
+```text
 ❌ API key authentication failed. 
    Please verify the API key is correct.
 
@@ -166,7 +166,7 @@ Possible causes:
 
 ### 4. Plugin Not Installed
 
-```
+```text
 ❌ MCP endpoint not found. The remote site may not 
    have the plugin installed.
 
@@ -178,7 +178,7 @@ Possible causes:
 
 ### 5. Invalid URL
 
-```
+```text
 ❌ Invalid peer URL.
 
 Possible causes:
@@ -193,7 +193,7 @@ Possible causes:
 
 ### Before Test
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────────┐
 │ AI Peers                                                            │
 ├─────────────────────────────────────────────────────────────────────┤
@@ -209,7 +209,7 @@ Last Check: Never
 
 ### After Successful Test
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────────┐
 │ AI Peers                                                            │
 ├─────────────────────────────────────────────────────────────────────┤
@@ -225,7 +225,7 @@ Last Check: 2 mins ago
 
 ### After Failed Test
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────────┐
 │ AI Peers                                                            │
 ├─────────────────────────────────────────────────────────────────────┤
@@ -294,7 +294,7 @@ Mesh peer test error: {
 
 ### 1. Mesh Settings Page (Primary)
 
-```
+```text
 URL: /wp-admin/admin.php?page=wp-mcp-ai-dashboard&tab=advanced&subtab=federation_mesh
 
 Navigation:
@@ -328,7 +328,7 @@ WordPress Admin → Settings → Advanced → Federation & Mesh tab
 
 ### 2. AI Peers List (Status View)
 
-```
+```text
 URL: /wp-admin/edit.php?post_type=ai_peer
 
 Navigation:
@@ -350,7 +350,7 @@ Click on peer name to view full details and test history
 
 ### 3. AI Peer Edit Page (Details View)
 
-```
+```text
 URL: /wp-admin/post.php?post={id}&action=edit&post_type=ai_peer
 
 Navigation:
@@ -390,7 +390,7 @@ WordPress Admin → AI Peers → [Click peer name]
 
 ### Current: Mesh in Advanced Settings
 
-```
+```text
 Location: Settings → Advanced → Federation & Mesh
 
 Pros:
@@ -405,7 +405,7 @@ Cons:
 
 ### Future: Mesh in Remote Sites (Pro)
 
-```
+```text
 Location: NV oOS Pro → Remote Sites
 
 Pros:
@@ -430,7 +430,7 @@ Cons:
 
 ### Desktop View
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │ Name          URL                 API Key       Actions     │
 │ Prod Site     https://prod...     mesh_abc...   [Test][Remove]│
@@ -439,7 +439,7 @@ Cons:
 
 ### Tablet View
 
-```
+```text
 ┌──────────────────────────────────────────────────────┐
 │ Name          URL              API Key    Actions   │
 │ Prod Site     https://prod...  mesh_...   [T][R]    │
@@ -448,7 +448,7 @@ Cons:
 
 ### Mobile View (Stacked)
 
-```
+```text
 ┌───────────────────────────────┐
 │ Production Site               │
 │ URL: https://prod.example.com │
@@ -463,7 +463,7 @@ Cons:
 
 ## Keyboard Navigation
 
-```
+```text
 Tab Order:
 1. Name field
 2. URL field
@@ -486,12 +486,12 @@ Tab Order:
 ## Summary
 
 ### Before This Feature
-```
+```text
 User adds mesh peer → ❓ Does it work? → No way to know
 ```
 
 ### After This Feature
-```
+```text
 User adds mesh peer → Click [Test] → ✅ Instant feedback → Save with confidence
 ```
 

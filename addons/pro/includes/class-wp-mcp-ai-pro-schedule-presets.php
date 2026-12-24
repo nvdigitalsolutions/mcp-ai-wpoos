@@ -78,6 +78,7 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Presets' ) ) {
 				self::get_upwork_freelancer_presets(),
 				self::get_fnb_presets(),
 				self::get_robotics_training_presets(),
+				self::get_robotics_math_presets(),
 				self::get_gtmetrix_presets(),
 				self::get_database_presets()
 			);
@@ -113,6 +114,21 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Presets' ) ) {
 			}
 
 			return class_exists( 'WP_MCP_AI_Robotics_Training_Presets' ) ? WP_MCP_AI_Robotics_Training_Presets::schedules() : array();
+		}
+
+		/**
+		 * Robotics Mathematics Toolkit schedules (Proposal 220).
+		 *
+		 * @since 1.0.0
+		 *
+		 * @return array<string,array> Robotics Mathematics schedule presets.
+		 */
+		private static function get_robotics_math_presets() {
+			if ( ! class_exists( 'WP_MCP_AI_Robotics_Math_Presets' ) ) {
+				require_once WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-math/class-wp-mcp-ai-robotics-math-presets.php';
+			}
+
+			return class_exists( 'WP_MCP_AI_Robotics_Math_Presets' ) ? WP_MCP_AI_Robotics_Math_Presets::schedules() : array();
 		}
 
 		/**

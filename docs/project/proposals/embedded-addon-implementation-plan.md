@@ -115,7 +115,7 @@ The registry pattern is the established standard in WordPress 7.0+:
 
 ### 2.1 Target Architecture
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────────────────┐
 │                    EMBEDDED ADDON ARCHITECTURE (v0.2.0)                    │
 │                                                                            │
@@ -1093,7 +1093,7 @@ public static function maybe_migrate_settings() {
 | `README.md` | Change "Don't use server-side" to "Choose the backend that matches your hosting." |
 
 **New documentation structure:**
-```
+```text
 addons/embedded/docs/
 ├── README.md                          ← Quick start (update)
 ├── architecture.md                    ← NEW: backend registry, dual-path diagram
@@ -1579,7 +1579,7 @@ class NV_oOS_Embedded_Abilities {
 
 ### 8.1 Activation Sequence
 
-```
+```text
 1. Plugin loads → NV_oOS_Embedded::init()
 2. plugins_loaded → verify base plugin active
 3. nvoos_embedded_backends_init → register default backends
@@ -1612,7 +1612,7 @@ class NV_oOS_Embedded_Abilities {
 
 ### New Files
 
-```
+```text
 addons/embedded/includes/embedded/interface-nvoos-embedded-llm-backend.php
 addons/embedded/includes/embedded/class-nvoos-embedded-server-backend.php
 addons/embedded/includes/embedded/class-nvoos-embedded-client-backend.php
@@ -1645,7 +1645,7 @@ addons/pro/includes/admin/class-wp-mcp-ai-openmed-settings.php
 
 ### Modified Files
 
-```
+```text
 addons/embedded/nvoos-embedded.php                                ← Load abilities class
 addons/embedded/includes/class-nvoos-embedded.php                 ← Backend registry + settings migration + Site Health
 addons/embedded/includes/embedded/class-wp-mcp-ai-embedded-client.php  ← proc_open streaming + SHA-256 verify

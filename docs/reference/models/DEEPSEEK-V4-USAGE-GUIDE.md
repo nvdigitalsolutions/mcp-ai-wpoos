@@ -4,7 +4,7 @@
 **Date:** January 18, 2026  
 **Target Audience:** WordPress administrators and developers
 
-> **📖 Technical Reference:** For complete architectural details, see [ORCHESTRATION-LAYER-ARCHITECTURE.md - Section 6](architecture/orchestration/ORCHESTRATION-LAYER-ARCHITECTURE.md#-6-multi-agent-orchestration-deepseek-v4-inspired-enhancement)
+> **📖 Technical Reference:** For complete architectural details, see [ORCHESTRATION-LAYER-ARCHITECTURE.md - Section 6](../../developer/architecture/orchestration/ORCHESTRATION-LAYER-ARCHITECTURE.md#-6-multi-agent-orchestration-deepseek-v4-inspired-enhancement)
 
 ---
 
@@ -63,7 +63,7 @@ wp profession seed-orchestration
 ```
 
 **Expected Output:**
-```
+```text
 Starting orchestration configuration seeding...
 Success: Seeded 203 agent roles and 6 task patterns.
 ```
@@ -96,7 +96,7 @@ wp profession orchestration-stats
 ```
 
 **Example Output:**
-```
+```text
 Orchestration Statistics:
 
 Agent Roles:

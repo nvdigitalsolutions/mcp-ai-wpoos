@@ -30,7 +30,7 @@
 
 ### Current: Single-Agent Assistants
 
-```
+```text
 User: "Create market research report"
   ↓
 Assistant (single): 
@@ -44,7 +44,7 @@ Result: Basic report, variable quality
 
 ### Proposed: Multi-Agent Teams
 
-```
+```text
 User: "Create market research report"
   ↓
 Planner (project_manager):
@@ -112,7 +112,7 @@ Result: Comprehensive report, high quality, validated
 
 ### Current: Separated Systems
 
-```
+```text
 Profession CPT System        Agent Orchestration System
         ↓                              ↓
 [Profession Service]          [Agent Role Classes]
@@ -127,7 +127,7 @@ Profession CPT System        Agent Orchestration System
 
 ### Proposed: Integrated System
 
-```
+```text
 Enhanced Profession CPT
         ↓
     Contains:
@@ -181,7 +181,7 @@ Enhanced Profession CPT
 
 ### Current: Team Creation Flow
 
-```
+```text
 1. User creates Team CPT
 2. Selects profession IDs (checkboxes)
 3. Sets default provider/model/temperature
@@ -196,7 +196,7 @@ User interacts with assistants individually (no coordination)
 
 ### Proposed: Team Creation Flow
 
-```
+```text
 1. User creates Team CPT
 2. Selects professions WITH role filtering:
    - Planner: project_manager
@@ -258,7 +258,7 @@ $service->update_orchestration_config( $profession_id, $config );
 
 ### Current: Test Coverage
 
-```
+```text
 ✅ Agent role unit tests (interface compliance)
 ✅ Planner task decomposition tests
 ✅ Critic validation tests
@@ -270,7 +270,7 @@ $service->update_orchestration_config( $profession_id, $config );
 
 ### Proposed: Test Coverage
 
-```
+```text
 ✅ Agent role unit tests (interface compliance)
 ✅ Planner task decomposition tests
 ✅ Critic validation tests
@@ -317,7 +317,7 @@ $service->update_orchestration_config( $profession_id, $config );
 
 ### Current: Single-Agent Costs
 
-```
+```text
 Task: "Create market research report"
   ↓
 Single assistant (GPT-4):
@@ -331,7 +331,7 @@ Quality: Variable (60% success rate)
 
 ### Proposed: Multi-Agent Costs
 
-```
+```text
 Task: "Create market research report"
   ↓
 Multi-agent team:

@@ -1,7 +1,7 @@
 ---
 type: Skill
 name: mcp-ai-wpoos-toolkit-audit
-description: "Per-toolkit hardening audit loop for NV oOS Pro tools: scan each addons/pro/includes/tools/<toolkit> (and its Content Graph Pro mirror) for unguarded shell calls, nonexistent client methods, string-assumed provider responses, enum/service mismatches, metric column drift, denominator gaps, misleading native-source errors and silent import truncation; then fix, test (Docker PHPUnit) and phpcs-validate. Use when asked to audit a toolkit, review the X tools, or continue the toolkit audit loop."
+description: "Per-toolkit hardening audit loop for NV oOS Pro tools: scan each addons/pro/includes/tools/<toolkit> (and its Content Graph Pro mirror) for unguarded shell calls, nonexistent client methods, string-assumed provider responses, enum/service mismatches, metric column drift, denominator gaps, misleading native-source errors, and silent import truncation; then fix, test (Docker PHPUnit), phpcs-validate. Use when asked to audit a toolkit, review the X tools, or continue the audit loop."
 license: Proprietary. See LICENSE.txt
 metadata:
   plugin: mcp-ai-wpoos
@@ -1046,7 +1046,7 @@ green in the 9-suite cluster; phpcs 0 errors on both standards; UTF-8 clean.
 
 ## Case study — calendar-booking
 
-Audited against a live JetAppointment 2.5.3 install (Ayuwanna, 2026-12-04).
+Audited against a live JetAppointment 2.5.3 install (a client store, 2026-12-04).
 The toolkit passed the four failure-class scans (no shell calls, no AI
 response parsing, no enum drift, no metric drift), but the **adapter** was
 inert — every booking call degraded silently. Four detection defects:

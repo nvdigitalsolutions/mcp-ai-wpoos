@@ -7,7 +7,7 @@
 ## What You Should See
 
 ### ✅ Success Pattern
-```
+```text
 [PM AI Assistant] Script file loaded at: 2026-01-05T20:15:00.000Z
 [PM AI Assistant] jQuery is available, version: 3.7.1
 [PM AI Assistant] ⚡ Document ready event fired, calling initPmAiAssistant()
@@ -15,7 +15,7 @@
 [PM AI Assistant] ✓ Change event handler attached to selector
 ```
 When you select an assistant:
-```
+```text
 [PM AI Assistant] ⚡ Selector change event fired! {assistantId: "123", ...}
 [PM AI Assistant] ➜ Opening modal for assistant: 123 Sophie
 [PM AI Assistant] ✓ Chat initialization successful

@@ -384,7 +384,7 @@ If critical bug discovered:
 
 We follow [Semantic Versioning 2.0.0](https://semver.org/):
 
-```
+```text
 MAJOR.MINOR.PATCH
 
 MAJOR: Breaking changes, incompatible API changes
@@ -664,8 +664,8 @@ A: Contact WordPress.org support. Can deploy manually via SVN as backup.
 
 ## See Also
 
-- [ROADMAP.md](ROADMAP.md) - Product roadmap
-- [MILESTONE_STRATEGY.md](MILESTONE_STRATEGY.md) - Milestone management
+- [ROADMAP.md](../../ROADMAP.md) - Product roadmap
+- [MILESTONE_STRATEGY.md](../MILESTONE_STRATEGY.md) - Milestone management
 - [CONTRIBUTING.md](../CONTRIBUTING.md) - Contributing guidelines
 - [CHANGELOG.md](../CHANGELOG.md) - Change history
 - `.github/workflows/release.yml` - Release automation

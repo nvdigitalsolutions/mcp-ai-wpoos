@@ -97,7 +97,7 @@ the zero-egress discipline favor one decode path in Rust:
 
 ### 3.3 Preprocessing is a profile-driven pure-function ladder
 
-```
+```text
 screen  → (none)                                   — Proposal 100 behavior, byte-stable
 image   → upscale-if-long-edge<1600 (Lanczos3) → grayscale → histogram stretch
 scan    → image ladder → deskew-if-|θ|≥3° (projection sweep ±10°, 0.25° step)
@@ -164,7 +164,7 @@ duplicate tree), npm `pdf-lib`/`pdfkit` (§2.2).
 
 ## 4. File map
 
-```
+```text
 examples/nvoos-dictate/
 ├── src/                                    # React webview
 │   ├── views/ImageOcr.tsx                  # NEW — drop zone, paste/open, review card, exports
@@ -216,7 +216,7 @@ warrants it (MIT — add to the attribution list), and
 
 **`SnippetConfig` (config.rs) additions**
 
-```
+```text
 preprocess_profile: "image" | "scan"        (default "image"; screen path ignores it)
 default_export:     "clipboard" | "txt" | "md" | "hocr" | "alto" | "pdf"
 review_after_ocr:   bool                     (default true for file/clipboard, false for screen)
@@ -226,7 +226,7 @@ history_thumbnails: bool                     (default true; never applies to scr
 
 **New IPC commands (ipc.rs, registered in lib.rs)**
 
-```
+```text
 snippet_pick_image()             → Option<String>          (Rust-side dialog plugin)
 snippet_ocr_image_path(path)     → AppResult<()>           (starts file OCR)
 snippet_ocr_clipboard_image()    → AppResult<()>           (arboard read → OCR)
@@ -236,7 +236,7 @@ snippet_delete_snippet(id)       → existing (unchanged)
 
 **`snippet://state` event — one new variant**
 
-```
+```text
 Review { id, source: "file"|"clipboard", engine, text, words: Vec<SnippetWord>,
          thumb: Option<String> /* data-URI */, ocr_ms }
 ```
@@ -245,7 +245,7 @@ Review { id, source: "file"|"clipboard", engine, text, words: Vec<SnippetWord>,
 
 New migration entry after Proposal 100's — never edited, only appended:
 
-```
+```text
 ALTER TABLE snippets ADD COLUMN source     TEXT NOT NULL DEFAULT 'screen';
 ALTER TABLE snippets ADD COLUMN file_name  TEXT NOT NULL DEFAULT '';
 ALTER TABLE snippets ADD COLUMN words_json TEXT NOT NULL DEFAULT '[]';
@@ -260,7 +260,7 @@ searchable PDF" retroactively.
 
 ## 7. Controller state machine changes
 
-```
+```text
 SnippetPhase::Idle | Selecting | Recognizing | Reviewing      (new: Reviewing)
 SourceKind::Screen | File | Clipboard                          (new)
 ```

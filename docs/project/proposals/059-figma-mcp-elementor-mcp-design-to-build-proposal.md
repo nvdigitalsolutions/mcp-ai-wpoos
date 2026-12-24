@@ -82,7 +82,7 @@ Sources in full at the end.
 
 ### 1. The pipeline (7 stages, one assistant, two MCP Apps)
 
-```
+```text
 Scope → Read → Plan → Tokenize → Build → Verify → Handoff
 ```
 

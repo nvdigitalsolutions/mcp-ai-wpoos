@@ -330,7 +330,7 @@ public function is_available() {
 ### Fatal Error: Symfony\Component\Validator\Validation Not Found
 
 **Symptoms:**
-```
+```text
 Fatal error: Class "Symfony\Component\Validator\Validation" not found
 ```
 

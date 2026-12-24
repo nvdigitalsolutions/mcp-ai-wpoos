@@ -66,7 +66,7 @@ Integrate **Firefly III** (open-source personal finance manager) with NV oOS to 
 - **Market Expansion:** Opens B2C segment (beyond business users)
 
 ### Financial Projections
-```
+```text
 Development Investment:    $40k - $75k
 Annual Maintenance:        $25k - $45k
 Break-Even:               6-9 months
@@ -109,7 +109,7 @@ Break-Even:               6-9 months
 ## Technical Overview
 
 ### Architecture
-```
+```text
 WordPress User
     ↓ (asks AI)
 NV oOS AI Assistant
@@ -406,7 +406,7 @@ Top spending categories: Rent (45%), Groceries (13%), Transportation (9.5%)"
 **Related References:**
 - [Bitwarden Integration Proposal](BITWARDEN-VAULTWARDEN-INTEGRATION-PROPOSAL.md) - Similar OAuth pattern
 - [QuickBooks Integration](../integrations/quickbooks-integration-init.php) - Financial integration example
-- [Google Site Kit Integration](../integrations/google-site-kit-integration.md) - Third-party API pattern
+- [Google Site Kit Integration](../../features/integrations/google-site-kit-integration.md) - Third-party API pattern
 
 ---
 

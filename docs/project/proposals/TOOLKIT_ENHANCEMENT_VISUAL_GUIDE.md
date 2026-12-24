@@ -10,7 +10,7 @@
 
 ### Current State (Before Enhancement)
 
-```
+```text
 ┌────────────────────────────────────────────────────────────┐
 │                    FLAT TOOL STRUCTURE                      │
 │                     (301+ Tools)                            │
@@ -43,7 +43,7 @@
 
 ### Proposed State (After Enhancement)
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────────────┐
 │                    ORGANIZED TOOLKIT STRUCTURE                        │
 │                         (12 Toolkits)                                 │
@@ -110,7 +110,7 @@
 
 ### Pattern 1: Orchestrator (Supervisor) - Most Common ⭐
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │               ORCHESTRATOR PATTERN                           │
 │          (Content Production Example)                        │
@@ -149,7 +149,7 @@
 
 ### Pattern 2: Sequential Pipeline
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │             SEQUENTIAL PIPELINE PATTERN                      │
 │            (Image Processing Example)                        │
@@ -180,7 +180,7 @@
 
 ### Pattern 3: Peer-to-Peer Collaboration
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │          PEER-TO-PEER COLLABORATION PATTERN                  │
 │           (Data Analysis Team Example)                       │
@@ -219,7 +219,7 @@
 
 ### Pattern 4: Skill Router
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │               SKILL ROUTER PATTERN                           │
 │          (Technical Support Example)                         │
@@ -260,7 +260,7 @@
 
 ### Pattern 5: Layered Defense
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │             LAYERED DEFENSE PATTERN                          │
 │            (Security Monitoring Example)                     │
@@ -312,7 +312,7 @@
 
 ## 📊 Profession-to-Toolkit Mapping Flow
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │              USER SELECTS PROFESSION                         │
 │                 (e.g., "Data Scientist")                     │
@@ -368,7 +368,7 @@
 
 ### Before Enhancement
 
-```
+```text
 User: "I need to analyze this dataset"
    ↓
 Opens Tools Manager
@@ -389,7 +389,7 @@ Gives up or asks support
 
 ### After Enhancement
 
-```
+```text
 User: "I need to analyze this dataset"
    ↓
 Opens Tools Manager with "Data Scientist" profession selected
@@ -416,7 +416,7 @@ Multi-agent team auto-composed using Peer-to-Peer pattern
 
 ## 📈 Impact Metrics Visualization
 
-```
+```text
 ┌──────────────────────────────────────────────────────────┐
 │              TOOL DISCOVERY RATE                          │
 ├──────────────────────────────────────────────────────────┤
@@ -482,7 +482,7 @@ Multi-agent team auto-composed using Peer-to-Peer pattern
 
 ## 🎯 Implementation Phases Gantt Chart
 
-```
+```text
 ┌────────────────────────────────────────────────────────────┐
 │         12-WEEK IMPLEMENTATION TIMELINE                     │
 ├────────────────────────────────────────────────────────────┤
@@ -527,7 +527,7 @@ OR
 
 ## 🏗️ System Architecture (After Enhancement)
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │                      USER INTERFACE                              │
 ├─────────────────────────────────────────────────────────────────┤

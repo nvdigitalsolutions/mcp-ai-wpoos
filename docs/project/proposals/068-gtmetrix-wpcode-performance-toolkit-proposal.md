@@ -274,7 +274,7 @@ flowchart TD
 
 ### 4.2 Folder layout
 
-```
+```text
 addons/pro/includes/tools/gtmetrix/
 ├── init.php                                  # requires services; settings-defaults filter
 ├── README.md                                 # Purpose/Tier/Surface/Inputs-Outputs/Conventions/Tests/Also Load

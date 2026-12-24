@@ -27,7 +27,7 @@ wpMcpAiTestGetTranscript('1e05412c-c158-44c1-8f8d-584c9f29a1e9', 1, 14)
 ```
 
 This will make a GET request to:
-```
+```text
 /wp-json/mcp-ai/v1/chat-transcripts/1e05412c-c158-44c1-8f8d-584c9f29a1e9?user_id=1&assistant_id=14
 ```
 
@@ -38,7 +38,7 @@ wpMcpAiTestGetTranscript('1e05412c-c158-44c1-8f8d-584c9f29a1e9')
 ```
 
 This will make a GET request to:
-```
+```text
 /wp-json/mcp-ai/v1/chat-transcripts/1e05412c-c158-44c1-8f8d-584c9f29a1e9
 ```
 
@@ -49,7 +49,7 @@ wpMcpAiTestGetTranscript('abc-123-def-456', 5)
 ```
 
 This will make a GET request to:
-```
+```text
 /wp-json/mcp-ai/v1/chat-transcripts/abc-123-def-456?user_id=5
 ```
 
@@ -74,7 +74,7 @@ The function logs detailed information to the console:
 
 ### Request Information
 
-```
+```text
 [wpMcpAiTestGetTranscript] Request: {
   url: "https://example.com/wp-json/mcp-ai/v1/chat-transcripts/...",
   sessionKey: "1e05412c-c158-44c1-8f8d-584c9f29a1e9",
@@ -88,7 +88,7 @@ The function logs detailed information to the console:
 
 #### Success Response
 
-```
+```text
 [wpMcpAiTestGetTranscript] Response status: 200 OK
 [wpMcpAiTestGetTranscript] Success! Data: {
   session: {
@@ -101,7 +101,7 @@ The function logs detailed information to the console:
 
 #### Error Response
 
-```
+```text
 [wpMcpAiTestGetTranscript] Response status: 404 Not Found
 [wpMcpAiTestGetTranscript] Error response: {
   code: "wp_mcp_ai_transcripts_not_found",

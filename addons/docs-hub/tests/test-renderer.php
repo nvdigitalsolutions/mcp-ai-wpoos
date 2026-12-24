@@ -125,6 +125,43 @@ class Test_Docs_Hub_Renderer extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test that a directory link resolves to the directory README/index page
+	 * in route mode.
+	 */
+	public function test_directory_links_resolve_to_directory_index_page() {
+		$markdown = '[Getting Started](getting-started/) and [Models](reference/models/#specs)';
+		$args     = array(
+			'mode'               => 'route',
+			'route_base_url'     => 'https://example.com/docs',
+			'page_relative_path' => 'docs/README.md',
+			'slugs'              => array(
+				'getting-started/readme',
+				'reference/models/readme',
+			),
+		);
+		$html     = NV_oOS_Docs_Hub_Renderer::render( $markdown, $args );
+
+		$this->assertStringContainsString( 'href="https://example.com/docs/getting-started/readme"', $html );
+		$this->assertStringContainsString( 'href="https://example.com/docs/reference/models/readme#specs"', $html );
+	}
+
+	/**
+	 * Test a directory link that has no index page is left untouched.
+	 */
+	public function test_unindexed_directory_link_is_left_untouched() {
+		$markdown = '[Nowhere](nowhere/)';
+		$args     = array(
+			'mode'               => 'route',
+			'route_base_url'     => 'https://example.com/docs',
+			'page_relative_path' => 'docs/README.md',
+			'slugs'              => array( 'getting-started/readme' ),
+		);
+		$html     = NV_oOS_Docs_Hub_Renderer::render( $markdown, $args );
+
+		$this->assertStringContainsString( 'href="nowhere/"', $html );
+	}
+
+	/**
 	 * Test that callout directives render with role.
 	 */
 	public function test_callout_directives_render_with_role() {

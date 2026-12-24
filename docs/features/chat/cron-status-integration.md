@@ -22,7 +22,7 @@ The system has two main surfaces:
 
 ## Architecture
 
-```
+```text
 Browser                       WordPress REST API
 ──────────────────────────    ────────────────────────────────────────────────
 chat.js                       GET /mcp-ai/v1/cron-status (SSE)
@@ -140,13 +140,13 @@ add_filter( 'wp_mcp_ai_cron_status_job_sources', function( array $sources ) {
 | `docs_hub_rebuild` | `NV_oOS_Docs_Hub_Rebuild_Job_Source` | `addons/docs-hub` entry-point |
 
 For the full developer guide on writing a new source adapter, see  
-[`docs/guides/developer/tool-development/registering-a-job-source.md`](../../guides/developer/tool-development/registering-a-job-source.md).
+[`docs/guides/developer/tool-development/registering-a-job-source.md`](../../developer/tool-development/registering-a-job-source.md).
 
 ---
 
 ## Cancel / Retry REST Routes
 
-```
+```text
 POST /wp-json/mcp-ai/v1/cron-status/{job_id}/cancel
 POST /wp-json/mcp-ai/v1/cron-status/{job_id}/retry
 ```
@@ -247,5 +247,5 @@ Jobs are persisted to `localStorage` under the key `wp_mcp_ai_tasks_{assistantId
 ## Related Documents
 
 - [`cron-status-tasks-drawer-plan.md`](cron-status-tasks-drawer-plan.md) — original phased implementation plan
-- [`async-tool-execution-guide.md`](async-tool-execution-guide.md) — async tool execution patterns
-- [`registering-a-job-source.md`](../../guides/developer/tool-development/registering-a-job-source.md) — developer how-to for adding a new source
+- [`async-tool-execution-guide.md`](../../developer/tool-development/async-tool-execution-guide.md) — async tool execution patterns
+- [`registering-a-job-source.md`](../../developer/tool-development/registering-a-job-source.md) — developer how-to for adding a new source

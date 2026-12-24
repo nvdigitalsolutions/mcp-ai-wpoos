@@ -1,5 +1,147 @@
 # oOS – Changelog
 
+## [1.2.41] - 2026-12-25
+
+### Added — Content Graph 1.0.14 continuous lens exploration (Proposal 231, #9108/#9111)
+
+- **`nvoos-content-graph` 1.0.13 → 1.0.14** (the continuous-lens release was briefly named 1.1.0 then corrected back to 1.0.14 per the wp.org live-version rule): six additive, opt-in explorer capabilities — lens/present mode (`visual_lens_enabled`), depth-field focus (`visual_depth_focus`), view presets (`views` / `nvoos_content_graph/views`), basis chips (`visual_color_by`), cluster level-of-detail (`visual_cluster_mode`) and an auto-pilot tour (`visual_tour_enabled`, reduced-motion gated, off by default). New shortcode atts `lens` and `depth_focus`, new `visual_config()` keys, and a per-release wp.org compliance checklist. Two Proposal 065 npm packages ship alongside: `@nvdigitalsolutions/nvoos-graph-theme` 1.1.0 and `@nvdigitalsolutions/nvoos-content-graph-client` 1.1.0 (optional `graph-showcase` Astro forge template + demo profile + CI workflow). `build/nvoos-content-graph-v1.0.14.zip` (+ `.sha256`) is the current artifact.
+
+### Added — ShedCloud client-app tier (Proposal 200) + gateway tool-prefix validation (Proposal 225, #9104)
+
+- **New `addons/shed-client/`** 0.1.0-alpha.1 (MIT MCP client bridging ShedCloud's stdio MCP server to the NV oOS gateway): a stdio→streamable-HTTP shim, a tool-policy mirror with drift gate, a write gate (`confirmed: true`, refusing a `shed_delete` mismatch) and tests (gateway-binding + negative auth/privacy). New **`examples/nvoos-shed-pilot/`** pilot intake app (`shed.json` author rule, guest-token lookup, `scripts/deploy-verify.mjs`). Addon count **35 → 36**.
+- **MCP Gateway — tool-prefix validation fix (Proposal 225):** reject a tool name prefixed for a site the caller's key is not bound to, instead of forwarding it to the bound site (3 new tests). Code-only under the existing 0.6.0 line.
+- Proposal 200 (+ implementation plan, Phase 3 ADR) and Proposal 225 land; `astro-forge` and `astro-storefront` skills split over-size SKILL bodies into `reference/`.
+
+### Fixed — `research_product` gpt-6 `max_completion_tokens` 400 (#9102)
+
+- The Pro research tools default to an OpenAI `gpt-6.x` model but the shared research-completion trait matched only o-series and `gpt-5*` for the `max_completion_tokens` rename, so OpenAI rejected `max_tokens` with a 400. `normalize_research_token_budget()` now matches `/^gpt-[5-9](?:\.|$)/` plus o-series (gpt-4.1 unchanged), and `includes/class-wp-mcp-ai-openai-client.php` gains a one-shot 400 `Unsupported parameter` self-heal mirroring the DeepSeek client (corrects `max_tokens` → `max_completion_tokens` once and re-sends). Tests added.
+
+### Changed — npm security advisories (#9107, #9112, #9113)
+
+- Twelve npm advisories are patched (`parse5` 8.1.1, `es-toolkit` 1.53.1, `sanitize-html` 2.18.2, `hono` 4.13.26, `domutils` 4.1.2, `postcss-selector-parser` 7.2.1) across addons and examples; override floors are raised (`axios` 1.23.0, `postcss-selector-parser` 7.2.1, `parse5` 8.1.1, `http-cache-semantics` 4.3.0) in five trees and the Pro PDF/Word bundles rebuilt; `addons/saas-controller` npm 10 `ci` failures from range-keyed overrides are fixed (plain key form, 7 overrides; lockfile collapses 21 nested dev copies; worker dist + debug lint rebuilt). Dependency-only, no application code.
+- Still deferred: `domutils` 2.x/3.x → 4.1.0 (cross-major, cheerio-incompatible); `plugins/nvoos-content-graph-pro/bin/generate-{pdf,word}.bundle.js` still embeds parse5 7.x.
+
+### Changed — Media Studio Live Preview blueprint + NV Digital listing palette + WooCommerce docs (#9109, #9110, #9103)
+
+- **Media Studio Live Preview blueprint (#9110):** `addons/media-studio/.wordpress-org/blueprints/blueprint.json` + `blueprints/seed-content.php` + `bin/generate-media-studio-blueprint.php` — login → installPlugin `nvoos-media-studio` (first, against the wp.org fallback-install trap) → setSiteOptions → runPHP seed of a flat PNG, an 1800×1200 canvas document and a page embedding `[nvoos_media_studio_app]`. Rebuilt `build/nvoos-media-studio-v1.0.2.zip` (32 files, no blueprints/bin).
+- **NV Digital listing palette (#9109):** Media Studio + Design System icon/banner/screenshots regenerated on the NV Digital palette (slate `#0f172a`, mint `#c5faf2`, cream `#f8fafc`, teal `#319b88`); Media Studio readme `Description` trimmed under the 2,500-char cap; `mcp-ai-wpoos-wporg-submission` and `design-brand-kit` skills updated.
+- **WooCommerce `set_id()` attribute trap (#9103):** documented in `.context/conventions.md` (a taxonomy attribute needs `set_id( wc_attribute_taxonomy_id_by_name(...) )` + term IDs; custom attributes take option names as strings); the `create_product_advanced` tool is noted-only, not fixed.
+
+### Added — Skills (#9100, #9105, #9106)
+
+- **`design-stitch-design-framework`** (#9106): Google Stitch MCP → 6-stage DESIGN.md pipeline (Brief → DESIGN.md → project/design-system → screens → variants/edit → land tokens → handoff), WordPress `theme.json` mapping in `reference/token-export.md`, commented `stitch` profile in `.zed/settings.json`.
+- **`hermes-mcp-orchestration`** + **`hermes-bmad-context`** (#9100, Proposal 222): MCP-first routing on the Hermes host (server routing, `tools/list` → `tools/call`, allowlist contract, read-first/confirm-before-write) and BMAD role/phase running against `.bmad/agents/*.yaml` + `.context/*.md`; Composio removed from the host.
+- **Skill placement guard (#9105):** `validate-skill-placement.mjs` fails when a shared repo skill carries a client domain/name, Cloudflare zone id, Cloudways folder id, SKU/article number or absolute operator path; wired into `validate:skills` + `skill-frontmatter.yml`. Coding-time skills **100 → 103**.
+
+### Versioning
+
+- Plugin 1.2.40 → **1.2.41** (header, `WP_MCP_AI_VERSION`, `WP_MCP_AI_PRO_VERSION`, `package.json`, readme.txt Stable tag).
+- Tool count **unchanged**: **~413 base + ~1,471 Pro (~1,884 total)** — no new registrations (`shed-client` is an MCP client; `research_product` is a behaviour fix).
+- Model catalog **2026.12.20** unchanged (266 models, 18 catalog providers); chat providers **19** unchanged.
+- Addons **35 → 36** (new `shed-client` 0.1.0-alpha.1; MCP Gateway stays 0.6.0 — the Proposal 225 fix is unversioned under it; Media Studio stays 1.0.2 — its ZIP was rebuilt twice in-window for the readme/blueprint). Sub-projects: **content-graph 1.0.13 → 1.0.14** (continuous lens); -ai 1.0.4, -ai-platform 2.0.0 unchanged.
+- Packages **28 → 30** (new `nvoos-graph-theme` 1.1.0, `nvoos-content-graph-client` 1.1.0; `nvoos-shed-client` 0.1.0-alpha.1 in `addons/shed-client`). Coding-time skills **100 → 103**. Security classes **13**; base REST controllers **37**.
+- One in-window `@since 1.2.41` in `includes/class-wp-mcp-ai-openai-client.php` matches the shipping version; content-graph `@since 1.0.14` is the sub-project's own line.
+- Stale **1.2.39** oOS build set (**30 files** — 9 root incl. 4 `.sha256`, 2 optional-components, 19 toolkit-addons) removed; the 1.2.40 set stays as the fallback and `build/nvoos-content-graph-v1.0.14.zip` is the current content-graph artifact (the superseded `v1.1.0` ZIP was replaced in-window).
+
+## [1.2.40] - 2026-12-22
+
+### Added — Robotics Mathematics Pro Toolkit (Proposal 220, #9090)
+
+- **18 deterministic `robo_math_*` Pro tools** (`addons/pro/includes/tools/robotics-math/`, gated by `enable_robotics_math_toolkit`): `robo_math_rotation`, `robo_math_transform`, `robo_math_forward_kinematics`, `robo_math_inverse_kinematics`, `robo_math_jacobian`, `robo_math_workspace`, `robo_math_triangulate`, `robo_math_lidar_to_points`, `robo_math_sensor_fusion`, `robo_math_kalman_filter`, `robo_math_plan_path`, `robo_math_avoid_obstacles`, `robo_math_trajectory`, `robo_math_pid_step`, `robo_math_simulate_step_response`, `robo_math_evaluate_policy`, `robo_math_reward_aggregate`, `robo_math_plot`. Pure-PHP computation across five service families (geometry/rotations, kinematics, sensing, planning/control, RL evaluation) plus a deterministic SVG plot — advisory and off-robot, REP 103 conventions, per-result diagnostics and a 20-fixture oracle catalog.
+- Wired into the Pro module registry, tool registration, Tools section toggle, Pro settings, schedule/workflow presets, coverage manifest and PHPUnit config; admin settings page, service/toolkit-toggle tests, base+pro init test, standalone smoke harness, tool index, feature guide and proposal docs.
+- #9091 adds four more `robo_math` schedule presets (meeting the five-preset rule) and bumps the tools-section memory-requirement count to 41; the 18 slugs are added to the capability-flag catalogue (local-only, pro, read-only).
+
+### Added — Python media-worker sidecar (Proposal 221, #9092)
+
+- **New `addons/media-worker-py/` sidecar** (`nvoos-media-worker-py` 0.1.0, `LicenseRef-Proprietary`, Python 3.13, uv-locked): the heavy-lifting capability set with no Node equivalent — 2D geometry, CRS, barcode decode, audio analysis and audio metadata — served over `routes/{audio,barcode,crs,geometry,health,transcribe}.py` with token auth (`src/auth.py`) and version single-source (`src/version.py`).
+- The Node `addons/media-worker` gains `src/routes/python.js` (proxy to the sidecar) plus a `python.test.js`; CI (`media-worker-py-tests.yml`) runs the 35 pytest cases; deployment doc + `.context/media-worker-py.md` added.
+
+### Added — Hermes / fleet-operator orchestration (Proposals 219 & 222, #9087–#9089)
+
+- **Fleet Operator unblocked + Hermes on Cloudways (#9087):** the operator MCP loop is unblocked (`wp_mcp_ai_default_assistant_for_request` filter, `wp_mcp_ai_tool_call_full_registry_when_unscoped` opt-in, operator allowlist authority, operator authenticator + CLI) and Hermes is documented on Cloudways.
+- **NV oOS WebUI bundle (Proposal 219, #9088):** `extensions/nv-oos-webui-ops/` ships the WebUI enhancement (CSS/JS/extension.json/manifest.json) with the phases 3–5 outcome notes (#9089); **Proposal 222** (#9095) adds the MCP-first Hermes orchestration proposal + implementation plan.
+
+### Changed — Docs Hub 0.17.1 → 0.17.2 (#9080)
+
+- Directory links now resolve to their landing page: links to a directory (e.g. `getting-started/`) resolve in priority order `<dir>/readme` → `<dir>/index` → `<dir>`, across the SPA resolver and the server renderer; six SPA cases, two indexer cases and two renderer cases added. `build/nvoos-docs-hub-v0.17.2.zip` is the current artifact; `v0.17.1` is superseded.
+
+### Added — Dictation app Unsloth Stage-2 provider (#9082–#9084)
+
+- **Unsloth joins the Stage-2 polish provider chain (#9084)** (`unsloth.rs`, `LocalKind { requires_auth, unsloth_safety }`, `KEY_UNSLOTH_TOKEN`, default `http://localhost:8888/v1`); the Tauri build defaults to the full feature union and the app releases **0.6.0** (#9082); the macOS-onnx orth-sys bundle is cached/warmed (#9085); a whisper + ort CRT link trap note (#9081) and SC2034 lint fixes (#9086) land alongside.
+
+### Fixed — docs, CI and tooling
+
+- **Host-identifier scrub (#9096):** new `bin/check-no-host-identifiers.sh` + `security-regression.yml` gate scrubs SSH/host identifiers from repo docs.
+- Pro WPCS warnings budget drift recorded (#9093); PHPUnit runs superseded on the same PR are cancelled (#9079); media-worker-py reachability status recorded after the tailnet join (#9097).
+- Skill learnings recorded: `git-ops` + `polyglot-boundary` + `wpcs-sweep` reference (#9094).
+
+### Versioning
+
+- Plugin 1.2.39 → **1.2.40** (header, `WP_MCP_AI_VERSION`, `WP_MCP_AI_PRO_VERSION`, `package.json`, readme.txt Stable tag).
+- Tool count **+18 Pro**: **~413 base + ~1,471 Pro (~1,884 total)** — Pro gains the 18 `robo_math_*` tools; base registry unchanged.
+- Model catalog **2026.12.20** unchanged (266 models, 18 catalog providers); the 19th chat provider Unsloth is unchanged.
+- Addons **34 → 35** (new `media-worker-py` 0.1.0; Docs Hub **0.17.1 → 0.17.2**); packages **28** unchanged; coding-time skills **100** unchanged; security classes **13**; base REST controllers **37**.
+- One in-window `@since 1.2.37` in `includes/class-wp-mcp-ai-rest.php` (`wp_mcp_ai_default_assistant_for_request` filter — added in #9087) corrected to **1.2.40**.
+- Stale **1.2.38** oOS build set (**30 files** — 9 root incl. 4 `.sha256`, 2 optional-components, 19 toolkit-addons) and the superseded `build/nvoos-docs-hub-v0.17.1.zip` (+ `.sha256`) removed; the 1.2.39 set stays as the fallback and `build/nvoos-docs-hub-v0.17.2.zip` is the current docs-hub artifact.
+
+## [1.2.39] - 2026-12-21
+
+### Changed — December 20, 2026 model catalog refresh (`2026.12.20`, #9054)
+
+- **Catalog version `2026.12.20`, 266 models across 18 catalog providers.** New: OpenAI `gpt-6.3-astra`; Google `gemini-helium`, `gemini-live-1`, `gemini-live-duplex-1`, `gemini-transcribe-1`, `gemini-transcribe-live-1`, `gemini-decision-1`/`-2` and `gemini-nano-banana-3`.
+- **Retirements processed:** `gpt-5`, `gpt-5-mini`, `gpt-5-nano` and `gpt-5-pro` (OpenAI shutdown 2026-12-11) and `gemini-4-argon` (Google shutdown 2026-12-15) are removed with migration entries (`gpt-5`/`gpt-5-pro` → `gpt-6.2-sol`, `gpt-5-mini` → `gpt-6.1-terra`, `gpt-5-nano` → `gpt-6-luna`, `gemini-4-argon` → `gemini-4-carbon`). `gemini-4-hydrogen` and `gemini-4-neon` fall back to `gemini-helium`.
+- **New `modality` field.** Non-chat entries (19: image, video, realtime, transcribe, decision) now carry an explicit `modality`; chat models omit it (implied `chat`). `WP_MCP_AI_Model_Config::get_models_by_provider()` filters to chat by default so non-chat models never reach chat dropdowns (pass `null` for every modality), and the Laravel `ModelConfigCatalogue::entries()` does the same. Pricing added for the new models across the cost calculator, usage tracker and token-budget service; the GDACS tool default moves from `gpt-5` to `gpt-6.2-sol`.
+- Laravel mirror regenerated (`bin/generate-laravel-model-catalog.php`, 266 models with `modality`), `resources/settings/catalogue.json` updated, `contracts/surface-ownership.json` model-count note updated; model docs refreshed in `docs/reference/models/`.
+
+### Added — MCP Gateway 0.6.0 route ladder (Proposal 215, #9056)
+
+- **Gateway route-ladder failover.** `GATEWAY_ROUTE_LADDER=pattern:slug>slug[?401]` fails a `tools/call` over to the next candidate on eligible errors (429/408/502/503/504/transport; 401 only with `?401`), default off. Responses carry `_meta.gateway.route = { requested, used, failover, attempts }`, and an upstream auth 401 is classified as `error.data.code: "operator_token_stale"` with an `auth_expired` audit event.
+- **Circuit breaker + rotation.** `GATEWAY_BREAKER_THRESHOLD` (default 5) and `GATEWAY_BREAKER_COOLDOWN_MS` (default 30000); `/health` and `/health/full` expose breaker state, `GET /admin/route` shows the resolved ladder + breaker state read-only, and `GATEWAY_ADMIN_TOKEN_PREVIOUS` allows admin-token rotation overlap.
+- A resilience env + runbook (`#9057`) and CI-trap/compat notes in the skills (`#9059`) ship alongside.
+
+### Changed — Docs Hub 0.13.0 → 0.17.1 (#9042, #9043, #9047, #9049, #9051, #9077)
+
+- **0.13.0 → 0.17.0:** sidebar folder tree (`#9043`), design-system integration and branding (`#9051`, `NV_oOS_Docs_Hub_Brand`), lint accuracy pass (`#9047`), broken-link out-of-scope filter (`#9049`) and 0.17.0 commerce notes.
+- **0.17.1 (`#9077`):** react-markdown v10 regression fixed — `:::note`/`:::tip`/`:::warning`/`:::danger` callouts render again (read the `data-directive` prop with a `node.data.directiveName` fallback) and inline code renders inline again (v10 no longer passes `inline`; detected via missing `language-*` class + trailing newline). SPA dist + ZIP rebuilt, POT regenerated, listing screenshots recaptured.
+- `build/nvoos-docs-hub-v0.17.1.zip` is the current artifact; 0.13.0-0.17.0 are superseded.
+
+### Added — Astro Forge operator controls, publication-gate triage & shared-mirror deploy (#9062, #9063, #9064, #9066-#9072)
+
+- **Site MCP operator controls + Connect AI menu (Proposal 216, #9062):** `deploy.mcp.tools` allowlist (`NVOOS_MCP_TOOLS`, excluded `tools/call` rejected `-32601`), `deploy.mcp.enabled` kill switch (`NVOOS_MCP_ENABLED`, unset/1 = on, `0`/`false` → `/mcp` answers 404 empty before rate limit/auth), `manifest.mcp` in `nvoos.json` when enabled, and a `ConnectMenu.astro` header button (copy MCP URL / `claude mcp add` command, open `/llms.txt`, open page as Markdown) gated on `manifest.mcp.enabled`.
+- **Publication-gate Coming-soon triage** documented (`x-nvoos-gate: coming-soon`, `/wp-json/nvoos-forge/v1/gate`, Elementor maintenance mode, `?nvoos-gate=<token>` preview) and shared-mirror deploy notes.
+- **Proxy hardening:** the ECA media proxy never relays an HTML error page from the CMS (`#9066`, `#9070`), contact Turnstile action dropped from two profiles (`#9068`), `entryKey` kept in the places cache-keys helper (`#9067`), ECA subnav/breadcrumb raised to the body scale (`#9072`) and the theme e2e driven through the menu (`#9075`).
+
+### Added — Learning-repo patterns: ECA, storefront and design system (Proposal 216, #9073)
+
+- **Storefront cart math:** pure `commerce/cart-math.ts` totals module (display-only; server stays authoritative) with 14 unit tests.
+- **ECA detail accessibility:** `aria-describedby` ties the booking note to the CTA; an empty facts list renders an explicit fallback instead of an empty `<dl>`.
+- **Cart UI states:** explicit `data-state` (empty/content/error) with a `role="alert"` error message, covered by a Playwright spec.
+- **Design system:** `misk-example` reference theme (storefront tokens + NDS preset) using the contrast-corrected value table.
+
+### Added — Dictation app Stage-2 provider chain (#9060, #9061)
+
+- `cleanup.provider_chain: Vec<ProviderEntry>` ordered failover chain supersedes the single `cleanup.provider`; `ProviderEntry.model` is a per-slot model override; `LadderProvider` (`cleanup/providers/ladder.rs`) tries each slot until success or the total `cleanup.wait_for_llm_ms` budget is spent; eligible failures only (429/5xx/connect/timeout; 401/403/400/keychain/not-running local server are terminal); `cleanup::warm_up_provider()` pings local chain slots at startup so a cold load does not eat the first paste budget.
+
+### Added — Tooling & wp.org artifacts (#9074, #9076)
+
+- **`bin/check-content-html.php`** detects stray inline closers and broken Gutenberg block comments in `post_content` (standalone file/SQL dump or WP-CLI `eval-file`; exit 1 on findings; read-only) with `tests/test-check-content-html.php`.
+- **`bin/run-wporg-plugin-check.sh`** and **`bin/run-pcp-extracted.sh`** runners added; wp.org release artifacts refreshed for Content Graph 1.0.13, Forge Bridge 0.8.0 and Docs Hub 0.17.0 (POTs regenerated, Forge Bridge readme External Services disclosure, docs-hub readme Description trimmed to the 2,500-char cap, signoff sections appended).
+
+### Fixed — docs, CI and tests
+
+- Three broken internal doc links repaired (`#9052`), Proposal 214 docs lint (`#9053`), relative links corrected after a docs move (`#9046`), stray docs pages moved into section folders (`#9045`), remaining lint pages described (`#9048`).
+- Toolkit MCP server rate-limit test de-flaked (`#9055`); docs-hub lint and image false-positive fixes (`#9042`); Velocity e2e menu-driven (`#9075`).
+- Skill references updated in-window for the gateway, wporg-submission, dictation-app, astro-forge, public-chat-bubble, test-suite and updates skills.
+
+### Versioning
+
+- Plugin 1.2.38 → **1.2.39** (header, `WP_MCP_AI_VERSION`, `WP_MCP_AI_PRO_VERSION`, `package.json`, readme.txt Stable tag).
+- Model catalog **2026.12.07 → 2026.12.20** (262 → **266 models**, 18 catalog providers unchanged); the **19th chat provider Unsloth** is unchanged.
+- Tool count unchanged: **~413 base + ~1,453 Pro (~1,866)** — zero registry diff in-window; only `get_gdacs_events` changes its default model.
+- Addons **34** unchanged (Docs Hub **0.13.0 → 0.17.1**, MCP Gateway **0.5.1 → 0.6.0**); packages **28** unchanged; coding-time skills **100** unchanged; security classes **13**; base REST controllers **37**.
+- One in-window `@since 1.2.38` in `includes/class-wp-mcp-ai-model-config.php` corrected to **1.2.39** (`get_models_by_provider()` `$modality` filter — added after 1.2.38 shipped).
+- Stale **1.2.37** oOS build set (**30 files** — 9 root incl. 4 `.sha256`, 2 optional-components, 19 toolkit-addons) and the superseded `build/nvoos-docs-hub-v0.13.0.zip` ... `v0.17.0.zip` (with `.sha256` pairs) removed; the 1.2.38 set stays as the fallback and `build/nvoos-docs-hub-v0.17.1.zip` is the current docs-hub artifact.
+
 ## [1.2.38] - 2026-12-19
 
 ### Added — Unsloth local AI provider (Proposal 213, #9037)
@@ -6846,7 +6988,7 @@ Capability credentials still reached `wp_mcp_ai_recent_activity` in plaintext wh
 
 ### Fixed — Gemini Prompt Caching cache_control Error (PR #5463)
 
-### Fixed — GPT Image Models -> Responses API Routing (PR #5461)
+### Fixed — GPT Image Models → Responses API Routing (PR #5461)
 
 ### Fixed — http-proxy-middleware CVE-2026-55602 (PR #5464)
 

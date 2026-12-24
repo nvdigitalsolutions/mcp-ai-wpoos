@@ -147,7 +147,7 @@ if ( ! wp_verify_nonce( $nonce, 'wp_rest' ) ) {
 - ✅ RESTful API design
 
 **Directory Structure:**
-```
+```text
 includes/
 ├── admin/              # Admin UI and settings
 ├── assistants/         # Assistant CPT and CCT management

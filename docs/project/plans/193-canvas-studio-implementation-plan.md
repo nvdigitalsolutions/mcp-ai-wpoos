@@ -198,7 +198,7 @@ Create `addons/media-studio/includes/rest/class-nvoos-media-studio-canvas-rest.p
 
 ### 5.2 Components
 
-```
+```text
 src/canvas/
 ├── CanvasStudio.tsx          ← shell, mode toolbar, status bar
 ├── CanvasStage.tsx           ← Konva stage, layers, zoom/pan

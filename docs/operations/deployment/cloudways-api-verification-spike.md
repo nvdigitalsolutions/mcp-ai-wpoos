@@ -39,7 +39,7 @@ behind a Cloudflare challenge. Four call shapes were marked
 
 Live REST probe output (abridged):
 
-```
+```text
 V1 POST /oauth/access_token   403  route-exists-auth-required   application/json
 V1 GET  /server               400  route-exists                 application/json
 V1 GET  /app/1                400  route-exists                 application/json

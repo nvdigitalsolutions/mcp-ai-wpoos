@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>Client Intake</title>
+	<!-- Shed SDK: sign-in, shared data, live updates. https://shedcloud.dev/docs/sdk.md -->
+	<script src="/_shed/sdk.js"></script>
+	<!-- Optional: Shed's own look (paper/ink, square controls). Delete to start blank. -->
+	<link rel="stylesheet" href="/_shed/kit.css" />
+	<style>
+		main { max-width: 720px; margin: 0 auto; padding: 40px 24px 80px; }
+		form { display: grid; gap: 12px; margin: 24px 0; }
+		label { display: grid; gap: 4px; font: 500 13px/1.3 var(--sans, system-ui); }
+		input, textarea { font: inherit; padding: 8px; }
+		li { display: grid; gap: 2px; padding: 12px 0; border-bottom: 1px solid var(--hair, #ddd); }
+		.row { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+		ul { list-style: none; padding: 0; margin: 0; border-top: 2px solid var(--ink, #222); }
+		.meta { font: 12px/1.4 var(--mono, ui-monospace); color: var(--mute, #666); }
+	</style>
+</head>
+<body>
+<main>
+	<div class="sh-label" id="who">&nbsp;</div>
+	<h1>Client intake.</h1>
+
+	<p id="readonly" class="sh-note" hidden></p>
+
+	<form id="f" hidden>
+		<label>Name <input name="name" required autocomplete="name" /></label>
+		<label>Email <input name="email" type="email" required autocomplete="email" /></label>
+		<label>What do you need? <textarea name="message" rows="4" required></textarea></label>
+		<label>Attachment (optional) <input name="file" type="file" /></label>
+		<button>Submit</button>
+	</form>
+
+	<h2>Requests</h2>
+	<ul id="list"></ul>
+</main>
+
+<script type="module">
+	// --- SDK access -------------------------------------------------------
+	const requests = shed.db( 'requests' );
+
+	// --- Small helpers ----------------------------------------------------
+	const esc = ( s ) =>
+		String( s ).replace( /[&<>"]/g, ( c ) => ( { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ c ] ) );
+
+	let me = { user: null, role: 'viewer', app: {} };
+	let all = [];
+
+	// Show people only what their role lets them do: viewers read, editors and
+	// owners write. The server enforces the role on every write either way.
+	shed.me().then( async ( m ) => {
+		me = m;
+		const canEdit = await shed.can( 'edit' );
+		document.getElementById( 'who' ).textContent = m.user
+			? `${ m.user.email } · ${ m.role }`
+			: 'Viewing as a guest';
+		document.getElementById( 'f' ).hidden = ! canEdit;
+		const note = document.getElementById( 'readonly' );
+		note.hidden = canEdit;
+		note.textContent = `You can read these requests. To submit your own, ask ${ m.app.owner || 'the owner' } for edit access.`;
+	} );
+
+	// --- Live list --------------------------------------------------------
+	requests.subscribe( ( records ) => {
+		all = records;
+		render();
+	} );
+
+	function render() {
+		document.getElementById( 'list' ).innerHTML = all
+			.map( ( r ) => {
+				const mine = me.user && r._meta && r._meta.created_by === me.user.email;
+				return `
+				<li>
+					<div class="row">
+						<strong>${ esc( r.name || '' ) }</strong>
+						<span class="meta">${ esc( r._meta?.created_by || 'guest' ) }</span>
+					</div>
+					<div>${ esc( r.message || '' ) }</div>
+					${ r.attachment ? `<a class="meta" href="${ esc( r.attachment.url ) }">${ esc( r.attachment.name ) }</a>` : '' }
+					${ mine || me.role === 'owner' ? `<button data-del="${ esc( r.id ) }" class="is-quiet is-small">Delete</button>` : '' }
+				</li>`;
+			} )
+			.join( '' );
+	}
+
+	document.getElementById( 'list' ).onclick = async ( e ) => {
+		const b = e.target.closest( '[data-del]' );
+		if ( b && confirm( 'Delete this request?' ) ) await requests.remove( b.dataset.del );
+	};
+
+	// --- Submit -----------------------------------------------------------
+	document.getElementById( 'f' ).onsubmit = async ( e ) => {
+		e.preventDefault();
+		const form = e.target;
+		const record = {
+			name: form.name.value.trim(),
+			email: form.email.value.trim(),
+			message: form.message.value.trim(),
+		};
+
+		// Optional attachment — uploaded to Shed, stored with the entry.
+		if ( form.file.files[ 0 ] ) {
+			try {
+				record.attachment = await shed.files.upload( form.file.files[ 0 ] );
+			} catch ( err ) {
+				showError( `Upload failed: ${ err.message }` );
+				return;
+			}
+		}
+
+		// If a guest-token NV oOS endpoint is configured, enrich the request
+		// (e.g. an assistant's triage hint). No key lives in this page — see
+		// README.md > Optional NV oOS lookup. Failure is non-fatal.
+		let enrichment = null;
+		try {
+			enrichment = await maybeEnrich( record );
+		} catch {
+			enrichment = null;
+		}
+
+		await requests.add( enrichment ? { ...record, enrichment } : record );
+		form.reset();
+	};
+
+	function showError( msg ) {
+		let el = document.getElementById( 'err' );
+		if ( ! el ) {
+			el = document.createElement( 'p' );
+			el.id = 'err';
+			el.className = 'sh-note';
+			el.style.margin = '12px 0';
+			document.querySelector( 'form' ).after( el );
+		}
+		el.textContent = msg;
+	}
+
+	// --- Optional NV oOS guest-token lookup --------------------------------
+	// The endpoint + a guest token (scoped to one assistant) are configured
+	// from the Shed app's own settings collection, never baked into the page.
+	async function maybeEnrich( record ) {
+		const cfg = await shed.db( 'settings' ).get( 'enrich' );
+		if ( ! cfg || ! cfg.endpoint ) return null;
+		const res = await fetch( cfg.endpoint, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json', ...( cfg.guestToken ? { 'X-WP-MCP-AI-Guest': cfg.guestToken } : {} ) },
+			body: JSON.stringify( { message: record.message } ),
+		} );
+		if ( ! res.ok ) return null;
+		return res.json();
+	}
+</script>
+</body>
+</html>

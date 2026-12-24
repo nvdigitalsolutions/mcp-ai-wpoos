@@ -1,6 +1,6 @@
 ---
 name: mcp-ai-schedule-anything-ops
-description: "Operational guide for the Schedule Anything SaaS stack: the 3-plugin WordPress stack and its tenant SPA, the presets/toolkits/sa-tools REST contract, the WP 6.9 nonce cookie-auth pitfall, SPA↔REST contract alignment, and the Cloudways Velocity deploy + mirror-sync loop. Use when working on the SPA or platform plugin, debugging its REST/auth surface, rebuilding its E2E stack, deploying a Velocity app, extending presets/toolkits, or diagnosing a missing SPA route or a Velocity nonce failure (WAF)."
+description: "Operational guide for the Schedule Anything SaaS stack: the 3-plugin WordPress stack and tenant SPA, the presets/toolkits/sa-tools REST contract, the WP 6.9 nonce cookie-auth pitfall, SPA↔REST contract alignment, and the Cloudways Velocity deploy + mirror-sync loop. Use for the SPA or platform plugin, its REST/auth surface, E2E stack, Velocity deploy, presets/toolkits, a missing SPA route or a Velocity nonce failure (WAF)."
 license: Proprietary. See LICENSE.txt
 metadata:
   plugin: mcp-ai-wpoos

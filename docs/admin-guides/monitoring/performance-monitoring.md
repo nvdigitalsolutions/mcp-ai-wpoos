@@ -256,7 +256,7 @@ Execute performance tests directly from pages:
 - Auto-refresh results
 
 **Usage:**
-```
+```text
 Drag "NV oOS Performance Test Runner" widget to page
 Configure which tests to show
 Users can click buttons to get test execution instructions
@@ -669,7 +669,7 @@ foreach ( $stats as $component => $data ) {
 ## Resources
 
 - [Error Tracking Service Guide](error-tracking-service.md)
-- [Performance Testing Guide](../../developer/testing/performance-testing-guide.md)
+- [Performance Testing Guide](../../developer/testing-docs/performance-testing-guide.md)
 - [NV oOS Documentation Index](../../../DOCUMENTATION_INDEX.md)
 - [JetEngine Documentation](https://crocoblock.com/knowledge-base/jetengine/)
 - [Elementor](https://be.elementor.com/visit/?bta=229888&brand=elementor)

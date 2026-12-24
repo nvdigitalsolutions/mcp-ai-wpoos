@@ -94,7 +94,7 @@ Pro:
 ## Bundle schema change procedure (format_version bump)
 
 1. Bump `FORMAT_VERSION` and document the delta in
-   `docs/assistant-import-export.md`.
+   `docs/features/assistant-import-export.md`.
 2. Update `get_bundle_schema()` so `parse_import()` rejects malformed
    bundles (tests: `test_import_empty_bundle_errors` etc.).
 3. Keep `normalise_payload()` accepting every previous version (legacy CLI
@@ -164,7 +164,7 @@ follow the ecosystem-port skill loop with these additions:
 
 ## References
 
-- Format spec + surfaces: `docs/assistant-import-export.md`
+- Format spec + surfaces: `docs/features/assistant-import-export.md`
 - Engine: `includes/assistants/class-wp-mcp-ai-assistant-portability.php`
 - Folder contract: `includes/assistants/README.md`
 - MCP Apps subsystem + token caveat: `.agents/skills/design-elementor-mcp-connection/SKILL.md`

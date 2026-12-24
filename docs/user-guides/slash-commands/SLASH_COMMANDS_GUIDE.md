@@ -320,7 +320,7 @@ No issues found.
 ### Using in Chat
 
 Simply type slash commands in the chat interface:
-```
+```text
 /help
 /next-task --dry-run
 /ship 123 --publish

@@ -46,7 +46,7 @@ Still open: only **3.4 live verification** — the NV oOS Remote Sites → MCP S
 
 ## 1. File map (all under `examples/nvoos-astro-velocity/` unless noted)
 
-```
+```text
 src/tokens/
   core.json                 # palette, radius, border, fluid type/space (Utopia clamps)      [P0]
   semantic.json             # surface/ink/line/accent/danger/success, mode-aware             [P0]

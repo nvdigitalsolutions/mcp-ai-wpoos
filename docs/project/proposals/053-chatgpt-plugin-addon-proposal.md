@@ -66,7 +66,7 @@ nvdigitalsolutions/nvoos-chatgpt-plugin`).
 
 ### 1. The addon folder (shipped scaffold — `addons/chatgpt-plugin/`)
 
-```
+```text
 addons/chatgpt-plugin/
 ├── plugin.json                  # Portable Agent Plugins manifest + extensions.com.openai interface
 ├── .codex-plugin/plugin.json    # Legacy compatibility overlay (skills + mcpServers pointers)
@@ -142,7 +142,7 @@ Like the other addons, `addons/chatgpt-plugin/` will sync to a standalone
 mirror via a root workflow — **`sync-chatgpt-plugin.yml`**, the same
 subtree-split pattern as `sync-mcp-wordpress-gateway.yml`:
 
-```
+```text
 monorepo PR (addons/chatgpt-plugin/**)
   → merge to main/alpha-working
   → git subtree split --prefix=addons/chatgpt-plugin

@@ -47,7 +47,7 @@ Into this: **"AI, how's my website doing?"** (30 seconds, with deeper insights)
 ## What It Does
 
 ### Natural Language Analytics
-```
+```text
 User: "How is my website traffic this month?"
 
 AI: "Your website had 15,234 sessions in the last 28 days, 
@@ -340,7 +340,7 @@ This integration transforms NV oOS from "an AI plugin" to "an AI-powered website
 
 ## Files Delivered
 
-```
+```text
 docs/integrations/
 ├── google-site-kit-integration.md          (15KB) - Full technical spec
 ├── google-site-kit-benefits.md             (14KB) - Value analysis  

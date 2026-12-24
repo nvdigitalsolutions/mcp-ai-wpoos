@@ -86,7 +86,7 @@ And one optional parameter:
 ### Example with AI Assistant
 
 Ask your AI assistant:
-```
+```text
 Generate an Auth0 token using:
 - Domain: example.us.auth0.com
 - Client ID: abc123xyz

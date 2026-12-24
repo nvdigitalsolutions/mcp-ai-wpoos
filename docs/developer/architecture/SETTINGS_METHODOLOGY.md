@@ -315,7 +315,7 @@ register_setting(
 
 ### NV oOS Hybrid Approach
 
-```
+```text
 ┌──────────────────────────────────────┐
 │     Settings API (Registration)      │
 │  ✓ Makes WordPress aware of settings │
@@ -760,7 +760,7 @@ return $settings;
 
 ### Settings API Flow (Not Used in NV oOS)
 
-```
+```text
 ┌─────────────────┐
 │  Settings Form  │
 │                 │
@@ -797,7 +797,7 @@ return $settings;
 
 ### Admin Post API Flow (Used in NV oOS)
 
-```
+```text
 ┌─────────────────┐
 │  Settings Form  │
 │ (Dashboard UI)  │
