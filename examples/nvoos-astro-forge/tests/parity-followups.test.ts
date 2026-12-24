@@ -75,4 +75,18 @@ describe( 'parity follow-ups — archive newsletter, recipe dose link, advertise
 		expect( island ).toContain( 'news-card' );
 		expect( island ).toContain( 'has-img' );
 	} );
+
+	it( 'the archive index toolbar carries the design sort select', async () => {
+		const toolbar = await readFile( path.join( src, 'components', 'PageToolbar.astro' ), 'utf8' );
+		expect( toolbar ).toContain( 'data-archive-sort' );
+		expect( toolbar ).toContain( 'select-wrap' );
+		expect( toolbar ).toContain( 'Newest first' );
+		expect( toolbar ).toContain( 'Oldest first' );
+
+		const latest = await readFile( path.join( src, 'pages', 'latest', '[...parts].astro' ), 'utf8' );
+		expect( latest ).toContain( 'sort' );
+
+		const css = await readFile( path.join( src, 'styles', 'global.css' ), 'utf8' );
+		expect( css ).toContain( '.select-wrap' );
+	} );
 } );

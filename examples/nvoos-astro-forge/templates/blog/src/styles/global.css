@@ -5416,6 +5416,63 @@ h3.legacy-heading {
 	font-size: 0.875rem;
 	color: var( --forge-muted, currentColor );
 }
+
+/* Proposal 229 §8.23 — the design's archive toolbar with the sort select
+ * (the /latest/ index): the count line left, the bordered `.select-wrap`
+ * (select + chevron) right. */
+.page-toolbar:has( .select-wrap ) {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 20px;
+	margin-bottom: 25px;
+}
+.page-toolbar:has( .select-wrap ) > span,
+.page-toolbar:has( .select-wrap ) .select-wrap {
+	color: var( --forge-muted, #6c7168 );
+	font-size: 13px;
+}
+.select-wrap {
+	display: flex;
+	align-items: center;
+	gap: 11px;
+	padding: 8px 11px;
+	border: 1px solid var( --forge-line, #d9ddd3 );
+}
+.select-wrap select {
+	appearance: none;
+	padding-right: 15px;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	font-size: 12px;
+	cursor: pointer;
+}
+.select-wrap svg {
+	width: 13px;
+	height: 13px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	pointer-events: none;
+}
+@media ( max-width: 39.99rem ) {
+	.page-toolbar:has( .select-wrap ) {
+		gap: 12px;
+	}
+	.page-toolbar:has( .select-wrap ) > span,
+	.page-toolbar:has( .select-wrap ) .select-wrap {
+		font-size: 11px;
+	}
+	.select-wrap {
+		gap: 6px;
+		padding: 8px;
+	}
+	.select-wrap select {
+		font-size: 11px;
+	}
+}
 .pagination {
 	display: flex;
 	align-items: center;
