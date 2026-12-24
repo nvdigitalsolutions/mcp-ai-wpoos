@@ -209,7 +209,7 @@ ${form}
  * omit the trailing slash.
  *
  * @param c Request context.
- * @returns HTML response.
+ * @return HTML response.
  */
 export function serveConnectPage(c: Context<{ Bindings: Env }>) {
 	const rawSite = c.req.query('site_url') ?? '';
@@ -283,11 +283,11 @@ connectApp.post('/start', async (c) => {
 	}
 
 	const site = parseHttpUrl(body.site_url);
-	const returnUrl = parseHttpUrl(body.return_url);
-	const cancelUrl = parseHttpUrl(body.cancel_url);
 	if (!site) {
 		return errorResponse(400, 'invalid_site_url', 'site_url must be an absolute http(s) URL.');
 	}
+	const returnUrl = parseHttpUrl(body.return_url);
+	const cancelUrl = parseHttpUrl(body.cancel_url);
 	if (!returnUrl || !cancelUrl) {
 		return errorResponse(
 			400,
