@@ -30,7 +30,7 @@ interface Props {
 }
 
 const { posts = [] } = Astro.props;
-const shape = resolvePostRouteShape( manifest as never );
+const shape = resolvePostRouteShape( ( manifest as { routes?: { posts?: string } } ).routes?.posts );
 const dateLabel = ( iso?: string ): string => {
 	if ( ! iso ) return '';
 	const t = Date.parse( iso );
