@@ -6081,9 +6081,9 @@ h3.legacy-heading {
 
 .section-subtitle {
 	margin: 0.35rem 0 0;
-	max-width: 58ch;
-	color: var( --forge-muted, currentColor );
-	font-size: 0.9375rem;
+	max-width: 620px;
+	color: #a9b09f;
+	font-size: 1rem;
 }
 
 .live-topline {
@@ -6092,22 +6092,37 @@ h3.legacy-heading {
 	align-items: center;
 	justify-content: space-between;
 	gap: 0.5rem 1rem;
+	margin-bottom: 24px;
+}
+/* The wire band's heading: the design's 42px / 42px line / -2.73px tracking
+   title, matching the band's 134px heading row. */
+.band--wire .live-section__title {
+	font-size: 2.625rem;
+	line-height: 1;
+	letter-spacing: -0.065em;
+}
+@media ( max-width: 39.99rem ) {
+	.band--wire .live-section__title {
+		font-size: 2rem;
+		letter-spacing: -0.05em;
+	}
 }
 .live-state {
 	display: inline-flex;
 	align-items: center;
-	gap: 0.4rem;
-	font-size: 0.75rem;
-	font-weight: 700;
-	letter-spacing: 0.08em;
+	gap: 6px;
+	font-size: 10px;
+	font-weight: 800;
+	letter-spacing: 0.07em;
 	text-transform: uppercase;
-	color: color-mix( in srgb, var( --forge-band-ink-text, #ffffff ) 78%, transparent );
+	color: #c5cfb9;
 }
 .live-state__dot {
 	width: 0.5rem;
 	height: 0.5rem;
 	border-radius: 50%;
-	background: var( --forge-accent, #c2ff36 );
+	background: #538600;
+	box-shadow: 0 0 0 3px #c2ff36;
 }
 .news-page__head {
 	width: 100%;

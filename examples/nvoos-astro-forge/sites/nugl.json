@@ -209,7 +209,10 @@
       "imageHosts": [
         "images.mktw.net",
         "cdn.cointelegraph.com",
-        "images.coindesk.com"
+        "images.coindesk.com",
+        "ichef.bbci.co.uk",
+        "www.jamaicaobserver.com",
+        "s3-images.ctmedia.io"
       ]
     },
     {
