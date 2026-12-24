@@ -1,10 +1,12 @@
 # NV oOS Documentation Index
 
-**Last Updated:** December 22, 2026
-**Plugin Version:** 1.2.40
+**Last Updated:** December 25, 2026
+**Plugin Version:** 1.2.41
 **MCP Version:** 2026-07-28
 
 This document provides a comprehensive index of all documentation available for the Open Operator System (NV oOS) plugin.
+
+> **DECEMBER 25, 2026 UPDATE (v1.2.41):** **Content Graph 1.0.14 continuous lens exploration** (Proposal 231, #9108/#9111) — six additive, opt-in explorer capabilities (lens mode, depth-field focus, view presets, basis chips, cluster level-of-detail, auto-pilot tour) plus two Proposal 065 npm packages. New **ShedCloud client-app tier** (Proposal 200, #9104 — `addons/shed-client` 0.1.0-alpha.1 + `examples/nvoos-shed-pilot`) and **MCP Gateway** tool-prefix validation (Proposal 225). `research_product` gpt-6 `max_completion_tokens` 400 fix (#9102). Twelve npm advisories patched (#9107/#9112/#9113). Media Studio Live Preview blueprint + NV Digital palette (#9109/#9110); WooCommerce `set_id()` trap docs (#9103). Three new skills (`design-stitch-design-framework`, `hermes-mcp-orchestration`, `hermes-bmad-context`) + a skill placement guard. Counts: tools **unchanged ~413 base + ~1,471 Pro (~1,884)**, chat providers 19, addons **36** (new shed-client, content-graph 1.0.14), packages 30, security classes 13, base REST controllers 37, coding-time skills 103, catalog 2026.12.20 (266 models). Plan: `docs/project/plans/1.2.41-docs-catch-up.md`.
 
 > **DECEMBER 22, 2026 UPDATE (v1.2.40):** **Robotics Mathematics Pro Toolkit** (Proposal 220, #9090) — 18 deterministic `robo_math_*` Pro tools (rotations, transforms, forward/inverse kinematics, Jacobian, workspace, triangulation, LiDAR-to-points, sensor fusion, Kalman filter, path/obstacle/trajectory planning, PID step, simulate-step-response, RL policy evaluation, reward aggregation, deterministic SVG plot; gated by `enable_robotics_math_toolkit`, pure-PHP, advisory/off-robot, REP 103, 20-fixture oracle catalog). New **Python media-worker sidecar** (`addons/media-worker-py` 0.1.0 — 2D geometry, CRS, barcode decode, audio analysis/metadata; Node media worker proxies it). **Fleet Operator** operator MCP loop unblocked + **NV oOS WebUI bundle** (`extensions/nv-oos-webui-ops`); **Docs Hub 0.17.1 → 0.17.2** (directory links resolve to their landing page); **dictation app** Unsloth Stage-2 provider, app 0.6.0. Counts: tools **+18 Pro ~413 base + ~1,471 Pro (~1,884)**, chat providers 19, addons **35** (Docs Hub 0.17.2, new media-worker-py 0.1.0), packages 28, security classes 13, base REST controllers 37, coding-time skills 100, catalog 2026.12.20 (266 models). Plan: `docs/project/plans/1.2.40-docs-catch-up.md`.
 
