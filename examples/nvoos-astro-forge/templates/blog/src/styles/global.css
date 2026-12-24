@@ -4996,9 +4996,10 @@ h3.legacy-heading {
 .wire-band {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
-	/* The design's band is a single grid ROW: column gap only (no row gap). */
+	/* The design's band is a single grid ROW: column gap only (no row gap).
+	 * Columns stretch to the row's height so the stacked cards can share it. */
 	column-gap: 30px;
-	align-items: start;
+	align-items: stretch;
 }
 .wire-col {
 	display: flex;
@@ -5009,6 +5010,10 @@ h3.legacy-heading {
    design's `.wire-col.is-stack .news-card { flex: 1 1 }`). */
 .wire-col.is-stack .feed-card {
 	flex: 1 1;
+}
+.wire-col.is-stack {
+	justify-content: stretch;
+	gap: 1.5rem;
 }
 .wire-col > .feed-card {
 	min-width: 0;
