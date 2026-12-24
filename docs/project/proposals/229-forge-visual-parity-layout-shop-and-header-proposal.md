@@ -383,3 +383,63 @@ shell 59, brand 125px, gap 34, 13 nav links, active "The Edit".
 `forge verify --minimal` → **13/16** (3 skipped = hand-designed front page),
 class coverage **201/201**, chrome facts ✓, feeds ✓, token block ✓;
 design-language 68% (threshold 0.6); feed-audit + feeds-route tests 55 pass.
+
+### 8.10 Seventh increment — newsletter restyle, band gaps, /news, the section feed slice, shop grid (2026-12-24)
+
+**Newsletter band.** The band's gutter had been zeroed by a `.band--full`
+`:has()` rule; excluded `.newsletter-band` from it, so the band is 44px all
+round. Eyebrow `#4f601c` (was lime-on-lime), the digest is the design's
+outlined box (`#e4ff9e` bg, 1px `#9cc23a`, no radius, 16/18 padding), `li` a
+`96px 1fr` grid (topic col 1, title + meta col 2), titles 14px/750, meta 11px,
+the sample button a 56px outline `#627d22` with the envelope icon right, the
+consent row spacing and the design's "hasn't launched yet" note copy.
+
+**Band gaps restored.** From the design: wire `margin-top: 60px`, shop
+`margin-top: 57px`, newsletter `margin-block: 51px 56px`. Live: 60 / 0 / 0 /
+57 / 0 / 51.
+
+**`/news/` rebuilt.** `NewsPage.astro` = `.wrap` page-header (eyebrow "A wider
+perspective", 68px "The NUGL news wire.", lede, ink rule) + `WireBand` (extra
+pills: World Front Pages, World Business; `live-state` "Connected") +
+`NewsletterBand`. `news.astro` passes `showNewsletter` and `digestFeed`.
+
+**`PageHeader` design styling** scoped to `body.site--designed-masthead` (Base
+adds it when `home.layout === 'nugl-wire'`): padding 46/0/30, 1px `#171916`
+bottom rule, h1 `clamp(2.5rem,4.7vw,4.25rem)` 700 / -0.07em, lede 650px muted.
+
+**Section landing = a feed slice.** New `SectionWirePage.astro`: `.wrap`
+PageHeader (eyebrow "The NUGL collection", the 68px title + period, lede) →
+`.wrap.page-grid > section.section-feed` (`.section-feed-head` flex
+space-between, 2px `#171916` bottom rule, eyebrow "Fresh from the industry",
+count "N of M headlines") → `FeedIsland showSummary` (`.wire-grid-single`,
+3-col gap 0/1.875rem) → `.section-feed-foot` (note + 46px "Load more"
+`.outline-button`) → `NewsletterBand`. `[section].astro` branches on
+`home.layout === 'nugl-wire'`; other profiles keep the posts archive.
+`FeedIsland` gained `showSummary` (`.feed-summary` from `item.content`, 2-line
+clamp), `heading`, and `wire-grid-single`; the wire feed's `fields` gained
+`content` (the allowlist includes it).
+
+**Shop grid.** New `ShopGridPage.astro` — the design's `/shop/`: header
+(eyebrow "The NUGL store / All collections", h1 "Wear the culture.", lede),
+`.shop-meta-row` (count + checked date, sort `<select>`), `.shop-chips`
+(COLLECTION + TYPE radiogroups with counts) and a `.product-grid` (4 cols
+312.75px, gap 35/23) of `.product-card` (`.product-photo` with
+`.product-badge` + `.new-badge`, `.product-copy` title + `.price`,
+`.product-type`). Client script filters by collection/type and sorts;
+cards link to `shop.nugl.com/products/<handle>`. `shop.astro` branches on
+`designed` → `ShopGridPage`, else `ShopRail`.
+
+**Shop hanger cut-outs.** `ShopRail` marks a `.png` image `is-cutout` so the
+design's `drop-shadow` reads (idle 14/14 @13%, near 20/18, focus 26/22 @20%);
+non-cutout JPGs get a quiet tile (`object-fit: cover`, surface bg, no padding).
+
+**A11y fixes.** The shop grid's `.product-copy h3` sat directly under the h1
+(h1→h3 skip) — added a visually hidden `h2` ("All products") so the grid is
+h1 → h2 → h3. The designed home had no page heading at all — a visually
+hidden `h1` in `NuglWireHome`. `forge verify --minimal` → **13/16**; page
+structure: 731 pages, no heading gaps, every image described; the only
+advisories are the generic `/coming-soon/` + `/maintenance/` skip-link notes.
+
+**Live check:** `/shop/` 200 — `shop-grid-page`, 319 `product-card`, "Wear the
+culture.", "All products"; `/section/culture/` — `section-wire-page`,
+`section-feed`, `feed-summary`, "Fresh from the industry", Load more.
