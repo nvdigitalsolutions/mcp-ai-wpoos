@@ -2,7 +2,7 @@
 
 **Plugin:** NV oOS Content Graph (`nvoos-content-graph`)
 **Listing:** https://wordpress.org/plugins/nvoos-content-graph/
-**Scope:** every release (Track A: 1.1.0 "continuous lens" and onward)
+**Scope:** every release (Track A: 1.0.14 "continuous lens" and onward)
 **Source of rules:** the 18 official WordPress.org guidelines, the Plugin Check (PCP) CI gate, and the `mcp-ai-wpoos-wporg-submission` skill playbook.
 
 > This file lives under `.wordpress-org/` (SVN assets) and is **not** shipped in the
@@ -111,7 +111,7 @@ the plugin and is not part of the wp.org listing**. It still obeys:
 ## Release sign-off (fill in per release)
 
 ```
-Plugin version:        nvoos-content-graph 1.1.0
+Plugin version:        nvoos-content-graph 1.0.14
 Release PR / tag:      <link>
 PCP:                   0 ERRORs / 169 WARNINGs   (run: 2026-12-24, Docker PCP on ZIP-shaped tree, severity=5)
                        WARNING set: DirectDatabaseQuery 93, UnescapedDBParameter 46, DynamicHooknameFound 23,
@@ -121,23 +121,23 @@ phpcs:                 clean (117 files)        php -l: all pass
 wp_remote_ sweep:      2 files (HttpClient, Vendor) — unchanged
 CDN sweep:             0 matches
 External services:     unchanged (Stripe, wikidata.org, github.com, nvdigitalsolutions.com documented)
-Readme sections:       all <= 2500 chars (Description 2493, External services 2491, FAQ 2487); Changelog 1.1.0 only, history -> changelog.txt
-Playground preview:    blueprint self-install (installPlugin slug nvoos-content-graph); demo.json URL → v1.1.0 (ZIP built 2026-12-24)
+Readme sections:       all <= 2500 chars (Description 2493, External services 2491, FAQ 2487); Changelog 1.0.14 only, history -> changelog.txt
+Playground preview:    blueprint self-install (installPlugin slug nvoos-content-graph); demo.json URL → v1.0.14 (ZIP built 2026-12-24)
 Screenshots:           9 captured (1-6 existing + 7 Lens, 8 view presets/basis chips, 9 auto-pilot tour)
 SVN uploaded:          trunk + assets + tag <version>
 Sign-off:              pending upload
 ```
 
-### Evidence log (2026-12-24, 1.1.0)
+### Evidence log (2026-12-24, 1.0.14)
 
 | Gate | Command / run | Result |
 |---|---|---|
 | Plugin Check | Docker PCP on a ZIP-shaped tree (`.distignore` excludes), `wp plugin check nvoos-content-graph --severity=5` | 0 ERRORs / 169 WARNINGs (documented set) |
 | PHPUnit | Docker `oos-wp` suite, isolated `wordpress_test` DB | 201 tests, 868 assertions, OK |
 | phpcs | `composer run lint` in plugin dir | 117 files, 0 errors |
-| Version | header `Version: 1.1.0` == `Stable tag: 1.1.0` == `CHANGELOG.md ## 1.1.0`; no `Tested up to` in PHP header | match |
+| Version | header `Version: 1.0.14` == `Stable tag: 1.0.14` == `CHANGELOG.md ## 1.0.14`; no `Tested up to` in PHP header | match |
 | Readme caps | regex length count per section | Description 2493, External services 2491, FAQ 2487, Changelog 932 (all <= 2500) |
 | Hosts | grep `https?://` over `src/**/*.php` | all match `== External services ==` (Wikidata, Stripe, GitHub release, nvdigitalsolutions.com checkout/ToS) |
 | i18n | dynamic-gettext grep; `load_plugin_textdomain` grep | 0 hits each |
 | Blueprint | `.wordpress-org/blueprints/blueprint.json` | self-install `installPlugin` (slug) inserted before seed steps |
-| Playground demo | `blueprints/demo.json` | installs `…-v1.1.0.zip`; `build/nvoos-content-graph-v1.1.0.zip` built + sha256 recorded |
+| Playground demo | `blueprints/demo.json` | installs `…-v1.0.14.zip`; `build/nvoos-content-graph-v1.0.14.zip` built + sha256 recorded |

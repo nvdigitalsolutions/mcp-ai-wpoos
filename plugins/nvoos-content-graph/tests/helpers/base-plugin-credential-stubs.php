@@ -9,7 +9,7 @@
  * REST controller calls, backed by an in-test token table.
  *
  * @package NvoosContentGraph\Tests
- * @since   1.1.0
+ * @since   1.0.14
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

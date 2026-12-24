@@ -5,7 +5,7 @@ Tags: knowledge graph, content visualization, cytoscape, content strategy, seman
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.1.0
+Stable tag: 1.0.14
 License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -25,7 +25,7 @@ Click "Build Graph" and in ~10-30 seconds your site becomes a visual graph. Supp
 = Interactive Graph Explorer =
 Explore with Cytoscape.js — search by label, click for details, zoom and pan. Colour-coded by content type.
 
-= Focused Exploration (1.1.0) =
+= Focused Exploration (1.0.14) =
 A full-bleed **Lens mode** hides admin chrome (F toggles; Esc exits) with a floating pill. **Depth-field focus** keeps a selected node's neighbourhood bright and fades the rest. **View presets** (Explore / Communities / Density) switch layout and encoding in one click. **Basis chips** re-colour by Type, Community or Degree. **Cluster level-of-detail** dims community members when zoomed out. An optional **auto-pilot tour** (reduced-motion-gated) walks the top-degree nodes.
 
 = Visual Theming =
@@ -169,7 +169,7 @@ All libraries are served locally from `assets/vendor/` and never loaded from thi
 
 == Changelog ==
 
-= 1.1.0 — 2026-12-24 =
+= 1.0.14 — 2026-12-24 =
 * Added: "continuous lens" exploration — full-bleed Lens mode (F toggles, Esc exits) with a floating Fit/Exit pill, depth-field focus that keeps a selected node's neighbourhood bright and fades the rest, view presets (Explore / Communities / Density), basis chips (Type / Community / Degree), cluster level-of-detail on zoom, and an optional reduced-motion-gated auto-pilot tour
 * Added: new visual_* settings (lens_enabled, depth_focus, cluster_mode, cluster_collapse_below, cluster_expand_above, tour_enabled, tour_interval_ms) with defaults and sanitization; the GET /graph/visual-config route now returns these keys plus `views`
 * Added: shortcode/block attributes `lens` and `depth_focus`

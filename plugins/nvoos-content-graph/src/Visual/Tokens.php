@@ -197,7 +197,7 @@ final class Tokens {
 	 * deuteranopia, and tritanopia, and every entry is lightness-corrected
 	 * per theme at render time (ensure_contrast).
 	 *
-	 * @since 1.1.0
+	 * @since 1.0.14
 	 *
 	 * @return string[]
 	 */
@@ -332,7 +332,7 @@ final class Tokens {
 	 * whole lens. Extensible via `nvoos_content_graph/views`; personal views
 	 * live in user meta (see ViewStore).
 	 *
-	 * @since 1.1.0
+	 * @since 1.0.14
 	 *
 	 * @return array<string,array<string,mixed>>
 	 */
@@ -373,7 +373,7 @@ final class Tokens {
 	/**
 	 * Sanitize a single view bundle (used for site views and user meta).
 	 *
-	 * @since 1.1.0
+	 * @since 1.0.14
 	 *
 	 * @param array<string,mixed> $raw Raw bundle.
 	 * @return array<string,mixed> Clean bundle.
