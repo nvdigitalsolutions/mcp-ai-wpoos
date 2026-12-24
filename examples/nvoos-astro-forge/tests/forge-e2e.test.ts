@@ -1742,7 +1742,7 @@ describe( 'forge e2e — tracking capture (Proposal 130)', () => {
 			expect(build.status, `astro build failed:\n${build.stdout}\n${build.stderr}`).toBe(0);
 
 			const port = await freePort();
-			serverProc = spawn(process.execPath, [path.join(feedDir, 'dist', 'server', 'entry.mjs')], {
+			serverProc = spawn(process.execPath, [path.join(feedDir, 'server.js')], {
 				env: {
 					...process.env,
 					HOST: '127.0.0.1',
@@ -2000,7 +2000,7 @@ describe( 'forge e2e — designed home (Proposal 226 §1.2)', () => {
 
 			// The feed route serves the wire (the seam the home reads).
 			const port = await freePort();
-			homeServer = spawn( process.execPath, [ path.join( homeDir, 'dist', 'server', 'entry.mjs' ) ], {
+			homeServer = spawn( process.execPath, [ path.join( homeDir, 'server.js' ) ], {
 				env: {
 					...process.env,
 					HOST: '127.0.0.1',
