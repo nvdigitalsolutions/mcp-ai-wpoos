@@ -6512,6 +6512,9 @@ async function scaffoldProject(
 		// Proposal 228 — the visual-review block (expected bands / viewports /
 		// motion), emitted only when declared (byte-identical otherwise).
 		...( profile.review ? { review: profile.review } : {} ),
+		// Proposal 230 §2 — the visual contract (padding/gap/radius/overlay/z-index
+		// catalogue). Emitted only when declared (byte-identical otherwise).
+		...( profile.parity ? { parity: profile.parity } : {} ),
 		surfaces,
 		render,
 		// Always emitted (139): the media pass reads it to choose between

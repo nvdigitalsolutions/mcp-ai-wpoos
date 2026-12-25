@@ -741,6 +741,27 @@ export interface ForgeReviewBand {
 	media?: boolean;
 }
 
+/** The fact families the visual contract can catalogue (Proposal 230 §2). */
+export type ParityFamily = 'padding' | 'gap' | 'radius' | 'overlay' | 'zIndex' | 'box';
+
+/** One catalogued element: a name, a selector, and the properties to read. */
+export interface ParityTarget {
+	name: string;
+	/** Source-side selector (also the built selector unless builtSelector is set). */
+	selector: string;
+	/** Built-side selector when the rebuilt markup differs from the source. */
+	builtSelector?: string;
+	family: ParityFamily;
+	properties: string[];
+	tolerance?: number;
+}
+
+/** The profile block (`parity`) — the visual contract. */
+export interface ParityContract {
+	viewports?: string[];
+	targets: ParityTarget[];
+}
+
 /**
  * The visual-review block (Proposal 228) — what `forge review` compares.
  *
@@ -954,6 +975,13 @@ export interface SiteProfile {
 	 * `design.outline` when present, else falls back to the built page's bands.
 	 */
 	review?: ForgeReview;
+	/**
+	 * The visual contract (Proposal 230 §2) — the catalogued presentation facts
+	 * (padding, gaps, radius, overlays, z-index) measured from the source and
+	 * checked on the build by the parity loop. Absent = the loop measures only
+	 * the bands the review block names.
+	 */
+	parity?: ParityContract;
 	/**
 	 * Content accessibility normalisations applied to every WordPress body by the
 	 * sanitizer (Proposal 226 — the `page structure` gate). Both default to

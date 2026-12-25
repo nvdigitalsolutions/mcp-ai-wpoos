@@ -1,6 +1,6 @@
 # Proposal 230 — A systematic, recursive forge parity loop (math + AI), with the site plan's padding, gaps and overlays
 
-- Status: proposed
+- Status: implemented (Phases 1–4, 2026-12-25) · §9 records the build
 - Date: 2026-12-24
 - Builds on: 226 (NUGL conversion), 227 (parity closeout), 228 (vision/UxUI/motion review), 229 (visual parity: layout, header, shop)
 - Scope: `examples/nvoos-astro-forge` (lib, scripts, tests), the forge skill, and the per-site plan document
@@ -250,3 +250,128 @@ passes found the missing-component class is wider than padding/gap/overlay:
   between the rendered design and the forged page — worth adding as a
   "missing element" finding in `forge review` (the `review-bands` structural
   stage already has the shape).
+
+## 9. Implementation record — Phases 1–4 shipped (2026-12-25)
+
+The proposal's priority list (§5) is now implemented in the forge, built test-first
+and the math gate verified against the live NUGL source + build.
+
+### 9.1 `lib/ssim.ts` — the math gate (dependency-free SSIM)
+
+- Decodes the PNG the browser screenshot produces (IHDR + IDAT + `node:zlib`
+  inflate; colour types 0/2/4/6, bit depth 8, non-interlaced) → 8-bit grayscale
+  (Rec. 601 luma) → mean SSIM over 8×8 windows (`C1=(0.01·255)², C2=(0.03·255)²`,
+  Wang et al. 2004).
+- `ssimPng(a, b)` compares the **overlapping** region of two crops (a band 2px
+  taller compares the shared box; the box delta is the geometry gate's job).
+- An unsupported PNG (palette, interlaced, <8×8) returns `undefined` — an
+  honest "not comparable", never a fabricated score.
+- `SSIM_PASS = 0.85` is the band pass bar.
+- Tests: `tests/ssim.test.ts` (7) — a tiny in-test RGB PNG encoder, identical
+  crops ⇒ 1.0, different ⇒ below the bar, unequal sizes ⇒ overlap, too-small /
+  non-PNG ⇒ undefined, the zero-variance guard.
+
+### 9.2 `lib/parity-contract.ts` — the visual-contract catalogue + gate
+
+- The contract is profile **data** (`SiteProfile.parity: ParityContract` —
+  `{ viewports?, targets: [{ name, selector, builtSelector?, family,
+  properties[], tolerance? }] }`), the types now live in `lib/types.ts` so the
+  vendored-lib closure stays intact (`types.ts` is vendored into every project
+  — a cross-import to a non-vendored module broke `forge-libs.test.ts`).
+- `builtSelector` lets a target compare **the same design fact across two
+  different class names** (source `section.newsletter` vs built
+  `.newsletter-band`; `.shop-section` on both). `readTargets(page, targets,
+  side)` resolves the right selector per side.
+- `measureParity` measures both sides in one browser session with the
+  deterministic capture recipe (animations/transitions off, fonts awaited,
+  every viewport scrolled through so lazy images are fetched). The source is
+  read through the same page as band-diff; the built side is served from
+  `dist/` by `runParityGate`.
+- `checkParity(contract, side, viewport)` yields named findings:
+  - `parity.missing` — the target selector is absent from the built page (fail);
+  - `parity.delta` — a px value differs beyond tolerance (fail, with `ΔNpx`), or
+    a non-px value (colour, radius token) differs (fail);
+  - `parity.off-scale` — a `padding`/`gap` value off the 4px half-step (warn,
+    ±0.5 for subpixel; non-px like `clamp()` skipped). Advisory until the
+    catalogue proves exceptions.
+- `reportOk(findings)` — any `fail` fails the gate.
+- Tests: `tests/parity-contract.test.ts` (10).
+
+### 9.3 The `verify` gate — `parity contract`
+
+- New addressable gate name `parity contract` in `FORGE_ADDRESSABLE_GATES`
+  (`lib/gate-policy.ts`), `AUTO_DEFAULTS` = `'advisory'` (a site opts into
+  blocking once clean), and `GATE_ORDER` in `scripts/forge.mjs`.
+- `runVerify` runs the gate when the profile has a `parity` block (skipped under
+  `--minimal`, or when Playwright/Chromium is absent). It prints each finding,
+  records the scorecard line (`fail` / `advisory` / `warn` / `pass`), honours
+  `resolveGateMode` / `gateNote`, and exits non-zero only when the mode is
+  `gate`.
+- New flags: `--parity-viewports <list>`, `--parity-limit <n>`.
+- Tests: `tests/gate-policy.test.ts` (2 new — advisory default, profile opt-in).
+
+### 9.4 `lib/parity-loop.ts` — `forge review --loop`
+
+- `runParityLoop({ maxPasses, simThreshold, measure, onTriage })`: MEASURE →
+  DIFF → TRIAGE → NARROW → SCORE.
+  - Pass 1 measures every band; pass 2+ measures only the bands that failed
+    last pass (the narrow list, `undefined` = all).
+  - Stops at `converged` (no failing bands and zero contract failures), at
+    `max-passes`, or at `no-delta` (a pass whose score did not improve — a fix
+    that did not move the math).
+  - `passScore` = 0.6·mean band SSIM + 0.4·contract pass rate.
+  - `scoreBandCrops` / `measureBandSsim` wire the crop capture (`captureBands`)
+    into SSIM; a missing crop is `pass: false`, never a pass.
+- `forge review --loop [--max-passes N]`: runs the loop against the profile's
+  `parity` contract + `review.bands`, writes `parity-pass-N.json` and `.md` per
+  pass into the out dir, prints the stop reason + final score + failing bands
+  and exits non-zero under `--strict` when not converged.
+- Tests: `tests/parity-loop.test.ts` (8) — convergence in one pass, narrowing,
+  pass cap, no-delta stop, triage callback, scoring.
+
+### 9.5 The NUGL contract — measured from the live source
+
+`sites/nugl.json` gains `parity.views: [desktop, mobile]` with 9 targets, each
+value measured on `nugl.com` via the source probe:
+
+| Target | Family | Source | Built |
+|---|---|---|---|
+| cover band padding | padding | `0px` | `32px` **← fail** |
+| cover band radius | radius | `0px` | `0px` |
+| wire band padding | padding | `43px / 47px` | `43 / 47` (off-scale warn) |
+| topic pill | overlay | pill bg/ink/radius, `12px` | `10px` **← fail** |
+| newsletter band | padding | `44px` | `44px` |
+| newsletter surface | overlay | `rgb(194,255,54)` | same |
+| archive band gap | gap | `margin-top 0` | same (off-scale warn) |
+| shop band gap | gap | `margin-top 57px` | same (off-scale warn) |
+| site nav z-index | zIndex | static / auto | same |
+
+The contract proves its worth on day one: it surfaces **3 real parity defects**
+(cover band 32px padding vs the source's 0; the topic pill 10px vs 12px) and 4
+off-scale warnings — all previously "looks off", now numbers.
+
+### 9.6 What is NOT built yet (follow-ups)
+
+- **The AI editor step** (proposal §3.2): the loop's `onTriage` hook exists; a
+  model-driven proposer that suggests the single next CSS edit is not wired
+  (and remains advisory by design). `forge review --loop` runs the math cycle.
+- **Per-page contracts**: the contract measures the front page only; a
+  per-page `parity.pages[slug]` map is the natural extension (the proposal §8
+  notes the per-page measure shrink).
+- **Missing-element class-set diff** (§8 last bullet): the review's
+  structural finding covers expected bands; a full design↔build class-set diff
+  is still proposed.
+- **The scorecard / CI**: the `parity contract` gate runs in `verify`; wiring
+  it into the workflow's blocking step needs the NUGL contract clean first.
+
+### 9.7 Industry standards used
+
+- **SSIM** (Wang, Bovik, Sheikh, Simoncelli, 2004) — the perceptual score, the
+  standard metric behind visual-regression tooling.
+- **8-point/4px spacing scale** — `onScale` compares padding/gap to it.
+- **Design tokens as the agent-readable contract** — the contract is data
+  (`parity.targets`), not prose.
+- **Deterministic capture** (animations off, fonts ready, lazy images
+  settled) — the same recipe `band-diff.ts` / `screenshot.ts` already use.
+- **AI as triage, never the verdict** — `onTriage` is advisory; the math gate
+  (`SSIM_PASS`, contract deltas) is the verdict (Proposal 228's rule).

@@ -100,6 +100,8 @@ import { SitesStore } from '../lib/sites.ts';
 import { maskSecret, Vault } from '../lib/vault.ts';
 import { COMPARE_PROMPT, resolveVisionConfig, visionCompare } from '../lib/vision.ts';
 import { runReview } from '../lib/review-run.ts';
+import { runParityGate, checkParity, measureParity, reportOk } from '../lib/parity-contract.ts';
+import { runParityLoop, measureBandSsim, passScore } from '../lib/parity-loop.ts';
 import { namedDefects, regressions } from '../lib/review.ts';
 import { extractWireframes } from '../lib/wireframes.ts';
 import { learnVocabulary } from '../lib/vocabulary.ts';
@@ -2822,6 +2824,7 @@ const GATE_ORDER = [
 	'pixel parity',
 	'pixel regression',
 	'visual parity',
+	'parity contract',
 ];
 
 const GATE_MARK = { pass: '\u2713', warn: '\u26a0', fail: '\u2717', skip: '\u2013', na: '\u00b7', advisory: '\u2139' };
@@ -3999,6 +4002,61 @@ function readBuiltStyles( target ) {
 	if ( profile.feeds && profile.feeds.length > 0 && indexHtml ) {
 		const feeds = await runFeedsVerify( profile, options );
 		record( 'feeds', feeds.status, feeds.note );
+	}
+
+	// Visual contract (Proposal 230 §2) — the catalogued presentation facts
+	// (padding/gap/radius/overlay/z-index) measured from the source and checked
+	// on the build. Advisory by default (see gate-policy): a site opts in to
+	// blocking once its measured facts are clean. Browser-gated like the other
+	// rendered gates.
+	if ( profile.parity && Array.isArray( profile.parity.targets ) && profile.parity.targets.length > 0 ) {
+		if ( options.minimal ) {
+			record( 'parity contract', 'skip', 'browser gate (not in --minimal)' );
+		} else if ( ! ( await browserAvailable() ) ) {
+			console.warn( '\u26a0 Parity contract: skipped \u2014 Playwright/Chromium is not available in this environment.' );
+			record( 'parity contract', 'skip', 'browser unavailable' );
+		} else {
+			const policy = resolveGateMode( 'parity contract', profile.verify );
+			const gate = await runParityGate( {
+				contract: profile.parity,
+				sourceUrl: profile.url,
+				targetDir: options.target,
+				...( options.parityViewports ? { viewports: String( options.parityViewports ).split( ',' ).map( ( v ) => v.trim() ).filter( Boolean ) } : {} ),
+			} );
+			if ( gate.error ) {
+				console.warn( `\u26a0 Parity contract: could not measure (${ gate.error }).` );
+				record( 'parity contract', 'skip', 'measurement failed' );
+			} else {
+				const failures = gate.findings.filter( ( f ) => f.severity === 'fail' );
+				const warnings = gate.findings.filter( ( f ) => f.severity === 'warn' );
+				if ( gate.findings.length === 0 ) {
+					console.log( `\u2713 Parity contract: every catalogued fact matches (${ gate.checked } checked).` );
+				} else {
+					for ( const finding of [ ...failures, ...warnings ].slice( 0, Number( options.parityLimit ?? 15 ) ) ) {
+						const mark = finding.severity === 'fail' ? '\u2717' : '\u26a0';
+						console.warn( `${ mark } Parity contract: ${ finding.note }` );
+					}
+					console.log( `  parity contract: ${ failures.length } fail, ${ warnings.length } warn across ${ gate.checked } check(s)` );
+				}
+				if ( failures.length > 0 && policy.mode === 'gate' ) {
+					process.exitCode = 1;
+				} else if ( failures.length > 0 ) {
+					console.warn( `\u2139 Parity contract: ${ failures.length } failure(s) treated as ADVISORY \u2014 the profile downgraded this gate, so the run is not failed.` );
+				}
+				record(
+					'parity contract',
+					failures.length > 0
+						? policy.mode === 'advisory'
+							? 'advisory'
+							: 'fail'
+						: warnings.length > 0
+							? 'warn'
+							: 'pass',
+					`${ failures.length } fail, ${ warnings.length } warn across ${ gate.checked } check(s)`,
+					gateNote( policy )
+				);
+			}
+		}
 	}
 
 	// SEO head (131 §2.6): title/branding, robots, social head, JSON-LD graph.
@@ -5279,6 +5337,101 @@ async function runReviewCommand( profileRef, options ) {
 	}
 }
 
+/**
+ * `forge review --loop` — the systematic, recursive parity loop (Proposal 230 §3).
+ *
+ * Runs the fixed cycle: MEASURE (the visual contract + per-band SSIM) → DIFF
+ * (math gate) → TRIAGE (names the next fix; advisory) → NARROW (pass 2+
+ * re-measures only failing bands) → SCORE, until it converges, stops improving,
+ * or hits the pass cap. Writes `parity-pass-N.json` per pass to the out dir so
+ * the loop is auditable.
+ *
+ * Advisory unless `--strict`: a band below the SSIM bar or a contract delta is
+ * a named finding with its number, never a vague "looks off".
+ */
+async function runParityLoopCommand( profileRef, options ) {
+	const profile = await loadProfile( profileRef );
+	const target = options.target;
+	const contract = profile.parity;
+	if ( ! contract || ! Array.isArray( contract.targets ) || contract.targets.length === 0 ) {
+		console.warn(
+			'\u26a0 No `parity` contract on the profile — add a `parity: { targets: [...] }` block (padding/gap/radius/overlay) to enable the loop. Falling back to the review.'
+		);
+		return runReviewCommand( profileRef, options );
+	}
+	const sourceUrl = options.source ?? profile.url;
+	const outDir = options.out ?? join( target, 'review-artifacts' );
+	await mkdir( outDir, { recursive: true } );
+	const viewportNames = options.viewports
+		? String( options.viewports ).split( ',' ).map( ( v ) => v.trim() ).filter( Boolean )
+		: contract.viewports ?? [ 'desktop' ];
+
+	// The band list to SSIM is the review's expected inventory (the design's
+	// own band names/selectors); absent → the contract's own targets.
+	const reviewBands = ( profile.review?.bands ?? [] ).map( ( band ) => ( {
+		name: band.name,
+		...( band.selector ? { selector: band.selector } : {} ),
+	} ) );
+	const bands = reviewBands.length > 0
+		? reviewBands
+		: contract.targets.map( ( target ) => ( { name: target.name, selector: target.selector } ) );
+	const viewports = viewportNames
+		.map( ( name ) => ( name === 'desktop' ? { name, width: 1440, height: 900 } : name === 'tablet' ? { name, width: 834, height: 1112 } : name === 'mobile' ? { name, width: 390, height: 844 } : undefined ) )
+		.filter( Boolean );
+
+	console.log( `\u25b6 Parity loop: ${ profile.name ?? profile.url } (${ target }) — max ${ options.maxPasses ?? 5 } pass(es)` );
+
+	const result = await runParityLoop( {
+		maxPasses: Number( options.maxPasses ?? 5 ),
+		measure: async ( narrowBands ) => {
+			const gate = await runParityGate( { contract, sourceUrl, targetDir: target, viewports: viewportNames } );
+			const bandList = narrowBands && narrowBands.length > 0
+				? bands.filter( ( band ) => narrowBands.includes( band.name ) )
+				: bands;
+			const ssimScores = await measureBandSsim( {
+				distDir: join( target, 'dist' ),
+				sourceUrl,
+				bands: bandList,
+				viewports,
+			} ).catch( () => [] );
+			return {
+				contractFailures: gate.findings.filter( ( f ) => f.severity === 'fail' ).length,
+				bands: ssimScores,
+				failing: Array.from( new Set( ssimScores.filter( ( b ) => ! b.pass ).map( ( b ) => b.name ) ) ),
+				score: passScore( ssimScores, gate.findings.filter( ( f ) => f.severity === 'fail' ).length, contract.targets.length ),
+			};
+		},
+		onTriage: async ( outcome, pass ) => {
+			const lines = [
+				`# Parity pass ${ pass }`,
+				'',
+				`score: ${ outcome.score } · contract failures: ${ outcome.contractFailures} · failing bands: ${ outcome.failing.join( ', ' ) || 'none' }`,
+				'',
+			];
+			for ( const band of outcome.bands ) {
+				const state = band.pass ? 'pass' : 'fail';
+				lines.push( `- ${ band.name } [${ band.viewport }] — ${ band.ssim === undefined ? 'n/a' : band.ssim.toFixed( 3 ) } (${ state })` );
+			}
+			await writeFile( join( outDir, `parity-pass-${ pass }.json` ), JSON.stringify( outcome, null, '\t' ) + '\n', 'utf8' );
+			await writeFile( join( outDir, `parity-pass-${ pass }.md` ), lines.join( '\n' ) + '\n', 'utf8' );
+		},
+	} );
+
+	const finalPass = result.final;
+	console.log(
+		`\n${ result.converged ? '\u2713' : '\u26a0' } Loop ${ result.stop } after ${ result.passes.length } pass(es) — final score ${ finalPass.score.toFixed( 3 ) }`
+	);
+	if ( finalPass.failing.length > 0 ) {
+		console.log( `  failing bands: ${ finalPass.failing.join( ', ' ) }` );
+	}
+	console.log( `  report: ${ join( outDir, `parity-pass-${ finalPass.pass }.json` ) }` );
+
+	if ( options.strict && ! result.converged ) {
+		process.exitCode = 1;
+	}
+}
+
+
 /** Render the review report as Markdown (per-band matrix + defects). */
 function renderReviewMarkdown( report ) {
 	const lines = [
@@ -6335,6 +6488,8 @@ program
 	.option( '--no-pages', 'skip the per-page band gate even when the profile carries a per-page baseline' )
 	.option( '--strict-pages', 'with --pages: also fail on LANE-height differences (default: lanes are advisory \u2014 a builder row\u2019s vertical padding is carried by the band in the rebuild)' )
 	.option( '--geometry-limit <n>', 'how many geometry deviations to print (default 12)', '12' )
+	.option( '--parity-viewports <list>', 'with the parity contract gate: comma-separated viewport names to measure (default: the contract viewports)' )
+	.option( '--parity-limit <n>', 'how many parity-contract findings to print (default 15)', '15' )
 	.option( '--interactions', 'verify the rebuilt controls keep the source\'s hover / focus / focus-visible / active states and show a keyboard focus ring (needs `analyze --geometry`; requires Playwright)' )
 	.option( '--interactions-limit <n>', 'how many interaction findings to print (default 12)', '12' )
 	.option( '--animations', 'verify the source CSS keyframe rebuilds appear on the built page (needs `analyze --animations`; requires Playwright)' )
@@ -6721,7 +6876,13 @@ program
 	.option( '--no-capture', 'skip Playwright capture (structural checks only)' )
 	.option( '--min-score <n>', 'the --strict per-band score threshold (default 0.7)' )
 	.option( '--strict', 'fail (exit 1) when a structural check fails or the score is below --min-score' )
+	.option( '--loop', 'run the systematic parity loop (Proposal 230): visual contract + per-band SSIM, recursive narrowing, per-pass artifacts' )
+	.option( '--max-passes <n>', 'with --loop: the maximum number of passes (default 5)' )
 	.action( async ( profileRef, options ) => {
+		if ( options.loop ) {
+			await runParityLoopCommand( profileRef, options );
+			return;
+		}
 		await runReviewCommand( profileRef, options );
 	} );
 
