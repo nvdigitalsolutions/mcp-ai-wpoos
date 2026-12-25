@@ -1,0 +1,118 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview One editorial section landing (Proposal 223 §8b.10) —
+ * `/section/<slug>/` (page 1; `/section/<slug>/page/N/` for later pages).
+ *
+ * A magazine source exposes its channels as category archives; the rebuild
+ * serves them at `/section/<slug>/` keyed on the WordPress category slug the
+ * posts carry (`post.data.categories`, from `_embedded['wp:term']`). One page
+ * per `manifest.sections[]`; the scaffold prunes this route when the profile
+ * declares no sections.
+ *
+ * Paged like the design (`149 stories · page 1 of 13`): the count line sits in
+ * the PageHeader toolbar slot, the grid shows 12 cards per page, and the pager
+ * is crawlable path-based (`/section/<slug>/page/N/`, self-canonical).
+ */
+import Base from '../../layouts/Base.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import PageToolbar from '../../components/PageToolbar.astro';
+import SectionFeed from '../../components/SectionFeed.astro';
+import StoryGrid from '../../components/StoryGrid.astro';
+import SectionWirePage from '../../components/SectionWirePage.astro';
+import Pagination from '../../components/Pagination.astro';
+import manifest from '../../../nvoos.json';
+import { getCollection } from 'astro:content';
+import { jsonLdFor, renderJsonLd } from '../../lib/seo.ts';
+import { buildGraph, homeCrumb } from '../../lib/seo-graph.ts';
+import { SECTION_PAGE_SIZE, sectionPagePath } from '../../lib/section-paths.ts';
+import { paginate } from '../../lib/pagination.ts';
+
+interface SectionLanding {
+	slug: string;
+	category: string;
+	title?: string;
+	description?: string;
+	/** The section feed's lead-band size (the feed API's `lead_count`). */
+	leadCount?: number;
+	/** The section feed footer disclaimer (the design's per-section legality note). */
+	disclaimer?: string;
+}
+
+const sections = (manifest as { sections?: SectionLanding[] }).sections ?? [];
+
+export async function getStaticPaths() {
+	const declared = ((manifest as { sections?: SectionLanding[] }).sections ?? []).filter(
+		(section) => section && section.slug && section.category
+	);
+	return declared.map((section) => ({
+		params: { section: section.slug },
+		props: { section },
+	}));
+}
+
+const { section } = Astro.props as { section: SectionLanding };
+const posts = (await getCollection('posts'))
+	.filter((post) => (post.data.categories ?? []).includes(section.category))
+	.sort((a, b) => (b.data.date ?? '').localeCompare(a.data.date ?? ''));
+const pages = paginate(posts, SECTION_PAGE_SIZE);
+const current = pages[0] ?? [];
+const totalPages = pages.length;
+const title =
+	section.title ?? section.slug.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+const pageUrl = Astro.site ? new URL(`/section/${section.slug}/`, Astro.site).href : undefined;
+const description =
+	section.description ?? `Posts in the ${title} section of ${manifest.name ?? 'this site'}.`;
+const jsonLd = buildGraph(
+	Astro.site,
+	jsonLdFor('WebPage', { url: pageUrl, title, description }),
+	[ ...homeCrumb(Astro.site), ...(pageUrl ? [ { name: title, url: pageUrl } ] : []) ]
+);
+const hrefFor = (target: number) => sectionPagePath(section.slug, target);
+void sections;
+// The designed site's section pages are a FEED slice (the design's
+// section.section-feed), not the post archive. The design reads a per-section
+// feed (`section-feed?section=<slug>`) declared on the profile as
+// `section-<slug>`. Fall back to the wire when a section feed is not declared.
+const feeds = (manifest as { feeds?: Array<{ name: string; imageHosts?: string[] }> } ).feeds ?? [];
+const designedFeed = (manifest as { home?: { layout?: string } } ).home?.layout === 'nugl-wire'
+	? feeds.find((feed) => feed.name === `section-${section.slug}`) ?? feeds.find((feed) => feed.name === 'wire')
+	: undefined;
+const sectionTopic = designedFeed?.name === 'wire' ? section.category : '';
+---
+
+<Base title={title} description={description} canonical={pageUrl} markdownHref={`/section/${section.slug}/index.md`}>
+	{designedFeed ? (
+		<SectionWirePage
+			name={designedFeed.name}
+			imageHosts={designedFeed.imageHosts ?? []}
+			topic={sectionTopic}
+			title={title}
+			lede={section.description}
+			digestFeed={designedFeed.name}
+			showNewsletter
+			posts={posts}
+			hrefFor={hrefFor}
+			leadCount={section.leadCount ?? 0}
+			disclaimer={section.disclaimer}
+			sectionSlug={section.slug}
+		/>
+	) : (
+	<article class="section-landing">
+		<PageHeader eyebrow="Collection" title={title} lede={section.description}>
+			{posts.length > 0 && (
+				<PageToolbar slot="toolbar" count={posts.length} page={1} totalPages={totalPages} />
+			)}
+		</PageHeader>
+		{posts.length === 0 ? (
+			<p class="notice">No posts in this section yet.</p>
+		) : (
+			<SectionFeed title={title}>
+				<StoryGrid posts={current as any} heading={true} />
+			</SectionFeed>
+		)}
+		<Pagination page={1} totalPages={totalPages} hrefFor={hrefFor} />
+	</article>
+	) }
+	<script type="application/ld+json" set:html={renderJsonLd(jsonLd)} />
+</Base>

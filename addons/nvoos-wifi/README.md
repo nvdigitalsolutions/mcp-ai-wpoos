@@ -311,4 +311,4 @@ then the two commands in step 6 above.
 
 ## Licence
 
-GPL-3.0-or-later, matching the base plugin.
+Proprietary.

@@ -1,0 +1,60 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview A live-feed list (Proposal 223).
+ *
+ * Renders the items it is given and labels the cache state: "Live" when
+ * fresh, a "stale" badge when the last good copy is being served. A feed that
+ * renders nothing is an empty state, not an error — the feed is a progressive
+ * enhancement over the page.
+ */
+import FeedCard from './FeedCard.astro';
+
+interface Props {
+	items?: Array< Record< string, unknown > >;
+	title?: string;
+	/** ISO timestamp the copy was retrieved (the feed envelope's `retrieved_at`). */
+	retrievedAt?: string;
+	stale?: boolean;
+	imageHosts?: string[];
+}
+
+const { items = [], title, retrievedAt = '', stale = false, imageHosts = [] } = Astro.props;
+
+const formatted = ( () => {
+	if ( retrievedAt === '' ) {
+		return '';
+	}
+	const date = new Date( retrievedAt );
+	return Number.isNaN( date.getTime() )
+		? ''
+		: date.toLocaleString( 'en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' } );
+} )();
+---
+
+<section class="feed-list" aria-label={ title ?? 'Latest headlines' }>
+	{
+		title ? (
+			<header class="feed-list__header">
+				<h2 class="feed-list__title">{ title }</h2>
+				{ formatted ? (
+					<p class="feed-list__stamp">
+						<span class="feed-list__live">{ stale ? 'Last updated' : 'Live' }</span>
+						<time datetime={ retrievedAt }>{ formatted }</time>
+					</p>
+				) : null }
+			</header>
+		) : null
+	}
+	{
+		items.length > 0 ? (
+			<div class="feed-list__items">
+				{ items.map( ( item ) => (
+					<FeedCard item={ item as Parameters< typeof FeedCard >[ 0 ][ 'item' ] } imageHosts={ imageHosts } />
+				) ) }
+			</div>
+		) : (
+			<p class="feed-list__empty">No headlines right now.</p>
+		)
+	}
+</section>

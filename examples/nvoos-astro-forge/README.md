@@ -340,6 +340,14 @@ the **built** site behaves while the CMS is gated:
 | managed | the emitted `server.js` front controller answers `503 + Retry-After` (maintenance) or `200 + noindex` (coming soon) **before** the Astro router; `/api/*`, `/manage`, `/media/*`, `robots.txt` and `_astro/*` stay reachable |
 | static | the post-build pass replaces the artifact with the gate page (or keeps it when `policy: "keep"`), empties the sitemap, sets `noindex` + `no-store` |
 
+**Every managed site carries the front controller** (not only gated / MCP
+profiles) so the **redirect stage** of the URL contract always runs: the
+`/posts/ → /latest/` archive row and every legacy URL in `redirects.json`
+answer 301 instead of 404. The gate stage no-ops when its mode is `off` and the
+MCP stage skips when `deploy.mcp` is not on, so a plain managed site is
+unaffected by their presence. (A managed site built the old one-line shim could
+not honour its redirect map at all — `/posts/` 404'd.)
+
 **A signed-in manager sees the real site — the Elementor behaviour.** With
 `deploy.manage: true` the scaffold emits `/manage` (a vanilla, server-rendered
 form; no React island) and `POST /api/manage/login`, which verifies a WordPress

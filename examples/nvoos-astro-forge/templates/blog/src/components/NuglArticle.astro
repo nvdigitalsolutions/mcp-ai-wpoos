@@ -1,0 +1,189 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The designed article template (Proposal 229 §8.23) — the
+ * design's `article-reading` page for the `nugl-wire` site: the reading
+ * progress bar, breadcrumbs, the article header (eyebrow + label, title,
+ * summary, byline with avatar / reading time / Save + Share), the hero
+ * image, the credit line, the two-column reading grid (article body + the
+ * "Your next perspective" brief aside), and the "Keep exploring." related
+ * stories.
+ *
+ * Rendered by PostDetail when the profile is the designed layout
+ * (`home.layout === 'nugl-wire'`); other profiles keep the generic post page.
+ * The reading time, section name and related stories are derived here from
+ * the post data + the manifest. The design's press/sponsored label flags and
+ * medical note are SPA-only fields the forge source does not carry.
+ */
+import SmartImage from './SmartImage.astro';
+import BookmarkButton from './BookmarkButton.astro';
+import StoryGrid from './StoryGrid.astro';
+import manifestJson from '../../nvoos.json';
+import { doseHref } from '../lib/dose-link.ts';
+import { resolveArticleSection, articleCategoryLinks } from '../lib/article-section.ts';
+
+interface Props {
+	post: any;
+	/** The rendered body HTML (sanitized). */
+	body?: string;
+	/** The post's canonical path (`/<slug>/` or `/posts/<id>/<slug>/`). */
+	path: string;
+	/** Related stories (same category, excluding this one). */
+	related?: any[];
+}
+
+const { post, body, path, related = [] } = Astro.props;
+const data = post.data ?? {};
+const title = String( data.title ?? '' );
+const summary = String( data.excerpt ?? data.seoDescription ?? '' ).trim();
+const authorRaw = String( data.author ?? '' ).trim();
+const author = authorRaw || 'NUGL';
+const categories: string[] = Array.isArray( data.categories ) ? data.categories : [];
+// The design's label — derived from the source: a `press-release` category is a
+// press release, a `sponsored` tag is sponsored, else the site's own story
+// (the design's `Bn()`: is_press_release → is_sponsored → original).
+const isPressRelease = data.isPressRelease === true || categories.includes( 'press-release' );
+const isSponsored = data.isSponsored === true || ( Array.isArray( data.tags ) && data.tags.includes( 'sponsored' ) );
+const label = isPressRelease ? 'Press release' : isSponsored ? 'Sponsored' : 'NUGL original';
+const labelClass = isPressRelease ? 'press-tag' : isSponsored ? 'sponsored-tag' : '';
+const medicalNote = typeof data.medicalNote === 'string' && data.medicalNote.trim() ? data.medicalNote.trim() : '';
+
+const sections = ( manifestJson as { sections?: Array<{ slug: string; category: string; categories?: string[]; title?: string }> } ).sections ?? [];
+// The section name: the post's categories include the section's primary
+// category or one of its declared aliases — the design maps categories
+// server-side, so the profile declares the mapping (Proposal 229 §8.27).
+const resolvedSection = resolveArticleSection( categories, sections );
+const sectionMatch = resolvedSection.match;
+const sectionTitle = resolvedSection.title;
+const sectionHref = resolvedSection.href;
+
+// Reading time from the body's text (the design's `reading_minutes`; the forge
+// source has no such field) — ~200 words per minute, at least 1.
+const text = String( body ?? '' ).replace( /<[^>]+>/g, ' ' ).replace( /\s+/g, ' ' ).trim();
+const words = text ? text.split( ' ' ).length : 0;
+const readingMinutes = Number.isFinite( Number( data.readingMinutes ) ) && Number( data.readingMinutes ) > 0
+	? Math.round( Number( data.readingMinutes ) )
+	: Math.max( 1, Math.round( words / 200 ) );
+
+const dateLabel = ( () => {
+	const raw = String( data.date ?? '' );
+	const d = new Date( raw );
+	return Number.isNaN( d.getTime() ) ? raw.slice( 0, 10 ) : d.toLocaleDateString( 'en-US', { year: 'numeric', month: 'long', day: 'numeric' } );
+} )();
+const legacyUrl = String( data.link ?? '' );
+
+const isRecipe = !! sectionMatch && sectionMatch.slug === 'recipes';
+const doseLinkUrl = isRecipe ? doseHref( title, path ) : '';
+
+const isoInitial = author.charAt( 0 ).toUpperCase() || 'N';
+// "Filed under" category links: a category that maps to a declared section
+// links to that section; any other to the /category/ archive.
+const categoryLinks = articleCategoryLinks( categories, sections );
+---
+
+<div class="article-page" data-testid="article-page">
+	<div class="reading-progress" data-reading-progress aria-hidden="true"></div>
+	<div class="wrap">
+		<nav class="breadcrumbs" aria-label="Breadcrumb">
+			<a href="/">The Edit</a>
+			<span aria-hidden="true">/</span>
+			<a href={ sectionHref }>{ sectionTitle }</a>
+			<span aria-hidden="true">/</span>
+			<span aria-current="page">{ title }</span>
+		</nav>
+		<article>
+			<div class="article-header">
+				<span class="eyebrow" data-testid="article-eyebrow">{ sectionTitle } / <span data-testid="article-label" class={ labelClass || undefined }>{ label }</span></span>
+				<h1 data-testid="article-title">{ title }</h1>
+				{ summary && <p class="article-summary">{ summary }</p> }
+				<div class="article-byline">
+					<div class="article-author">
+						<span class="avatar" aria-hidden="true">{ isoInitial }</span>
+						<div>
+							<strong data-testid="article-author">By { author }</strong>
+							<span data-testid="article-date"><time datetime={ data.date }>{ dateLabel }</time> · { readingMinutes } min read</span>
+						</div>
+					</div>
+					<div class="article-tools">
+						<BookmarkButton href={ path } title={ title } label="Save" variant="outline" />
+						<button class="outline-button" type="button" data-article-share data-share-url={ path } aria-label="Share story">
+							<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 4h6v6M20 4 10 14M10 4H4v16h16v-6"></path></svg>
+							Share
+						</button>
+					</div>
+				</div>
+			</div>
+			{ data.featuredImage && (
+				<div class="article-hero">
+					<SmartImage src={ data.featuredImage } alt={ title } sizes="(min-width: 1050px) 1050px, 100vw" />
+				</div>
+			) }
+			{ data.date && <p class="article-credit">From the NUGL archive · Originally published { dateLabel }.</p> }
+			<div class="article-reading">
+				<div class="article-body">
+					<div class="article-content" data-testid="article-body" set:html={ body ?? '' } />
+					{ medicalNote && (
+						<p class="medical-note" data-testid="article-medical-note">{ medicalNote }</p>
+					) }
+					{ isRecipe && (
+						<a class="dose-link" data-testid="article-dose-link" href={ doseLinkUrl }>Check the dose →</a>
+					) }
+					<div class="article-source">
+						{ legacyUrl && (
+							<>Originally published on <a href={ legacyUrl } target="_blank" rel="noopener noreferrer">NUGL.com</a>. </>
+						) }
+						{ categoryLinks.length > 0 && (
+							<>Filed under { categoryLinks.map( ( c, i ) => ( <>
+								{ i > 0 && ', ' }
+								<a href={ c.href }>{ c.name }</a>
+							</> ) ) }.</>
+						) }
+						<br />Archive content reflects its original publication date.
+					</div>
+				</div>
+				<aside class="article-aside">
+					<span class="eyebrow">Keep an open mind.</span>
+					<h2>Your next perspective.</h2>
+					<p>The stories, ideas and people behind a changing world. Meet the NUGL Brief.</p>
+					<button class="black-button" type="button" data-action="brief">Explore the brief <span class="plus">+</span></button>
+				</aside>
+			</div>
+		</article>
+		{ related.length > 0 && (
+			<section class="more-stories" data-testid="related-stories">
+				<div class="section-heading"><h2>Keep exploring.</h2></div>
+				<StoryGrid posts={ related as any } />
+			</section>
+		) }
+	</div>
+</div>
+<script is:inline>
+	(() => {
+		// The design's reading-progress bar: the width is the scroll fraction of
+		// the article-reading region (clamped 0–100), updated on a passive scroll.
+		const bar = document.querySelector( '[data-reading-progress]' );
+		const reading = document.querySelector( '.article-reading' );
+		if ( bar && reading ) {
+			const update = () => {
+				const rect = reading.getBoundingClientRect();
+				const top = window.scrollY + rect.top;
+				const span = Math.max( 1, rect.height - window.innerHeight );
+				const pct = Math.min( 100, Math.max( 0, ( window.scrollY / span ) * 100 ) );
+				bar.style.width = pct + '%';
+			};
+			window.addEventListener( 'scroll', update, { passive: true } );
+			update();
+		}
+		// Share: copy the canonical URL (or fall back to the native share dialog).
+		const share = document.querySelector( '[data-article-share]' );
+		if ( share ) {
+			share.addEventListener( 'click', () => {
+				const url = location.origin + ( share.getAttribute( 'data-share-url' ) || location.pathname );
+				if ( navigator.clipboard && navigator.clipboard.writeText ) {
+					navigator.clipboard.writeText( url ).catch( () => {} );
+				}
+				share.setAttribute( 'data-shared', 'true' );
+			} );
+		}
+	})();
+</script>

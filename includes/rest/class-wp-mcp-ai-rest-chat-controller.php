@@ -1975,6 +1975,11 @@ class WP_MCP_AI_REST_Chat_Controller extends WP_MCP_AI_REST_Controller_Base {
 			);
 		}
 
+		$assistant_access = $this->validate_embedded_config_assistant_access( $assistant_id );
+		if ( is_wp_error( $assistant_access ) ) {
+			return $assistant_access;
+		}
+
 		$assistant_config = WP_MCP_AI_Assistant_CPT::get_assistant_configuration( $assistant_id );
 
 		if ( empty( $assistant_config ) ) {
@@ -2018,7 +2023,8 @@ class WP_MCP_AI_REST_Chat_Controller extends WP_MCP_AI_REST_Controller_Base {
 		$professional_prompt = '';
 		if ( $profession_id > 0 && method_exists( 'WP_MCP_AI_Assistant_CPT', 'build_prompt_from_primary_roles' ) ) {
 			$profession_post = get_post( $profession_id );
-			if ( $profession_post && 'mcp_ai_profession' === $profession_post->post_type ) {
+			if ( $profession_post && 'mcp_ai_profession' === $profession_post->post_type
+				&& ( 'publish' === $profession_post->post_status || current_user_can( 'read_post', $profession_id ) ) ) {
 				$professional_prompt = WP_MCP_AI_Assistant_CPT::build_prompt_from_primary_roles( array( $profession_id ) );
 
 				// Merge profession memory files with assistant memory files.
@@ -2055,6 +2061,66 @@ class WP_MCP_AI_REST_Chat_Controller extends WP_MCP_AI_REST_Controller_Base {
 	}
 
 	/**
+	 * Validate object-level access to an assistant for the embedded config endpoint.
+	 *
+	 * The route's permission_callback only verifies the effective chat capability
+	 * (edit_posts by default). That capability does not imply visibility of a
+	 * specific non-public assistant post, so this handler must perform its own
+	 * post-type, post-status and read_post checks (fail-closed).
+	 *
+	 * Delegates to the main REST controller's validate_assistant_access() when
+	 * available so the embedded config endpoint inherits the same object-access
+	 * contract as /chat-client and /chat-transcripts (including the local-token
+	 * visibility bypass for draft assistants). Falls back to a direct, fail-closed
+	 * post check when the main controller is unavailable.
+	 *
+	 * @param int $assistant_id Assistant post ID.
+	 * @return true|WP_Error True when access is granted, WP_Error when denied.
+	 */
+	private function validate_embedded_config_assistant_access( $assistant_id ) {
+		$assistant_id = absint( $assistant_id );
+
+		if ( ! $assistant_id ) {
+			return new WP_Error(
+				'wp_mcp_ai_invalid_assistant',
+				__( 'A valid assistant_id is required.', 'mcp-ai-wpoos' ),
+				array( 'status' => 400 )
+			);
+		}
+
+		$main_controller = $this->get_main_controller();
+
+		if ( null !== $main_controller && method_exists( $main_controller, 'validate_assistant_access' ) ) {
+			$assistant_post = $main_controller->validate_assistant_access( $assistant_id );
+			if ( is_wp_error( $assistant_post ) ) {
+				return $assistant_post;
+			}
+			return true;
+		}
+
+		// Fail-closed fallback when the main controller is unavailable.
+		$assistant_post = get_post( $assistant_id );
+
+		if ( ! $assistant_post || WP_MCP_AI_Assistant_CPT::POST_TYPE !== $assistant_post->post_type ) {
+			return new WP_Error(
+				'wp_mcp_ai_assistant_forbidden',
+				__( 'You do not have access to this assistant.', 'mcp-ai-wpoos' ),
+				array( 'status' => 403 )
+			);
+		}
+
+		if ( 'publish' !== $assistant_post->post_status && ! current_user_can( 'read_post', $assistant_id ) ) {
+			return new WP_Error(
+				'wp_mcp_ai_assistant_forbidden',
+				__( 'You do not have access to this assistant.', 'mcp-ai-wpoos' ),
+				array( 'status' => 403 )
+			);
+		}
+
+		return true;
+	}
+
+	/**
 	 * Handle GET /vector-store-preload request.
 	 *
 	 * Pre-loads and returns vector store metadata for the assistant's configured
@@ -2082,6 +2148,15 @@ class WP_MCP_AI_REST_Chat_Controller extends WP_MCP_AI_REST_Controller_Base {
 				__( 'Assistant configuration class not available.', 'mcp-ai-wpoos' ),
 				500
 			);
+		}
+
+		// Enforce object-level access before reading configuration or calling the
+		// vector store API. The route's permission_callback only verifies the
+		// effective chat capability (edit_posts by default), which does not imply
+		// visibility of a specific non-public assistant post.
+		$assistant_access = $this->validate_embedded_config_assistant_access( $assistant_id );
+		if ( is_wp_error( $assistant_access ) ) {
+			return $assistant_access;
 		}
 
 		$assistant_config = WP_MCP_AI_Assistant_CPT::get_assistant_configuration( $assistant_id );

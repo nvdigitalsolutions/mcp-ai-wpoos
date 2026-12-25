@@ -16,6 +16,7 @@ plugins.svn.wordpress.org. It never ships inside the plugin ZIP
 | `assets/screenshot-2.png` | ✅ captured | Settings page after configuring + saving (success notice, masked credentials). |
 | `assets/screenshot-3.png` | ✅ captured (2026-11-22) | Stored redirects section — provider detected, export enabled, token masked. |
 | `assets/screenshot-4.png` | ✅ captured (2026-11-22) | Managed-frontend revalidation — endpoint set, bearer token masked. |
+| `assets/screenshot-5.png` | ✅ captured (2026-12-25) | Settings screen with the "Get NV oOS Complete" upsell card (optional purchase). |
 | `blueprints/blueprint.json` | ✅ generated (2026-12-02) | wp.org **Live Preview** blueprint. Mirrors SVN `assets/blueprints/blueprint.json`. Installs Redirection, seeds the demo, and lands on Settings → Forge Bridge. Source + rollout notes: `../blueprints/README.md`. |
 
 ## Regenerating screenshots

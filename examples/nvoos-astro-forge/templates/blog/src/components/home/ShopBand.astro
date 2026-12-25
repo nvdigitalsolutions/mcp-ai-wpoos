@@ -1,0 +1,36 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The home's "Wear what you're about." shop band (Proposal 226
+ * parity — the design's `home-shop` band).
+ *
+ * NUGL's staging source has no Woo product collection, so the band renders the
+ * design's heading + a link into `/shop/`. When a product source IS present
+ * (a `products` collection), the caller renders `ShopRail` instead.
+ */
+interface Props {
+	href?: string;
+	title?: string;
+	eyebrow?: string;
+}
+
+const {
+	href = '/shop/',
+	title = 'Wear what you’re about.',
+	eyebrow = 'The NUGL store',
+} = Astro.props;
+---
+
+<section class="shop-band" aria-label={title}>
+	<header class="section-heading">
+		<div>
+			<span class="eyebrow">{ eyebrow }</span>
+			<h2>{ title }</h2>
+		</div>
+		<a class="text-button" href={ href }>Shop the collection</a>
+	</header>
+	<p class="shop-band__note">
+		The store carries NUGL merch and curated finds.
+		<a class="text-button" href={ href }>Visit the store</a>
+	</p>
+</section>

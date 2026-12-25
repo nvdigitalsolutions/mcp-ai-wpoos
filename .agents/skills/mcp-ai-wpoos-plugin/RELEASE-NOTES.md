@@ -1,4 +1,4 @@
-# NV oOS Plugin Skill - Release Notes (v1.1.66 to v1.2.41)
+# NV oOS Plugin Skill - Release Notes (v1.1.66 to v1.2.42)
 
 Moved out of SKILL.md to stay under the Zed 100KB skill-size limit.
 Operational content stays in SKILL.md; append new per-version sections here.
@@ -9,6 +9,30 @@ Operational content stays in SKILL.md; append new per-version sections here.
 > Substitute the real values from the project settings when running commands.
 
 ---
+
+## Arch 3D/BIM + video toolkits, Forge parity loop, estate messaging & wp.org plugin parity (v1.2.42)
+
+- **Proposal 233 toolkits (#9138)** — 8 Pro `arch_*` tools (Architectural Design 3D/BIM: pure-PHP
+  `write_minimal_gltf()` fallback, `mcp_ai_arch_scene`/`arch_job` CPTs, default-OFF `blender_3d` MCP
+  tool group, optional `addons/blender-worker` 0.1.0 sidecar) + 7 Pro `video_*` tools (shot-list,
+  storyboard, timeline, burn-captions, select-thumbnail, clip-generation, job-check; `mcp_ai_vp_shotlist`/
+  `timeline`/`job` CPTs; media-worker `/api/video/assemble` + `/api/video/burn-captions` routes).
+- **Astro Forge visual-parity loop (Proposal 230, #9134/#9142/#9146)** — profile visual contract +
+  dependency-free SSIM score (`SSIM_PASS = 0.85`), recursive MEASURE→DIFF→TRIAGE→NARROW→SCORE pass
+  (`forge review --loop`), per-page parity contracts, advisory design↔build class-set diff (`--class-diff`),
+  NUGL parity close-out (designed article, dosage calculator, front-pages viewer, shop pagination).
+- **Laravel estate multi-channel messaging (#9149–#9153)** — `whatsapp`/`brevo`/`notify_lk` remote-site
+  connection types, a channel-agnostic `ChannelSender` send layer, and a WhatsApp inbound webhook
+  (constant-time `X-Hub-Signature-256` HMAC + `hub.verify_token`; fail-closed tenant-agnostic secret lookup).
+- **BOLA fix (#9127)** — `embedded-client-config` / `vector-store-preload` enforce object-level
+  assistant/profession visibility; remaining `get_assistant_configuration()` call sites tracked in #9128.
+- **wp.org plugin commerce + MCP parity (Proposal 232, #9135)** — Content Graph 1.1.0, Design System 1.0.3,
+  Forge Bridge 0.9.0, Media Studio 1.0.3 (vendor-checkout purchase flow + standalone `/mcp` endpoint);
+  `nvoos/wifi` re-licenced proprietary (#9136) and gated in the licence boundary check (#9140).
+- **Regression repair** — PR #9138's stale branch had reverted the `[1.2.41]` CHANGELOG section and
+  `WP_MCP_AI_PRO_VERSION` 1.2.41 → 1.2.40; both restored ahead of the release.
+- **Counts** — tools **+15 Pro** (~413 base + ~1,486 Pro = ~1,899); addons 37 (new `blender-worker`
+  0.1.0); skills 103; security classes 13; base REST controllers 37; catalog 2026.12.20 (266 models, 18 providers).
 
 ## Content Graph 1.0.14 continuous lens, ShedCloud client tier & gpt-6 research fix (v1.2.41)
 

@@ -1,0 +1,61 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The home's "From the infused kitchen." recipes band (Proposal
+ * 226 parity — the design's `home-recipes` band).
+ *
+ * A recipe grid from real posts in the recipes section (the `cooking` category
+ * on NUGL). Server-rendered; no band renders when the section has no posts.
+ */
+import StoryCard from '../StoryCard.astro';
+
+interface PostLike {
+	id: string | number;
+	data: {
+		slug?: string;
+		title?: string;
+		excerpt?: string;
+		featuredImage?: string;
+		date?: string;
+		readingMinutes?: number;
+		author?: string;
+		seoDescription?: string;
+		categories?: string[];
+	};
+}
+
+interface Props {
+	posts: PostLike[];
+	href?: string;
+	title?: string;
+	eyebrow?: string;
+	linkLabel?: string;
+	/** How many recipe cards to show (the design shows 3). */
+	limit?: number;
+}
+
+const {
+	posts,
+	href = '/section/recipes/',
+	title = 'From the infused kitchen.',
+	eyebrow = 'Good food. Open minds.',
+	linkLabel = 'All recipes',
+	limit = 3,
+} = Astro.props;
+const cards = posts.slice( 0, limit );
+---
+
+{ cards.length > 0 && (
+	<section class="section home-recipes" aria-label={title}>
+		<header class="section-heading">
+			<div>
+				<span class="eyebrow">{ eyebrow }</span>
+				<h2>{ title }</h2>
+			</div>
+			<a class="text-button" href={ href }>{ linkLabel }</a>
+		</header>
+		<div class="recipe-grid">
+			{ cards.map( ( post ) => <StoryCard post={ post } eyebrow="Recipes" aspect="3:2" label="Ganja Eats" labelKind="play" showExcerpt={false} /> ) }
+		</div>
+	</section>
+) }

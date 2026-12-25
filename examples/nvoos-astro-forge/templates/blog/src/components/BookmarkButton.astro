@@ -1,0 +1,38 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The "Save story" bookmark toggle (Proposal 229 §4.4) — the
+ * design's `outline-button` / `bookmark-button` control on story cards and
+ * the story detail header.
+ *
+ * A real `<button>` with `aria-pressed`; the saved state lives in
+ * `localStorage` (`forge:saved`, see SearchIndex.astro) so the list is
+ * per-browser and needs no account. `variant="outline"` paints the labelled
+ * pill on the story header; the default is the bare card glyph.
+ */
+interface Props {
+	/** The story URL the bookmark points at (canonical path). */
+	href: string;
+	/** The story title (stored with the bookmark). */
+	title: string;
+	/** Label next to the glyph (`Save` on the story header). */
+	label?: string;
+	variant?: 'glyph' | 'outline';
+}
+
+const { href, title, label, variant = 'glyph' } = Astro.props;
+---
+
+<button
+	class:list={['bookmark-button', variant === 'outline' && 'outline-button', variant === 'outline' && 'bookmark-button--outline']}
+	type="button"
+	aria-pressed="false"
+	aria-label="Save story"
+	data-bookmark={href}
+	data-bookmark-title={title}
+>
+	<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+		<path d="M6 3.5h12v17l-6-4-6 4z" />
+	</svg>
+	{label && <span>{label}</span>}
+</button>

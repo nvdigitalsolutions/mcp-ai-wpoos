@@ -1,0 +1,35 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The home's "daily edit" eyebrow row (Proposal 226 parity).
+ *
+ * The design opens the home with a small date-stamped eyebrow
+ * ("The daily edit / Tuesday, December 22, 2026 — Rooted in cannabis.
+ * Connected to what’s next."). Static, server-rendered; the date is the build
+ * date (or a caller-supplied date).
+ */
+interface Props {
+	label?: string;
+	/** ISO date; defaults to the build date. */
+	date?: string;
+	tagline?: string;
+}
+
+const {
+	label = 'The daily edit',
+	date = new Date().toISOString().slice( 0, 10 ),
+	tagline = 'Rooted in cannabis. Connected to what’s next.',
+} = Astro.props;
+const formatted = new Date( date ).toLocaleDateString( 'en-US', {
+	weekday: 'long',
+	year: 'numeric',
+	month: 'long',
+	day: 'numeric',
+} );
+---
+
+<div class="daily-edit" aria-label={label}>
+	<span class="daily-edit__label">{ label }</span>
+	<span class="daily-edit__date">{ formatted }</span>
+	<span class="daily-edit__tagline">{ tagline }</span>
+</div>

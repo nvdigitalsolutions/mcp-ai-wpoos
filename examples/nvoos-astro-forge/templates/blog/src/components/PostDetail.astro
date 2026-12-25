@@ -1,0 +1,134 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview One post detail page — shared by the two post route shapes
+ * (Proposal 223 §8b.8).
+ *
+ * The default shape serves `/posts/<id>/<slug>/` from `pages/posts/[...parts]`;
+ * a `routes.posts: "flat"` profile serves `/<slug>/` from `pages/[slug].astro`
+ * (where `[slug]` out-prioritises the catch-all, so the page route must own the
+ * post in flat mode). Both call this component so the markup, JSON-LD and
+ * canonical cannot drift.
+ */
+import Base from '../layouts/Base.astro';
+import SmartImage from './SmartImage.astro';
+import BookmarkButton from './BookmarkButton.astro';
+import DesignRenderer from './design/DesignRenderer.astro';
+import { render, getCollection } from 'astro:content';
+import NuglArticle from './NuglArticle.astro';
+import { jsonLdFor, renderJsonLd } from '../lib/seo.ts';
+import { buildGraph, homeCrumb } from '../lib/seo-graph.ts';
+import manifest from '../../nvoos.json';
+import { postMarkdownPath, postPath, type PostRouteShape } from '../lib/post-routes.ts';
+import { doseHref } from '../lib/dose-link.ts';
+import { resolveArticleSection } from '../lib/article-section.ts';
+
+interface Props {
+	post: any;
+	body?: string;
+	postShape: PostRouteShape;
+}
+
+const { post, body, postShape } = Astro.props;
+const { Content } = await render(post);
+const pageUrl = Astro.site ? new URL(postPath(post, postShape), Astro.site).href : undefined;
+// SEO meta from the source (Rank Math → Yoast → the WP title/excerpt, 106 §1.2).
+const seoTitle = post.data.seoTitle ?? post.data.title;
+const seoDescription = post.data.seoDescription ?? post.data.excerpt;
+const jsonLd = buildGraph(
+	Astro.site,
+	jsonLdFor('BlogPosting', {
+		url: pageUrl,
+		headline: seoTitle,
+		description: seoDescription,
+		datePublished: post.data.date,
+		dateModified: post.data.modified,
+		author: post.data.author,
+		image: post.data.featuredImage,
+	}),
+	[
+		...homeCrumb(Astro.site),
+		...(Astro.site ? [ { name: 'Posts', url: new URL('/posts/', Astro.site).href } ] : []),
+		...(pageUrl ? [ { name: seoTitle, url: pageUrl } ] : []),
+	]
+);
+// Proposal 229 §8.22 — a recipe article carries the design's "Check the dose →"
+// link (open the edible dosage calculator prefilled from this recipe). The
+// recipes section is the profile's section whose slug is `recipes`; its posts
+// carry that section's category.
+const recipeSection = ( ( manifest as { sections?: Array<{ slug: string; category: string }> } ).sections ?? [] ).find(
+	( section ) => section.slug === 'recipes'
+);
+const isRecipe =
+	!! recipeSection && ( ( post.data.categories ?? [] ) as string[] ).includes( recipeSection.category );
+const doseLinkUrl = isRecipe
+	? doseHref( String( post.data.title ?? '' ), pageUrl ? new URL( pageUrl ).pathname : postPath( post, postShape ) )
+	: '';
+// Proposal 229 §8.23 — the designed article template (the design's
+// article-reading page) is rendered on the designed layout only; other
+// profiles keep the generic post detail below.
+const designed = ( manifest as { home?: { layout?: string } } ).home?.layout === 'nugl-wire';
+let related: any[] = [];
+if ( designed ) {
+	const cats = ( post.data.categories ?? [] ) as string[];
+	const all = await getCollection( 'posts' );
+	related = all
+		.filter( ( p: any ) => String( p.id ) !== String( post.id ) )
+		.filter( ( p: any ) => ( p.data.categories ?? [] ).some( ( c: string ) => cats.includes( c ) ) )
+		.sort( ( a: any, b: any ) => String( b.data.date ?? '' ).localeCompare( String( a.data.date ?? '' ) ) )
+		.slice( 0, 3 );
+}
+// Proposal 229 §8.30 — the article's Open Graph / Twitter card, as the design emits
+// it: `og:type=article` with the article facts, and an `og:image` that is the
+// article's own featured image (the build-time /og card when that surface is on).
+// The localizer re-points a source-host image at the public origin's /media/
+// path (it rewrites og:image / twitter:image to an absolute URL).
+const ogImage =
+	manifest.surfaces?.ogImages && Astro.site
+		? new URL(`/og/${post.data.slug}.png`, Astro.site).href
+		: ( post.data.featuredImage || undefined );
+const articleSection = resolveArticleSection(
+	( post.data.categories ?? [] ) as string[],
+	( ( manifest as { sections?: Array<{ slug: string; category: string; categories?: string[]; title?: string }> } ).sections ?? [] )
+).title;
+const articleFacts = {
+	published: post.data.date || undefined,
+	modified: post.data.modified || undefined,
+	author: post.data.author || undefined,
+	section: articleSection,
+};
+---
+
+<Base title={seoTitle} description={seoDescription} canonical={pageUrl} ogImage={ogImage} ogType="article" article={articleFacts} seo={post.data.seo} markdownHref={postMarkdownPath(post, postShape)}>
+	{ designed ? (
+		<NuglArticle post={ post } body={ body } path={ postPath( post, postShape ) } related={ related } />
+	) : (
+	<article class="post">
+		{/* Pagefind: stories are the other half of the directory's filter vocabulary
+		    (type=Story), so one search UI can separate them from places. */}
+		<span hidden aria-hidden="true" data-pagefind-ignore data-pagefind-filter="type:Story" data-pagefind-meta="type">Story</span>
+		<header>
+			<h1>{post.data.title}</h1>
+			<time datetime={post.data.date}>{post.data.date.slice(0, 10)}</time>
+			{post.data.author && <span> by {post.data.author}</span>}
+			<div class="article-tools">
+				<BookmarkButton href={postPath(post, postShape)} title={post.data.title ?? ''} label="Save" variant="outline" />
+			</div>
+		</header>
+		{post.data.featuredImage && (
+			<SmartImage class="featured" src={post.data.featuredImage} sizes="(min-width: 48rem) 72ch, 100vw" />
+		)}
+		{body ? (
+			<DesignRenderer html={body} />
+		) : (
+			<div class="post-body">
+				<Content />
+			</div>
+		)}
+		{isRecipe && (
+			<a class="dose-link" data-testid="article-dose-link" href={doseLinkUrl}>Check the dose →</a>
+		)}
+	</article>
+	) }
+	<script type="application/ld+json" set:html={renderJsonLd(jsonLd)} />
+</Base>

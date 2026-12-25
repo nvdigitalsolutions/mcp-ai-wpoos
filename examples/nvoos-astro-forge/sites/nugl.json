@@ -1,0 +1,1021 @@
+{
+  "url": "https://staging.nugl.com",
+  "name": "NUGL",
+  "seo": {
+    "description": "Independent minds. Emerging worlds. Original NUGL stories on cannabis business, culture, wellness, growing and recipes, plus a live news wire from NUGL.ai."
+  },
+  "content": {
+    "snapshot": true
+  },
+  "deploy": {
+    "runtime": "managed",
+    "publicOrigin": "https://nodejs-1695560-6832307.cloudwaysnodeapps.com"
+  },
+  "routes": {
+    "posts": "flat",
+    "latest": true
+  },
+  "a11y": {
+    "headingLevels": true
+  },
+  "home": {
+    "layout": "nugl-wire",
+    "cover": {
+      "source": "feed",
+      "name": "wire"
+    },
+    "wire": {
+      "source": "feed",
+      "name": "wire"
+    },
+    "archive": {
+      "source": "posts",
+      "limit": 6,
+      "title": "From the NUGL Archive"
+    }
+  },
+  "review": {
+    "bands": [
+      {
+        "name": "cover",
+        "selector": ".cover",
+        "media": true
+      },
+      {
+        "name": "wire",
+        "selector": "#wire",
+        "media": true
+      },
+      {
+        "name": "archive",
+        "selector": ".home-archive",
+        "media": true
+      },
+      {
+        "name": "culture",
+        "selector": ".home-culture",
+        "media": true
+      },
+      {
+        "name": "shop",
+        "selector": ".shop-section"
+      },
+      {
+        "name": "recipes",
+        "selector": ".home-recipes",
+        "media": true
+      },
+      {
+        "name": "newsletter",
+        "selector": ".newsletter-band"
+      },
+      {
+        "name": "footer",
+        "selector": ".site-footer"
+      }
+    ],
+    "viewports": [
+      "desktop",
+      "mobile"
+    ],
+    "motion": true,
+    "classDiffIgnore": ["story-image", "story-image-wrap", "card-copy", "card-excerpt", "newsletter", "newsletter-note", "rail-section", "culture-feature-copy", "wire-bands", "wire-grid", "feed-note", "wire-panel-top", "wire-panel-bottom", "cover-carousel", "edition-line", "load-more-wrap", "digest-head", "fin-note", "topic", "rail-skeleton", "rail-skeleton-row", "rail-skeleton-item", "rail-skeleton-note", "wire-thumb-wide", "press-label", "is-collapsed", "is-spinning", "is-current"]
+  },
+  "sections": [
+    {
+      "slug": "business",
+      "category": "business",
+      "title": "Business",
+      "description": "The policies, people and businesses shaping the cannabis industry.",
+      "leadCount": 4,
+      "disclaimer": "Market and company headlines are third-party news, not financial advice.",
+      "categories": ["business", "cannabis-industry", "industry", "economics", "politics", "policy-legalization", "press-release", "product-review", "cannabis-business"]
+    },
+    {
+      "slug": "culture",
+      "category": "culture",
+      "title": "Culture",
+      "description": "The communities, creative minds and shared experiences behind the movement.",
+      "categories": ["culture", "entertainment", "events", "pmg-digital-magazine", "digital-archive"]
+    },
+    {
+      "slug": "wellness",
+      "category": "wellness",
+      "title": "Wellness",
+      "description": "A closer look at the plant, the science and the questions worth asking.",
+      "leadCount": 4,
+      "disclaimer": "This content is for informational purposes only and is not medical advice. Consult a qualified healthcare professional. Follow the laws where you live.",
+      "categories": ["wellness", "medical", "cbd", "science", "education", "psychedelics", "vaping"]
+    },
+    {
+      "slug": "grow",
+      "category": "grow",
+      "title": "Grow",
+      "description": "The knowledge behind the plant. From the first seed to the next frontier.",
+      "leadCount": 2,
+      "categories": ["grow"]
+    },
+    {
+      "slug": "recipes",
+      "category": "cooking",
+      "title": "Recipes",
+      "description": "Good food and cannabis culture meet in the Ganja Eats kitchen.",
+      "disclaimer": "Know your dose, start low and go slow, and follow local laws. This content is for informational purposes only and is not medical advice. Consult a qualified healthcare professional.",
+      "categories": ["cooking"]
+    }
+  ],
+  "collections": [
+    {
+      "slug": "posts",
+      "restBase": "wp/v2/posts",
+      "fields": [
+        "id",
+        "date_gmt",
+        "modified_gmt",
+        "slug",
+        "link",
+        "title",
+        "excerpt",
+        "content",
+        "featured_media",
+        "categories",
+        "tags",
+        "author"
+      ],
+      "embed": true,
+      "kind": "post",
+      "exclude": [
+        "re-up-supply-mel-nugl-tv-live-kushstock-2021%ef%bf%bc"
+      ]
+    },
+    {
+      "slug": "pages",
+      "restBase": "wp/v2/pages",
+      "fields": [
+        "id",
+        "date_gmt",
+        "modified_gmt",
+        "slug",
+        "link",
+        "title",
+        "excerpt",
+        "content",
+        "featured_media"
+      ],
+      "embed": true,
+      "kind": "page"
+    },
+    {
+      "slug": "categories",
+      "restBase": "wp/v2/categories",
+      "fields": [
+        "id",
+        "slug",
+        "name",
+        "parent",
+        "count"
+      ],
+      "passthrough": [
+        "parent",
+        "count"
+      ],
+      "basePath": "/category",
+      "canonicalPath": "slug",
+      "optional": true,
+      "perPage": 100,
+      "maxPages": 5
+    },
+    {
+      "slug": "products",
+      "restBase": "https://nugl.com/api/v1/products",
+      "source": "products-api",
+      "kind": "product",
+      "fields": [],
+      "perPage": 60,
+      "maxPages": 10,
+      "optional": true
+    }
+  ],
+  "feeds": [
+    {
+      "name": "wire",
+      "url": "https://nugl.ai/api/news",
+      "ttl": 300,
+      "maxItems": 120,
+      "shape": "envelope",
+      "fields": [
+        "id",
+        "content",
+        "title",
+        "category",
+        "publisher_name",
+        "publisher_url",
+        "source_url",
+        "image_url",
+        "published_at"
+      ],
+      "topics": [
+        "cannabis",
+        "crypto",
+        "ai",
+        "market",
+        "psychedelics"
+      ],
+      "imageHosts": [
+        "images.mktw.net",
+        "cdn.cointelegraph.com",
+        "images.coindesk.com",
+        "ichef.bbci.co.uk",
+        "www.jamaicaobserver.com",
+        "s3-images.ctmedia.io"
+      ]
+    },
+    {
+      "name": "section-business",
+      "url": "https://nugl.com/api/v1/section-feed?section=business",
+      "ttl": 300,
+      "maxItems": 120,
+      "shape": "envelope",
+      "fields": [
+        "id",
+        "title",
+        "summary",
+        "publisher",
+        "url",
+        "published_at",
+        "image_url",
+        "categories",
+        "label",
+        "section"
+      ],
+      "imageHosts": [
+        "customer-assets-jt897jd0.emergentagent.net",
+        "ml.globenewswire.com",
+        "customer-assets-gfyr7b9c.emergentagent.net",
+        "manilatimes.net",
+        "briefglance.com",
+        "jamaica-gleaner.com",
+        "www.jamaicaobserver.com"
+      ]
+    },
+    {
+      "name": "section-culture",
+      "url": "https://nugl.com/api/v1/section-feed?section=culture",
+      "ttl": 300,
+      "maxItems": 120,
+      "shape": "envelope",
+      "fields": [
+        "id",
+        "title",
+        "summary",
+        "publisher",
+        "url",
+        "published_at",
+        "image_url",
+        "categories",
+        "label",
+        "section"
+      ],
+      "imageHosts": []
+    },
+    {
+      "name": "section-wellness",
+      "url": "https://nugl.com/api/v1/section-feed?section=wellness",
+      "ttl": 300,
+      "maxItems": 120,
+      "shape": "envelope",
+      "fields": [
+        "id",
+        "title",
+        "summary",
+        "publisher",
+        "url",
+        "published_at",
+        "image_url",
+        "categories",
+        "label",
+        "section"
+      ],
+      "imageHosts": [
+        "projectcbd.org"
+      ]
+    },
+    {
+      "name": "section-grow",
+      "url": "https://nugl.com/api/v1/section-feed?section=grow",
+      "ttl": 300,
+      "maxItems": 120,
+      "shape": "envelope",
+      "fields": [
+        "id",
+        "title",
+        "summary",
+        "publisher",
+        "url",
+        "published_at",
+        "image_url",
+        "categories",
+        "label",
+        "section"
+      ],
+      "imageHosts": []
+    },
+    {
+      "name": "section-recipes",
+      "url": "https://nugl.com/api/v1/section-feed?section=recipes",
+      "ttl": 300,
+      "maxItems": 120,
+      "shape": "envelope",
+      "fields": [
+        "id",
+        "title",
+        "summary",
+        "publisher",
+        "url",
+        "published_at",
+        "image_url",
+        "categories",
+        "label",
+        "section"
+      ],
+      "imageHosts": [
+        "cdn.shopify.com"
+      ]
+    },
+    {
+      "name": "frontpages",
+      "title": "World Front Pages",
+      "url": "https://nugl.com/api/v1/front-pages?scope=world",
+      "ttl": 900,
+      "maxItems": 500,
+      "shape": "envelope",
+      "fields": [
+        "publication",
+        "country",
+        "image_url",
+        "detail_url",
+        "freshness"
+      ],
+      "meta": [
+        "countries",
+        "country_count",
+        "rights_url",
+        "scope",
+        "state"
+      ],
+      "imageHosts": [
+        "img.giornalone.it"
+      ]
+    },
+    {
+      "name": "frontpages-business",
+      "title": "World Business",
+      "url": "https://nugl.com/api/v1/front-pages?scope=business",
+      "ttl": 900,
+      "maxItems": 500,
+      "shape": "envelope",
+      "fields": [
+        "publication",
+        "country",
+        "image_url",
+        "detail_url",
+        "freshness"
+      ],
+      "meta": [
+        "countries",
+        "country_count",
+        "rights_url",
+        "scope",
+        "state"
+      ],
+      "imageHosts": [
+        "img.giornalone.it"
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "from": "examples/nvoos-astro-forge/sites/nugl.assets/topic-art/ai-2.webp",
+      "to": "topic-art/ai-2.webp"
+    },
+    {
+      "from": "examples/nvoos-astro-forge/sites/nugl.assets/topic-art/cannabis-2.webp",
+      "to": "topic-art/cannabis-2.webp"
+    },
+    {
+      "from": "examples/nvoos-astro-forge/sites/nugl.assets/topic-art/crypto-2.webp",
+      "to": "topic-art/crypto-2.webp"
+    },
+    {
+      "from": "examples/nvoos-astro-forge/sites/nugl.assets/topic-art/market-2.webp",
+      "to": "topic-art/market-2.webp"
+    },
+    {
+      "from": "examples/nvoos-astro-forge/sites/nugl.assets/topic-art/psychedelics-2.webp",
+      "to": "topic-art/psychedelics-2.webp"
+    }
+  ],
+  "design": {
+    "mode": "rebuild",
+    "source": {
+      "url": "https://nugl.com",
+      "analyzedAt": "2026-12-22T04:44:03.158Z"
+    },
+    "concept": "neutral accent over light neutrals, manrope display / manrope body, compact spacing rhythm.",
+    "palette": {
+      "roles": {
+        "text": "#171916",
+        "accent": "#c2ff36",
+        "surface": "#ffffff",
+        "field.border": "#d9ddd3"
+      },
+      "unassigned": [
+        "#6c7168",
+        "#173e2d",
+        "#fcfcf9",
+        "#000000",
+        "#f0f2ec",
+        "#59712a",
+        "#aeb7a4",
+        "#2f4a2a",
+        "#598c00",
+        "#04160d",
+        "#4b5146",
+        "#d0d7c6"
+      ],
+      "confidence": {
+        "text": "high",
+        "accent": "medium",
+        "surface": "medium",
+        "field.border": "medium"
+      }
+    },
+    "typography": {
+      "display": "manrope",
+      "body": "manrope",
+      "scalePx": [
+        6.5,
+        7,
+        7.5,
+        13,
+        28,
+        49,
+        83,
+        125
+      ]
+    },
+    "spacing": {
+      "scalePx": [
+        1,
+        4,
+        10,
+        17,
+        32,
+        70,
+        80
+      ]
+    },
+    "radii": {
+      "valuesPx": [
+        2,
+        3,
+        9,
+        10,
+        18,
+        20,
+        22,
+        30
+      ]
+    },
+    "shadows": {
+      "count": 16
+    },
+    "components": {
+      "footer": 1,
+      "button": 1,
+      "card": 18,
+      "nav": 3
+    },
+    "modes": {
+      "dark": "auto",
+      "contrast": "auto"
+    },
+    "sections": [
+      {
+        "id": "4c60c7c"
+      },
+      {
+        "id": "81c7c3f",
+        "anchor": "wire"
+      },
+      {
+        "id": "4d64103"
+      }
+    ],
+    "bandSource": "outline",
+    "bandParity": false,
+    "outline": [
+      {
+        "id": "4c60c7c",
+        "via": "semantic"
+      },
+      {
+        "id": "81c7c3f",
+        "via": "semantic",
+        "anchor": "wire"
+      },
+      {
+        "id": "4d64103",
+        "via": "semantic"
+      }
+    ],
+    "chrome": {
+      "tagline": "Cannabis. Culture.",
+      "taglineEm": "What's next.",
+      "brandMark": "®",
+      "headerActions": [
+        {
+          "action": "search",
+          "label": "Search NUGL",
+          "icon": "search",
+          "variant": "icon"
+        },
+        {
+          "action": "saved",
+          "label": "Saved stories",
+          "icon": "bookmark",
+          "text": "Saved",
+          "variant": "outline"
+        },
+        {
+          "action": "cart",
+          "label": "Shopping bag",
+          "icon": "bag",
+          "variant": "icon"
+        },
+        {
+          "action": "brief",
+          "label": "The NUGL Brief",
+          "text": "The NUGL Brief +",
+          "variant": "black"
+        }
+      ],
+      "nav": [
+        {
+          "label": "The Edit",
+          "href": "/"
+        },
+        {
+          "label": "All news",
+          "href": "/news/"
+        },
+        {
+          "label": "Markets",
+          "href": "/news/?topic=market"
+        },
+        {
+          "label": "Cannabis",
+          "href": "/news/?topic=cannabis"
+        },
+        {
+          "label": "Digital assets",
+          "href": "/news/?topic=crypto"
+        },
+        {
+          "label": "AI & tech",
+          "href": "/news/?topic=ai"
+        },
+        {
+          "label": "Psychedelics",
+          "href": "/news/?topic=psychedelics"
+        },
+        {
+          "label": "Business",
+          "href": "/section/business/"
+        },
+        {
+          "label": "Culture",
+          "href": "/section/culture/"
+        },
+        {
+          "label": "Wellness",
+          "href": "/section/wellness/"
+        },
+        {
+          "label": "Grow",
+          "href": "/section/grow/"
+        },
+        {
+          "label": "Recipes",
+          "href": "/section/recipes/"
+        },
+        {
+          "label": "The Shop",
+          "href": "/shop/"
+        }
+      ],
+      "navStyle": {
+        "weight": "700",
+        "size": "14px",
+        "transform": "none",
+        "letterSpacing": "normal"
+      },
+      "navInk": "#171916",
+      "headerInk": "#171916",
+      "headerTransparent": true,
+      "favicon": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23c2ff36'/%3E%3Ctext x='16' y='77' font-size='82' font-family='Arial' font-weight='900'%3EN%3C/text%3E%3C/svg%3E",
+      "chromeSize": "16px",
+      "utilityLinks": [
+        {
+          "text": "Investor relations",
+          "href": "https://nugl.ai/investors"
+        },
+        {
+          "text": "Kaya Herb House",
+          "href": "https://kayaherbhouse.com"
+        }
+      ]
+    },
+    "behavior": {
+      "headerSticky": false,
+      "entries": []
+    },
+    "elementCss": [],
+    "adaptation": {
+      "keep": [
+        "The palette roles, type pairing, and spacing rhythm â€” the design language, not the pixels.",
+        "Component vocabulary hints (buttons, cards, nav) as a checklist, not as markup."
+      ],
+      "replace": [
+        "All copy, imagery, logos, and distinctive artwork with the customer's own content.",
+        "Fonts with licensed equivalents unless the source font is verifiably self-hostable."
+      ],
+      "remix": [
+        "Shift the accent hue by roughly 10 degrees and pick the customer's own brand neutrals â€” visibly theirs, not a copy.",
+        "Let the customer's real content (products, posts, pages) drive the layout; apply the language to it."
+      ],
+      "licensingNote": "Inspired-by analysis: no source CSS, HTML, copy, or assets were copied. Verify the source license before any closer adaptation.",
+      "attribution": [
+        "Source: https://nugl.com"
+      ]
+    }
+  },
+  "tokens": {
+    "muted": "#4b5146",
+    "line-strong": "#6c7168",
+    "measure": "82.5rem",
+    "scale-h1": "3.25rem",
+    "scale-h2": "2.5rem",
+    "scale-h3": "1.25rem",
+    "scale-body": "1rem",
+    "scale-small": "0.75rem"
+  },
+  "media": {
+    "hosts": [
+      "cdn.shopify.com"
+    ]
+  },
+  "fetch": {
+    "timeoutMs": 45000
+  }
+,
+  "contributors": [
+    {
+      "name": "Angry Grower",
+      "url": "https://nugl.com/author/angrygrower/",
+      "avatar": "https://secure.gravatar.com/avatar/424f329558f5053f54d95c7b853df1d1bec7ed450bdc047f966c0ce3390d2995?s=70&d=mm&r=r"
+    },
+    {
+      "name": "Anthony Franciosi",
+      "url": "https://nugl.com/author/anthonyfranciosi/",
+      "avatar": "https://secure.gravatar.com/avatar/6d8bae4d6aed08da1da355c537a6e577aec713627b8d5f7e938802058dc21ce0?s=70&d=mm&r=r"
+    },
+    {
+      "name": "Braelee Conticchio",
+      "url": "https://nugl.com/author/braelee/",
+      "avatar": "https://secure.gravatar.com/avatar/a41f62f82f199bebd47bd453dd4d446feb42c99c96eb4c2e8cabc91b0cace142?s=70&d=mm&r=r"
+    },
+    {
+      "name": "Bri Vivanco",
+      "url": "https://nugl.com/author/bri/",
+      "avatar": "https://secure.gravatar.com/avatar/deaf67d47cc4d8fd129294f185acf2b9f51714f79b45ae603525e3e1130e2e69?s=70&d=mm&r=r"
+    },
+    {
+      "name": "Carl Jones",
+      "url": "https://nugl.com/author/carl/",
+      "avatar": "https://secure.gravatar.com/avatar/0adbbe5869623638eb10e736b9ddf9411f56234216be47460d6aaa86acdf3ada?s=70&d=mm&r=r"
+    },
+    {
+      "name": "Chef Matt",
+      "url": "https://nugl.com/author/chefmatt/",
+      "avatar": "https://secure.gravatar.com/avatar/99372e4b5cec410272e3709eae21e1573b1c1d7fffa802e2414bd780cd7f6cd6?s=70&d=mm&r=r"
+    },
+    {
+      "name": "Ellcee Love",
+      "url": "https://nugl.com/author/ellceelove/",
+      "avatar": "https://secure.gravatar.com/avatar/6bca13d99f7858988ece1406beb0701453a4931df0b69346ae1d5c63cffad1ee?s=70&d=mm&r=r"
+    },
+    {
+      "name": "Jessica Serrano",
+      "url": "https://nugl.com/author/jessicaserrano/",
+      "avatar": "https://secure.gravatar.com/avatar/e72758f7db15b2ff71879d252072bfd2f859fcd63c85331d6caac4b5b46b7fdf?s=70&d=mm&r=r"
+    },
+    {
+      "name": "Joseph Chicas",
+      "url": "https://nugl.com/author/jchicas/",
+      "avatar": "https://secure.gravatar.com/avatar/71a5dbde2b6131656e9a66a2e0a0f83de685655e1f4d38e9d79f955e34a7289e?s=70&d=mm&r=r"
+    },
+    {
+      "name": "Julie Farha",
+      "url": "https://nugl.com/author/jfarha/",
+      "avatar": "https://secure.gravatar.com/avatar/688b000efd448c93fd414ab822ca7bd0ba748a8b20d402ab1ad7fe5c7791e5db?s=70&d=mm&r=r"
+    },
+    {
+      "name": "Marc Wasserman",
+      "url": "https://nugl.com/author/marcwasserman/",
+      "avatar": "https://secure.gravatar.com/avatar/8ac1601ced7d20dff46c79839703cf8b1696a703b74af3b738b485009e05f248?s=70&d=mm&r=r"
+    },
+    {
+      "name": "Michael Ashworth",
+      "url": "https://nugl.com/author/michaelashworth22/",
+      "avatar": "https://secure.gravatar.com/avatar/7c2c0c95358e11e2c5cad1c1736b83adf4f4a815338e91de6cce87d227ed2a62?s=70&d=mm&r=r"
+    },
+    {
+      "name": "Nicole",
+      "url": "https://nugl.com/author/nicole/",
+      "avatar": "https://secure.gravatar.com/avatar/bdafb12f5ec4bb51be64760f6d512fcf05dceae9d90c058e6065f3c73c9b8ca4?s=70&d=mm&r=r"
+    },
+    {
+      "name": "Rebecca S",
+      "url": "https://nugl.com/author/rebecca/",
+      "avatar": "https://secure.gravatar.com/avatar/93dcd56298bf1efcbeda15803d3f90e85a3d0663dfe089f6586ca83571e151af?s=70&d=mm&r=r"
+    },
+    {
+      "name": "Serge Chistov",
+      "url": "https://nugl.com/author/serge/",
+      "avatar": "https://secure.gravatar.com/avatar/bdcc7b428028f27fe043a1eac531958fc581f819d3ce6e95345574f4e4e92502?s=70&d=mm&r=r"
+    },
+    {
+      "name": "Vanessa Macias",
+      "url": "https://nugl.com/author/vanessa-macias/",
+      "avatar": "https://secure.gravatar.com/avatar/c9f0a23d8dcd94b25b5f2c238e67ee7b58df4c519edc9777a6e217c269455da5?s=70&d=mm&r=r"
+    }
+  ]
+,
+  "parity": {
+    "viewports": [
+      "desktop",
+      "mobile"
+    ],
+          "pages": {
+        "latest": {
+          "path": "/latest/",
+          "targets": [
+            {
+              "name": "page header",
+              "selector": ".page-header",
+              "family": "gap",
+              "properties": [
+                "margin-bottom"
+              ]
+            },
+            {
+              "name": "page toolbar",
+              "selector": ".page-toolbar",
+              "family": "box",
+              "properties": [
+                "font-size"
+              ]
+            },
+            {
+              "name": "pagination",
+              "selector": ".pagination",
+              "family": "gap",
+              "properties": [
+                "margin-top",
+                "gap"
+              ]
+            }
+          ]
+        },
+        "news": {
+          "path": "/news/",
+          "targets": [
+            {
+              "name": "page header",
+              "selector": ".page-header",
+              "family": "gap",
+              "properties": [
+                "margin-bottom"
+              ]
+            }
+          ]
+        },
+        "section/business": {
+          "path": "/section/business/",
+          "targets": [
+            {
+              "name": "page header",
+              "selector": ".page-header",
+              "family": "gap",
+              "properties": [
+                "margin-bottom"
+              ]
+            },
+            {
+              "name": "page toolbar",
+              "selector": ".page-toolbar",
+              "family": "box",
+              "properties": [
+                "font-size"
+              ]
+            },
+            {
+              "name": "pagination",
+              "selector": ".pagination",
+              "family": "gap",
+              "properties": [
+                "margin-top",
+                "gap"
+              ]
+            }
+          ]
+        },
+        "section/culture": {
+          "path": "/section/culture/",
+          "targets": [
+            {
+              "name": "page header",
+              "selector": ".page-header",
+              "family": "gap",
+              "properties": [
+                "margin-bottom"
+              ]
+            },
+            {
+              "name": "page toolbar",
+              "selector": ".page-toolbar",
+              "family": "box",
+              "properties": [
+                "font-size"
+              ]
+            },
+            {
+              "name": "pagination",
+              "selector": ".pagination",
+              "family": "gap",
+              "properties": [
+                "margin-top",
+                "gap"
+              ]
+            }
+          ]
+        },
+        "category/business": {
+          "path": "/category/business/",
+          "targets": [
+            {
+              "name": "page header",
+              "selector": ".page-header",
+              "family": "gap",
+              "properties": [
+                "margin-bottom"
+              ]
+            },
+            {
+              "name": "page toolbar",
+              "selector": ".page-toolbar",
+              "family": "box",
+              "properties": [
+                "font-size"
+              ]
+            },
+            {
+              "name": "pagination",
+              "selector": ".pagination",
+              "family": "gap",
+              "properties": [
+                "margin-top",
+                "gap"
+              ]
+            }
+          ]
+        },
+        "shop": {
+          "path": "/shop/",
+          "targets": [
+            {
+              "name": "page header",
+              "selector": ".page-header",
+              "family": "gap",
+              "properties": [
+                "margin-bottom"
+              ]
+            }
+          ]
+        },
+        "contributors": {
+          "path": "/contributors/",
+          "targets": [
+            {
+              "name": "page header",
+              "selector": ".page-header",
+              "family": "gap",
+              "properties": [
+                "margin-bottom"
+              ]
+            }
+          ]
+        }
+      },
+      "targets": [
+      {
+        "name": "cover band padding",
+        "selector": ".cover",
+        "family": "padding",
+        "properties": [
+          "padding-top",
+          "padding-bottom"
+        ]
+      },
+      {
+        "name": "cover band radius",
+        "selector": ".cover",
+        "family": "radius",
+        "properties": [
+          "border-radius"
+        ],
+        "tolerance": 0
+      },
+      {
+        "name": "wire band padding",
+        "selector": "#wire",
+        "family": "padding",
+        "properties": [
+          "padding-top",
+          "padding-bottom"
+        ]
+      },
+      {
+        "name": "topic pill",
+        "selector": ".wire-mini-topic",
+        "family": "overlay",
+        "properties": [
+          "background-color",
+          "color",
+          "border-radius",
+          "font-size"
+        ]
+      },
+      {
+        "name": "newsletter band",
+        "selector": "section.newsletter",
+        "builtSelector": ".newsletter-band",
+        "family": "padding",
+        "properties": [
+          "padding-top",
+          "padding-bottom",
+          "padding-left",
+          "padding-right"
+        ]
+      },
+      {
+        "name": "newsletter surface",
+        "selector": "section.newsletter",
+        "builtSelector": ".newsletter-band",
+        "family": "overlay",
+        "properties": [
+          "background-color"
+        ]
+      },
+      {
+        "name": "archive band gap",
+        "selector": "#edit",
+        "builtSelector": ".home-archive",
+        "family": "gap",
+        "properties": [
+          "margin-top",
+          "padding-top"
+        ]
+      },
+      {
+        "name": "shop band gap",
+        "selector": ".shop-section",
+        "builtSelector": ".shop-section",
+        "family": "gap",
+        "properties": [
+          "margin-top"
+        ]
+      },
+      {
+        "name": "site nav z-index",
+        "selector": ".primary-nav",
+        "family": "zIndex",
+        "properties": [
+          "position",
+          "z-index"
+        ]
+      }
+    ]
+  }
+}

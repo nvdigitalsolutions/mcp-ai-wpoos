@@ -68,7 +68,12 @@ describe( 'page-header typography', () => {
 	it( 'gives the slug H1 a stable class hook', async () => {
 		const target = await tempDir();
 		await scaffold( { profile: PROFILE, targetDir: target, template: 'blog' } );
+		// The page detail markup lives in `components/PageDetail.astro` (the
+		// root `[slug].astro` dispatches page vs flat post — Proposal 223 §8b.8)
+		// and the root route must render it.
+		const detail = await readFile( path.join( target, 'src', 'components', 'PageDetail.astro' ), 'utf8' );
+		expect( detail ).toContain( 'class="page-head-title"' );
 		const page = await readFile( path.join( target, 'src', 'pages', '[slug].astro' ), 'utf8' );
-		expect( page ).toContain( 'class="page-head-title"' );
+		expect( page ).toContain( 'PageDetail' );
 	} );
 } );

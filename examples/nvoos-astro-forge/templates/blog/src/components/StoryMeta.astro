@@ -1,0 +1,34 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The tiny story meta line (eyebrow · date · read time) that
+ * sits under a story card and in the post detail header — the `tiny-meta`
+ * vocabulary of the new design.
+ *
+ * Every value is optional and server-rendered (no client work). The
+ * `tiny-meta` class is the design hook; global.css styles it from the
+ * `--forge-*` tokens so a rethemed site keeps the same rhythm.
+ */
+interface Props {
+	/** The section/category label (eyebrow). */
+	eyebrow?: string;
+	/** ISO date string. */
+	date?: string;
+	/** Whole minutes, when the post carries it. */
+	readingMinutes?: number;
+	/** The author's display name. */
+	author?: string;
+}
+
+const { eyebrow, date, readingMinutes, author } = Astro.props;
+const hasMonth = date ? /^\d{4}-\d{2}-\d{2}/.test(date) : false;
+---
+
+{ ( eyebrow || date || author || readingMinutes ) && (
+	<div class="tiny-meta">
+		{ eyebrow && <span class="tiny-meta__eyebrow">{ eyebrow }</span> }
+		{ author && <span class="tiny-meta__author">{ author }</span> }
+		{ date && hasMonth && <time datetime={ date }>{ date.slice( 0, 10 ) }</time> }
+		{ readingMinutes && <span class="tiny-meta__read">{ readingMinutes } min read</span> }
+	</div>
+) }

@@ -1,0 +1,75 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The `/news` live-wire page — the design's `news` route.
+ *
+ * The design's page is: the inner-page header (eyebrow "A wider perspective",
+ * the 68px "The NUGL news wire." h1, the lede and the ink rule), then the same
+ * dark wire band the home uses (topic pills + the feature/stacked-column
+ * composition + the two extra world-news pills), then the newsletter band.
+ *
+ * The feed is a runtime seam: the shell renders the header and the empty
+ * state; the `FeedIsland` fills the list from `/api/feed/<name>`.
+ */
+import PageHeader from './PageHeader.astro';
+import WireBand from './WireBand.astro';
+import FrontPagesViewer from './FrontPagesViewer.astro';
+import NewsletterBand from './home/NewsletterBand.astro';
+
+interface Props {
+	name: string;
+	title?: string;
+	lede?: string;
+	eyebrow?: string;
+	imageHosts?: string[];
+	maxItems?: number;
+	/** The feed name the newsletter digest preview reads. */
+	digestFeed?: string;
+	/** Render the newsletter band under the wire (the design does). */
+	showNewsletter?: boolean;
+	/**
+	 * Extra topic pills beyond the five wire categories. The design's world pills
+	 * (`frontpages` / `business`) read a SEPARATE source (`/front-pages?scope=`),
+	 * not the wire feed — so they only render when a feed for that source is
+	 * declared. Passing none (the default) keeps every visible pill working.
+	 */
+	extraPills?: Array<{ value: string; label: string }>;
+	/** The world-scope front-pages feed name (the `frontpages` pill's source); absent → no viewer. */
+	frontpagesFeed?: string;
+	/** The business-scope front-pages feed name (the `business` pill's source); absent → no business viewer. */
+	businessFeed?: string;
+	/** The world feed's allowlisted image hosts. */
+	frontpagesImageHosts?: string[];
+}
+
+const {
+	name,
+	title = 'The NUGL news wire.',
+	lede = 'Follow the stories moving emerging industries. Fresh headlines, original publishers and a clearer view.',
+	eyebrow = 'A wider perspective',
+	imageHosts = [],
+	// The design's /news is the wire band in FULL mode, capped at 12 items
+	// (`d = 12`); the home wire band shows only the first 2 composed bands.
+	maxItems = 12,
+	digestFeed,
+	showNewsletter = false,
+	extraPills = [],
+	frontpagesFeed,
+	businessFeed,
+	frontpagesImageHosts = [],
+} = Astro.props;
+---
+
+<article class="news-page">
+	<div class="wrap news-page__head">
+		<PageHeader eyebrow={eyebrow} title={title} lede={lede} />
+	</div>
+	<WireBand name={name} imageHosts={imageHosts} maxItems={maxItems} extraPills={extraPills} />
+	{frontpagesFeed && (
+		<FrontPagesViewer name={frontpagesFeed} business={businessFeed} kind="frontpages" value="frontpages" imageHosts={frontpagesImageHosts} />
+	)}
+	{businessFeed && (
+		<FrontPagesViewer name={businessFeed} kind="business" value="business" imageHosts={frontpagesImageHosts} />
+	)}
+	{showNewsletter && <NewsletterBand feed={digestFeed ?? name} />}
+</article>

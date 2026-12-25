@@ -1,0 +1,112 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The `/news` live-wire page (Proposal 226 §1.3) — the design's
+ * wire route.
+ *
+ * Reads the first declared feed from the manifest (the same seam the home wire
+ * band uses) and renders `NewsPage` with the `FeedIsland`. When the profile
+ * declares no feed the page renders the page header only (never a broken
+ * island).
+ */
+import Base from '../layouts/Base.astro';
+import NewsPage from '../components/NewsPage.astro';
+import manifest from '../../nvoos.json';
+
+interface FeedLike {
+	name: string;
+	title?: string;
+	imageHosts?: string[];
+	maxItems?: number;
+}
+const feeds = ((manifest as { feeds?: FeedLike[] }).feeds ?? []) as FeedLike[];
+const feed = feeds[0];
+// Proposal 229 §8.22 — the world pills (frontpages / business) read a SEPARATE
+// feed from the wire. They only render when their feed is declared, so every
+// visible pill works (a missing feed never renders a dead pill).
+const frontpagesFeed = feeds.find((f) => f.name === 'frontpages');
+const businessFeed = feeds.find((f) => f.name === 'frontpages-business');
+const worldPills = [
+  ...(frontpagesFeed ? [{ value: 'frontpages', label: 'World Front Pages', world: true }] : []),
+  ...(businessFeed ? [{ value: 'business', label: 'World Business', world: true }] : []),
+];
+const worldImageHosts = Array.from(new Set([...(frontpagesFeed?.imageHosts ?? []), ...(businessFeed?.imageHosts ?? [])]));
+const title = 'The NUGL news wire.';
+const description = 'Follow the stories moving emerging industries. Fresh headlines, original publishers and a clearer view.';
+const pageUrl = Astro.site ? new URL('/news/', Astro.site).href : undefined;
+---
+
+<Base title={title} description={description} canonical={pageUrl}>
+	{feed ? (
+		<NewsPage
+			name={feed.name}
+			title={title}
+			lede={description}
+			eyebrow="A wider perspective"
+			imageHosts={feed.imageHosts ?? []}
+			digestFeed={feed.name}
+			showNewsletter
+			extraPills={worldPills}
+			frontpagesFeed={frontpagesFeed?.name}
+			businessFeed={businessFeed?.name}
+			frontpagesImageHosts={worldImageHosts}
+		/>
+	) : (
+		<article class="news-page">
+			<header class="page-header">
+				<span class="eyebrow">Wire</span>
+				<h1 class="page-head-title">{title}</h1>
+				<p class="page-header__lede">{description}</p>
+			</header>
+			<p class="notice">No live feed is configured for this site.</p>
+		</article>
+	)}
+</Base>
+<script is:inline>
+	(() => {
+		// Proposal 229 §4.4 — `/news?topic=<topic>` filters the wire by the
+		// item's category. The filter is a client read of the query string (the
+		// page is static); an unknown topic leaves the whole list visible.
+		const topic = new URLSearchParams(location.search).get('topic');
+		if (!topic) return;
+		// Proposal 229 §8.22 — a world topic (`frontpages` / `business`) opens the
+		// front-pages viewer, not a wire filter: click the matching world pill.
+		const worldPill = document.querySelector(`[data-wire-world="${CSS.escape(topic.toLowerCase())}"]`);
+		if (worldPill) { worldPill.click(); return; }
+		const list = document.querySelector('.news-page .feed-island');
+		if (!list) return;
+		const itemsEl = list.querySelector('[data-feed-items]');
+		const apply = () => {
+			const want = topic.toLowerCase();
+			// Proposal 229 §8.19 — filter the WHOLE feed then slice (the design's
+			// order), so a topic whose items sit beyond the first 12 still shows.
+			const all = itemsEl && itemsEl.__feedAll;
+			const render = itemsEl && itemsEl.__feedRender;
+			if (Array.isArray(all) && typeof render === 'function') {
+				const categoryOf = (item) => String(
+					item.category || (Array.isArray(item.categories) ? item.categories[0] : '') || item.label || ''
+				).toLowerCase();
+				const list2 = all.filter((item) => categoryOf(item) === want);
+				render(list2);
+				const empty = list.querySelector('[data-feed-empty]');
+				if (empty) {
+					empty.textContent = 'No headlines for this topic right now.';
+					empty.hidden = list2.length > 0;
+				}
+				return true;
+			}
+			return false;
+		};
+		if (apply()) return;
+		// The island renders asynchronously after load — re-apply once it fills.
+		let done = false;
+		const observer = new MutationObserver(() => {
+			if (done) return;
+			if (apply()) {
+				done = true;
+				observer.disconnect();
+			}
+		});
+		if (itemsEl) observer.observe(itemsEl, { childList: true, subtree: true });
+	})();
+</script>

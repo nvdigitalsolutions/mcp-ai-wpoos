@@ -100,6 +100,12 @@ advisory — vision is a review layer, not a build gate.
 - Chrome extraction (header/footer/hero overlay from the rendered source) —
   the remaining structural gap, independent of vision.
 
+> **Superseded in part by [Proposal 228](./228-forge-vision-uxui-motion-pipeline-proposal.md)**
+> (2026-12-23): the NUGL deploy passed every deterministic gate while looking
+> nothing like `nugl.com`. 228 turns this one-shot compare into a per-band ×
+> per-viewport review (deterministic capture → structural coverage → rubric-
+> guided VLM scoring → motion frames), with baseline regression and `--strict`.
+
 ## Verification
 
 367 unit tests (new: vision request shaping + fail-soft contract, capture

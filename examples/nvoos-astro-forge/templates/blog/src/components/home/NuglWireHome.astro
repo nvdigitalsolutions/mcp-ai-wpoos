@@ -1,0 +1,254 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The designed NUGL home (Proposal 226 §1.2) — the `nugl-wire`
+ * layout. Three bands, all composed from the site's existing seams:
+ *
+ *   1. `section.cover.cover-wire`   — `CoverStory` (the first wire item)
+ *   2. `section.live-section#wire`  — `WireBand` ("The world, in motion.")
+ *   3. `section.section` (archive)  — heading + `StoryGrid` of latest posts
+ *
+ * The cover/wire read the feed seam (`/api/feed/<name>`, the same route the
+ * wire list and `/news` use), never a second fetch path. The archive reads the
+ * post collection at the profile's post URL shape (flat `/<slug>/` for NUGL).
+ * A feed outage leaves the archive band intact and degrades the two wire bands
+ * to their empty state — the build never depends on a feed.
+ */
+import CoverStory from '../CoverStory.astro';
+import WireBand from '../WireBand.astro';
+import StoryGrid from '../StoryGrid.astro';
+import PostArchiveHeading from './PostArchiveHeading.astro';
+import CultureBand from './CultureBand.astro';
+import RecipesBand from './RecipesBand.astro';
+import NewsletterBand from './NewsletterBand.astro';
+import ShopBand from './ShopBand.astro';
+import ShopRail from '../shop/ShopRail.astro';
+import DailyEdit from './DailyEdit.astro';
+import FeatureStrip from './FeatureStrip.astro';
+import WirePanel from './WirePanel.astro';
+import manifest from '../../../nvoos.json';
+import { getCollection } from 'astro:content';
+
+interface PostLike {
+	id: string | number;
+	data: {
+		slug?: string;
+		title?: string;
+		excerpt?: string;
+		featuredImage?: string;
+		date?: string;
+		readingMinutes?: number;
+		author?: string;
+		seoDescription?: string;
+		categories?: string[];
+	};
+}
+
+interface HomeBlock {
+	layout: string;
+	cover?: { source: 'feed'; name: string };
+	wire?: { source: 'feed'; name: string };
+	archive?: { source: 'posts'; limit?: number; title?: string };
+}
+
+interface FeedLike {
+	name: string;
+	imageHosts?: string[];
+	maxItems?: number;
+}
+
+interface Props {
+	posts: PostLike[];
+}
+
+const { posts } = Astro.props;
+const home = ( manifest as { home?: HomeBlock } ).home ?? { layout: '' };
+const feeds = ( ( manifest as { feeds?: FeedLike[] } ).feeds ?? [] ) as FeedLike[];
+const feedFor = ( name: string ): FeedLike | undefined => feeds.find( ( feed ) => feed.name === name );
+
+const coverFeed = home.cover?.name ? feedFor( home.cover.name ) : undefined;
+const wireFeed = home.wire?.name ? feedFor( home.wire.name ) : undefined;
+const archiveLimit = home.archive?.limit ?? 9;
+const archiveTitle = home.archive?.title ?? 'From the NUGL Archive';
+const archivePosts = posts.slice( 0, archiveLimit );
+
+// Section bands read the profile's declared sections by category (the same
+// mapping `/section/<slug>/` uses): culture -> "Beyond the headlines.",
+// recipes -> "From the infused kitchen."
+const sections = ( ( manifest as { sections?: Array<{ slug: string; category: string }> } ).sections ?? [] );
+const byCategory = ( category: string ): PostLike[] =>
+	posts.filter( ( post ) => ( post.data.categories ?? [] ).includes( category ) );
+const categoryOf = ( slug: string, fallback: string ): string =>
+	sections.find( ( section ) => section.slug === slug )?.category ?? fallback;
+const culturePosts = byCategory( categoryOf( 'culture', 'culture' ) );
+const recipePosts = byCategory( categoryOf( 'recipes', 'cooking' ) );
+
+// Proposal 229 §8.19 — the archive's section filter (the design's `edit_filters`):
+// each pill SWAPS IN that section's list (6 stories) instead of hiding one of
+// the 6 "All stories" cards. The design serves `edit_filters[name]` from
+// `/edition`; the forge renders one hidden StoryGrid per section from the same
+// post collection (the section's own posts, category-matched), so every pill
+// has content. The four pills match the design's `gi` array.
+const archiveFilterDefs = [
+	{ slug: 'business', label: 'Business' },
+	{ slug: 'culture', label: 'Culture' },
+	{ slug: 'wellness', label: 'Wellness' },
+	{ slug: 'grow', label: 'Grow' },
+].map( ( def ) => ( {
+	...def,
+	posts: byCategory( categoryOf( def.slug, def.slug ) ).slice( 0, archiveLimit ),
+} ) );
+
+// The archive index URL: `/latest/` when the profile opted into the design's
+// archive route (Proposal 227 §A), else the legacy `/posts/` index. Link the
+// canonical URL directly — never route the reader through a 301.
+const allStoriesHref = ( manifest as { routes?: { latest?: boolean } } ).routes?.latest === true ? '/latest/' : '/posts/';
+
+// Proposal 229 §4.3 — the shop rail reads the products collection (a
+// `shopify` source fills it from the storefront's public /products.json).
+// Tolerate an absent/empty collection: the band degrades to the heading + link.
+interface ShopProduct {
+	title?: string;
+	slug?: string;
+	price?: string;
+	regularPrice?: string;
+	salePrice?: string;
+	images?: string[];
+	productType?: string;
+	categories?: string[];
+	shopUrl?: string;
+	vendor?: string;
+	isNew?: boolean;
+	collection?: string;
+}
+const hasProductsCollection = ( manifest as { collections?: Array< { slug?: string } > } ).collections?.some(
+	( collection ) => collection.slug === 'products'
+) ?? false;
+let shopProducts: ShopProduct[] = [];
+if ( hasProductsCollection ) {
+	try {
+		// `getCollection` returns Astro entries ({ id, data }) — flatten to the
+		// product's `data` before shaping the rail item.
+		shopProducts = ( await getCollection( 'products' as never ) as unknown as Array< { data?: ShopProduct } > )
+			.map( ( entry ) => entry.data )
+			.filter( ( data ): data is ShopProduct => Boolean( data ) );
+	} catch {
+		shopProducts = [];
+	}
+}
+const railProducts = shopProducts
+	.filter( ( p ) => p && p.title )
+	.map( ( p ) => ( {
+		title: p.title as string,
+		slug: p.slug,
+		price: p.price,
+		comparePrice: p.salePrice ? p.regularPrice : undefined,
+		image: p.images?.[ 0 ],
+		shopUrl: p.shopUrl,
+		type: p.productType,
+		tags: p.categories,
+		vendor: p.vendor,
+		collection: p.collection,
+		isNew: (p as { isNew?: boolean }).isNew === true,
+	} ) );
+const storeOrigin = ( ( manifest as { collections?: Array< { slug?: string; restBase?: string; source?: string } > } ).collections ?? [] ).find(
+	( collection ) => collection.slug === 'products' && collection.source === 'shopify'
+)?.restBase;
+---
+
+{/* Page-level heading: the design's home is a banded wire with no visible
+    page title (the cover headline is the hero). A visually hidden <h1> gives
+    assistive tech and the a11y gate a real page heading. */}
+<h1 class="visually-hidden">NUGL — The daily edit</h1>
+
+{/* Band 0 — the design's date-stamped daily-edit eyebrow. */}
+<DailyEdit />
+
+{/* Band 1 — the hero: the cover story + the "On our radar." wire panel. */}
+<div class="hero-layout">
+	<div class="hero-layout__cover">
+		<CoverStory feed={coverFeed ? coverFeed.name : undefined} />
+	</div>
+	<WirePanel feed={coverFeed ? coverFeed.name : wireFeed ? wireFeed.name : undefined} />
+</div>
+
+{/* Band 1.5 — the feature strip (the design's .feature-strip): the latest
+    three stories beside the hero, before the live wire. */}
+<FeatureStrip posts={posts} />
+
+{/* Band 2 — the live wire ("The world, in motion."). */}
+{wireFeed && (
+	<WireBand
+		name={wireFeed.name}
+		imageHosts={wireFeed.imageHosts ?? []}
+		title="The world, in motion."
+		maxItems={9}
+	/>
+)}
+
+	{/* Band 3 — the archive grid. */}
+	{archivePosts.length > 0 && (
+		<section class="home-archive" aria-label={archiveTitle}>
+			<PostArchiveHeading title={archiveTitle.endsWith('.') ? archiveTitle : `${archiveTitle}.`} eyebrow="Original NUGL stories · Dates as first published" />
+			<div class="filter-row home-archive__filters" role="group" aria-label="Filter NUGL stories">
+				<button class="filter-pill active" type="button" aria-pressed="true" data-archive-filter="all">All stories</button>
+				{ archiveFilterDefs.map( ( def ) => (
+					<button class="filter-pill" type="button" aria-pressed="false" data-archive-filter={def.slug}>{def.label}</button>
+				) ) }
+			</div>
+			<div class="home-archive__panel" data-archive-panel="all">
+				<StoryGrid posts={archivePosts} heading={true} badges />
+			</div>
+			{ archiveFilterDefs.map( ( def ) => (
+				<div class="home-archive__panel" data-archive-panel={def.slug} hidden>
+					{ def.posts.length > 0 ? (
+						<StoryGrid posts={def.posts} heading={true} badges />
+					) : (
+						<p class="notice">No { def.label } stories yet.</p>
+					) }
+				</div>
+			) ) }
+			<p class="home-archive__more"><a href={allStoriesHref}>Explore the NUGL Archive</a></p>
+		</section>
+	)}
+	<script is:inline>
+		(() => {
+			const band = document.querySelector( '.home-archive' );
+			if ( ! band ) return;
+			const pills = [...band.querySelectorAll( '[data-archive-filter]' )];
+			if ( ! pills.length ) return;
+			const panels = [...band.querySelectorAll( '[data-archive-panel]' )];
+			const apply = ( value ) => {
+				for ( const pill of pills ) {
+					const on = pill.getAttribute( 'data-archive-filter' ) === value;
+					pill.classList.toggle( 'active', on );
+					pill.setAttribute( 'aria-pressed', on ? 'true' : 'false' );
+				}
+				// Each pill swaps in that section's list (the design's edit_filters);
+				// the `all` panel holds the latest stories.
+				for ( const panel of panels ) {
+					panel.hidden = panel.getAttribute( 'data-archive-panel' ) !== value;
+				}
+			};
+			band.addEventListener( 'click', ( event ) => {
+				const pill = event.target.closest( '[data-archive-filter]' );
+				if ( pill ) apply( pill.getAttribute( 'data-archive-filter' ) );
+			} );
+		})();
+	</script>
+
+{/* Band 4 — "Beyond the headlines." (culture feature + strip stories). */}
+<CultureBand posts={culturePosts} />
+
+{/* Band 5 — "Wear what you're about." (the NUGL store rail). */}
+{railProducts.length > 0 ? (
+	<ShopRail products={railProducts} storeOrigin={storeOrigin} />
+) : (
+	<ShopBand />
+)}
+
+{/* Band 6 — "From the infused kitchen." (recipe grid). */}
+<RecipesBand posts={recipePosts} />
+
+{/* Band 7 — "The week's news, curated." (newsletter digest over the wire). */}
+<NewsletterBand feed={wireFeed ? wireFeed.name : coverFeed ? coverFeed.name : undefined} />

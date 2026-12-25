@@ -11,9 +11,14 @@ import manifest from '../../nvoos.json';
 import { getCollection, render } from 'astro:content';
 import DesignRenderer from '../components/design/DesignRenderer.astro';
 import Contact from '../components/design/Contact.astro';
+import NuglWireHome from '../components/home/NuglWireHome.astro';
 import { jsonLdFor, renderJsonLd, bandNodes } from '../lib/seo.ts';
 import { buildGraph, organizationId } from '../lib/seo-graph.ts';
 import { classifyBody } from '../lib/classify.ts';
+import { postPath, resolvePostRouteShape } from '../lib/post-routes.ts';
+
+// Post detail URL shape (Proposal 223 §8b.8).
+const postShape = resolvePostRouteShape((manifest as { routes?: { posts?: string } }).routes?.posts);
 
 // A WordPress static front page (page_on_front) renders at `/`; otherwise
 // the template falls back to the blog-style home.
@@ -30,6 +35,11 @@ const posts = (await getCollection('posts'))
 	.sort((a, b) => b.data.date.localeCompare(a.data.date));
 const truncated = posts.some((post) => post.data.truncated);
 const latest = posts.slice(0, 3);
+// Proposal 226 §1.2 — the designed home. The profile's `home` block picks a
+// composition by `layout`; `nugl-wire` renders the three data-driven bands
+// (cover + wire from the feed seam, archive from the post collection). Absent
+// -> the blog-style home below (no change for any profile without one).
+const homeLayout = (manifest as { home?: { layout?: string } }).home?.layout;
 // 131 §2.3 — the homepage carries the site graph (Organization + WebSite +
 // SearchAction) with a WebPage node. SEO meta from the front page when it has
 // any (an absent SEO plugin leaves the fallbacks in place).
@@ -75,6 +85,8 @@ const bodyHasContactBand = homeBands.some((band) => band.kind === 'form');
 		<div class="post-body">
 			<frontContent.Content />
 		</div>
+	) : homeLayout === 'nugl-wire' ? (
+		<NuglWireHome posts={posts} />
 	) : (
 		<>
 			<section class="hero">
@@ -92,7 +104,7 @@ const bodyHasContactBand = homeBands.some((band) => band.kind === 'form');
 				<ul class="post-list">
 					{latest.map((post) => (
 						<li>
-							<a href={`/posts/${post.id}/${post.data.slug}/`}>{post.data.title}</a>
+							<a href={postPath(post, postShape)}>{post.data.title}</a>
 							<time datetime={post.data.date}>{post.data.date.slice(0, 10)}</time>
 						</li>
 					))}

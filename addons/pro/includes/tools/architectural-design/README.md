@@ -31,6 +31,7 @@ The toolkit follows the same architecture as the [CRE Debt & Securitization Tool
 | Interoperability (IFC / gbXML / DWG) | `interoperability/` | 4 |
 | Project Delivery (BEP / RFI / Submittal) | `project-delivery/` | 3 |
 | Precedent library (semantic search) | `precedents/` | 2 |
+| 3D/BIM module — Blender bridge + glTF fallback (Proposal 233) | `bim-3d/` | 8 |
 | Region-specific assistant blueprints | `examples/` | — (3 markdown blueprints) |
 
 ---
@@ -141,6 +142,37 @@ Three region-specific example assistant blueprints accompany the toolkit in [`ex
 - [`US-commercial.md`](examples/US-commercial.md) — United States commercial workflow (IBC 2021 / ASCE 7-22 / LEED v4 BD+C / CSI MasterFormat 2020).
 
 Each blueprint provides a suggested system prompt, a recommended tool allowlist, seed precedents to load, and a typical SD → CD → construction flow.
+
+---
+
+## 3D/BIM module — Blender bridge + pure-PHP fallback (Proposal 233, Track A)
+
+The `bim-3d/` subdirectory adds an 8-tool 3D surface plus a pure-PHP fallback so the
+3D pipeline works on a stock install with **no Blender binary**:
+
+| Slug | Kind | Notes |
+|---|---|---|
+| `arch_create_scene_from_floor_plan` | sync | Builds a normalized `mcp_ai_arch_scene` from a floor plan (stores the plan JSON). |
+| `arch_export_gltf` | sync | Writes glTF 2.0 via the deterministic pure-PHP engine (`write_minimal_gltf`). |
+| `arch_extract_scene_quantities` | sync | Deterministic wall count / wall area (m²) / floor area / room count. |
+| `arch_render_architectural_still` | async | Queues a `mcp_ai_arch_job` (kind `still`), idempotency key supported. |
+| `arch_render_panorama` | async | 360° equirectangular; resolution validated 2:1 (default 4096×2048, max 8192×4096). |
+| `arch_render_walkthrough_frames` | async | Frame sequence render, chainable into a video. |
+| `arch_check_render_job` | sync | Read a render job by id, or list jobs for a scene. |
+| `arch_cancel_render_job` | sync | Cancel a queued/running job (terminal jobs are a no-op). |
+
+**Additive-fallback guarantee.** `WP_MCP_AI_Architectural_3D_Engine` provides
+`write_minimal_gltf()` and `quantities_from_plan()` in pure PHP (no Blender, no network).
+When a Blender worker sidecar (`addons/blender-worker`, Blender 5.2 LTS floor) is configured
+the render/export work is delegated to it; the module otherwise stays on the pure-PHP path.
+
+**MCP exposure.** The 8 `arch_*` tools live in a named **`blender_3d`** tool group on the
+`architectural-design` MCP server (Proposal 233, A2-01). The group is **default OFF** — it is
+only exposed when the server config's `tool_groups.enabled` lists `blender_3d`.
+
+**Bridge protocol.** The JSON-lines Blender bridge contract (named operations, path
+confinement, no `exec`/`eval`, version-detection matrix) is documented in
+[`docs/project/proposals/233-blender-bridge-protocol.md`](../../../../../docs/project/proposals/233-blender-bridge-protocol.md).
 
 ---
 

@@ -1,0 +1,29 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The page header band — eyebrow, H1, optional lede and a
+ * toolbar slot. The `page-header` / `page-head-title` vocabulary shared by
+ * `/latest`, `/section/*`, `/category/*`, `/news`, `/shop` and the legal pages.
+ */
+interface Props {
+	/** The small label above the title ("Section", "Category", "Latest"). */
+	eyebrow?: string;
+	/** The page title (rendered as the single h1). */
+	title: string;
+	/** Optional lede under the title. */
+	lede?: string;
+	/** The page's own canonical URL (for the header eyebrow link, if any). */
+	href?: string;
+}
+
+const { eyebrow, title, lede, href } = Astro.props;
+---
+
+<header class="page-header">
+	{ eyebrow && <span class="eyebrow">{ eyebrow }</span> }
+	<h1 class="page-head-title">
+		{ href ? <a href={href}>{title}</a> : title }
+	</h1>
+	{ lede && <p class="page-header__lede">{ lede }</p> }
+	<slot name="toolbar" />
+</header>

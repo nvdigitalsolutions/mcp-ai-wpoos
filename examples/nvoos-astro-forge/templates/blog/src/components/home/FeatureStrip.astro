@@ -1,0 +1,62 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The home's feature-strip band (Proposal 229 §4.10) — the
+ * design's `.feature-strip` that sits between the hero and the live wire: a
+ * three-column strip of the latest editorial stories, each a 92px thumb beside
+ * an eyebrow (the section), the headline and the relative time.
+ *
+ * Data: the first three stories from the posts collection (the same source the
+ * archive grid reads). Hairline borders separate the columns (the middle column
+ * carries a right border; the first/last drop their outer padding).
+ */
+import SmartImage from '../SmartImage.astro';
+import { postPath, resolvePostRouteShape } from '../../lib/post-routes.ts';
+import manifest from '../../../nvoos.json';
+
+interface PostLike {
+	id: string | number;
+	data: {
+		slug?: string;
+		title?: string;
+		featuredImage?: string;
+		date?: string;
+		categories?: string[];
+	};
+}
+
+interface Props {
+	posts: PostLike[];
+}
+
+const { posts = [] } = Astro.props;
+const shape = resolvePostRouteShape( ( manifest as { routes?: { posts?: string } } ).routes?.posts );
+const dateLabel = ( iso?: string ): string => {
+	if ( ! iso ) return '';
+	const t = Date.parse( iso );
+	if ( ! t ) return '';
+	const mins = Math.round( ( Date.now() - t ) / 60000 );
+	if ( mins < 60 ) return `${ Math.max( 1, mins ) } min ago`;
+	if ( mins < 1440 ) return `${ Math.round( mins / 60 ) }h ago`;
+	return `${ Math.round( mins / 1440 ) }d ago`;
+};
+---
+
+{posts.length > 0 && (
+	<div class="feature-strip" data-testid="feature-strip">
+		{posts.slice( 0, 3 ).map( ( post ) => (
+			<article class="strip-story">
+				<a class="strip-image" href={ postPath( post, shape ) } tabindex="-1" aria-hidden="true">
+					{ post.data.featuredImage && (
+						<SmartImage src={ post.data.featuredImage } alt="" sizes="150px" width={ 150 } height={ 150 } />
+					) }
+				</a>
+				<div class="strip-story__copy">
+					<span class="eyebrow">{ post.data.categories?.[ 0 ] ?? 'NUGL' }</span>
+					<h3><a href={ postPath( post, shape ) }>{ post.data.title }</a></h3>
+					{ post.data.date && <time datetime={ post.data.date }>{ dateLabel( post.data.date ) }</time> }
+				</div>
+			</article>
+		) ) }
+	</div>
+)}

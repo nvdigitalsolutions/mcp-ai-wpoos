@@ -1,0 +1,459 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The "Wear what you're about." product rail (Proposal 229 §4.3)
+ * — the design's `home-shop` band, rebuilt as an accessible horizontal rail.
+ *
+ * Data: the `products` collection (a `shopify` source reads the storefront's
+ * public `/products.json`, a WooCommerce source the wc/v3 endpoint). When no
+ * products are available the component renders the design's heading + a link
+ * into `/shop/` — never an empty grid.
+ *
+ * Accessibility (WAI-ARIA APG Carousel pattern):
+ *  - no auto-rotation: the rail only moves on user action;
+ *  - the collection/type chips are `role=radiogroup` with `aria-checked`;
+ *  - the track is a `role=region` with an accessible name, `tabindex=0`, and
+ *    Left/Right arrow keys scroll one item (scroll-snap handles the rest);
+ *  - prev/next buttons carry `aria-label`;
+ *  - `aria-live` announces #filtered/count changes, never the visuals.
+ * Checkout stays on the store: a rail item opens a quick-view <dialog> whose
+ * "View product" link is the store's own product URL (`shopUrl`).
+ */
+interface Product {
+	title: string;
+	slug?: string;
+	price?: string;
+	comparePrice?: string;
+	image?: string;
+	href?: string;
+	shopUrl?: string;
+	type?: string;
+	tags?: string[];
+	vendor?: string;
+	isNew?: boolean;
+	/** The product's collection label (e.g. Kaya); the Collection facet reads this. */
+	collection?: string;
+}
+
+interface Props {
+	products?: Product[];
+	title?: string;
+	eyebrow?: string;
+	/** Storefront origin used to build product links when `shopUrl` is absent. */
+	storeOrigin?: string;
+}
+
+const {
+	products = [],
+	title = 'Wear what’re you about.',
+	eyebrow = 'The NUGL store',
+	storeOrigin = '',
+} = Astro.props;
+
+// The hanger illusion needs a CUT-OUT product photo (a transparent PNG). The
+// design's rail is the transparent-PNG collection only: a JPG with a white
+// studio background is a rectangle and cannot hang on a pole. Filter the rail
+// to PNGs so every piece reads as a garment on a hanger; when a source has no
+// PNGs the rail falls back to all products (never an empty band).
+const isPng = ( product: Product ): boolean =>
+	/(?:^|\/)[^/?]+\.png(?:\?|$)/i.test( product.image ?? '' );
+const pngProducts = products.filter( isPng );
+const railProducts = pngProducts.length > 0 ? pngProducts : products;
+
+// Derive the collection (tag) and type facets the design exposes, with counts.
+const norm = (value: string) => value.trim().toLowerCase();
+const collections: Record<string, { label: string; count: number }> = {};
+const types: Record<string, { label: string; count: number }> = {};
+for (const product of railProducts) {
+	if (product.collection) {
+		const key = norm(product.collection);
+		if (key) {
+			collections[key] = collections[key] ?? { label: product.collection, count: 0 };
+			collections[key].count++;
+		}
+	}
+	if (product.type) {
+		const key = norm(product.type);
+		types[key] = types[key] ?? { label: product.type, count: 0 };
+		types[key].count++;
+	}
+}
+const collectionFacets = Object.entries(collections)
+	.sort((a, b) => b[1].count - a[1].count)
+	.slice(0, 6);
+const typeFacets = Object.entries(types)
+	.sort((a, b) => b[1].count - a[1].count)
+	.slice(0, 6);
+
+const productHref = (product: Product): string => {
+	if (product.shopUrl) return product.shopUrl;
+	if (storeOrigin && product.slug) return `${storeOrigin.replace(/\/+$/, '')}/products/${product.slug}`;
+	if (product.slug) return `/products/${product.slug}/`;
+	return product.href ?? '/shop/';
+};
+
+const priceLabel = (price?: string): string =>
+	price ? `$${Number(price).toFixed(price.includes('.') ? 2 : 0)}` : '';
+const itemLabel = (product: Product): string => {
+	const price = priceLabel(product.price);
+	return `${product.title}${price ? `, ${price}` : ''}. Open quick view`;
+};
+---
+
+<section class="shop-section band--full band--shop" data-testid="home-shop" aria-label={title}>
+	{/* The band's own measure is released for the rail (full-bleed stage); the
+	   heading, filters and foot re-constrain with .wrap. */}
+	<div class="wrap rail-heading">
+		<span class="eyebrow">{eyebrow}</span>
+		<span class="rail-divider" aria-hidden="true"></span>
+		<h2>{title}</h2>
+	</div>
+
+	{railProducts.length > 0 ? (
+		<div class="shop-rail" data-testid="shop-rail" data-shop-rail>
+			<div class="wrap rail-filters" data-testid="shop-rail-filters">
+					<button class="rail-chip new-chip" type="button" aria-pressed="false" data-rail-new>
+						New<span class="rail-chip-count">{railProducts.filter((product) => product.isNew).length}</span>
+					</button>
+					{collectionFacets.length > 0 && (
+						<div class="rail-chip-row" role="radiogroup" aria-label="Collection">
+							<span class="rail-chip-label">Collection</span>
+							<button
+								role="radio"
+								aria-checked="true"
+								class="rail-chip on"
+								type="button"
+								data-rail-collection="all"
+							>
+								All
+							</button>
+							{collectionFacets.map(([key, facet]) => (
+								<button
+									role="radio"
+									aria-checked="false"
+									class="rail-chip"
+									type="button"
+									data-rail-collection={key}
+								>
+									{facet.label}
+									<span class="rail-chip-count">{facet.count}</span>
+								</button>
+							))}
+						</div>
+					)}
+					{typeFacets.length > 0 && (
+						<div class="rail-chip-row" role="radiogroup" aria-label="Type">
+							<span class="rail-chip-label">Type</span>
+							<button role="radio" aria-checked="true" class="rail-chip on" type="button" data-rail-type="all">
+								All
+							</button>
+							{typeFacets.map(([key, facet]) => (
+								<button
+									role="radio"
+									aria-checked="false"
+									class="rail-chip"
+									type="button"
+									data-rail-type={key}
+								>
+									{facet.label}
+									<span class="rail-chip-count">{facet.count}</span>
+								</button>
+							))}
+						</div>
+					)}
+					<span class="rail-count" data-testid="shop-rail-count" aria-live="polite">
+						{railProducts.length} pieces
+					</span>
+				</div>
+
+				<div class="rail-stage">
+					<span class="rail-bar" aria-hidden="true"></span>
+					<button class="rail-arrow prev" type="button" aria-label="Previous item" data-rail-prev>
+						<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 5-7 7 7 7" /></svg>
+					</button>
+					<button class="rail-arrow next" type="button" aria-label="Next item" data-rail-next>
+						<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 5 7 7-7 7" /></svg>
+					</button>
+					<div
+						class="rail-track"
+						role="region"
+						aria-label={`${title}. Use arrow keys to browse.`}
+						tabindex="0"
+						data-testid="shop-rail-track"
+					>
+						{railProducts.map((product, index) => {
+							const href = productHref(product);
+							const price = priceLabel(product.price);
+							const search = [product.type ?? '', product.collection ?? '', ...(product.tags ?? [])].map(norm).join(' ');
+							return (
+								<button
+									class="rail-item"
+									type="button"
+									aria-label={itemLabel(product)}
+									data-testid={`shop-rail-item-${index}`}
+									data-product-title={product.title}
+									data-product-price={product.price ?? ''}
+									data-product-image={product.image ?? ''}
+									data-product-href={href}
+									data-product-copy={product.type ?? ''}
+									data-search={search}
+									data-rail-new-item={product.isNew ? '1' : undefined}
+									style={`animation-delay:${index * 50}ms`}
+								>
+									<div class:list={['garment', /(?:^|\/)[^/?]+\.png(?:\?|$)/i.test( product.image ?? '' ) && 'is-cutout']}>
+										<svg class="garment-ph" viewBox="0 0 100 100" aria-hidden="true">
+											<path d="M30 20 42 14q8 6 16 0l12 6 15 14-10 10-5-4v48H30V40l-5 4-10-10z" />
+										</svg>
+										<span class="garment-wire" aria-hidden="true" />
+										{price && (
+											<span class="swing-tag" aria-hidden="true">
+												<svg class="swing-string" viewBox="0 0 30 26">
+													<path d="M1 1C10 4 17 11 19 25" />
+												</svg>
+												<span class="swing-card">
+													<span class="swing-hole" />
+													<strong class="swing-now">{price}</strong>
+												</span>
+											</span>
+										)}
+										{product.image && (
+											<img
+												src={product.image}
+												alt={product.title}
+												loading="lazy"
+												decoding="async"
+												draggable="false"
+												width="420"
+												height="420"
+											/>
+										)}
+									</div>
+								</button>
+							);
+						})}
+					</div>
+				</div>
+
+				{/* The design's rail foot: the focused piece's name + price, a
+				 * progress bar for the track, and the store CTA. The copy updates
+				 * as the focus moves (the script below), never auto-rotating. */}
+				<div class="wrap rail-foot" data-rail-foot>
+					<div class="rail-foot__focus">
+						<strong class="rail-focus__title" data-rail-focus-title>
+							{railProducts[0]?.title ?? ''}
+						</strong>
+						{priceLabel(railProducts[0]?.price) && (
+							<span class="rail-focus__price" data-rail-focus-price>
+								{priceLabel(railProducts[0]?.price)}
+							</span>
+						)}
+					</div>
+					<div class="rail-progress" aria-hidden="true">
+						<span class="rail-progress__fill" data-rail-progress></span>
+					</div>
+					<div class="rail-foot__cta">
+						<p class="rail-foot__copy" data-rail-focus-copy>{railProducts[0]?.type ?? 'Shop the collection on the NUGL store.'}</p>
+						<a class="rail-shop-link" href="/shop/">Shop the Collection</a>
+					</div>
+				</div>
+			</div>
+		) : (
+			<p class="shop-band__note">
+				The store carries NUGL merch and curated finds.
+				<a class="text-button" href="/shop/">Visit the store</a>
+			</p>
+		)}
+</section>
+
+<dialog class="quick-view" data-rail-quick-view aria-label="Product quick view">
+	<div class="quick-view__inner">
+		<button class="quick-view__close" type="button" aria-label="Close quick view" data-quick-view-close>×</button>
+		<img class="quick-view__image" src="" alt="" data-quick-view-image />
+		<div class="quick-view__copy">
+			<h3 class="quick-view__title" data-quick-view-title></h3>
+			<p class="quick-view__price" data-quick-view-price></p>
+			<a class="lime-button quick-view__link" href="/shop/" data-quick-view-link target="_blank" rel="noopener">
+				View on the store
+			</a>
+		</div>
+	</div>
+</dialog>
+
+<script is:inline>
+	(() => {
+		const root = document.querySelector('[data-shop-rail]');
+		if (!root) return;
+		const section = root.closest('.shop-section');
+		const track = root.querySelector('.rail-track');
+		const items = [...root.querySelectorAll('.rail-item')];
+		const countEl = root.querySelector('.rail-count');
+		const chip = (selector) => [...root.querySelectorAll(selector)];
+		const collectionChips = chip('[data-rail-collection]');
+		const typeChips = chip('[data-rail-type]');
+		const newChip = root.querySelector('[data-rail-new]');
+		let collection = 'all';
+		let type = 'all';
+		let onlyNew = false;
+
+		const setRadio = (list, active) => {
+			for (const el of list) {
+				const on = el.getAttribute(active.attr) === active.value;
+				el.classList.toggle('on', on);
+				el.setAttribute('aria-checked', on ? 'true' : 'false');
+			}
+		};
+		const apply = () => {
+			let visible = 0;
+			for (const item of items) {
+				const search = (item.getAttribute('data-search') || '').toLowerCase();
+				const okCollection = collection === 'all' || search.includes(collection);
+				const okType = type === 'all' || search.includes(type);
+				const okNew = ! onlyNew || item.getAttribute('data-rail-new-item') === '1';
+				const show = okCollection && okType && okNew;
+				item.hidden = !show;
+				if (show) visible++;
+			}
+			if (countEl) countEl.textContent = `${visible} piece${visible === 1 ? '' : 's'}`;
+			if (track) track.scrollTo({ left: 0, behavior: 'smooth' });
+		};
+		root.addEventListener('click', (event) => {
+			const c = event.target.closest('[data-rail-collection]');
+			if (c) {
+				collection = c.getAttribute('data-rail-collection') || 'all';
+				setRadio(collectionChips, { attr: 'data-rail-collection', value: collection });
+				apply();
+				return;
+			}
+			const t = event.target.closest('[data-rail-type]');
+			if (t) {
+				type = t.getAttribute('data-rail-type') || 'all';
+				setRadio(typeChips, { attr: 'data-rail-type', value: type });
+				apply();
+				return;
+			}
+			if (event.target.closest('[data-rail-new]')) {
+				onlyNew = !onlyNew;
+				if (newChip) {
+					newChip.classList.toggle('on', onlyNew);
+					newChip.setAttribute('aria-pressed', onlyNew ? 'true' : 'false');
+				}
+				apply();
+			}
+		});
+
+		// Prev/next scroll by one card (scroll-snap grabs the item).
+		const step = () => {
+			const first = items.find((item) => !item.hidden);
+			return first ? first.getBoundingClientRect().width + 34 : 200;
+		};
+		root.querySelector('[data-rail-prev]')?.addEventListener('click', () => {
+			track?.scrollBy({ left: -step(), behavior: 'smooth' });
+		});
+		root.querySelector('[data-rail-next]')?.addEventListener('click', () => {
+			track?.scrollBy({ left: step(), behavior: 'smooth' });
+		});
+
+		// Arrow keys on the region scroll one item.
+		track?.addEventListener('keydown', (event) => {
+			if (event.key === 'ArrowRight') {
+				event.preventDefault();
+				track.scrollBy({ left: step(), behavior: 'smooth' });
+			} else if (event.key === 'ArrowLeft') {
+				event.preventDefault();
+				track.scrollBy({ left: -step(), behavior: 'smooth' });
+			}
+		});
+
+		// The design's coverflow focus + foot: the item nearest the track's centre
+		// becomes `is-focus` (its neighbour `is-near`), and the foot's title, price
+		// and progress follow it. Reads layout on scroll only — no auto-rotation.
+		const focusTitle = root.querySelector('[data-rail-focus-title]');
+		const focusPrice = root.querySelector('[data-rail-focus-price]');
+		const focusCopy = root.querySelector('[data-rail-focus-copy]');
+		const progress = root.querySelector('[data-rail-progress]');
+		let focusRaf = 0;
+		const priceText = (value) => {
+			const num = Number(value);
+			if (!value || !isFinite(num)) return '';
+			return `$${num.toFixed(String(value).includes('.') ? 2 : 0)}`;
+		};
+		const updateFocus = () => {
+			focusRaf = 0;
+			if (!track) return;
+			const visible = items.filter((item) => !item.hidden);
+			if (!visible.length) return;
+			const bounds = track.getBoundingClientRect();
+			const centre = bounds.left + bounds.width / 2;
+			// Measure every visible item's distance to the track centre; the
+			// nearest is the focus, the next two are near. Scale is transform-only,
+			// so item widths in the DOM stay at the base size.
+			const scored = visible.map((item, index) => {
+				const box = item.getBoundingClientRect();
+				return { item, index, dist: Math.abs(box.left + box.width / 2 - centre) };
+			});
+			scored.sort((a, b) => a.dist - b.dist);
+			const focusItem = scored[0]?.item ?? null;
+			const nearItems = new Set(scored.slice(1, 3).map((s) => s.item));
+			visible.forEach((item) => {
+				item.classList.toggle('is-focus', item === focusItem);
+				item.classList.toggle('is-near', nearItems.has(item));
+			});
+			const best = focusItem;
+			const bestIndex = scored[0]?.index ?? 0;
+			if (best) {
+				if (focusTitle) focusTitle.textContent = best.getAttribute('data-product-title') || '';
+				if (focusPrice) focusPrice.textContent = priceText(best.getAttribute('data-product-price') || '');
+				if (focusCopy) focusCopy.textContent = best.getAttribute('data-product-copy') || 'Shop the collection on the NUGL store.';
+			}
+			if (progress) {
+				progress.style.width = `${Math.round(((bestIndex + 1) / visible.length) * 100)}%`;
+			}
+		};
+		const queueFocus = () => {
+			if (!focusRaf) focusRaf = requestAnimationFrame(updateFocus);
+		};
+		track?.addEventListener('scroll', queueFocus, { passive: true });
+		window.addEventListener('resize', queueFocus);
+		// After a filter change the visible set is new — re-seat the focus.
+		const reseatFocus = () => setTimeout(updateFocus, 60);
+		root.addEventListener('click', (event) => {
+			if (event.target.closest('[data-rail-collection], [data-rail-type], [data-rail-new]')) {
+				reseatFocus();
+			}
+		});
+		updateFocus();
+
+		// Quick view — one shared <dialog>, populated from the button's data attrs.
+		const dialog = section?.querySelector('[data-rail-quick-view]') || document.querySelector('[data-rail-quick-view]');
+		const show = (item) => {
+			if (!dialog) return;
+			const title = item.getAttribute('data-product-title') || '';
+			const price = item.getAttribute('data-product-price') || '';
+			const image = item.getAttribute('data-product-image') || '';
+			const href = item.getAttribute('data-product-href') || '/shop/';
+			const img = dialog.querySelector('[data-quick-view-image]');
+			if (img) {
+				img.src = image;
+				img.alt = title;
+				img.hidden = !image;
+			}
+			const titleEl = dialog.querySelector('[data-quick-view-title]');
+			if (titleEl) titleEl.textContent = title;
+			const priceEl = dialog.querySelector('[data-quick-view-price]');
+			if (priceEl) priceEl.textContent = price ? `$${Number(price).toFixed(price.includes('.') ? 2 : 0)}` : '';
+			const link = dialog.querySelector('[data-quick-view-link]');
+			if (link) link.href = href;
+			dialog.showModal();
+		};
+		root.addEventListener('click', (event) => {
+			const item = event.target.closest('.rail-item');
+			if (item && !event.target.closest('[data-rail-collection], [data-rail-type], [data-rail-new]')) {
+				show(item);
+			}
+		});
+		dialog?.querySelector('[data-quick-view-close]')?.addEventListener('click', () => dialog.close());
+		dialog?.addEventListener('click', (event) => {
+			if (event.target === dialog) dialog.close();
+		});
+	})();
+</script>

@@ -1,0 +1,33 @@
+{
+  "version": "1.0.0",
+  "updated_at": "2026-12-25",
+  "description": "Blender version -> render-engine identifiers + compositor attribute. Verified against Blender 5.2.2 LTS (A0 probe, 2026-12-25).",
+  "engine_matrix": [
+    {
+      "min": "4.5.0",
+      "max": "4.9.99",
+      "engine_render": "CYCLES",
+      "engine_viewport": "BLENDER_EEVEE_NEXT",
+      "compositor_path": "node_tree"
+    },
+    {
+      "min": "5.0.0",
+      "max": "5.2.99",
+      "engine_render": "CYCLES",
+      "engine_viewport": "BLENDER_EEVEE",
+      "compositor_path": "compositing_node_group"
+    },
+    {
+      "min": "5.3.0",
+      "max": "99.99.99",
+      "engine_render": "CYCLES",
+      "engine_viewport": "BLENDER_EEVEE",
+      "compositor_path": "compositing_node_group"
+    }
+  ],
+  "minimum_supported": "4.5.0",
+  "default_render_engine": "CYCLES",
+  "default_device": "CPU",
+  "eevee_gpu_only": true,
+  "note": "EEVEE is GPU-only; headless Windows systems are unsupported. CPU Cycles is the headless default."
+}

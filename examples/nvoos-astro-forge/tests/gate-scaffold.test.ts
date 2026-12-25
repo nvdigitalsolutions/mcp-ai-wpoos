@@ -90,15 +90,18 @@ describe( 'managed scaffold — publication gate wiring', () => {
 		expect( Object.keys( drift.files ) ).toContain( 'gate.generated.json' );
 	} );
 
-	it( 'keeps standalone + the shim when the profile does not opt in', async () => {
+	it( 'still uses the front controller when the profile does not opt in (the redirect contract)', async () => {
 		const target = await build();
 
+		// A managed site always composes the front controller: the redirect map
+		// (`/posts/ → /latest/`, legacy URLs) is a URL contract, and the gate / MCP
+		// stages simply no-op when this site has not opted into them.
 		const config = await readFile( path.join( target, 'astro.config.mjs' ), 'utf8' );
-		expect( config ).not.toContain( "mode: 'middleware'" );
+		expect( config ).toContain( "adapter: node({ mode: 'middleware' })" );
 
 		const server = await readFile( path.join( target, 'server.js' ), 'utf8' );
-		expect( server ).not.toContain( 'createGate' );
-		expect( existsSync( path.join( target, 'forge-gate' ) ) ).toBe( false );
+		expect( server ).toContain( 'createRedirects' );
+		expect( existsSync( path.join( target, 'forge-gate', 'redirects.mjs' ) ) ).toBe( true );
 
 		// The verdict is written even with the gate off: it is the runtime's
 		// boot state, so a cold start during a gate knows to gate.

@@ -1,0 +1,102 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview One story card — the `story-card` vocabulary of the new design
+ * (image, eyebrow, title, excerpt, meta).
+ *
+ * Structure (Proposal 229 §4.5 — the design's card):
+ *   - an image WRAP carrying the image link, an image-label badge (the
+ *     original/video label) and the bookmark toggle, overlaid on the image;
+ *   - then the copy: eyebrow, title link, optional excerpt, meta line.
+ *
+ * The recipe band's cards use a 3:2 image with no excerpt and a "Ganja Eats"
+ * play label; the archive grid's cards use 16:9 with the excerpt. Both come
+ * from the props (`aspect`, `label`, `excerpt`).
+ *
+ * Links through the shared `postPath` helper so the post URL shape
+ * (`/<slug>/` flat, or `/posts/<id>/<slug>/`) stays consistent with the route,
+ * sitemap and feed. The image goes through `SmartImage` (the authorization +
+ * content-type probe applies).
+ */
+import SmartImage from './SmartImage.astro';
+import StoryMeta from './StoryMeta.astro';
+import BookmarkButton from './BookmarkButton.astro';
+import { postPath, resolvePostRouteShape } from '../lib/post-routes.ts';
+import manifest from '../../nvoos.json';
+
+interface PostLike {
+	id: string | number;
+	data: {
+		slug?: string;
+		title?: string;
+		excerpt?: string;
+		featuredImage?: string;
+		date?: string;
+		readingMinutes?: number;
+		author?: string;
+		seoDescription?: string;
+		categories?: string[];
+	};
+}
+
+interface Props {
+	post: PostLike;
+	/** The eyebrow label (section name) — defaults to the first category. */
+	eyebrow?: string;
+	/** Render the cover-sized variant (the archive grid uses the default). */
+	featured?: boolean;
+	/** Image aspect — 16:9 by default, 3:2 for the recipe cards. */
+	aspect?: '16:9' | '3:2';
+	/** The image-label badge text (`NUGL original`, `Ganja Eats`); absent → no badge. */
+	label?: string;
+	/** The badge variant (the design's `image-label` modifiers): press-release, sponsored, or the video play label. */
+	labelKind?: 'press' | 'sponsored' | 'play';
+	/** Show the excerpt under the title (archive default; recipe cards pass false). */
+	showExcerpt?: boolean;
+}
+
+const { post, eyebrow, featured = false, aspect = '16:9', label, labelKind, showExcerpt = true } = Astro.props;
+const labelClass = labelKind ? `image-label ${ labelKind }-label` : 'image-label';
+const shape = resolvePostRouteShape(
+	(manifest as { routes?: { posts?: string } }).routes?.posts
+);
+const href = postPath(post, shape);
+const excerpt = post.data.excerpt ?? post.data.seoDescription ?? '';
+const eyebrowText = eyebrow ?? post.data.categories?.[0];
+const categoriesAttr = (post.data.categories ?? []).join(' ').toLowerCase();
+// The post date as a sortable attribute (the section page's Newest/Oldest sort
+// reads it; the visible date in `tiny-meta` is a formatted <time>).
+const dateAttr = post.data.date ? String(post.data.date).slice(0, 10) : undefined;
+---
+
+<article class:list={['story-card', featured && 'story-card--featured', aspect === '3:2' && 'story-card--ratio-32']} data-categories={categoriesAttr || undefined} data-date={dateAttr}>
+	<div class="story-card__image-wrap">
+		{post.data.featuredImage && (
+			<a class="story-card__media" href={href} tabindex="-1" aria-hidden="true">
+				<SmartImage
+					class="story-card__image"
+					src={post.data.featuredImage}
+					alt=""
+					sizes="(min-width: 64rem) 33vw, (min-width: 40rem) 50vw, 100vw"
+				/>
+			</a>
+		)}
+		{label && (
+			<span class={labelClass}>
+				{labelKind === 'play' && (
+					<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 3 15 9-15 9z" /></svg>
+				)}
+				{label}
+			</span>
+		)}
+		<BookmarkButton href={href} title={post.data.title ?? ''} />
+	</div>
+	<div class="story-card__body">
+		{eyebrowText && <span class="story-card__eyebrow">{eyebrowText}</span>}
+		<h3 class="story-card__title">
+			<a href={href}>{post.data.title}</a>
+		</h3>
+		{showExcerpt && excerpt && <p class="story-card__excerpt">{excerpt}</p>}
+		<StoryMeta date={post.data.date} author={post.data.author} readingMinutes={post.data.readingMinutes} />
+	</div>
+</article>

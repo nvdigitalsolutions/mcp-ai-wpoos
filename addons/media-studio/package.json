@@ -1,6 +1,6 @@
 {
   "name": "nvoos-media-studio",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "NV oOS Media Studio — React SPA addon",
   "private": true,
   "scripts": {

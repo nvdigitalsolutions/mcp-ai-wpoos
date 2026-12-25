@@ -281,25 +281,37 @@ jobs:
           # --autostash handles any remaining unstaged changes automatically.
           git pull --rebase --autostash origin ${{ github.ref_name }} || {
             echo "⚠️ Rebase conflict detected. Attempting to resolve..."
-            # For build artifacts, we can safely use ours strategy
-            mkdir -p build
-            git checkout --ours build/*.zip 2>/dev/null || true
+            # During a rebase, --ours is the upstream commit and --theirs is
+            # this freshly-built local commit being replayed. Keep the new build
+            # artifacts (--theirs); for anything else take upstream so another
+            # agent's change is never clobbered.
+            for conflicted in $(git diff --name-only --diff-filter=U); do
+              case "$conflicted" in
+                build/*.zip|build/*.zip.sha256|assets/*.min.js|assets/*.min.css|assets/*.min.js.map|assets/*.min.css.map)
+                  # Keep the fresh build (--theirs); if that path only exists
+                  # upstream (no local side to replay), fall back to --ours.
+                  git checkout --theirs -- "$conflicted" 2>/dev/null || true
+                  if [ ! -e "$conflicted" ]; then
+                    git checkout --ours -- "$conflicted" 2>/dev/null || true
+                  fi
+                  git add -f -- "$conflicted" 2>/dev/null || true
+                  ;;
+                *)
+                  git checkout --ours -- "$conflicted" 2>/dev/null || true
+                  git add -- "$conflicted" 2>/dev/null || true
+                  ;;
+              esac
+            done
+            # Refresh the sha256 digest for any ZIP we kept, then stage both.
             for sha in build/*.zip.sha256; do
               [ -f "$sha" ] || continue
               zip="${sha%.sha256}"
               [ -f "$zip" ] && sha256sum "$zip" > "$sha"
+              git add -f "$sha" 2>/dev/null || true
             done
-            git add -f build/*.zip 2>/dev/null || true
-            git add -f build/*.zip.sha256 2>/dev/null || true
-            if [ -d "build/toolkit-addons" ] && [ -n "$(ls -A build/toolkit-addons/*.zip 2>/dev/null)" ]; then
-              git checkout --ours build/toolkit-addons/*.zip 2>/dev/null || true
-              git add -f build/toolkit-addons/*.zip 2>/dev/null || true
-            fi
-            if [ -d "build/optional-components" ] && [ -n "$(ls -A build/optional-components/*.zip 2>/dev/null)" ]; then
-              git checkout --ours build/optional-components/*.zip 2>/dev/null || true
-              git add -f build/optional-components/*.zip 2>/dev/null || true
-            fi
-            git rebase --continue || {
+            # GIT_EDITOR=true lets --continue accept the existing commit message
+            # non-interactively (otherwise: "Terminal is dumb, but EDITOR unset").
+            GIT_EDITOR=true git rebase --continue || {
               echo "❌ Failed to resolve rebase conflicts"
               git rebase --abort
               exit 1

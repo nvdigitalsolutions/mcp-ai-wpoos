@@ -1,0 +1,246 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The designed `/shop/` page — the source's product grid:
+ * the inner header (eyebrow "The NUGL store / All collections", the 68px
+ * "Wear the culture." title, the lede and the ink rule), then the meta/sort
+ * row (the product count + currency note left, a Newest-arrivals select
+ * right), the COLLECTION and TYPE chip rows (with counts) and the 4-column
+ * product grid (badge + NEW badge over the image, name, price, type).
+ *
+ * The chip/sort filter is client-side over the grid (the page is static);
+ * each card links to the Shopify product (checkout stays on the store).
+ */
+import { shopPagePath } from '../../lib/shop-paths.ts';
+interface Product {
+	title: string;
+	slug?: string;
+	price?: string;
+	image?: string;
+	shopUrl?: string;
+	type?: string;
+	tags?: string[];
+	vendor?: string;
+	isNew?: boolean;
+	/** The product's collection label (e.g. Kaya); the Collection facet reads this. */
+	collection?: string;
+}
+
+interface Props {
+	products?: Product[];
+	title?: string;
+	lede?: string;
+	eyebrow?: string;
+	/** Storefront origin for product links when `shopUrl` is absent. */
+	storeOrigin?: string;
+	/** ISO date the product feed was checked (the meta line). */
+	checked?: string;
+	/** Total products across all pages (the design's shop-count line). */
+	totalCount?: number;
+	/** 1-based current page (Proposal 229 §8.29). */
+	page?: number;
+	/** Total pages (>= 1). */
+	totalPages?: number;
+}
+
+const {
+	products = [],
+	title = 'Wear the culture.',
+	lede = 'Good energy. Deep roots. Explore the full NUGL store, from the Kaya collection to Tyson 2.0 and Skillibeng.',
+	eyebrow = 'The NUGL store / All collections',
+	storeOrigin = '',
+	checked = '',
+	totalCount = 0,
+	page = 1,
+	totalPages = 1,
+} = Astro.props;
+
+const shopPagePathFor = ( target: number ) => shopPagePath( target );
+
+const norm = ( value: string ) => value.trim().toLowerCase();
+const priceLabel = ( price?: string ): string =>
+	price ? `$${ Number( price ).toFixed( price.includes( '.' ) ? 2 : 0 ) }` : '';
+
+const productHref = ( product: Product ): string => {
+	if ( product.shopUrl ) return product.shopUrl;
+	if ( storeOrigin && product.slug ) return `${ storeOrigin.replace( /\/+$/, '' ) }/products/${ product.slug }`;
+	return `/products/${ product.slug ?? '' }/`;
+};
+
+// The collection/type facets (the chip rows) with counts, most-frequent first.
+const tally = ( values: string[] ): Array<{ key: string; label: string; count: number }> => {
+	const map: Record<string, { label: string; count: number }> = {};
+	for ( const value of values ) {
+		const key = norm( value );
+		if ( ! key ) continue;
+		map[ key ] = map[ key ] ?? { label: value, count: 0 };
+		map[ key ].count++;
+	}
+	return Object.entries( map )
+		.sort( ( a, b ) => b[ 1 ].count - a[ 1 ].count )
+		.slice( 0, 6 )
+		.map( ( [ key, v ] ) => ( { key, label: v.label, count: v.count } ) );
+};
+const collections = tally(
+	products.map( ( p ) => p.collection ).filter( ( value ): value is string => Boolean( value ) )
+);
+const types = tally( products.flatMap( ( p ) => ( p.type ? [ p.type ] : [] ) ) );
+const total = totalCount > 0 ? totalCount : products.length;
+const hasPagination = totalPages > 1;
+
+---
+
+<article class="shop-grid-page">
+	<div class="wrap">
+		<header class="page-header">
+			<span class="eyebrow">{ eyebrow }</span>
+			<h1 class="page-head-title">{ title }</h1>
+			<p class="page-header__lede">{ lede }</p>
+		</header>
+
+		<h2 class="visually-hidden">All products</h2>
+		<div class="shop-meta-row">
+			<p class="shop-meta">
+				<span data-testid="shop-count">{ total } products · Prices in USD{ checked ? ` · checked ${ checked }` : '' }</span>
+			</p>
+			<label class="shop-sort">
+				<span class="visually-hidden">Sort products</span>
+				<select data-shop-sort>
+					<option value="featured">Newest arrivals</option>
+					<option value="price-asc">Price: low to high</option>
+					<option value="price-desc">Price: high to low</option>
+					<option value="title">Name: A–Z</option>
+				</select>
+			</label>
+		</div>
+
+		<div class="shop-chips" data-shop-chips>
+			<div class="shop-chip-row" role="radiogroup" aria-label="Collection">
+				<span class="rail-chip-label">Collection</span>
+				<button class="rail-chip on" type="button" role="radio" aria-checked="true" data-shop-collection="all">All</button>
+				{ collections.map( ( facet ) => (
+					<button class="rail-chip" type="button" role="radio" aria-checked="false" data-shop-collection={ facet.key }>
+						{ facet.label }<span class="rail-chip-count">{ facet.count }</span>
+					</button>
+				) ) }
+			</div>
+			<div class="shop-chip-row" role="radiogroup" aria-label="Type">
+				<span class="rail-chip-label">Type</span>
+				<button class="rail-chip on" type="button" role="radio" aria-checked="true" data-shop-type="all">All</button>
+				{ types.map( ( facet ) => (
+					<button class="rail-chip" type="button" role="radio" aria-checked="false" data-shop-type={ facet.key }>
+						{ facet.label }<span class="rail-chip-count">{ facet.count }</span>
+					</button>
+				) ) }
+			</div>
+		</div>
+
+		{ products.length > 0 ? (
+			<div class="product-grid" data-product-grid>
+				{ products.map( ( product, index ) => {
+					const href = productHref( product );
+					const price = priceLabel( product.price );
+					const search = [ product.type ?? '', product.collection ?? '', ...( product.tags ?? [] ) ].map( norm ).join( ' ' );
+					return (
+						<a
+							class="product-card"
+							href={ href }
+							target="_blank"
+							rel="noopener noreferrer"
+							data-product-card
+							data-search={ search }
+							data-price={ product.price ?? '' }
+							data-index={ index }
+						>
+							<div class="product-photo">
+								{ product.image && (
+									<img src={ product.image } alt={ product.title } loading="lazy" decoding="async" width="350" height="350" />
+								) }
+								{ ( product.collection ?? product.tags?.[ 0 ] ) && <span class="product-badge">{ product.collection ?? product.tags?.[ 0 ] } collection</span> }
+								{ product.isNew && <span class="new-badge">New</span> }
+							</div>
+							<div class="product-copy">
+								<h3>{ product.title }</h3>
+								{ price && <span class="price">{ price }</span> }
+							</div>
+							{ product.type && <p class="product-type">{ product.type }</p> }
+						</a>
+					);
+				} ) }
+			</div>
+		) : (
+			<p class="notice">The store is coming soon.</p>
+		) }
+
+		{ hasPagination && (
+			<nav class="pagination" aria-label="Pagination" data-testid="pagination">
+				{ page > 1 ? (
+					<a class="outline-button" data-testid="pagination-prev" rel="prev" href={ shopPagePathFor( page - 1 ) }>Previous</a>
+				) : (
+					<button class="outline-button" data-testid="pagination-prev" type="button" disabled>Previous</button>
+				) }
+				<span data-testid="pagination-status">Page { page } of { totalPages }</span>
+				{ page < totalPages ? (
+					<a class="black-button" data-testid="pagination-next" rel="next" href={ shopPagePathFor( page + 1 ) }>Next <span class="plus">+</span></a>
+				) : (
+					<button class="black-button" data-testid="pagination-next" type="button" disabled>Next <span class="plus">+</span></button>
+				) }
+			</nav>
+		) }
+	</div>
+</article>
+
+<script is:inline>
+	(() => {
+		const root = document.querySelector('.shop-grid-page');
+		if (!root) return;
+		const cards = [...root.querySelectorAll('[data-product-card]')];
+		const grid = root.querySelector('[data-product-grid]');
+		if (!cards.length || !grid) return;
+		let collection = 'all';
+		let type = 'all';
+		const radio = (list, attr, value) => {
+			for (const button of list) {
+				const on = button.getAttribute(attr) === value;
+				button.classList.toggle('on', on);
+				button.setAttribute('aria-checked', on ? 'true' : 'false');
+			}
+		};
+		const apply = () => {
+			for (const card of cards) {
+				const search = (card.getAttribute('data-search') || '').toLowerCase();
+				const ok = (collection === 'all' || search.includes(collection)) && (type === 'all' || search.includes(type));
+				card.hidden = !ok;
+			}
+		};
+		root.addEventListener('click', (event) => {
+			const c = event.target.closest('[data-shop-collection]');
+			if (c) {
+				collection = c.getAttribute('data-shop-collection') || 'all';
+				radio([...root.querySelectorAll('[data-shop-collection]')], 'data-shop-collection', collection);
+				apply();
+				return;
+			}
+			const t = event.target.closest('[data-shop-type]');
+			if (t) {
+				type = t.getAttribute('data-shop-type') || 'all';
+				radio([...root.querySelectorAll('[data-shop-type]')], 'data-shop-type', type);
+				apply();
+			}
+		});
+		root.querySelector('[data-shop-sort]')?.addEventListener('change', (event) => {
+			const value = event.target.value;
+			const sorted = [...cards].sort((a, b) => {
+				const pa = Number(a.getAttribute('data-price') || 0);
+				const pb = Number(b.getAttribute('data-price') || 0);
+				if (value === 'price-asc') return pa - pb;
+				if (value === 'price-desc') return pb - pa;
+				if (value === 'title') {
+					return (a.querySelector('h3')?.textContent || '').localeCompare(b.querySelector('h3')?.textContent || '');
+				}
+				return Number(a.getAttribute('data-index') || 0) - Number(b.getAttribute('data-index') || 0);
+			});
+			sorted.forEach((card) => grid.appendChild(card));
+		});
+	})();
+</script>

@@ -223,6 +223,26 @@ describe('SEO meta extraction (Proposal 106 §1.2)', () => {
 	});
 });
 
+describe('category term slugs from _embed (Proposal 223 §8b.10)', () => {
+	it('projects category term slugs from _embedded wp:term', () => {
+		const raw = extractRaw({
+			id: 10, title: { rendered: 'Post' }, slug: 'a-post', content: { rendered: '<p>x</p>' },
+			_embedded: {
+				'wp:term': [
+					[{ id: 1, slug: 'business', taxonomy: 'category' }, { id: 2, slug: 'cooking', taxonomy: 'category' }],
+					[{ id: 3, slug: 'news', taxonomy: 'post_tag' }],
+				],
+			},
+		});
+		expect(raw.categories).toEqual(['business', 'cooking']);
+	});
+
+	it('leaves categories undefined without an _embed payload', () => {
+		const raw = extractRaw({ id: 11, title: { rendered: 'Post' }, slug: 'b-post', content: { rendered: '<p>x</p>' } });
+		expect(raw.categories).toBeUndefined();
+	});
+});
+
 describe('contentSchema (the shared posts/pages schema)', () => {
 	it('normalizes local frontmatter into the canonical shape', () => {
 		const parsed = contentSchema.parse({

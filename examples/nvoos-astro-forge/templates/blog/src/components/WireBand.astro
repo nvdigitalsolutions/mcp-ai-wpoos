@@ -1,0 +1,211 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The home's live-wire band — the `live-section#wire` band of the
+ * new design: an eyebrow, heading, subtitle, an "Explore NUGL.ai" link, topic
+ * filter pills and the feed list.
+ *
+ * The feed is a runtime seam: the SSR shell renders the heading + empty state,
+ * and the `FeedIsland` (the same island `/news` uses) fetches `/api/feed/<name>`
+ * after load. A feed outage degrades to the empty state, never a failed build.
+ */
+import FeedIsland from './FeedIsland.astro';
+
+interface Props {
+	/** The feed name — its route is `/api/feed/<name>`. */
+	name: string;
+	/** The feed's allowlisted image hosts. */
+	imageHosts?: string[];
+	/** The band heading ("The world, in motion."). */
+	title?: string;
+	/** Max items to render. */
+	maxItems?: number;
+	/** Extra pills: a wire topic, or a WORLD pill that opens a separate feed viewer. */
+	extraPills?: Array<{ value: string; label: string; world?: boolean }>;
+}
+
+const { name, imageHosts = [], title = 'The world, in motion.', maxItems = 12, extraPills = [] } = Astro.props;
+// The design's heading is "The world, <span>in motion.</span>" — keep the
+// split so the second clause can carry its own style.
+const titleParts = title.split(' ');
+const titleLead = titleParts.length > 1 ? titleParts[0] : '';
+const titleRest = titleParts.length > 1 ? titleParts.slice( 1 ).join( ' ' ) : title;
+---
+
+<section class="live-section band--full band--wire" id="wire" aria-label={title}>
+	<div class="band__inner">
+<header class="section-heading live-section__header">
+		<div>
+			<span class="eyebrow">Powered by NUGL.ai</span>
+			<h2 class="live-section__title">{ titleLead ? <>{ titleLead } <span>{ titleRest }</span></> : titleRest }</h2>
+			<p class="section-subtitle">Fresh headlines across markets, cannabis, digital assets, AI and psychedelics. One place to stay connected.</p>
+		</div>
+		<a class="text-button" href="/news/">Explore NUGL.ai</a>
+	</header>
+	<div class="live-topline">
+		<div class="filter-row" role="group" aria-label="News topics">
+			<button class="filter-pill active" type="button" aria-pressed="true" data-wire-filter="all">All topics</button>
+			<button class="filter-pill" type="button" aria-pressed="false" data-wire-filter="market">Markets</button>
+			<button class="filter-pill" type="button" aria-pressed="false" data-wire-filter="cannabis">Cannabis</button>
+			<button class="filter-pill" type="button" aria-pressed="false" data-wire-filter="crypto">Digital assets</button>
+			<button class="filter-pill" type="button" aria-pressed="false" data-wire-filter="ai">AI &amp; tech</button>
+			<button class="filter-pill" type="button" aria-pressed="false" data-wire-filter="psychedelics">Psychedelics</button>
+			{ extraPills.map( ( pill ) => (
+				pill.world ? (
+					<button class="filter-pill" type="button" aria-pressed="false" data-wire-world={ pill.value }>{ pill.label }</button>
+				) : (
+					<button class="filter-pill" type="button" aria-pressed="false" data-wire-filter={ pill.value }>{ pill.label }</button>
+				)
+			) ) }
+		</div>
+		<div class="live-refresh">
+			<span class="feed-state" data-wire-status data-testid="wire-status" aria-live="polite"><span class="feed-dot" aria-hidden="true"></span><span data-wire-status-label>Connecting</span></span>
+			<button class="refresh-button" type="button" aria-label="Refresh news" data-testid="wire-refresh" data-wire-refresh>
+				<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5M5.2 7a8 8 0 0 1 13.5-2L20 7M4 17l1.3 2a8 8 0 0 0 13.5-2"></path></svg>
+			</button>
+		</div>
+	</div>
+	<FeedIsland name={name} imageHosts={imageHosts} maxItems={maxItems} tag="div" />
+	<p class="wire-filter-empty" data-wire-filter-empty hidden>No headlines in this topic right now. <button type="button" class="text-button" data-wire-filter="all">Show all topics</button></p>
+		<div class="wire-foot">
+			<span><span data-wire-status-note>Connecting to NUGL.ai…</span><br>Headlines link directly to their original publishers. Dates are supplied by the feed. Market and digital-asset headlines are third-party news, not investment advice.</span>
+			<a class="text-button" href="/news/">Open the full wire</a>
+		</div>
+	</div>
+</section>
+	<script is:inline>
+		(() => {
+			const band = document.getElementById( 'wire' );
+			if ( ! band ) return;
+			const pills = [...band.querySelectorAll( '[data-wire-filter]' )];
+			if ( ! pills.length ) return;
+			const itemsEl = band.querySelector( '[data-feed-items]' );
+			const categoryOf = ( item ) => {
+				const raw = item.category || ( Array.isArray( item.categories ) ? item.categories[ 0 ] : '' ) || item.label || '';
+				return String( raw ).toLowerCase();
+			};
+			const apply = ( value ) => {
+				for ( const pill of pills ) {
+					const on = pill.getAttribute( 'data-wire-filter' ) === value;
+					pill.classList.toggle( 'active', on );
+					pill.setAttribute( 'aria-pressed', on ? 'true' : 'false' );
+				}
+				const all = itemsEl && itemsEl.__feedAll;
+				const render = itemsEl && itemsEl.__feedRender;
+				let visible = 0;
+				if ( Array.isArray( all ) && typeof render === 'function' ) {
+					// Filter the WHOLE list first, then slice/compose — the design's
+					// order (`k = items.filter(category)` then `k.slice(0, n)`). Filtering
+					// only the 12 rendered cards made a topic with few items look empty.
+					const list = value === 'all' ? all : all.filter( ( item ) => categoryOf( item ) === value );
+					visible = list.length;
+					render( list );
+				} else {
+					// Progressive enhancement: the island has not filled yet (or failed)
+					// — fall back to hiding among whatever cards exist.
+					for ( const card of band.querySelectorAll( '.feed-card' ) ) {
+						const match = value === 'all' || ( card.getAttribute( 'data-category' ) || '' ) === value;
+						card.hidden = ! match;
+						if ( match ) visible++;
+					}
+				}
+				const empty = band.querySelector( '[data-wire-filter-empty]' );
+				if ( empty ) empty.hidden = ! ( value !== 'all' && visible === 0 );
+			};
+			band.addEventListener( 'click', ( event ) => {
+				const pill = event.target.closest( '[data-wire-filter]' );
+				if ( pill ) apply( pill.getAttribute( 'data-wire-filter' ) );
+			} );
+
+			// Proposal 229 §8.22 — the world pills switch the band to a SEPARATE
+			// feed viewer (the front-pages track), not a wire filter. Choosing a wire
+			// topic pill again closes the viewer.
+			const viewers = [...document.querySelectorAll( '.frontpages-viewer' )];
+			const feedList = band.querySelector( '.feed-island' );
+			const liveState = band.querySelector( '.live-state' );
+			const wireFoot = band.querySelector( '.wire-foot' );
+			const setWorld = ( which ) => {
+				const worldPills = [...band.querySelectorAll( '[data-wire-world]' )];
+				for ( const wp of worldPills ) {
+					const on = wp.getAttribute( 'data-wire-world' ) === which;
+					wp.classList.toggle( 'active', on );
+					wp.setAttribute( 'aria-pressed', on ? 'true' : 'false' );
+				}
+				for ( const v of viewers ) v.hidden = which ? v.getAttribute( 'data-frontpages' ) !== which : true;
+				if ( feedList ) feedList.hidden = !! which;
+				if ( liveState ) liveState.hidden = !! which;
+				if ( wireFoot ) wireFoot.hidden = !! which;
+				const empty = band.querySelector( '[data-wire-filter-empty]' );
+				if ( empty ) empty.hidden = true;
+			};
+			band.addEventListener( 'click', ( event ) => {
+				const wp = event.target.closest( '[data-wire-world]' );
+				if ( ! wp ) return;
+				const which = wp.getAttribute( 'data-wire-world' );
+				const isOn = wp.classList.contains( 'active' );
+				setWorld( isOn ? '' : which );
+				if ( isOn ) apply( 'all' );
+			} );
+			// A wire topic pill leaves world mode so the filtered list is visible.
+			band.addEventListener( 'click', ( event ) => {
+				if ( event.target.closest( '[data-wire-filter]' ) ) {
+					for ( const wp of band.querySelectorAll( '[data-wire-world]' ) ) {
+						wp.classList.remove( 'active' );
+						wp.setAttribute( 'aria-pressed', 'false' );
+					}
+					for ( const v of viewers ) v.hidden = true;
+					if ( feedList ) feedList.hidden = false;
+					if ( liveState ) liveState.hidden = false;
+					if ( wireFoot ) wireFoot.hidden = false;
+				}
+			} );
+
+
+			// Proposal 229 §8.22 — the wire status ("Connected" / "Saved edition" /
+			// "Unavailable" / "Updating") + the manual refresh button. The island
+			// publishes its state as a bubbling 'feed:state' event; the refresh
+			// button calls the island's refetch hook.
+			const stateEl = band.querySelector( '[data-wire-status]' );
+			const stateLabel = band.querySelector( '[data-wire-status-label]' );
+			const noteEl = band.querySelector( '[data-wire-status-note]' );
+			const refreshBtn = band.querySelector( '[data-wire-refresh]' );
+			const LABELS = { updating: 'Updating', live: 'Connected', stale: 'Saved edition', unavailable: 'Unavailable', error: 'Unavailable' };
+			const relTime = ( iso ) => {
+				const t = Date.parse( iso || '' );
+				if ( ! t ) return '';
+				const mins = Math.round( ( Date.now() - t ) / 60000 );
+				if ( mins < 1 ) return 'just now';
+				if ( mins < 60 ) return Math.max( 1, mins ) + ' min ago';
+				if ( mins < 1440 ) return Math.round( mins / 60 ) + 'h ago';
+				return Math.round( mins / 1440 ) + 'd ago';
+			};
+			const showState = ( detail ) => {
+				const state = ( detail && detail.state ) || 'updating';
+				if ( stateEl ) {
+					stateEl.classList.toggle( 'live', state === 'live' || state === 'stale' );
+					stateEl.setAttribute( 'data-state', state );
+				}
+				if ( stateLabel ) stateLabel.textContent = LABELS[ state ] || 'Connecting';
+				if ( noteEl ) {
+					if ( state === 'live' || state === 'stale' ) {
+						const when = relTime( detail && detail.retrievedAt );
+						noteEl.textContent = ( state === 'stale' ? 'Last successful retrieval ' : 'Fetched ' ) + ( when || 'just now' ) + '. Refreshes every 5 minutes.';
+					} else if ( state === 'updating' ) {
+						noteEl.textContent = 'Updating the wire…';
+					} else {
+						noteEl.textContent = 'News wire temporarily unavailable.';
+					}
+				}
+				if ( refreshBtn ) {
+					const busy = state === 'updating';
+					refreshBtn.disabled = busy;
+					refreshBtn.setAttribute( 'aria-busy', busy ? 'true' : 'false' );
+				}
+			};
+			band.addEventListener( 'feed:state', ( event ) => showState( event.detail ) );
+			refreshBtn?.addEventListener( 'click', () => {
+				const itemsEl = band.querySelector( '[data-feed-items]' );
+				if ( itemsEl && typeof itemsEl.__feedRefresh === 'function' ) itemsEl.__feedRefresh();
+			} );
+		})();
+	</script>

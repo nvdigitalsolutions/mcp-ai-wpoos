@@ -45,13 +45,15 @@ import { renderApiProxyTs, renderFormsProxyTs, renderHealthTs, renderManagedGene
 import { MANAGE_BOOT_FILE, renderManageCredentialTs, renderManageGeneratedTs, renderManageLoginTs, renderManageLogoutTs, renderManageMeTs, renderManagePageTs, renderManageSessionTs, renderManageBootJs } from './manage-runtime.ts';
 import { resolveManageBundle, type ManageBundle } from './manage-bundle.ts';
 import { normalizeSiteMcp, siteMcpEnvNotes } from './site-mcp-config.ts';
+import { normalizeForgeFeeds } from './feeds.ts';
+import { renderFeedRouteTs, renderFeedPageRoute } from './feeds-runtime.ts';
 import { canonicalFontFamily } from '../templates/blog/src/lib/fonts.ts';
 import { providerFonts } from '../templates/blog/src/lib/font-providers.ts';
 import { renderSiteMcpBuildIntegration, renderSiteMcpBuildLib, renderSiteMcpBuildScript } from './site-mcp-runtime.ts';
 import { renderFrontController, renderGateRedirects, renderGateRuntime, renderGateStatic } from './gate-runtime.ts';
 import { offPublication, resolveGateConfig, writeGateManifest } from './gate-publish.ts';
 import { TURNSTILE_DIRECTIVES, TURNSTILE_ORIGIN, consentCategoryFor, cspDirectivesFor, isCookielessVendor } from './tracking.ts';
-import type { BandBoxFacts, BandGeometry, BandTypeFact, ForgeBandFacts, ForgeColorModes, ForgeContact, ForgeDesign, ForgeGeometry, ForgeRedirect, ForgeSection, ForgeSectionColumn, GatePublication, ResponsiveLength, SiteProfile, WpCollection } from './types.ts';
+import type { BandBoxFacts, BandGeometry, BandTypeFact, ForgeBandFacts, ForgeColorModes, ForgeContact, ForgeDesign, ForgeGeometry, ForgeHome, ForgeRedirect, ForgeSection, ForgeSectionColumn, GatePublication, ResponsiveLength, SiteProfile, WpCollection } from './types.ts';
 
 /** Package root (lib/..). */
 export const FORGE_ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -118,7 +120,7 @@ export const FORGE_LIB_FILES = [
  * profile declares is a WordPress CPT (portfolio, case-studies, …) and gets a
  * generated route pair instead.
  */
-export const CORE_COLLECTIONS = new Set<string>([ 'posts', 'pages', 'products' ]);
+export const CORE_COLLECTIONS = new Set<string>([ 'posts', 'pages', 'products', 'categories' ]);
 
 /** `case-studies` → `Case Studies` — the generated listing heading. */
 export function collectionTitle( slug: string ): string {
@@ -237,11 +239,25 @@ export interface ScaffoldOptions {
 	 */
 	contentDir?: string;
 	/**
-	 * A committed media snapshot (the output of `forge media-snapshot`) copied
+	* A committed media snapshot (the output of `forge media-snapshot`) copied
 	 * into `media-snapshot/` so the post-build localizer can replace a dead
 	 * origin derivative instead of dropping it.
 	 */
 	mediaDir?: string;
+	/**
+	 * A committed feed-snapshot directory (Proposal 223) — `<feed>.json` files
+	 * copied into `src/content/<name>.snapshot.json`. The route reads them as
+	 * its zero-state when no in-process copy exists (a cold start).
+	 */
+	feedSnapshotDir?: string;
+	/**
+	 * A committed PRODUCT snapshot directory (Proposal 229 §4.3) — a
+	 * `<slug>.snapshot.json` per `shopify` collection copied into
+	 * `src/content/<slug>.snapshot.json`. The shopify loader falls back to it
+	 * when the live `/products.json` is rate-limited or down, so a build never
+	 * degrades to an empty rail. Absent + no file = the rail’s empty state.
+	 */
+	productsSnapshotDir?: string;
 	/** Built-in template name ('blog') or a path to a template directory. */
 	template?: string;
 	/**
@@ -377,7 +393,26 @@ export interface ForgeManifest {
 		maxTotalMb?: number;
 		mode?: 'local' | 'proxy' | 'off';
 		snapshot?: boolean;
+		/** Proposal 223 — feed image hosts (a publisher CDN) for the astro allowlist. */
+		feedHosts?: string[];
 	};
+	/**
+	 * Live third-party feeds (Proposal 223) — emitted only when declared.
+	 * The manifest is the single source of truth the generated `/api/feed/<name>`
+	 * route and `verify --feeds` read. URLs are public; the envelope is an
+	 * allowlist of item keys, never credentials.
+	 */
+	feeds?: Array< {
+		name: string;
+		url: string;
+		ttl: number;
+		maxItems: number;
+		shape: 'envelope' | 'opaque';
+		fields?: string[];
+		topics?: string[];
+		imageHosts?: string[];
+		title?: string;
+	} >;
 	/**
 	 * Surface toggles (104 §4.3 preset output) — the template gates its
 	 * chrome on these (search/feed links, sitemap pointer, og:image).
@@ -435,6 +470,31 @@ export interface ForgeManifest {
 	 * manifest stays safe in a public repo.
 	 */
 	redirects?: ForgeRedirect[];
+	/**
+	 * URL-shape options (Proposal 223 §8b.8) — emitted only when the profile
+	 * opts into a non-default shape (so an existing manifest is byte-identical).
+	 */
+	routes?: {
+		/** Post detail URL shape: `id-slug` (default) or `flat` (`/<slug>/`). */
+		posts?: 'id-slug' | 'flat';
+		/** Proposal 227 §A: the archive index lives at `/latest/` (+ `/page/N/`). */
+		latest?: boolean;
+	};
+	/**
+	 * Editorial section landings (Proposal 223 §8b.10) — emitted only when the
+	 * profile declares them, so an existing manifest stays byte-identical.
+	 */
+	sections?: Array<{
+		slug: string;
+		category: string;
+		title?: string;
+		description?: string;
+	}>;
+	/**
+	 * The designed home (Proposal 226 §1.2) — emitted only when the profile
+	 * declares it, so an existing manifest stays byte-identical.
+	 */
+	home?: ForgeHome;
 	generatedAt: string;
 	collections: Array<{
 		slug: string;
@@ -832,7 +892,7 @@ function collectionRestBase( collection: WpCollection ): string {
  * rewrites `src/lib/managed.generated.ts` late in the sequence, and a
  * manifest hashed before that reports a phantom drift on every managed site.
  */
-async function writeGeneratedManifest( targetDir: string ): Promise<void> {
+async function writeGeneratedManifest( targetDir: string, feedNames: string[] = [] ): Promise< void > {
 	const generatedFiles = [
 		'src/styles/global.css',
 		'src/lib/design.generated.ts',
@@ -860,6 +920,8 @@ async function writeGeneratedManifest( targetDir: string ): Promise<void> {
 		'public/_headers',
 		// Proposal 165 — the publication verdict (generated, never hand-edited).
 		'gate.generated.json',
+		// Proposal 223 — one generated route per live feed (only when declared).
+		...( feedNames.length > 0 ? feedNames.map( ( name ) => `src/pages/api/feed/${ name }.ts` ) : [] ),
 	];
 	const files: Record<string, string> = {};
 	for ( const file of generatedFiles ) {
@@ -876,7 +938,7 @@ async function writeGeneratedManifest( targetDir: string ): Promise<void> {
 }
 
 function collectionLiteral(collection: WpCollection, indent = '\t'): string {
-	const fields = collection.fields.map((f) => tsString(f)).join(', ');
+	const fields = ( collection.fields ?? [] ).map((f) => tsString(f)).join(', ');
 	const lines = [
 		`${indent}slug: ${tsString(collection.slug)},`,
 		`${indent}restBase: ${tsString(collectionRestBase(collection))},`,
@@ -899,6 +961,9 @@ function collectionLiteral(collection: WpCollection, indent = '\t'): string {
 	}
 	if (collection.source) {
 		lines.push(`${indent}source: ${tsString(collection.source)},`);
+	}
+	if (collection.shopUrl) {
+		lines.push(`${indent}shopUrl: ${tsString(collection.shopUrl)},`);
 	}
 	if (collection.authMode) {
 		lines.push(`${indent}authMode: ${tsString(collection.authMode)},`);
@@ -986,7 +1051,7 @@ export function renderContentConfig(profile: SiteProfile): string {
 	block.push(`\t\t? { type: 'basic', username: import.meta.env.WP_WC_CONSUMER_KEY, password: import.meta.env.WP_WC_CONSUMER_SECRET }`);
 	block.push(`\t\t: undefined;`);
 	block.push('');
-	block.push(`const site: SiteProfile = { url: siteUrl, name: siteName, collections: [] };`);
+	block.push(`const site: SiteProfile = { url: siteUrl, name: siteName, collections: []${ profile.a11y ? `, a11y: ${ JSON.stringify( profile.a11y ) }` : '' } };`);
 	block.push('');
 	for (const collection of profile.collections) {
 		// The ECA collection is emitted from the preset's resolved form, never the
@@ -3471,6 +3536,10 @@ export function renderChromeGenerated( profile: SiteProfile ): string {
 		'	topbarInk?: string;',
 		'	logo?: { src?: string; alt?: string };',
 		'	tagline?: string;',
+		'	/** Proposal 229 — the tagline\u2019s emphasised second line (`<br><strong>`). */',
+		'	taglineEm?: string;',
+		'	/** Proposal 229 — the brand-mark suffix (NUGL\u2019s \u00ae). */',
+		'	brandMark?: string;',
 		'	nav?: Array<{ label: string; href: string }>;',
 		'	navStyle?: ForgeChromeStyle;',
 		'	navInk?: string;',
@@ -3535,7 +3604,7 @@ export function renderChromeGenerated( profile: SiteProfile ): string {
 		'\t * gutter and the brand mark\u2019s rendered height. `measure` is present only',
 		'\t * where the cap is binding. */',
 		'\t/** The header trailing controls: icon links and labelled CTA pills. */',
-		'\theaderActions?: Array<{ icon?: string; label?: string; href?: string; text?: string; fill?: string; ink?: string; hideMobile?: boolean; style?: { padding?: string; radius?: string; size?: string; weight?: string; transform?: string; letterSpacing?: string } }>;',
+		'	headerActions?: Array<{ icon?: string; label?: string; href?: string; text?: string; fill?: string; ink?: string; hideMobile?: boolean; action?: \'search\' | \'saved\' | \'cart\' | \'brief\'; variant?: \'black\' | \'outline\' | \'icon\'; style?: { padding?: string; radius?: string; size?: string; weight?: string; transform?: string; letterSpacing?: string } }>;',
 		'\tgeometry?: {',
 		"\t\twide?: { measure?: number; padX?: number; logoHeight?: string; logoAlign?: 'start' | 'center' | 'end' };",
 		"\t\tdesktop?: { measure?: number; padX?: number; logoHeight?: string; logoAlign?: 'start' | 'center' | 'end' };",
@@ -3628,6 +3697,12 @@ export function renderChromeGenerated( profile: SiteProfile ): string {
 	}
 	if ( chrome.tagline ) {
 		entry.push( `tagline: ${ tsString( chrome.tagline ) }` );
+	}
+	if ( chrome.taglineEm ) {
+		entry.push( `taglineEm: ${ tsString( chrome.taglineEm ) }` );
+	}
+	if ( chrome.brandMark ) {
+		entry.push( `brandMark: ${ tsString( chrome.brandMark ) }` );
 	}
 	if ( chrome.nav && chrome.nav.length > 0 ) {
 		entry.push(
@@ -3731,6 +3806,13 @@ export function renderChromeGenerated( profile: SiteProfile ): string {
 			// The source hides its conversion pills on phones.
 			if ( ( action as { hideMobile?: boolean } ).hideMobile ) {
 				parts.push( 'hideMobile: true' );
+			}
+			// Proposal 229 — a no-href client action (search/saved/cart/brief).
+			if ( ( action as { action?: string } ).action ) {
+				parts.push( `action: ${ tsString( ( action as { action?: string } ).action as string ) }` );
+			}
+			if ( ( action as { variant?: string } ).variant ) {
+				parts.push( `variant: ${ tsString( ( action as { variant?: string } ).variant as string ) }` );
 			}
 			return `{ ${ parts.join( ', ' ) } }`;
 		} );
@@ -4104,13 +4186,25 @@ export function renderTrackingHeaders( profile: SiteProfile ): string | undefine
 	const tracking = profile.tracking;
 	const turnstile = Boolean( profile.forms?.turnstile?.siteKey );
 	const anyTracker = Boolean( tracking?.trackers.some( ( tracker ) => tracker.enabled ) );
+	// Proposal 223 — a feed's item images live on publisher CDNs, which are not
+	// traffic vendors; they need an explicit `img-src` entry. Derived from the
+	// profile's feeds (already validated hostnames).
+	const feedImageHosts = ( profile.feeds ?? [] )
+		.flatMap( ( feed ) => feed.imageHosts ?? [] )
+		.map( ( host ) => String( host ).trim().toLowerCase() )
+		.filter( ( host ) => host !== '' && ! /[/:]/.test( host ) );
 	// A widget needs its origin allowed even on a site with no analytics —
 	// otherwise the first enforcing policy silently kills the contact form.
-	if ( ! anyTracker && ! turnstile ) {
+	if ( ! anyTracker && ! turnstile && feedImageHosts.length === 0 ) {
 		return undefined;
 	}
 	const origin = originOf( profile.url );
 	const directives = cspDirectivesFor( tracking?.trackers ?? [], origin ? [ origin ] : [] );
+	for ( const host of new Set( feedImageHosts ) ) {
+		if ( ! directives[ 'img-src' ].includes( host ) ) {
+			directives[ 'img-src' ].push( host );
+		}
+	}
 	if ( turnstile ) {
 		for ( const directive of TURNSTILE_DIRECTIVES ) {
 			if ( ! directives[ directive ].includes( TURNSTILE_ORIGIN ) ) {
@@ -5258,10 +5352,87 @@ async function scaffoldProject(
 	if ( ! /^[A-Z]{3}$/.test( commerceCurrency ) ) {
 		throw new Error( 'commerce.currency must be a three-letter ISO-4217 code (e.g. USD).' );
 	}
+
+	// Proposal 223 — live third-party feeds. A feed is a runtime read path, so
+	// it exists only on the managed tier. Validate BEFORE any write: a
+	// half-scaffolded project with a feed route that cannot fetch is worse than
+	// an error, and an unchecked URL would let an operator profile point the
+	// runtime at an arbitrary host.
+	const feeds = normalizeForgeFeeds( profile, managed, {
+		allowLoopback: process.env.NVOOS_FORGE_ALLOW_LOOPBACK === '1',
+	} );
 	const commerceSupport = profile.commerce?.supportUrl;
 	if ( commerceSupport !== undefined && ( ! commerceSupport.startsWith( '/' ) || commerceSupport.startsWith( '//' ) ) ) {
 		throw new Error( 'commerce.supportUrl must be a site-relative path starting with "/" (e.g. /contact/).' );
 	}
+	// Proposal 223 §8b.10 — the editorial section landings `/section/<slug>/`.
+	// Normalized once: slugs must be URL-safe, the category is required.
+	const declaredSections = ( profile.sections ?? [] )
+		.filter( ( section ) => section && typeof section.slug === 'string' && typeof section.category === 'string' )
+		.map( ( section ) => ( {
+			slug: String( section.slug ).trim().replace( /^\/+|\/+$/g, '' ),
+			category: String( section.category ).trim(),
+			...( section.title ? { title: String( section.title ) } : {} ),
+			...( section.description ? { description: String( section.description ) } : {} ),
+			...( typeof section.leadCount === 'number' && Number.isFinite( section.leadCount ) && section.leadCount > 0
+				? { leadCount: Math.trunc( section.leadCount ) }
+				: {} ),
+			...( Array.isArray( section.categories ) && section.categories.length > 0
+				? { categories: section.categories.map( String ) }
+				: {} ),
+		} ) )
+		.filter( ( section ) => section.slug.length > 0 && section.category.length > 0 );
+	// A section landing shares the root namespace with pages and flat posts; a
+	// collision would silently drop one document (same rule as flat post routes).
+	const RESERVED_SECTION_SLUGS = new Set( [ 'index', 'posts', 'products', 'search', '404', 'sitemap', 'feed', 'redirects', 'og', 'api', 'media', 'section' ] );
+	for ( const section of declaredSections ) {
+		if ( RESERVED_SECTION_SLUGS.has( section.slug.toLowerCase() ) ) {
+			throw new Error( `sections: the landing slug "${ section.slug }" is reserved (a template route).` );
+		}
+	}
+	// Proposal 226 §1.2 — the designed home. Optional and byte-compatible when
+	// absent: the manifest only carries `home` (and `index.astro` only renders
+	// the composition) when the profile declares it. A feed band must reference
+	// a declared feed — a dangling name would render a permanently empty band,
+	// so it fails the scaffold instead of shipping silently.
+	const declaredHome: ForgeHome | undefined = ( () => {
+		const raw = profile.home;
+		if ( ! raw || typeof raw.layout !== 'string' || raw.layout.trim() === '' ) {
+			return undefined;
+		}
+		const layout = raw.layout.trim();
+		const feedNames = new Set( feeds.map( ( feed ) => feed.name ) );
+		const band = ( name: 'cover' | 'wire' ): { source: 'feed'; name: string } | undefined => {
+			const entry = raw[ name ];
+			if ( ! entry ) {
+				return undefined;
+			}
+			const feedName = String( entry.name ?? '' ).trim();
+			if ( entry.source !== 'feed' || feedName === '' ) {
+				throw new Error( `home.${ name }: expected { source: "feed", name: "<declared feed>" }.` );
+			}
+			if ( ! feedNames.has( feedName ) ) {
+				throw new Error( `home.${ name }: "${ feedName }" is not a declared feed (add it to feeds[] or fix the name).` );
+			}
+			return { source: 'feed', name: feedName };
+		};
+		const cover = band( 'cover' );
+		const wire = band( 'wire' );
+		const rawArchive = raw.archive;
+		const archive = rawArchive
+			? {
+					source: 'posts' as const,
+					...( rawArchive.limit !== undefined ? { limit: Math.max( 1, Math.floor( Number( rawArchive.limit ) ) || 0 ) } : {} ),
+					...( rawArchive.title ? { title: String( rawArchive.title ) } : {} ),
+			  }
+			: undefined;
+		return {
+			layout,
+			...( cover ? { cover } : {} ),
+			...( wire ? { wire } : {} ),
+			...( archive ? { archive } : {} ),
+		};
+	} )();
 	// Resolved inside the managed block below; hoisted because the manifest (§4)
 	// records its fingerprints after every generated write has landed.
 	let manageBundle: ManageBundle | undefined;
@@ -5667,6 +5838,21 @@ async function scaffoldProject(
 	if (!hasProducts) {
 		await rm(path.join(targetDir, 'src', 'pages', 'products'), { recursive: true, force: true });
 	}
+	const hasCategories = profile.collections.some((c) => c.slug === 'categories');
+	if (!hasCategories) {
+		await rm(path.join(targetDir, 'src', 'pages', 'category'), { recursive: true, force: true });
+	}
+	// Proposal 227 §A — the archive index at `/latest/` is a profile opt-in
+	// (`routes.latest: true`): the template ships the route, pruned otherwise.
+	// With it on, the old `/posts/` index route is removed and a one-hop
+	// `/posts/` -> `/latest/` redirect is emitted (redirects.json), so the
+	// design's URL is the canonical one and there are never two indexes.
+	const latestIndex = profile.routes?.latest === true;
+	if ( ! latestIndex ) {
+		await rm( path.join( targetDir, 'src', 'pages', 'latest' ), { recursive: true, force: true } );
+	} else {
+		await rm( path.join( targetDir, 'src', 'pages', 'posts', 'index.astro' ), { force: true } );
+	}
 
 	// 3c-2. EXTRA collections — an arbitrary WordPress CPT (e.g. `portfolio`).
 	//       `renderContentConfig` already defines a collection for every profile
@@ -5751,6 +5937,12 @@ async function scaffoldProject(
 	if (!surfaces.feed) {
 		await rm(path.join(targetDir, 'src', 'pages', 'feed.xml.ts'), { force: true });
 	}
+	// Proposal 223 §8b.10 — the section landing route ships in the template and
+	// is pruned when the profile declares no sections (same pattern as the
+	// surface routes above).
+	if ( declaredSections.length === 0 ) {
+		await rm(path.join(targetDir, 'src', 'pages', 'section'), { recursive: true, force: true });
+	}
 	if (!surfaces.sitemap) {
 		await rm(path.join(targetDir, 'src', 'pages', 'sitemap.xml.ts'), { force: true });
 	}
@@ -5803,10 +5995,15 @@ async function scaffoldProject(
 	// 3e. Render-mode config rewrite (104 Q4) — server output + the node
 	//     adapter only in ssr mode; the static config is untouched. Skipped
 	//     when the template carries no config (the builtin test fixture).
-	//     A profile with `gatePublish` gets the FRONT CONTROLLER (Proposal 165):
-	//     middleware mode leaves no listener of its own, so `server.js` can gate
-	//     before the router and still serve dist/client.
-	const frontController = managed && ( Boolean( profile.gatePublish ) || siteMcp.enabled );
+	//     EVERY managed site gets the FRONT CONTROLLER (Proposal 165): middleware
+	//     mode leaves no listener of its own, so `server.js` composes the
+	//     gate → redirects → MCP → statics → Astro handler order. The redirect
+	//     stage is a URL CONTRACT, not an opt-in — a managed site with no
+	//     `gatePublish`/`siteMcp` still promises its redirect map (the `/posts/ →
+	//     /latest/` row and every legacy URL) and answered 404 without it. The
+	//     gate no-ops when its mode is `off` and the MCP bundle is absent unless
+	//     `deploy.mcp` is on, so both stages are safe for a non-opted site.
+	const frontController = managed;
 	const astroConfigPath = path.join(targetDir, 'astro.config.mjs');
 	try {
 		await writeFile(astroConfigPath, renderAstroConfig(await readFile(astroConfigPath, 'utf8'), render, managed, frontController, siteMcp.enabled, commerceOnSite), 'utf8');
@@ -5969,6 +6166,72 @@ async function scaffoldProject(
 		// does the CMS say?" without shell access to the running app
 		// (2026-11-26 — the only copy of the real upstream error was in PM2 stdout).
 		await writeFile(path.join(targetDir, 'src', 'pages', 'api', 'health.ts'), renderHealthTs(), 'utf8');
+		// Proposal 223 — one runtime route per declared live feed. Only present on
+		// the managed tier (the assert above is what guarantees `feeds` is empty
+		// on a static profile).
+		if ( feeds.length > 0 ) {
+			await mkdir( path.join( targetDir, 'src', 'pages', 'api', 'feed' ), { recursive: true } );
+			for ( const feed of feeds ) {
+				await writeFile(
+					path.join( targetDir, 'src', 'pages', 'api', 'feed', `${ feed.name }.ts` ),
+					renderFeedRouteTs( feed ),
+					'utf8'
+				);
+				// `render: 'ssr'` — emit the /feeds/<name>/ page that server-fetches
+				// the route (the feed is visible to crawlers; the island is default).
+				if ( feed.render === 'ssr' ) {
+					await mkdir( path.join( targetDir, 'src', 'pages', 'feeds', feed.name ), { recursive: true } );
+					await writeFile(
+						path.join( targetDir, 'src', 'pages', 'feeds', feed.name, 'index.astro' ),
+						renderFeedPageRoute( feed ),
+						'utf8'
+					);
+				}
+			}
+		}
+		// Proposal 223 — the committed snapshot (a `<feed>.json` per snapshot feed)
+		// becomes the route's zero-state at `src/content/<name>.snapshot.json`.
+		// The build never fetches the upstream; the operator commits the copy.
+		if ( options.feedSnapshotDir ) {
+			const feedSnapRoot = path.resolve( options.feedSnapshotDir );
+			const snapshotFeeds = feeds.filter( ( feed ) => feed.snapshot === true );
+			if ( snapshotFeeds.length > 0 ) {
+				await mkdir( path.join( targetDir, 'src', 'content' ), { recursive: true } );
+				for ( const feed of snapshotFeeds ) {
+					const source = path.join( feedSnapRoot, `${ feed.name }.json` );
+					const raw = existsSync( source ) ? await readFile( source, 'utf8' ) : null;
+					if ( raw === null ) {
+						throw new Error(
+							`feeds[${ feed.name }].snapshot: true needs a committed snapshot at ${ source } — commit the projected items, or drop the flag.`
+						);
+					}
+					await writeFile(
+						path.join( targetDir, 'src', 'content', `${ feed.name }.snapshot.json` ),
+						raw.endsWith( '\n' ) ? raw : `${ raw }\n`,
+						'utf8'
+					);
+				}
+			}
+		}
+		// Proposal 229 §4.3 — the committed product snapshot (`<slug>.snapshot.json`)
+		// is the shopify loader's fallback when the live /products.json is
+		// rate-limited/down. Copied when the directory holds a file for the slug.
+		const shopifyCollections = profile.collections.filter((collection) => collection.source === 'shopify');
+		if (options.productsSnapshotDir && shopifyCollections.length > 0) {
+			const productSnapRoot = path.resolve(options.productsSnapshotDir);
+			await mkdir(path.join(targetDir, 'src', 'content'), { recursive: true });
+			for (const collection of shopifyCollections) {
+				const source = path.join(productSnapRoot, `${collection.slug}.json`);
+				if (existsSync(source)) {
+					const raw = await readFile(source, 'utf8');
+					await writeFile(
+						path.join(targetDir, 'src', 'content', `${collection.slug}.snapshot.json`),
+						raw.endsWith('\n') ? raw : `${raw}\n`,
+						'utf8'
+					);
+				}
+			}
+		}
 		// Proposal 135 Phase 5 — the preview exchange + the draft-aware page.
 		// `/manage` mints the token on the CMS; this route only transports it
 		// into a host-only cookie and redirects to /preview/<slug>/.
@@ -6070,7 +6333,7 @@ async function scaffoldProject(
 	//     scripts/check-generated.mjs re-hashes on `npm run check` and fails on
 	//     hand-edits or stale scaffolds.
 	try {
-		await writeGeneratedManifest(targetDir);
+		await writeGeneratedManifest(targetDir, feeds.map( ( feed ) => feed.name ));
 	} catch {
 		// No design module in the template — nothing to manifest.
 	}
@@ -6172,21 +6435,38 @@ async function scaffoldProject(
 		: {} ),
 	// Proposal 139 — the media policy, emitted only when the profile sets
 		// one: an absent block IS the default (CMS host, localization on).
-		...( profile.media
+		// Proposal 223 — feed image hosts join the allowlist here (a publisher
+		// CDN is a remote image host); they may declare the block even when the
+		// profile has no `media` block of its own.
+		...( profile.media || feeds.some( ( feed ) => feed.imageHosts )
 			? {
 					media: {
-						...( profile.media.hosts && profile.media.hosts.length > 0
+						...( profile.media?.hosts && profile.media.hosts.length > 0
 							? { hosts: profile.media.hosts }
 							: {} ),
-						...( profile.media.localize !== undefined ? { localize: profile.media.localize } : {} ),
-						...( profile.media.maxFileMb !== undefined ? { maxFileMb: profile.media.maxFileMb } : {} ),
-						...( profile.media.maxTotalMb !== undefined
+						...( profile.media?.localize !== undefined ? { localize: profile.media.localize } : {} ),
+						...( profile.media?.maxFileMb !== undefined ? { maxFileMb: profile.media.maxFileMb } : {} ),
+						...( profile.media?.maxTotalMb !== undefined
 							? { maxTotalMb: profile.media.maxTotalMb }
 							: {} ),
-						...( profile.media.mode !== undefined ? { mode: profile.media.mode } : {} ),
-						...( profile.media.snapshot !== undefined ? { snapshot: profile.media.snapshot } : {} ),
+						...( profile.media?.mode !== undefined ? { mode: profile.media.mode } : {} ),
+						...( profile.media?.snapshot !== undefined ? { snapshot: profile.media.snapshot } : {} ),
+						...( feeds.some( ( feed ) => feed.imageHosts )
+							? {
+									feedHosts: Array.from(
+										new Set( feeds.flatMap( ( feed ) => feed.imageHosts ?? [] ) )
+									),
+							  }
+							: {} ),
 					},
 			  }
+			: {} ),
+		// Proposal 226 §1.3 / §8.33 — the contributors page list. Emitted only when
+		// the profile declares one (byte-identical otherwise): the design's own
+		// contributors page body carries the people, while the source blocks the
+		// users endpoint so post authors are empty.
+		...( profile.contributors && profile.contributors.length > 0
+			? { contributors: profile.contributors }
 			: {} ),
 		// Issue #7549 — a theme-injected contact band cannot come from content;
 		// the profile declares its copy so the front page can render `#contact`.
@@ -6194,6 +6474,47 @@ async function scaffoldProject(
 		// `/help/`), so the contact band is derived from them rather than copied
 		// into a second list that drifts. An explicit `contact` block still wins.
 		...( contactBlock ? { contact: contactBlock } : {} ),
+		// Proposal 223 — live third-party feeds. Emitted only when declared; a
+		// feed URL is public and never carries a secret (the envelope holds an
+		// allowlist of item keys, not credentials). The manifest is the single
+		// source of truth the generated route + `verify --feeds` read.
+		...( feeds.length > 0
+			? {
+					feeds: feeds.map( ( feed ) => ( {
+						name: feed.name,
+						url: feed.url,
+						ttl: feed.ttl,
+						maxItems: feed.maxItems,
+						shape: feed.shape,
+						...( feed.fields ? { fields: feed.fields } : {} ),
+						...( feed.topics ? { topics: feed.topics } : {} ),
+						...( feed.imageHosts ? { imageHosts: feed.imageHosts } : {} ),
+						...( feed.title ? { title: feed.title } : {} ),
+					} ) ),
+			  }
+			: {} ),
+		// Proposal 223 §8b.8 — URL-shape options. Emitted only when the profile
+		// opts into a non-default shape, so every existing manifest is unchanged.
+		...( profile.routes?.posts === 'flat' || profile.routes?.latest === true
+			? {
+					routes: {
+						...( profile.routes?.posts === 'flat' ? { posts: 'flat' as const } : {} ),
+						...( profile.routes?.latest === true ? { latest: true } : {} ),
+					},
+			  }
+			: {} ),
+		// Proposal 223 §8b.10 — editorial section landings, emitted only when
+		// the profile declares them (byte-identical otherwise).
+		...( declaredSections.length > 0 ? { sections: declaredSections } : {} ),
+		// Proposal 226 §1.2 — the designed home, emitted only when declared
+		// (byte-identical otherwise).
+		...( declaredHome ? { home: declaredHome } : {} ),
+		// Proposal 228 — the visual-review block (expected bands / viewports /
+		// motion), emitted only when declared (byte-identical otherwise).
+		...( profile.review ? { review: profile.review } : {} ),
+		// Proposal 230 §2 — the visual contract (padding/gap/radius/overlay/z-index
+		// catalogue). Emitted only when declared (byte-identical otherwise).
+		...( profile.parity ? { parity: profile.parity } : {} ),
 		surfaces,
 		render,
 		// Always emitted (139): the media pass reads it to choose between

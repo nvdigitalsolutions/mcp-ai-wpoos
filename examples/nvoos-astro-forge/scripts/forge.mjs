@@ -51,7 +51,7 @@ import { composeReport } from '../lib/composition.ts';
 import { auditRendered } from '../lib/rendered-audit.ts';
 import { applyInkRepairs, planInkRepairs } from '../lib/ink-fix.ts';
 import { detectLocalModel, extractFromHtml, llmFindings, reviewContent, reviewWithLocalModel } from '../lib/content-review.ts';
-import { isMaterializedContent, resolveContentDir, resolveMediaDir } from '../lib/content-source.ts';
+import { isMaterializedContent, resolveContentDir, resolveMediaDir, resolveFeedSnapshotDir } from '../lib/content-source.ts';
 import { computeLock, describeLock, isLocked, lockDrift, readLock, removeLock, writeLock } from '../lib/lock.ts';
 import { DEPLOY_RUNTIMES, emitDeployConfig, resolveBuildEnv, resolveRuntime, resolveSiteUrl } from '../lib/deploy-config.ts';
 import { analyzeSite, mergeProfileDraft, profileFromDiscovery, renderReport } from '../lib/discovery.ts';
@@ -95,9 +95,16 @@ import { accentFamilyOf, auditTokenBlock, mergeTokens, REGEN_MODULES, regenGener
 import { auditSeo, scanSeoHtml } from '../lib/seo-audit.ts';
 import { analyzeTracking, mergeTrackingDraft, renderTrackingReport, trackingFromReport } from '../lib/tracking.ts';
 import { auditTracking } from '../lib/tracking-audit.ts';
+import { auditFeeds } from '../lib/feed-audit.ts';
 import { SitesStore } from '../lib/sites.ts';
 import { maskSecret, Vault } from '../lib/vault.ts';
 import { COMPARE_PROMPT, resolveVisionConfig, visionCompare } from '../lib/vision.ts';
+import { runReview } from '../lib/review-run.ts';
+import { runParityGate, checkParity, measureParity, reportOk } from '../lib/parity-contract.ts';
+import { runParityLoop, measureBandSsim, passScore } from '../lib/parity-loop.ts';
+import { buildTriage } from '../lib/parity-triage.ts';
+import { classSetFindings, diffRenderedClassSets } from '../lib/class-set-diff.ts';
+import { namedDefects, regressions } from '../lib/review.ts';
 import { extractWireframes } from '../lib/wireframes.ts';
 import { learnVocabulary } from '../lib/vocabulary.ts';
 import { setupWizard } from '../lib/wizard.ts';
@@ -1726,12 +1733,18 @@ async function runScaffold( profileRef, options ) {
 	applyMeasuredChromeSize( profile.design?.chrome, profile.design?.chrome?.geometry );
 
 	if ( options.check ) {
+		await assertFlatPostRoutes( profile );
 		const clean = await checkProfile( profile );
 		console.log( clean ? 'All collections fit within their page caps.' : 'Some collections exceed their caps — raise maxPages in the profile.' );
 		// Graceful exit — see the analyze branch (Windows libuv teardown).
 		process.exitCode = clean ? 0 : 1;
 		return;
 	}
+
+	// The flat-post namespace guard (Proposal 223 §8b.8) runs BEFORE the
+	// scaffold: a flat slug that collides with a page or a template route would
+	// otherwise publish one document and drop the other.
+	await assertFlatPostRoutes( profile );
 
 	// scaffold() applies the preset's collection profile + surface toggles.
 	// The profile reference doubles as the report's site slug
@@ -1761,6 +1774,30 @@ async function runScaffold( profileRef, options ) {
 			profilePath: profilePathOf( profileRef ),
 			explicit: options.mediaSnapshot,
 		} );
+	// Proposal 223 — a committed feed snapshot (`sites/<name>.feeds/`) resolves
+	// the same way: any feed with `snapshot: true` derives it from the profile
+	// path unless `--feed-snapshot` overrides.
+	const feedSnapshotDirFor = () =>
+		resolveFeedSnapshotDir( {
+			feeds: profile.feeds,
+			profilePath: profilePathOf( profileRef ),
+			explicit: options.feedSnapshot,
+		} );
+	// Proposal 229 §4.3 — a committed product snapshot (`sites/<name>.products/`)
+	// is the shopify loader's fallback when the live /products.json is
+	// rate-limited. Derived from the profile path unless `--products-snapshot`
+	// overrides; copied only when a shopify collection is declared.
+	const productsSnapshotDirFor = () => {
+		if ( options.productsSnapshot ) {
+			return options.productsSnapshot;
+		}
+		const hasShopify = ( profile.collections ?? [] ).some( ( collection ) => collection.source === 'shopify' );
+		if ( ! hasShopify ) {
+			return undefined;
+		}
+		const profilePath = profilePathOf( profileRef );
+		return profilePath ? profilePath.replace( /\.json$/, '.products' ) : undefined;
+	};
 	// Proposal 165 — resolve the CMS's publication state into the artifact.
 	// Offline unless the profile opted in (`gatePublish`) or `--gate` was given;
 	// a bridge failure publishes the real site rather than blocking a build.
@@ -1794,6 +1831,8 @@ async function runScaffold( profileRef, options ) {
 		unlock: options.unlock === true,
 		contentDir: contentDirFor(),
 		mediaDir: mediaDirFor(),
+		feedSnapshotDir: feedSnapshotDirFor(),
+		productsSnapshotDir: productsSnapshotDirFor(),
 		siteSlug,
 		gate,
 	} );
@@ -1870,6 +1909,76 @@ async function checkProfile( profile ) {
 		}
 	}
 	return clean;
+}
+
+/**
+ * Fetch one collection's slugs (the flat-post collision guard only needs the
+ * slug list, not the documents).
+ *
+ * @param {object} client  The WpClient.
+ * @param {object} collection The profile collection (restBase + exclude).
+ * @returns {Promise<string[]>} Slugs.
+ */
+async function fetchCollectionSlugs( client, collection ) {
+	const perPage = collection.perPage ?? 100;
+	const maxPages = collection.maxPages ?? 50;
+	const excluded = new Set( collection.exclude ?? [] );
+	const slugs = [];
+	for ( let page = 1; page <= maxPages; page++ ) {
+		const { body } = await client.get( collection.restBase, {
+			page: String( page ),
+			per_page: String( perPage ),
+			_fields: 'slug',
+		} );
+		if ( ! Array.isArray( body ) || body.length === 0 ) {
+			break;
+		}
+		for ( const entry of body ) {
+			if ( entry && entry.slug && ! excluded.has( String( entry.slug ) ) ) {
+				slugs.push( String( entry.slug ) );
+			}
+		}
+		if ( body.length < perPage ) {
+			break;
+		}
+	}
+	return slugs;
+}
+
+/**
+ * The flat-post namespace guard (Proposal 223 §8b.8).
+ *
+ * `routes.posts: "flat"` puts every post at `/<slug>/`, sharing the root
+ * namespace with pages and the template's own routes. Astro's default
+ * conflict behaviour silently drops one document, so refuse the profile up
+ * front with the FULL collision list (the directory precedent). No-op for the
+ * default `id-slug` shape.
+ */
+async function assertFlatPostRoutes( profile ) {
+	if ( profile.routes?.posts !== 'flat' ) {
+		const problems = profile.routes && profile.routes.posts !== undefined && profile.routes.posts !== 'id-slug' ? [ 'routes.posts must be "id-slug" or "flat"' ] : [];
+		if ( problems.length > 0 ) {
+			console.error( `site.json routes block: ${ problems.join( '; ' ) }` );
+			process.exit( 1 );
+		}
+		return;
+	}
+	const { flatPostCollisions } = await import( '../lib/post-routes.ts' );
+	const client = WpClient.fromProfile( profile );
+	const posts = profile.collections.find( ( c ) => c.slug === 'posts' );
+	const pages = profile.collections.find( ( c ) => c.slug === 'pages' );
+	const postSlugs = posts ? await fetchCollectionSlugs( client, posts ) : [];
+	const pageSlugs = pages ? await fetchCollectionSlugs( client, pages ) : [];
+	const collisions = flatPostCollisions( postSlugs, pageSlugs, 'flat' );
+	if ( collisions.length > 0 ) {
+		console.error(
+			`\u2717 routes.posts: "flat" puts post URLs in the root namespace and ${ collisions.length } slug(s) collide:\n  ` +
+				collisions.map( ( c ) => `/${ c.slug }/ (${ c.kind })` ).join( '\n  ' ) +
+				'\nRename the page/route, or exclude the post from the flat set.'
+		);
+		process.exit( 1 );
+	}
+	console.log( `\u2713 routes.posts: "flat" — ${ postSlugs.length } post slug(s), no page/route collision.` );
 }
 
 /** Emit the deploy pipeline into a scaffolded target (no network, no token). */
@@ -2346,6 +2455,70 @@ async function readBuiltHeaders( target ) {
 	return undefined;
 }
 
+/** The Proposal 223 gate — the feed route answers, the origin never leaks, image hosts. */
+async function runFeedsVerify( profile, options ) {
+	const builtHtml = await readBuiltHtml( options.target );
+	const pages = builtHtml ? [ builtHtml ] : [];
+	const sitemap = await readFile( join( options.target, 'dist', 'sitemap.xml' ), 'utf8' ).catch( () => undefined );
+	const llms = await readFile( join( options.target, 'dist', 'llms.txt' ), 'utf8' ).catch( () => undefined );
+	// The route-answers + cache-header probes need a served build; with no
+	// --serve URL those checks are SKIPPED (never passed).
+	const serveBase = options.serve ? String( options.serve ).replace( /\/+$/, '' ) : '';
+	const findings = await auditFeeds( profile.feeds, pages, {
+		sitemap,
+		llms,
+		// A utility/partner link in the chrome is navigation, not a feed read —
+		// its origin is exempt from the upstream leak check.
+		allowedLinkOrigins: ( profile.design?.chrome?.utilityLinks ?? [] )
+			.map( ( link ) => {
+				try {
+					return new URL( link?.href ).origin;
+				} catch {
+					return '';
+				}
+			} )
+			.filter( Boolean ),
+		...( serveBase
+			? {
+					routeStatus: async ( name ) => {
+						try {
+							const response = await fetch( `${ serveBase }/api/feed/${ name }` );
+							return response.status;
+						} catch {
+							return 0;
+						}
+					},
+					cacheControl: async ( name ) => {
+						try {
+							const response = await fetch( `${ serveBase }/api/feed/${ name }` );
+							return response.headers.get( 'cache-control' );
+						} catch {
+							return null;
+						}
+					},
+			  }
+			: {} ),
+	} );
+	const failures = findings.filter( ( finding ) => finding.severity === 'fail' );
+	const warnings = findings.filter( ( finding ) => finding.severity === 'warn' );
+	if ( findings.length === 0 ) {
+		console.log( '\u2713 Feeds: declared, non-leaking, allowlisted.' );
+	}
+	for ( const finding of failures ) {
+		console.warn( `\u2717 Feeds [${ finding.code }]: ${ finding.message }` );
+	}
+	for ( const finding of warnings ) {
+		console.log( `\u26a0 Feeds [${ finding.code }]: ${ finding.message }` );
+	}
+	if ( failures.length > 0 ) {
+		process.exitCode = 1;
+	}
+	return {
+		status: failures.length > 0 ? 'fail' : warnings.length > 0 ? 'warn' : 'pass',
+		note: `${ failures.length } fail, ${ warnings.length } warn`,
+	};
+}
+
 /** The Proposal 130 gate — consent ordering, verification, ownership, CSP. */
 function runTrackingVerify( profile, html, options, headers ) {
 	if ( ! profile.tracking ) {
@@ -2653,6 +2826,7 @@ const GATE_ORDER = [
 	'pixel parity',
 	'pixel regression',
 	'visual parity',
+	'parity contract',
 ];
 
 const GATE_MARK = { pass: '\u2713', warn: '\u26a0', fail: '\u2717', skip: '\u2013', na: '\u00b7', advisory: '\u2139' };
@@ -2966,6 +3140,7 @@ async function runVerify( profileRef, options ) {
 	if ( options.all || ! options.minimal ) {
 		options.tracking = true;
 		options.seo = true;
+		options.feeds = true;
 		options.text = true;
 		options.colors = true;
 		options.geometry = true;
@@ -3360,7 +3535,17 @@ async function runVerify( profileRef, options ) {
 					);
 				}
 				if ( audit.warnings.length > 0 ) {
+					// Name each advisory note on the console (capped like errors): a
+					// designed page can ship with no <h1> or a heading skip and the
+					// gate still PASSES, so a bare count buries the very defect a
+					// developer can fix in one line. The JSON report keeps the full list.
 					console.log( `  \u26a0 ${ audit.warnings.length } advisory note(s); see ${ reportPath }` );
+					for ( const line of audit.warnings.slice( 0, limit ) ) {
+						console.log( `    \u26a0 ${ line }` );
+					}
+					if ( audit.warnings.length > limit ) {
+						console.log( `    \u2026 ${ audit.warnings.length - limit } more advisory note(s); see ${ reportPath }` );
+					}
 				}
 				record(
 					'page structure',
@@ -3392,7 +3577,7 @@ async function runVerify( profileRef, options ) {
 		if ( 'error' in store ) {
 			record( 'route keys', 'skip', store.error );
 		} else {
-			const report = findRouteKeyConflicts( store.root, profile.collections ?? [] );
+			const report = findRouteKeyConflicts( store.root, profile.collections ?? [], profile.routes );
 			if ( report.conflicts.length === 0 ) {
 				console.log(
 					`\u2713 Route keys: ${ report.entries } entr(ies) across ${ report.collections.length } collection(s) \u2014 every URL is claimed once.`
@@ -3812,6 +3997,70 @@ function readBuiltStyles( target ) {
 	if ( options.tracking && indexHtml ) {
 		const tracking = runTrackingVerify( profile, indexHtml, options, await readBuiltHeaders( options.target ) );
 		record( 'tracking', tracking.status, tracking.note );
+	}
+
+	// Feeds (223): no upstream origin in HTML, allowlisted image hosts, the
+	// route answers with RFC 5861 cache headers, the feed is not a collection.
+	if ( profile.feeds && profile.feeds.length > 0 && indexHtml ) {
+		const feeds = await runFeedsVerify( profile, options );
+		record( 'feeds', feeds.status, feeds.note );
+	}
+
+	// Visual contract (Proposal 230 §2) — the catalogued presentation facts
+	// (padding/gap/radius/overlay/z-index) measured from the source and checked
+	// on the build. Advisory by default (see gate-policy): a site opts in to
+	// blocking once its measured facts are clean. Browser-gated like the other
+	// rendered gates.
+	const parityPages = profile.parity?.pages ? Object.keys( profile.parity.pages ) : [];
+	if ( profile.parity && ( ( Array.isArray( profile.parity.targets ) && profile.parity.targets.length > 0 ) || parityPages.length > 0 ) ) {
+		if ( options.minimal ) {
+			record( 'parity contract', 'skip', 'browser gate (not in --minimal)' );
+		} else if ( ! ( await browserAvailable() ) ) {
+			console.warn( '\u26a0 Parity contract: skipped \u2014 Playwright/Chromium is not available in this environment.' );
+			record( 'parity contract', 'skip', 'browser unavailable' );
+		} else {
+			const policy = resolveGateMode( 'parity contract', profile.verify );
+			const gate = await runParityGate( {
+				contract: profile.parity,
+				sourceUrl: profile.url,
+				targetDir: options.target,
+				...( options.parityViewports ? { viewports: String( options.parityViewports ).split( ',' ).map( ( v ) => v.trim() ).filter( Boolean ) } : {} ),
+				...( options.parityPages ? { pageSlugs: String( options.parityPages ).split( ',' ).map( ( v ) => v.trim() ).filter( Boolean ) } : {} ),
+			} );
+			if ( gate.error ) {
+				console.warn( `\u26a0 Parity contract: could not measure (${ gate.error }).` );
+				record( 'parity contract', 'skip', 'measurement failed' );
+			} else {
+				const failures = gate.findings.filter( ( f ) => f.severity === 'fail' );
+				const warnings = gate.findings.filter( ( f ) => f.severity === 'warn' );
+				if ( gate.findings.length === 0 ) {
+					console.log( `\u2713 Parity contract: every catalogued fact matches (${ gate.checked } checked).` );
+				} else {
+					for ( const finding of [ ...failures, ...warnings ].slice( 0, Number( options.parityLimit ?? 15 ) ) ) {
+						const mark = finding.severity === 'fail' ? '\u2717' : '\u26a0';
+						console.warn( `${ mark } Parity contract: ${ finding.note }` );
+					}
+					console.log( `  parity contract: ${ failures.length } fail, ${ warnings.length } warn across ${ gate.checked } check(s)` );
+				}
+				if ( failures.length > 0 && policy.mode === 'gate' ) {
+					process.exitCode = 1;
+				} else if ( failures.length > 0 ) {
+					console.warn( `\u2139 Parity contract: ${ failures.length } failure(s) treated as ADVISORY \u2014 the profile downgraded this gate, so the run is not failed.` );
+				}
+				record(
+					'parity contract',
+					failures.length > 0
+						? policy.mode === 'advisory'
+							? 'advisory'
+							: 'fail'
+						: warnings.length > 0
+							? 'warn'
+							: 'pass',
+					`${ failures.length } fail, ${ warnings.length } warn across ${ gate.checked } check(s)`,
+					gateNote( policy )
+				);
+			}
+		}
 	}
 
 	// SEO head (131 §2.6): title/branding, robots, social head, JSON-LD graph.
@@ -4975,6 +5224,336 @@ async function runVisualVerify( profile, options ) {
 			process.exitCode = 1;
 		}
 	}
+
+	// Proposal 228 — also produce the per-band review report from the same
+	// core, so `verify --visual` and `forge review` share one workflow. The
+	// vision result above still gates on `--strict-visual`; the review is
+	// written alongside it (advisory).
+	try {
+		const { report } = await runReview( {
+			profile,
+			targetDir: target,
+			sourceUrl: String( profile.url ),
+			noCapture: ! options.serve,
+		} );
+		await writeFile( join( dir, 'review.json' ), `${ JSON.stringify( report, null, '\t' ) }\n`, 'utf8' );
+		console.log( `  review: ${ join( dir, 'review.json' ) }` );
+	} catch {
+		// advisory — the visual comparison above already ran
+	}
+}
+
+/**
+ * `forge review` — the visual review (Proposal 228):
+ * structural band coverage → capture → rubric → motion → report.
+ *
+ * Advisory by default; `--strict --min-score` gates (exit 1). Structural
+ * checks always run (no model, no browser); a missing Playwright/model
+ * degrades the report to structural-only.
+ */
+async function runReviewCommand( profileRef, options ) {
+	const profile = await loadProfile( profileRef );
+	const target = options.target;
+	const minScore = Number( options.minScore ?? profile.review?.minScore ?? 0.7 );
+	const viewports = options.viewports
+		? String( options.viewports )
+			.split( ',' )
+			.map( ( v ) => v.trim() )
+			.filter( Boolean )
+		: undefined;
+
+	console.log( `\u25b6 Review: ${ profile.name ?? profile.url } (${ target })` );
+	const { report } = await runReview( {
+		profile,
+		targetDir: target,
+		sourceUrl: options.source,
+		viewports,
+		motion: Boolean( options.motion ),
+		noCapture: options.capture === false,
+	} );
+
+	// Structural findings (the deterministic half — always present).
+	const structuralFails = report.structural.filter( ( f ) => f.severity === 'fail' );
+	const structuralWarns = report.structural.filter( ( f ) => f.severity === 'warn' );
+	if ( structuralFails.length > 0 || structuralWarns.length > 0 ) {
+		console.log( '\u2717 Structural findings:' );
+		for ( const finding of [ ...structuralFails, ...structuralWarns ] ) {
+			console.log( `  - [${ finding.severity }] ${ finding.kind }: ${ finding.note }` );
+		}
+	} else {
+		console.log( '\u2713 Structural: every expected band is present.' );
+	}
+
+	// Per-band rubric matrix.
+	const scored = report.bands.filter( ( b ) => b.criteria.length > 0 );
+	if ( scored.length > 0 ) {
+		console.log( `\n\u2713 Rubric scores (${ report.visionUsed ? 'vision' : 'structural only' }):` );
+		for ( const band of report.bands ) {
+			const score = band.criteria.length > 0 ? band.score.toFixed( 2 ) : 'n/a';
+			console.log( `  ${ band.name } [${ band.viewport }] — ${ score }${ band.present ? '' : ' (missing)' }` );
+			for ( const defect of namedDefects( band ) ) {
+				console.log( `    \u2022 ${ defect }` );
+			}
+		}
+	}
+
+	// Motion verdicts.
+	if ( report.motion.length > 0 ) {
+		console.log( '\n\u25b6 Motion:' );
+		for ( const verdict of report.motion ) {
+			const line = verdict.note
+				? verdict.note
+				: `band '${ verdict.band }': sourceAnimated=${ verdict.sourceAnimated } present=${ verdict.present }`;
+			console.log( `  ${ line }` );
+		}
+	}
+
+	// Proposal 230 §9.6 — the design <-> build CLASS-SET DIFF: the rendered source
+	// page’s class names vs the built page’s. Missing CHROME/overlay elements
+	// (a live-refresh pill, a feed-state line, a disclaimer) are small; their
+	// classes are a deterministic candidate list. ADVISORY (warn) by design.
+	if ( options.classDiff ) {
+		const sourceUrl = options.source ?? profile.url;
+		if ( ! sourceUrl ) {
+			console.warn( '⚠ Class-set diff: no source URL (pass --source <url> or set profile.url).' );
+		} else if ( ! ( await browserAvailable() ) ) {
+			console.warn( '⚠ Class-set diff: skipped — Playwright/Chromium is not available.' );
+		} else {
+			const served = await serveDir( await builtStaticRoot( join( target, 'dist' ) ) );
+			try {
+				const diff = await diffRenderedClassSets( {
+					sourceUrl: String( sourceUrl ),
+					builtUrl: served.url,
+					viewport: { width: 1440, height: 900 },
+					ignore: Array.isArray( profile.review?.classDiffIgnore ) ? profile.review.classDiffIgnore : undefined,
+				} );
+				if ( ! diff ) {
+					console.warn( '⚠ Class-set diff: could not load both pages.' );
+				} else {
+					const findings = classSetFindings( diff );
+					report.structural.push( ...findings );
+					const outPath = join( options.out ?? join( target, 'review-artifacts' ), 'class-set-diff.json' );
+					await mkdir( options.out ?? join( target, 'review-artifacts' ), { recursive: true } );
+					await writeFile( outPath, `${ JSON.stringify( diff, null, '	' ) }
+`, 'utf8' );
+					if ( diff.missing.length === 0 ) {
+						console.log( `✓ Class-set diff: the build emits every one of the ${ diff.sourceCount } source class name(s).` );
+					} else {
+						console.warn( `⚠ Class-set diff: ${ diff.missing.length } source class(es) absent from the build (${ diff.builtCount } built tokens).` );
+						for ( const entry of diff.missing.slice( 0, 30 ) ) {
+							console.warn( `  - ${ entry.name } ×${ entry.count }` );
+						}
+						if ( diff.missing.length > 30 ) {
+							console.warn( `  … ${ diff.missing.length - 30 } more; see ${ outPath }` );
+						}
+					}
+				}
+			} finally {
+				await served.server.close();
+			}
+		}
+	}
+
+	// Report writers.
+	const outDir = options.out ?? join( target, 'review-artifacts' );
+	await mkdir( outDir, { recursive: true } );
+	await writeFile( join( outDir, 'review.json' ), `${ JSON.stringify( report, null, '\t' ) }\n`, 'utf8' );
+	await writeFile( join( outDir, 'review.md' ), renderReviewMarkdown( report ), 'utf8' );
+	console.log( `\n  report: ${ join( outDir, 'review.json' ) }` );
+	console.log( `  report: ${ join( outDir, 'review.md' ) }` );
+
+	// Baseline regression.
+	if ( options.baseline ) {
+		const previous = JSON.parse( await readFile( options.baseline, 'utf8' ) );
+		const regs = regressions( previous, report.bands, minScore );
+		if ( regs.length > 0 ) {
+			console.warn( `\u26a0 Regressions vs baseline:` );
+			for ( const r of regs ) {
+				console.warn( `  - ${ r }` );
+			}
+		} else {
+			console.log( '\u2713 No regressions vs baseline.' );
+		}
+	}
+
+	// Gate.
+	if ( options.strict ) {
+		const failing = structuralFails.length > 0
+			|| ( report.score !== null && report.score < minScore );
+		if ( failing ) {
+			console.error( `\u26a0 Review below the bar (${ report.score === null ? 'n/a' : report.score.toFixed( 2 ) } < ${ minScore }) — FAIL` );
+			process.exitCode = 1;
+		}
+	}
+}
+
+/**
+ * `forge review --loop` — the systematic, recursive parity loop (Proposal 230 §3).
+ *
+ * Runs the fixed cycle: MEASURE (the visual contract + per-band SSIM) → DIFF
+ * (math gate) → TRIAGE (names the next fix; advisory) → NARROW (pass 2+
+ * re-measures only failing bands) → SCORE, until it converges, stops improving,
+ * or hits the pass cap. Writes `parity-pass-N.json` per pass to the out dir so
+ * the loop is auditable.
+ *
+ * Advisory unless `--strict`: a band below the SSIM bar or a contract delta is
+ * a named finding with its number, never a vague "looks off".
+ */
+async function runParityLoopCommand( profileRef, options ) {
+	const profile = await loadProfile( profileRef );
+	const target = options.target;
+	const contract = profile.parity;
+	const contractPages = contract?.pages ? Object.keys( contract.pages ) : [];
+	if ( ! contract || ( ( ! Array.isArray( contract.targets ) || contract.targets.length === 0 ) && contractPages.length === 0 ) ) {
+		console.warn(
+			'\u26a0 No `parity` contract on the profile — add a `parity: { targets: [...] }` block (padding/gap/radius/overlay) to enable the loop. Falling back to the review.'
+		);
+		return runReviewCommand( profileRef, options );
+	}
+	const sourceUrl = options.source ?? profile.url;
+	const outDir = options.out ?? join( target, 'review-artifacts' );
+	await mkdir( outDir, { recursive: true } );
+	const viewportNames = options.viewports
+		? String( options.viewports ).split( ',' ).map( ( v ) => v.trim() ).filter( Boolean )
+		: contract.viewports ?? [ 'desktop' ];
+
+	// The band list to SSIM is the review's expected inventory (the design's
+	// own band names/selectors); absent → the contract's own targets.
+	const reviewBands = ( profile.review?.bands ?? [] ).map( ( band ) => ( {
+		name: band.name,
+		...( band.selector ? { selector: band.selector } : {} ),
+	} ) );
+	const bands = reviewBands.length > 0
+		? reviewBands
+		: contract.targets.map( ( target ) => ( { name: target.name, selector: target.selector } ) );
+	const viewports = viewportNames
+		.map( ( name ) => ( name === 'desktop' ? { name, width: 1440, height: 900 } : name === 'tablet' ? { name, width: 834, height: 1112 } : name === 'mobile' ? { name, width: 390, height: 844 } : undefined ) )
+		.filter( Boolean );
+
+	console.log( `\u25b6 Parity loop: ${ profile.name ?? profile.url } (${ target }) — max ${ options.maxPasses ?? 5 } pass(es)` );
+
+	let lastPageFindings = {};
+	let lastTriageNext;
+	const result = await runParityLoop( {
+		maxPasses: Number( options.maxPasses ?? 5 ),
+		measure: async ( narrowBands ) => {
+			const gate = await runParityGate( { contract, sourceUrl, targetDir: target, viewports: viewportNames } );
+			lastPageFindings = gate.pageFindings ?? {};
+			const bandList = narrowBands && narrowBands.length > 0
+				? bands.filter( ( band ) => narrowBands.includes( band.name ) )
+				: bands;
+			const ssimScores = await measureBandSsim( {
+				distDir: join( target, 'dist' ),
+				sourceUrl,
+				bands: bandList,
+				viewports,
+			} ).catch( () => [] );
+			return {
+				contractFailures: gate.findings.filter( ( f ) => f.severity === 'fail' ).length,
+				findings: gate.findings,
+				bands: ssimScores,
+				failing: Array.from( new Set( ssimScores.filter( ( b ) => ! b.pass ).map( ( b ) => b.name ) ) ),
+				score: passScore( ssimScores, gate.findings.filter( ( f ) => f.severity === 'fail' ).length, contract.targets.length ),
+			};
+		},
+		onTriage: async ( outcome, pass ) => {
+			const lines = [
+				`# Parity pass ${ pass }`,
+				'',
+				`score: ${ outcome.score } · contract failures: ${ outcome.contractFailures} · failing bands: ${ outcome.failing.join( ', ' ) || 'none' }`,
+				'',
+			];
+			for ( const band of outcome.bands ) {
+				const state = band.pass ? 'pass' : 'fail';
+				lines.push( `- ${ band.name } [${ band.viewport }] — ${ band.ssim === undefined ? 'n/a' : band.ssim.toFixed( 3 ) } (${ state })` );
+			}
+			// Proposal 230 §3.2 — the TRIAGE step: rank the findings and name the
+			// single next fix (deterministic; a local model adds an advisory rationale).
+			const triage = await buildTriage( outcome.findings ?? [], options.llm ? await detectLocalModel().catch( () => undefined ) : undefined );
+			if ( triage.findings.length > 0 ) {
+				lines.push( '', '## Triage', '' );
+				for ( const finding of triage.findings.slice( 0, 8 ) ) {
+					lines.push( `- [${ finding.severity }] ${ finding.fix }` );
+				}
+				if ( triage.rationale ) { lines.push( '', `> ${ triage.rationale }` ); }
+			lastTriageNext = triage.next;
+			}
+			await writeFile( join( outDir, 'parity-triage-pass-'+pass+'.json' ), JSON.stringify( triage, null, '\t' ) + '\n', 'utf8' );
+			await writeFile( join( outDir, `parity-pass-${ pass }.json` ), JSON.stringify( outcome, null, '\t' ) + '\n', 'utf8' );
+			await writeFile( join( outDir, `parity-pass-${ pass }.md` ), lines.join( '\n' ) + '\n', 'utf8' );
+		},
+	} );
+
+	const finalPass = result.final;
+	console.log(
+		`\n${ result.converged ? '\u2713' : '\u26a0' } Loop ${ result.stop } after ${ result.passes.length } pass(es) — final score ${ finalPass.score.toFixed( 3 ) }`
+	);
+	if ( finalPass.failing.length > 0 ) {
+		console.log( `  failing bands: ${ finalPass.failing.join( ', ' ) }` );
+	}
+	console.log( `  report: ${ join( outDir, `parity-pass-${ finalPass.pass }.json` ) }` );
+
+	const lastTriage = result.passes.length > 0 ? lastTriageNext : undefined;
+	if ( lastTriage ) { console.log( `  next fix: ${ lastTriage }` ); }
+
+	// Per-page contracts (Proposal 230 §2): write + print the page findings.
+	const pageSlugs = Object.keys( lastPageFindings );
+	if ( pageSlugs.length > 0 ) {
+		await writeFile( join( outDir, 'parity-pages.json' ), JSON.stringify( lastPageFindings, null, '\t' ) + '\n', 'utf8' );
+		const pageFails = Object.values( lastPageFindings ).flat().filter( ( f ) => f.severity === 'fail' );
+		const pageWarns = Object.values( lastPageFindings ).flat().filter( ( f ) => f.severity === 'warn' );
+		console.log( `  parity pages: ${ pageSlugs.length } page(s), ${ pageFails.length } fail, ${ pageWarns.length } warn — ${ join( outDir, 'parity-pages.json' ) }` );
+		for ( const slug of pageSlugs ) {
+			for ( const finding of lastPageFindings[ slug ].filter( ( f ) => f.severity === 'fail' ).slice( 0, 5 ) ) {
+				console.warn( `✗ [${ slug }] ${ finding.note }` );
+			}
+		}
+	}
+
+	if ( options.strict && ! result.converged ) {
+		process.exitCode = 1;
+	}
+}
+
+
+/** Render the review report as Markdown (per-band matrix + defects). */
+function renderReviewMarkdown( report ) {
+	const lines = [
+		`# Visual review — ${ report.site }`,
+		'',
+		`Generated: ${ report.generatedAt } · viewports: ${ report.viewports.join( ', ' ) } · score: ${ report.score === null ? 'n/a' : report.score.toFixed( 2 ) }`,
+		'',
+	];
+	if ( report.structural.length > 0 ) {
+		lines.push( '## Structural findings', '' );
+		for ( const finding of report.structural ) {
+			lines.push( `- **${ finding.severity }** (${ finding.kind }): ${ finding.note }` );
+		}
+		lines.push( '' );
+	}
+	if ( report.bands.length > 0 ) {
+		lines.push( '## Bands', '', '| Band | Viewport | Score | Present |', '|---|---|---|---|' );
+		for ( const band of report.bands ) {
+			lines.push( `| ${ band.name } | ${ band.viewport } | ${ band.criteria.length > 0 ? band.score.toFixed( 2 ) : 'n/a' } | ${ band.present ? 'yes' : 'NO' } |` );
+		}
+		lines.push( '' );
+		const defects = report.bands.flatMap( ( band ) => namedDefects( band ) );
+		if ( defects.length > 0 ) {
+			lines.push( '## Defects', '' );
+			for ( const defect of defects ) {
+				lines.push( `- ${ defect }` );
+			}
+			lines.push( '' );
+		}
+	}
+	if ( report.motion.length > 0 ) {
+		lines.push( '## Motion', '' );
+		for ( const verdict of report.motion ) {
+			lines.push( `- ${ verdict.note ?? `${ verdict.band }: sourceAnimated=${ verdict.sourceAnimated }, present=${ verdict.present }` }` );
+		}
+		lines.push( '' );
+	}
+	return lines.join( '\n' );
 }
 
 /**
@@ -5969,7 +6548,7 @@ program
 	.argument( '<profileRef>', 'site.json path or registered site name (must carry a design block)' )
 	.requiredOption( '--target <dir>', 'the built forge project directory (dist/ must exist)' )
 	.option( '--all', 'enable every gate (default \u2014 kept as an explicit alias)' )
-	.option( '--minimal', 'run only the deterministic, browser-free gates (language, tokens, band flow, nav anchors, facts, page structure, route keys, forms, font coverage, text, SEO, tracking)' )
+	.option( '--minimal', 'run only the deterministic, browser-free gates (language, tokens, band flow, nav anchors, facts, page structure, route keys, forms, font coverage, text, SEO, tracking, feeds)' )
 	.option( '--no-bands', 'skip the per-band audit (presence · surface · content · facts · text · geometry per band)' )
 	.option( '--bands-warn', 'report per-band failures as warnings instead of failing the run' )
 	.option( '--bands-json <path>', 'where to write the per-band report (default <target>/verify-artifacts/bands.json)' )
@@ -5993,6 +6572,9 @@ program
 	.option( '--no-pages', 'skip the per-page band gate even when the profile carries a per-page baseline' )
 	.option( '--strict-pages', 'with --pages: also fail on LANE-height differences (default: lanes are advisory \u2014 a builder row\u2019s vertical padding is carried by the band in the rebuild)' )
 	.option( '--geometry-limit <n>', 'how many geometry deviations to print (default 12)', '12' )
+	.option( '--parity-viewports <list>', 'with the parity contract gate: comma-separated viewport names to measure (default: the contract viewports)' )
+	.option( '--parity-limit <n>', 'how many parity-contract findings to print (default 15)', '15' )
+	.option( '--parity-pages <list>', 'with the parity contract gate: comma-separated page slugs to measure (default: every parity.pages key)' )
 	.option( '--interactions', 'verify the rebuilt controls keep the source\'s hover / focus / focus-visible / active states and show a keyboard focus ring (needs `analyze --geometry`; requires Playwright)' )
 	.option( '--interactions-limit <n>', 'how many interaction findings to print (default 12)', '12' )
 	.option( '--animations', 'verify the source CSS keyframe rebuilds appear on the built page (needs `analyze --animations`; requires Playwright)' )
@@ -6032,6 +6614,7 @@ program
 	.option( '--tracking', 'gate the tracking block: consent ordering, verification tokens/files, event ownership, CSP allowlist (Proposal 130)' )
 	.option( '--strict-tracking', 'with --tracking: treat warnings as failures (a stale CSP host, a double-count risk)' )
 	.option( '--seo', 'gate the SEO head: double-branded titles, robots directives, Open Graph/Twitter tags, JSON-LD graph (Proposal 131)' )
+	.option( '--feeds', 'gate the live feeds: no upstream origin in HTML, allowlisted image hosts, route + RFC 5861 cache headers, not a collection (Proposal 223)' )
 	.option( '--strict-seo', 'with --seo: treat warnings as failures (a missing canonical, an incomplete social head)' )
 	.option( '--structured', 'with --seo: require every JSON-LD price/number/date to appear in the visible page text (Proposal 136)' )
 	.option( '--seo-pages <n>', 'with --seo: how many built pages to audit (default 8)', '8' )
@@ -6330,6 +6913,8 @@ function scaffoldOptions( cmd ) {
 		.option( '--overwrite', 'replace a non-forge target directory' )
 		.option( '--content <dir>', 'materialized content directory copied into src/content (a site with no CMS)' )
 		.option( '--media-snapshot <dir>', 'committed media snapshot copied into media-snapshot/ (default: sites/<name>.media when media.snapshot is true)' )
+		.option( '--feed-snapshot <dir>', 'committed feed snapshot copied into src/content/<feed>.snapshot.json as the route zero-state (default: sites/<name>.feeds when a feed has snapshot: true)' )
+		.option( '--products-snapshot <dir>', 'committed product snapshot copied into src/content/<slug>.snapshot.json as the shopify source fallback (default: sites/<name>.products)' )
 		.option( '--unlock', 're-forge a target that is LOCKED for hand-editing (destroys custom work)' )
 		.option( '--check', 'verify collection sizes against the page caps (no scaffold)' )
 		.option( '--gate <mode>', 'publication gate: auto | off | maintenance | coming_soon (default: auto when the profile has gatePublish)' )
@@ -6361,6 +6946,31 @@ program
 	.option( '--check', 'report drift only; exit 1 when the block does not match the profile' )
 	.action( async ( profileRef, options ) => {
 		await runTokens( profileRef, options );
+	} );
+
+program
+	.command( 'review' )
+	.description( 'visual review: structural band coverage + per-band rubric + motion, into a report (Proposal 228)' )
+	.argument( '<profileRef>', 'site.json path or registered site name' )
+	.requiredOption( '--target <dir>', 'the built forge project directory (dist/ must exist)' )
+	.option( '--source <url>', 'the source URL to compare against (optional; defaults to the profile url)' )
+	.option( '--viewports <list>', 'comma-separated viewport names to capture (desktop,tablet,mobile)' )
+	.option( '--motion', 'capture motion frames and pair them with the animation inventory' )
+	.option( '--out <dir>', 'where to write review.json + review.md (default <target>/review-artifacts)' )
+	.option( '--baseline <file>', 'a previous review.json to diff against (a band that regressed is named)' )
+	.option( '--no-capture', 'skip Playwright capture (structural checks only)' )
+	.option( '--min-score <n>', 'the --strict per-band score threshold (default 0.7)' )
+	.option( '--strict', 'fail (exit 1) when a structural check fails or the score is below --min-score' )
+	.option( '--loop', 'run the systematic parity loop (Proposal 230): visual contract + per-band SSIM, recursive narrowing, per-pass artifacts' )
+	.option( '--max-passes <n>', 'with --loop: the maximum number of passes (default 5)' )
+	.option( '--class-diff', 'also diff the rendered source class set against the built page (advisory; names candidate missing elements)' )
+	.option( '--llm', 'with --loop: also ask a local model for an advisory triage rationale (Ollama :11434, LM Studio :1234); skipped silently when neither answers' )
+	.action( async ( profileRef, options ) => {
+		if ( options.loop ) {
+			await runParityLoopCommand( profileRef, options );
+			return;
+		}
+		await runReviewCommand( profileRef, options );
 	} );
 
 program

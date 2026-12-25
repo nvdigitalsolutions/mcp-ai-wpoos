@@ -8,6 +8,7 @@
  */
 import { Image } from 'astro:assets';
 import { isAuthorizedImageUrl, repairMediaUrl } from '../lib/media.ts';
+import { probeRemoteImage, type ImageProbeResult } from '../lib/image-host-probe.ts';
 import {
 	imageLoadingProps,
 	imageSizeProps,
@@ -53,22 +54,47 @@ const altText = typeof alt === 'string' ? alt : '';
 // CMS's media, and pointing it at the live origin lets Astro download it.
 const resolvedSrc = repairMediaUrl(src);
 // Narrowed through a local so the <Image> branch always sees a string.
-const optimizedSrc = isAuthorizedImageUrl(resolvedSrc) ? resolvedSrc : undefined;
+const authorizedSrc = isAuthorizedImageUrl(resolvedSrc) ? resolvedSrc : undefined;
+// A source behind a holding page / login wall answers `200 text/html` for an
+// upload URL; `inferSize` then throws `NoImageMetadata` and aborts the whole
+// build (staging.nugl.com, 2026-12-22). The probe applies the media proxy's
+// content-type rule at build time: a non-image response is "no image" — the
+// plain-<img> fallback renders and the build continues.
+//
+// `inferSize` is also unbounded (no timeout, no retry): one slow image in a
+// 536-post build threw `FailedToFetchRemoteImageDimensions` and killed the
+// build (nugl.com, 2026-12-22). The probe reads the image head once and
+// reports its dimensions; `<Image width height>` needs no inference. When the
+// dimensions are unknown the plain-<img> fallback renders — a transient probe
+// failure costs optimization, never the build.
+const skippedProbe: ImageProbeResult = { ok: false, contentType: '', reason: '' };
+const probe = authorizedSrc ? await probeRemoteImage(authorizedSrc) : skippedProbe;
+const probedWidth = probe.width;
+const probedHeight = probe.height;
+// `<Image>` requires numeric width/height — only hand it the URL when the
+// probe gave both, otherwise the plain-<img> fallback renders.
+const optimized =
+	authorizedSrc && probe.ok && typeof probedWidth === 'number' && typeof probedHeight === 'number'
+		? { src: authorizedSrc, width: probedWidth, height: probedHeight }
+		: undefined;
+const imageWidth = probedWidth ?? width;
+const imageHeight = probedHeight ?? height;
 ---
 
-{optimizedSrc ? (
+{optimized ? (
 	<Image
-		src={optimizedSrc}
+		src={optimized.src}
 		alt={altText}
 		class={className}
 		{...sizeProps}
 		sizes={sizes ?? '100vw'}
-		inferSize
+		width={optimized.width}
+		height={optimized.height}
 		loading={loading}
 		fetchpriority={fetchpriority}
 		decoding="async"
 		style={style}
 	/>
 ) : (
-	<img src={resolvedSrc} alt={altText} width={width} height={height} class={className} loading={loading} fetchpriority={fetchpriority} decoding="async" style={style} />
+	<img src={resolvedSrc} alt={altText} width={imageWidth} height={imageHeight} class={className} loading={loading} fetchpriority={fetchpriority} decoding="async" style={style} />
 )}

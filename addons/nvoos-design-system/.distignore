@@ -18,5 +18,6 @@
 /phpcs.xml.dist
 /phpunit.xml.dist
 *.log
+*.md
 .DS_Store
 NUL

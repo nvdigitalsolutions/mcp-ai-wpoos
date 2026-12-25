@@ -5,7 +5,7 @@ Tags: knowledge graph, content visualization, cytoscape, content strategy, seman
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.0.14
+Stable tag: 1.1.0
 License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -168,6 +168,9 @@ All libraries are served locally from `assets/vendor/` and never loaded from thi
 9. Auto-pilot tour — focuses top-degree nodes in turn with the neighbourhood brightened and a depth-field focus
 
 == Changelog ==
+
+= 1.1.0 — 2026-12-25 =
+* New: standalone MCP endpoint (`/mcp`) exposing the 10 read-only graph tools (graph_stats, query_graph, get_node, get_neighbors, get_community, god_nodes, shortest_path, content_gaps, retrieve_context, list_remote_sources), plus `/.well-known/mcp` discovery documents. Toggle on the General settings tab (default on)
 
 = 1.0.14 — 2026-12-24 =
 * Added: "continuous lens" exploration — full-bleed Lens mode (F toggles, Esc exits) with a floating Fit/Exit pill, depth-field focus that keeps a selected node's neighbourhood bright and fades the rest, view presets (Explore / Communities / Density), basis chips (Type / Community / Degree), cluster level-of-detail on zoom, and an optional reduced-motion-gated auto-pilot tour

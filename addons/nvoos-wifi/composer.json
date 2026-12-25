@@ -2,7 +2,7 @@
     "name": "nvoos/wifi",
     "description": "AI-powered social WiFi and Wi-Fi observability: captive portal, per-purpose consent, device-identity sessions and Wi-Fi Data Elements-shaped KPIs. Portable across the WordPress and Laravel NV oOS runtimes.",
     "type": "library",
-    "license": "GPL-3.0-or-later",
+    "license": "proprietary",
     "authors": [
         {
             "name": "NV Digital Solutions",

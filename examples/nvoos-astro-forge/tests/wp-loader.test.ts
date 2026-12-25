@@ -18,8 +18,10 @@ import {
 	contentSchema,
 	createWpLoader,
 	extractPayloadRaw,
+	extractRaw,
 	localEntryId,
 	payloadRestBase,
+	shopifyProductRow,
 	slugify,
 } from '../lib/wp-loader.ts';
 import type { SiteProfile, WpCollection } from '../lib/types.ts';
@@ -565,6 +567,48 @@ describe( 'extractPayloadRaw (nvoos-commerce envelope)', () => {
 	} );
 } );
 
+describe( 'shopifyProductRow (Proposal 229 §4.3)', () => {
+	it( 'maps a Shopify product onto the product entry shape (sale split, stock, images)', () => {
+		const row = shopifyProductRow(
+			{
+				id: 42,
+				title: 'Kaya Tee',
+				handle: 'kaya-tee',
+				body_html: '<p>Soft</p>',
+				product_type: 'Tee',
+				vendor: 'NUGL',
+				variants: [ { price: '45.00', compare_at_price: '60.00', available: true, sku: 'KT-1' } ],
+				images: [ { src: 'https://cdn.shopify.com/a.jpg' } ],
+			},
+			'https://shop.example.com'
+		);
+
+		expect( row.name ).toBe( 'Kaya Tee' );
+		expect( row.slug ).toBe( 'kaya-tee' );
+		expect( row.permalink ).toBe( 'https://shop.example.com/products/kaya-tee' );
+		expect( row.price ).toBe( '45.00' );
+		expect( row.regular_price ).toBe( '60.00' ); // compare_at_price wins when on sale
+		expect( row.sale_price ).toBe( '45.00' );
+		expect( row.stock_status ).toBe( 'instock' );
+		expect( row.sku ).toBe( 'KT-1' );
+		expect( row.images ).toEqual( [ 'https://cdn.shopify.com/a.jpg' ] );
+	} );
+
+	it( 'marks an unavailable product out of stock and keeps the price as regular', () => {
+		const row = shopifyProductRow( {
+			id: 43,
+			title: 'Sold Out Cap',
+			handle: 'sold-out-cap',
+			variants: [ { price: '30.00', available: false } ],
+		} );
+
+		expect( row.stock_status ).toBe( 'outofstock' );
+		expect( row.price ).toBe( '30.00' );
+		expect( row.regular_price ).toBe( '30.00' );
+		expect( row.sale_price ).toBe( '' );
+	} );
+} );
+
 describe( 'local source (Proposal 135 §D4)', () => {
 	const LOCAL: WpCollection = {
 		slug: 'posts',
@@ -927,6 +971,20 @@ describe( 'hybrid local content (106 P2)', () => {
 			expect( logs.warn.join( '\n' ) ).toMatch( /matches no WordPress document/ );
 		} );
 
+		it( 'keeps the override flag through the content schema projection', () => {
+			// The merge reads `entry.data.override === true`, so the schema's
+			// `.transform()` must carry the flag — not just accept it. Dropping it
+			// silently reverts an override to "WordPress wins".
+			const parsed = contentSchema.parse( {
+				id: 21280,
+				title: 'About NUGL',
+				slug: 'about',
+				override: true,
+			} ) as Record< string, unknown >;
+
+			expect( parsed.override ).toBe( true );
+		} );
+
 		it( 'warns when WordPress itself publishes one slug twice', async () => {
 			const { entries, logs } = await run(
 				PAGE_COLLECTION,
@@ -1174,5 +1232,78 @@ describe( 'slugify (D4 — limax, matches the velocity rule)', () => {
 	it( 'falls back to "item" for empty input', () => {
 		expect( slugify( '' ) ).toBe( 'item' );
 		expect( slugify( '---' ) ).toBe( 'item' );
+	} );
+} );
+
+describe( 'extractRaw — product category labels', () => {
+	it( 'keeps a products-api row\'s plain-string categories (collection + garment type)', () => {
+		// The products-api sets `categories: [collection, garment_type]` as plain
+		// label strings; the wc/v3 shape is `{ name }` objects. Accepting only the
+		// object shape dropped the labels, so the shop's collection chips and the
+		// card badge vanished (NUGL, 2026-12-24).
+		const raw = extractRaw( {
+			name: 'Kaya Botanical Tee',
+			slug: 'kaya-botanical-tee',
+			categories: [ 'Kaya', 'Tees' ],
+			type: 'Tees',
+		} );
+
+		expect( raw.categories ).toEqual( [ 'Kaya', 'Tees' ] );
+	} );
+
+	it( 'still reads wc/v3 `{ name }` category objects', () => {
+		const raw = extractRaw( {
+			name: 'Hoodie',
+			slug: 'hoodie',
+			categories: [ { name: 'Kaya' }, { name: 'Hoodies' } ],
+		} );
+
+		expect( raw.categories ).toEqual( [ 'Kaya', 'Hoodies' ] );
+	} );
+} );
+
+describe( 'extractRaw — press / sponsored / medical-note derivations (Proposal 229 §8.26)', () => {
+	const embed = ( cats: string[], tags: string[] = [] ) => ( {
+		_embedded: {
+			'wp:term': [
+				cats.map( ( slug ) => ( { taxonomy: 'category', slug } ) ),
+				tags.map( ( slug ) => ( { taxonomy: 'post_tag', slug } ) ),
+			],
+		},
+	} );
+
+	it( 'derives isPressRelease from the `press-release` category and isSponsored from the `sponsored` tag', () => {
+		const press = extractRaw( { id: 1, slug: 'pr', title: { rendered: 'PR' }, ...embed( [ 'business', 'press-release' ] ) } );
+		expect( press.categories ).toEqual( [ 'business', 'press-release' ] );
+		expect( press.isPressRelease ).toBe( true );
+		expect( press.isSponsored ).toBe( false );
+
+		const sponsored = extractRaw( { id: 2, slug: 'sp', title: { rendered: 'SP' }, ...embed( [ 'culture' ], [ 'sponsored', 'cannabis' ] ) } );
+		expect( sponsored.tags ).toEqual( [ 'sponsored', 'cannabis' ] );
+		expect( sponsored.isSponsored ).toBe( true );
+		expect( sponsored.isPressRelease ).toBe( false );
+
+		const original = extractRaw( { id: 3, slug: 'or', title: { rendered: 'OR' }, ...embed( [ 'wellness' ] ) } );
+		expect( original.isPressRelease ).toBe( false );
+		expect( original.isSponsored ).toBe( false );
+	} );
+
+	it( 'extracts tag slugs from _embedded wp:term (post_tag) separately from categories', () => {
+		const raw = extractRaw( { id: 4, slug: 'x', title: { rendered: 'X' }, ...embed( [ 'grow' ], [ 'tag-one', 'tag-two' ] ) } );
+		expect( raw.categories ).toEqual( [ 'grow' ] );
+		expect( raw.tags ).toEqual( [ 'tag-one', 'tag-two' ] );
+	} );
+
+	it( 'reads an optional medical note from meta.medical_note or a top-level field', () => {
+		expect( extractRaw( { id: 5, slug: 'm1', title: { rendered: 'M' }, meta: { medical_note: '  Not medical advice.  ' } } ).medicalNote ).toBe( 'Not medical advice.' );
+		expect( extractRaw( { id: 6, slug: 'm2', title: { rendered: 'M' }, medical_note: 'Talk to a clinician.' } ).medicalNote ).toBe( 'Talk to a clinician.' );
+		expect( extractRaw( { id: 7, slug: 'm3', title: { rendered: 'M' } } ).medicalNote ).toBeUndefined();
+	} );
+
+	it( 'leaves the flags undefined when the source has no _embed (no false positives)', () => {
+		const raw = extractRaw( { id: 8, slug: 'n', title: { rendered: 'N' } } );
+		expect( raw.isPressRelease ).toBeUndefined();
+		expect( raw.isSponsored ).toBeUndefined();
+		expect( raw.tags ).toBeUndefined();
 	} );
 } );

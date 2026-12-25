@@ -160,12 +160,18 @@ function matchesAttribute( name: string, matcher: AttributeClassSelector ): bool
 /** Class names inside each band slice, keyed by band id. */
 function classesByBand( html: string ): Map< string, Map< string, number > > {
 	const bands = builtBandBlocks( html );
+	// A class string inside an inline <script> (a template literal the island
+	// renders later) is not markup: strip script bodies before the class regex,
+	// or the `class="${cls}"` fragments read as class names (and the gate
+	// reports `${cls}`, `===`, `'is-current'` as unstyled).
+	const withoutScripts = ( slice: string ): string =>
+		slice.replace( /<script\b[^>]*>[\s\S]*?<\/script>/gi, '' );
 	const scopes: Array< { id: string; slice: string } > =
 		bands.length > 0 ? bands.map( ( band ) => ( { id: band.id, slice: band.slice } ) ) : [ { id: '(page)', slice: html } ];
 	const out = new Map< string, Map< string, number > >();
 	for ( const scope of scopes ) {
 		const counts = new Map< string, number >();
-		for ( const attr of scope.slice.matchAll( /\bclass\s*=\s*"([^"]*)"/g ) ) {
+		for ( const attr of withoutScripts( scope.slice ).matchAll( /\bclass\s*=\s*"([^"]*)"/g ) ) {
 			for ( const name of attr[ 1 ].split( /\s+/ ) ) {
 				const trimmed = name.trim();
 				if ( trimmed ) {

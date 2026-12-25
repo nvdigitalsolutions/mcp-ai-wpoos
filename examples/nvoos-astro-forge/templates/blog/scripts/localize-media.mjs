@@ -65,6 +65,7 @@ import {
 	dropUnavailableFontFaces,
 	extensionForContentType,
 	IMAGE_EXTENSIONS,
+	isImageContentType,
 	isReencodableImage,
 	isWebfontUrl,
 	mediaFileName,
@@ -639,7 +640,15 @@ async function main() {
 		}
 		const local = [];
 		for ( const url of wanted ) {
-			const proxiedPath = proxyMediaPath( url );
+			// A Photon URL (`i0.wp.com/<source-host>/wp-content/uploads/…`) is a
+			// WordPress.com resized copy; the CMS holds the same upload, so repair
+			// it to the CMS uploads path and let the /media proxy serve it (a
+			// dead Photon URL otherwise stays in the <img src>, while the srcset
+			// candidate already points at /media/…).
+			let proxiedPath = proxyMediaPath( url );
+			if ( ! proxiedPath ) {
+				proxiedPath = proxyMediaPath( resolveDownloadUrl( url, { cmsOrigin: origin, mediaHosts } ) );
+			}
 			if ( proxiedPath ) {
 				proxyMap.set( url, proxiedPath );
 				proxied.push( { url, file: proxiedPath } );
@@ -712,6 +721,16 @@ async function main() {
 					buffer = result.buffer;
 					contentType = result.contentType;
 					source = 'network';
+					// A source behind a holding page / login wall answers `200 text/html`
+					// for an upload URL (staging.nugl.com, 2026-12-22). Mirroring that as
+					// `<hash>.jpg` ships the HTML string as a broken image. A definitive
+					// non-image type in an image context is a failed download — the
+					// stale-snapshot fallback / placeholder path handles it, never the
+					// artifact.
+					const urlExt = path.extname( new URL( downloadUrl ).pathname ).replace( /^\./, '' ).toLowerCase();
+					if ( IMAGE_EXTENSIONS.has( urlExt ) && contentType && ! isImageContentType( contentType ) ) {
+						throw new Error( `not an image (content-type ${ contentType })` );
+					}
 					const capBytes = documentExtension( downloadUrl ) ? maxDocBytes : maxBytes;
 					if ( result.contentLength > capBytes || buffer.length > capBytes ) {
 						skipped.push( { url: downloadUrl, reason: `larger than ${ Math.round( capBytes / 1024 / 1024 ) } MB` } );

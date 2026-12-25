@@ -1,0 +1,77 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview `/contributors/` (Proposal 226 §1.3 / §8.33) — the design's
+ * contributor list.
+ *
+ * Data order (the source blocks the users endpoint — `rest_user_enum_blocked`
+ * 401 — so a post's embedded author is empty and the page could never list
+ * anyone):
+ *   1. `profile.contributors` (the manifest) — the design's own contributors
+ *      page body carries the people (name, /author/<slug>/ URL, avatar), so the
+ *      profile declares them; this is the authoritative list for a designed site;
+ *   2. the posts' `author` field, when a source does embed authors;
+ *   3. the "No contributors yet." notice.
+ *
+ * Emits `Person` JSON-LD for the listed people (schema.org ProfilePage), the
+ * industry-standard machine-readable shape for a contributors page.
+ */
+import Base from '../../layouts/Base.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import Contributors from '../../components/Contributors.astro';
+import manifest from '../../../nvoos.json';
+import { getCollection } from 'astro:content';
+import { buildGraph, homeCrumb } from '../../lib/seo-graph.ts';
+import { renderJsonLd } from '../../lib/seo.ts';
+
+interface Contributor {
+	name: string;
+	url?: string;
+	avatar?: string;
+	role?: string;
+}
+
+// The manifest's inferred JSON type only carries keys a profile emitted, so
+// read the block through an explicit shape (the buildGraph contact pattern).
+const declared = (manifest as { contributors?: Contributor[] }).contributors ?? [];
+
+let contributors: Contributor[] = declared.filter((person) => Boolean(person?.name?.trim()));
+
+if (contributors.length === 0) {
+	const posts = await getCollection('posts');
+	const names = new Map<string, number>();
+	for (const post of posts) {
+		const name = (post.data.author ?? '').trim();
+		if (name) {
+			names.set(name, (names.get(name) ?? 0) + 1);
+		}
+	}
+	contributors = [...names.entries()]
+		.sort((a, b) => b[1] - a[1])
+		.map(([name]) => ({ name }));
+}
+
+const title = 'Contributors';
+const description = `The people writing for ${manifest.name ?? 'this site'}.`;
+const pageUrl = Astro.site ? new URL('/contributors/', Astro.site).href : undefined;
+const jsonLd = buildGraph(
+	Astro.site,
+	{ '@type': 'ProfilePage', url: pageUrl, name: title, description },
+	[...homeCrumb(Astro.site), { name: title, url: pageUrl ?? '' }],
+	contributors.map((person) => ({
+		'@type': 'Person',
+		name: person.name,
+		...(person.url ? { url: person.url } : {}),
+		...(person.avatar ? { image: person.avatar } : {}),
+		...(person.role ? { description: person.role } : {}),
+	}))
+);
+---
+
+<Base title={title} description={description} canonical={pageUrl}>
+	<article class="contributors-page">
+		<PageHeader eyebrow="Contributors" title={title} />
+		<Contributors contributors={contributors} />
+	</article>
+	<script type="application/ld+json" set:html={renderJsonLd(jsonLd)} />
+</Base>

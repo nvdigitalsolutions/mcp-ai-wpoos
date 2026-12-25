@@ -117,9 +117,14 @@ legacy `/api/licenses/*` paths. Policy worth knowing before debugging:
 |---|---|---|
 | `plugins/nvoos-content-graph` | 1.0.10 (live on wp.org) | Origin of the stack; namespaced classes + slash filters (`nvoos_content_graph/payments/*`); legacy AI-addon paths kept for pre-1.0.6 purchases |
 | `addons/docs-hub` | 0.13.0 (checkout port landed in 0.5.3, PR #6963; `includes/checkout/` unchanged through 0.13.0) | Faithful port with docs-hub naming: procedural `NV_oOS_Docs_Hub_Checkout*` classes + snake_case filters (`nvoos_docs_hub_checkout_*`); legacy-addon paths dropped. 0.5.3 carries no commerce-surface changes (`WPORG-REVIEW-COMMERCE-NOTES.md` records it). 0.6.0–0.13.0 (Proposal 212, #9039) are knowledge-base parity surfaces — the commerce files have a zero diff |
+| `addons/nvoos-design-system` | 1.0.2 → commerce added (Proposal 232) | Ported from docs-hub via the shared template; class suffix `Design_System`; upsell in `class-nvoos-nds-admin-page.php` |
+| `plugins/nvoos-forge-bridge` | 0.8.0 → commerce added (Proposal 232) | Class suffix `Forge_Bridge`; global checkout classes required explicitly (autoloader is namespace-only); settings option shape is per-key (see MCP section) |
+| `addons/media-studio` | 1.0.2 → commerce added (Proposal 232) | Class suffix `Media_Studio`; no existing settings page — a minimal one was added to host the upsell; classes required explicitly |
 
-The next standalone plugin that wants the flow (design-system pipeline) should
-port from the docs-hub variant (it is the trimmed, wp.org-clean shape).
+Both stacks now come from a **shared template** so future changes re-sync
+mechanically instead of by hand: `docs/project/templates/vendor-commerce/`
+and `docs/project/templates/mcp-server/`, applied with
+`docs/project/templates/port.py` (see its `README.md` for the token map).
 
 ## The client stack (5 PHP classes + 2 assets)
 
@@ -185,6 +190,47 @@ buyer_email (current user's own address), eu_countries, and the full i18n map.
    `php -d memory_limit=1G $(which wp) i18n make-pot …` (the default 128M cap
    fatals on the dist bundle). Verify no strings were lost:
    `comm -23 <(git show HEAD:<pot> | grep '^msgid "' | sort) <(grep '^msgid "' <pot> | sort)`.
+
+### Mechanical port now (shared template)
+
+Instead of hand-`sed`, apply the shared template — it keeps JS/CSS bodies
+byte-identical except tokens so fixes re-sync:
+
+```bash
+python3 docs/project/templates/port.py \
+  --plugin <dir-or-slug> --prefix <UPPER_SNAKE> --file-prefix <dash-form> \
+  --class <Class_Suffix> --name "<Human Name>" --slug <wp.org-slug> \
+  --option-key <settings-option> --rest-namespace <ns/v1> \
+  --version-const <VERSION_CONSTANT> --mcp-server-name <server-name> \
+  --which commerce
+```
+
+Gotchas confirmed on the 3-plugin rollout (Proposal 232):
+
+- **File-prefix vs class-suffix vs slug differ.** The JS/CSS file name and
+  CSS classes use the dash form (`nvoos-nds-checkout.js`), PHP classes use
+  the class suffix (`NV_oOS_Design_System_Checkout*`), and the upsell button
+  selector the JS queries is the **slug** (`<slug>-buy-complete`, e.g.
+  `nvoos-media-studio-buy-complete`). After the port, grep both sides for the
+  button class — a mismatch silently breaks the modal open.
+- **Namespaced plugins need an explicit require loop** (Content Graph
+  `NvoosContentGraph\`, Forge Bridge `NvoosForgeBridge\`): the global checkout
+  classes are not reachable via their namespace-only autoloader. PSR-style
+  autoloaders (Design System) need `checkout-` → `checkout/` (+ `mcp-` →
+  `mcp/`) added to their subdir-hint map.
+- **Qualify global classes with a leading `\` inside a `namespace` file.**
+  `class_exists( 'NV_oOS_Foo_Checkout' )` (literal string) finds the global
+  class and enters the `if`, but the unqualified `NV_oOS_Foo_Checkout::bar()`
+  call inside `namespace X;` resolves to `X\NV_oOS_Foo_Checkout` and
+  **fatals on activation** — this bit Forge Bridge (`NvoosForgeBridge\`) and
+  Content Graph (`NvoosContentGraph\`). Either `\NV_oOS_Foo_...::bar()` or
+  move the call to a global-namespace file.
+- **The REST namespace literal** in the controller must be the plugin's own
+  (e.g. `nvoos-media-studio/v1`), not the docs-hub one.
+- **No settings page?** Media Studio had only a shortcode/block — a minimal
+  Settings page was added to host the upsell card.
+- **The `.distignore` must exclude the commerce notes** (`WPORG-REVIEW-*.md`,
+  or `*.md` as docs-hub does) or the notes file ships in the ZIP.
 
 ## wp.org commerce compliance (same PR, every time)
 

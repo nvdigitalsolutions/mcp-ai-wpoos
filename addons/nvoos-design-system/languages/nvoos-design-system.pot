@@ -2,42 +2,42 @@
 # This file is distributed under the GPLv3 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: NV oOS Design System 1.0.2\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nvoos-design-system\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-02T17:50:13+00:00\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.12.0\n"
+"POT-Creation-Date: 2026-12-25T09:09:42+00:00\n"
+"Project-Id-Version: NV oOS Design System 1.0.3\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nvoos-design-system\n"
 "X-Domain: nvoos-design-system\n"
+"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
-#: nvoos-design-system.php
-#: includes/admin/class-nvoos-nds-admin-page.php:80
-#: includes/admin/class-nvoos-nds-admin-page.php:105
+#: nvoos-design-system.php:3
+#: includes/admin/class-nvoos-nds-admin-page.php:81
+#: includes/admin/class-nvoos-nds-admin-page.php:106
 msgid "NV oOS Design System"
 msgstr ""
 
 #. Plugin URI of the plugin
-#: nvoos-design-system.php
+#: nvoos-design-system.php:4
 msgid "https://nvdigitalsolutions.com/wpoos"
 msgstr ""
 
 #. Description of the plugin
-#: nvoos-design-system.php
+#: nvoos-design-system.php:5
 msgid "Design tokens, brand kit, DTCG 2025.10 interchange,"
 msgstr ""
 
 #. Author of the plugin
-#: nvoos-design-system.php
+#: nvoos-design-system.php:11
 msgid "NV Digital Solutions"
 msgstr ""
 
 #. Author URI of the plugin
-#: nvoos-design-system.php
+#: nvoos-design-system.php:12
 msgid "https://nvdigitalsolutions.com"
 msgstr ""
 
@@ -56,348 +56,471 @@ msgstr ""
 msgid "Directory"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:62
-msgid "Colors"
+#: includes/admin/class-nvoos-nds-admin-page.php:59
+#: includes/class-nvoos-nds-preset-misk-example.php:36
+msgid "Misk Example (Reference)"
 msgstr ""
 
 #: includes/admin/class-nvoos-nds-admin-page.php:63
-msgid "Typography"
+msgid "Colors"
 msgstr ""
 
 #: includes/admin/class-nvoos-nds-admin-page.php:64
-msgid "Spacing"
+msgid "Typography"
 msgstr ""
 
 #: includes/admin/class-nvoos-nds-admin-page.php:65
-msgid "Borders"
+msgid "Spacing"
 msgstr ""
 
 #: includes/admin/class-nvoos-nds-admin-page.php:66
-msgid "Shadows"
+msgid "Borders"
 msgstr ""
 
 #: includes/admin/class-nvoos-nds-admin-page.php:67
-msgid "Sizing"
+msgid "Shadows"
 msgstr ""
 
 #: includes/admin/class-nvoos-nds-admin-page.php:68
-msgid "Transitions"
+msgid "Sizing"
 msgstr ""
 
 #: includes/admin/class-nvoos-nds-admin-page.php:69
+msgid "Transitions"
+msgstr ""
+
+#: includes/admin/class-nvoos-nds-admin-page.php:70
 msgid "Email"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:81
+#: includes/admin/class-nvoos-nds-admin-page.php:82
 #: includes/integrations/class-nvoos-nds-integration-elementor.php:93
 msgid "Design System"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:107
+#: includes/admin/class-nvoos-nds-admin-page.php:108
 msgid "One source of truth for your brand tokens — CSS, Global Styles and email templates. Optional styling integrations for JetEngine, JetSmartFilters, JetFormBuilder, and Elementor."
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:113
+#: includes/admin/class-nvoos-nds-admin-page.php:114
 msgid "Tokens"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:117
+#: includes/admin/class-nvoos-nds-admin-page.php:118
 msgid "Emails"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:121
+#: includes/admin/class-nvoos-nds-admin-page.php:122
 msgid "Brand"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:169
+#: includes/admin/class-nvoos-nds-admin-page.php:170
 msgid "Save Changes"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:196
+#: includes/admin/class-nvoos-nds-admin-page.php:210
+msgid "Unlock AI-powered features"
+msgstr ""
+
+#: includes/admin/class-nvoos-nds-admin-page.php:213
+msgid "Install the NV oOS Complete bundle to enable semantic extraction, AI chat, embeddings, and agent memory for your design tokens and email templates. Supports 13 AI providers with a single API key."
+msgstr ""
+
+#: includes/admin/class-nvoos-nds-admin-page.php:217
+#: includes/class-nvoos-nds-plugin.php:492
+msgid "Get NV oOS Complete"
+msgstr ""
+
+#: includes/admin/class-nvoos-nds-admin-page.php:220
+msgid "Learn more"
+msgstr ""
+
+#: includes/admin/class-nvoos-nds-admin-page.php:240
 msgid "Apply Preset:"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:199
+#: includes/admin/class-nvoos-nds-admin-page.php:243
 msgid "— Select a preset —"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:207
+#: includes/admin/class-nvoos-nds-admin-page.php:251
 msgid "Apply"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:242
+#: includes/admin/class-nvoos-nds-admin-page.php:286
 msgid "Generate typed CSS custom properties (@property)"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:245
+#: includes/admin/class-nvoos-nds-admin-page.php:289
 msgid "Enables browser type-checking, DevTools colour pickers, and animatable tokens. Requires modern browser support (Chrome 85+, Firefox 128+, Safari 16.4+)."
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:258
+#: includes/admin/class-nvoos-nds-admin-page.php:302
 msgid "Publish tokens to Global Styles (theme.json)"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:261
+#: includes/admin/class-nvoos-nds-admin-page.php:305
 msgid "Adds the palette, font sizes, font families, spacing and shadows to the block editor’s Global Styles. The bridge runs in memory and never writes theme files. Requires WordPress 6.1+; schema v3 on 6.6+."
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:267
+#: includes/admin/class-nvoos-nds-admin-page.php:311
 msgid "Export as DTCG (Design Tokens JSON)"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:270
+#: includes/admin/class-nvoos-nds-admin-page.php:314
 msgid "Download theme.json partial"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:273
+#: includes/admin/class-nvoos-nds-admin-page.php:317
 msgid "DTCG 2025.10 is compatible with Tokens Studio for Figma, Style Dictionary, and Terrazzo."
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:365
+#: includes/admin/class-nvoos-nds-admin-page.php:330
+msgid "Publish the read-only MCP endpoint (/mcp)"
+msgstr ""
+
+#: includes/admin/class-nvoos-nds-admin-page.php:333
+msgid "Exposes a standalone MCP endpoint at /mcp plus discovery documents at /.well-known/mcp. External MCP clients can list tokens and run the contrast audit. Read-only by default."
+msgstr ""
+
+#: includes/admin/class-nvoos-nds-admin-page.php:425
 msgid "Reset"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:380
+#: includes/admin/class-nvoos-nds-admin-page.php:440
 #: includes/emails/class-nvoos-nds-email-admin.php:378
 msgid "Live Preview"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:401
+#: includes/admin/class-nvoos-nds-admin-page.php:461
 msgid "Generated CSS"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:421
+#: includes/admin/class-nvoos-nds-admin-page.php:481
 msgid "Contrast Audit (WCAG 2.2)"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:425
+#: includes/admin/class-nvoos-nds-admin-page.php:485
 msgid "Text pairs need 4.5:1; large text, borders and focus rings need 3:1. Custom-property values are reported as unresolved rather than guessed."
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:430
-#: includes/class-nvoos-nds-brand-kit.php:193
+#: includes/admin/class-nvoos-nds-admin-page.php:490
+#: includes/class-nvoos-nds-brand-kit.php:196
 msgid "Pair"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:431
-#: includes/class-nvoos-nds-brand-kit.php:193
+#: includes/admin/class-nvoos-nds-admin-page.php:491
+#: includes/class-nvoos-nds-brand-kit.php:196
 msgid "Ratio"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:432
-#: includes/class-nvoos-nds-brand-kit.php:193
+#: includes/admin/class-nvoos-nds-admin-page.php:492
+#: includes/class-nvoos-nds-brand-kit.php:196
 msgid "Required"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:433
-#: includes/class-nvoos-nds-brand-kit.php:193
+#: includes/admin/class-nvoos-nds-admin-page.php:493
+#: includes/class-nvoos-nds-brand-kit.php:196
 #: includes/emails/class-nvoos-nds-email-admin.php:221
 msgid "Result"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:444
+#: includes/admin/class-nvoos-nds-admin-page.php:504
 msgid "Unresolved"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:446
-#: includes/class-nvoos-nds-brand-kit.php:199
+#: includes/admin/class-nvoos-nds-admin-page.php:506
+#: includes/class-nvoos-nds-brand-kit.php:202
 msgid "Pass"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:448
-#: includes/class-nvoos-nds-brand-kit.php:199
+#: includes/admin/class-nvoos-nds-admin-page.php:508
+#: includes/class-nvoos-nds-brand-kit.php:202
 msgid "Fail"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:480
+#: includes/admin/class-nvoos-nds-admin-page.php:540
 msgid "Brand kit saved."
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:491
+#: includes/admin/class-nvoos-nds-admin-page.php:551
 msgid "Brand name"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:495
+#: includes/admin/class-nvoos-nds-admin-page.php:555
 msgid "Tagline"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:499
-#: includes/class-nvoos-nds-brand-kit.php:176
+#: includes/admin/class-nvoos-nds-admin-page.php:559
+#: includes/class-nvoos-nds-brand-kit.php:179
 msgid "Sub-brand"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:503
+#: includes/admin/class-nvoos-nds-admin-page.php:563
 msgid "Contact email"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:507
+#: includes/admin/class-nvoos-nds-admin-page.php:567
 msgid "Logo URL (light)"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:511
+#: includes/admin/class-nvoos-nds-admin-page.php:571
 msgid "Logo URL (dark)"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:515
+#: includes/admin/class-nvoos-nds-admin-page.php:575
 msgid "Icon URL"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:519
+#: includes/admin/class-nvoos-nds-admin-page.php:579
 msgid "Favicon URL"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:523
+#: includes/admin/class-nvoos-nds-admin-page.php:583
 msgid "Brand voice"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:527
+#: includes/admin/class-nvoos-nds-admin-page.php:587
 msgid "Social links"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:528
+#: includes/admin/class-nvoos-nds-admin-page.php:588
 msgid "One URL per line."
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:532
+#: includes/admin/class-nvoos-nds-admin-page.php:592
 msgid "Save Brand Kit"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:538
+#: includes/admin/class-nvoos-nds-admin-page.php:598
 msgid "Export"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:540
+#: includes/admin/class-nvoos-nds-admin-page.php:600
 msgid "The brand kit bundles identity, tokens, the theme.json partial and the active email template."
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:541
+#: includes/admin/class-nvoos-nds-admin-page.php:601
 msgid "Download brand kit (JSON)"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:542
+#: includes/admin/class-nvoos-nds-admin-page.php:602
 msgid "Download brand guide (HTML)"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:566
+#: includes/admin/class-nvoos-nds-admin-page.php:626
 msgid "Export Tokens"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:570
+#: includes/admin/class-nvoos-nds-admin-page.php:630
 msgid "Copy the JSON below to back up your configuration, or download in DTCG format for use with Figma and Style Dictionary."
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:575
+#: includes/admin/class-nvoos-nds-admin-page.php:635
 msgid "Copy to Clipboard"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:578
+#: includes/admin/class-nvoos-nds-admin-page.php:638
 msgid "Download DTCG"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:601
+#: includes/admin/class-nvoos-nds-admin-page.php:661
 msgid "Import Tokens (DTCG)"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:605
+#: includes/admin/class-nvoos-nds-admin-page.php:665
 msgid "Paste a DTCG JSON document (from the exporter above or the ADS nds_export tool) to restore token values. The import is all-or-nothing: if any token fails validation, no token is changed."
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:610
+#: includes/admin/class-nvoos-nds-admin-page.php:670
 msgid "{\"colors\":{\"color_accent\":{\"$type\":\"color\",\"$value\":\"#8b9f48\"}}}"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:612
+#: includes/admin/class-nvoos-nds-admin-page.php:672
 msgid "Import DTCG"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:639
+#: includes/admin/class-nvoos-nds-admin-page.php:699
 msgid "Import failed — no tokens were applied."
 msgstr ""
 
 #. translators: %d: number of imported tokens
-#: includes/admin/class-nvoos-nds-admin-page.php:652
+#: includes/admin/class-nvoos-nds-admin-page.php:712
 #, php-format
 msgid "Imported %d token."
 msgid_plural "Imported %d tokens."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:660
+#: includes/admin/class-nvoos-nds-admin-page.php:720
 msgid "No tokens were imported."
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:665
+#: includes/admin/class-nvoos-nds-admin-page.php:725
 msgid "Skipped (unknown tokens):"
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:695
+#: includes/admin/class-nvoos-nds-admin-page.php:755
 msgid "Security check failed. Please try again."
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:699
+#: includes/admin/class-nvoos-nds-admin-page.php:759
 msgid "You do not have sufficient permissions to access this page."
 msgstr ""
 
-#: includes/admin/class-nvoos-nds-admin-page.php:752
+#: includes/admin/class-nvoos-nds-admin-page.php:830
 msgid "Invalid preset selected."
 msgstr ""
 
 #. translators: %s: preset name
-#: includes/admin/class-nvoos-nds-admin-page.php:766
+#: includes/admin/class-nvoos-nds-admin-page.php:844
 #, php-format
 msgid "Preset \"%s\" applied successfully."
 msgstr ""
 
 #. translators: %d: number of tokens updated
-#: includes/admin/class-nvoos-nds-admin-page.php:795
+#: includes/admin/class-nvoos-nds-admin-page.php:873
 #, php-format
 msgid "%d token updated."
 msgid_plural "%d tokens updated."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-nvoos-nds-brand-kit.php:171
+#. translators: %s: error message.
+#: includes/checkout/class-nvoos-nds-checkout-client.php:88
+#: includes/checkout/class-nvoos-nds-checkout-client.php:168
+#, php-format
+msgid "Could not reach the checkout service: %s"
+msgstr ""
+
+#. translators: %d: HTTP status code.
+#: includes/checkout/class-nvoos-nds-checkout-client.php:103
+#: includes/checkout/class-nvoos-nds-checkout-client.php:183
+#, php-format
+msgid "The checkout service returned an error (HTTP %d)."
+msgstr ""
+
+#: includes/checkout/class-nvoos-nds-checkout-installer.php:144
+msgid "NV oOS Complete is already installed and active."
+msgstr ""
+
+#. translators: %s: existing plugin folder.
+#: includes/checkout/class-nvoos-nds-checkout-installer.php:154
+#, php-format
+msgid "You already have the NV oOS plugin installed (%s). Installing the Complete bundle alongside it would create a second copy and break both plugins. Update your existing plugin from the Plugins screen instead — your purchase is recorded."
+msgstr ""
+
+#. translators: %s: error message.
+#: includes/checkout/class-nvoos-nds-checkout-installer.php:178
+#, php-format
+msgid "Could not download the NV oOS Complete package: %s"
+msgstr ""
+
+#. translators: %s: error message.
+#: includes/checkout/class-nvoos-nds-checkout-installer.php:201
+#, php-format
+msgid "Could not install the NV oOS Complete package: %s"
+msgstr ""
+
+#: includes/checkout/class-nvoos-nds-checkout-installer.php:215
+msgid "The WordPress upgrader could not install the NV oOS Complete package."
+msgstr ""
+
+#: includes/checkout/class-nvoos-nds-checkout-installer.php:227
+msgid "The package was installed but its main plugin file is missing. The package may be incomplete."
+msgstr ""
+
+#. translators: %s: error message.
+#: includes/checkout/class-nvoos-nds-checkout-installer.php:246
+#, php-format
+msgid "NV oOS Complete was installed but could not be activated automatically: %s Activate it on the Plugins screen."
+msgstr ""
+
+#: includes/checkout/class-nvoos-nds-checkout-installer.php:255
+msgid "NV oOS Complete installed and activated."
+msgstr ""
+
+#: includes/checkout/class-nvoos-nds-checkout-rest.php:131
+msgid "Administrator access required."
+msgstr ""
+
+#: includes/checkout/class-nvoos-nds-checkout-rest.php:158
+#: includes/checkout/class-nvoos-nds-checkout-rest.php:299
+msgid "NV oOS Complete is already licensed and active on this site."
+msgstr ""
+
+#: includes/checkout/class-nvoos-nds-checkout-rest.php:166
+msgid "Too many checkout attempts. Please wait a few minutes and try again."
+msgstr ""
+
+#: includes/checkout/class-nvoos-nds-checkout-rest.php:174
+#: includes/checkout/class-nvoos-nds-checkout-rest.php:232
+#: includes/checkout/class-nvoos-nds-checkout-rest.php:307
+msgid "Checkout is not available on this build. Please contact the plugin vendor."
+msgstr ""
+
+#: includes/checkout/class-nvoos-nds-checkout-rest.php:189
+msgid "The checkout service did not return a payment session. Please try again."
+msgstr ""
+
+#: includes/checkout/class-nvoos-nds-checkout-rest.php:257
+msgid "The checkout service is reachable."
+msgstr ""
+
+#: includes/checkout/class-nvoos-nds-checkout-rest.php:281
+msgid "Too many attempts. Please wait a few minutes and try again."
+msgstr ""
+
+#: includes/checkout/class-nvoos-nds-checkout-rest.php:322
+msgid "The checkout service did not issue a license. Please contact support."
+msgstr ""
+
+#: includes/checkout/class-nvoos-nds-checkout-rest.php:372
+msgid "Your license is recorded — you can also download the NV oOS Complete ZIP manually and upload it on the Plugins screen."
+msgstr ""
+
+#: includes/class-nvoos-nds-brand-kit.php:174
 msgid "Generated"
 msgstr ""
 
-#: includes/class-nvoos-nds-brand-kit.php:173
+#: includes/class-nvoos-nds-brand-kit.php:176
 msgid "Identity"
 msgstr ""
 
-#: includes/class-nvoos-nds-brand-kit.php:175
+#: includes/class-nvoos-nds-brand-kit.php:178
 msgid "Field"
 msgstr ""
 
-#: includes/class-nvoos-nds-brand-kit.php:175
-#: includes/class-nvoos-nds-brand-kit.php:206
+#: includes/class-nvoos-nds-brand-kit.php:178
+#: includes/class-nvoos-nds-brand-kit.php:209
 msgid "Value"
 msgstr ""
 
-#: includes/class-nvoos-nds-brand-kit.php:177
+#: includes/class-nvoos-nds-brand-kit.php:180
 msgid "Contact"
 msgstr ""
 
-#: includes/class-nvoos-nds-brand-kit.php:178
+#: includes/class-nvoos-nds-brand-kit.php:181
 msgid "Voice"
 msgstr ""
 
-#: includes/class-nvoos-nds-brand-kit.php:181
+#: includes/class-nvoos-nds-brand-kit.php:184
 msgid "Palette"
 msgstr ""
 
-#: includes/class-nvoos-nds-brand-kit.php:191
+#: includes/class-nvoos-nds-brand-kit.php:194
 msgid "Contrast Audit"
 msgstr ""
 
-#: includes/class-nvoos-nds-brand-kit.php:204
+#: includes/class-nvoos-nds-brand-kit.php:207
 msgid "Token Reference"
 msgstr ""
 
-#: includes/class-nvoos-nds-brand-kit.php:206
+#: includes/class-nvoos-nds-brand-kit.php:209
 msgid "Token"
 msgstr ""
 
-#: includes/class-nvoos-nds-brand-kit.php:206
+#: includes/class-nvoos-nds-brand-kit.php:209
 msgid "CSS variable"
 msgstr ""
 
@@ -425,13 +548,85 @@ msgstr ""
 msgid "Focus ring against surface (non-text)"
 msgstr ""
 
-#: includes/class-nvoos-nds-plugin.php:428
-#: includes/class-nvoos-nds-plugin.php:456
+#: includes/class-nvoos-nds-plugin.php:493
+msgid "Pay"
+msgstr ""
+
+#: includes/class-nvoos-nds-plugin.php:494
+msgid "Cancel"
+msgstr ""
+
+#: includes/class-nvoos-nds-plugin.php:495
+msgid "Close"
+msgstr ""
+
+#: includes/class-nvoos-nds-plugin.php:496
+msgid "Payments are processed securely by Stripe. Your card never touches this server."
+msgstr ""
+
+#: includes/class-nvoos-nds-plugin.php:497
+msgid "Something went wrong. Please try again."
+msgstr ""
+
+#: includes/class-nvoos-nds-plugin.php:498
+msgid "Recording your license and installing NV oOS Complete…"
+msgstr ""
+
+#: includes/class-nvoos-nds-plugin.php:499
+msgid "You’re all set!"
+msgstr ""
+
 #: includes/class-nvoos-nds-plugin.php:500
-#: includes/class-nvoos-nds-plugin.php:520
-#: includes/class-nvoos-nds-plugin.php:546
-#: includes/class-nvoos-nds-plugin.php:568
-#: includes/class-nvoos-nds-plugin.php:592
+msgid "Reload page"
+msgstr ""
+
+#: includes/class-nvoos-nds-plugin.php:501
+msgid "License key"
+msgstr ""
+
+#: includes/class-nvoos-nds-plugin.php:502
+msgid "Test mode — no real payment will be taken."
+msgstr ""
+
+#: includes/class-nvoos-nds-plugin.php:503
+msgid "I have read and agree to the Terms of Service and the Refund Policy, including the 30-day money-back guarantee."
+msgstr ""
+
+#: includes/class-nvoos-nds-plugin.php:504
+msgid "Please agree to the Terms of Service and Refund Policy to continue."
+msgstr ""
+
+#: includes/class-nvoos-nds-plugin.php:505
+msgid "Email for receipt and refunds"
+msgstr ""
+
+#: includes/class-nvoos-nds-plugin.php:506
+msgid "Please enter a valid email address for your receipt."
+msgstr ""
+
+#: includes/class-nvoos-nds-plugin.php:507
+msgid "Loading secure payment form…"
+msgstr ""
+
+#: includes/class-nvoos-nds-plugin.php:508
+msgid "Payment is still processing. Click Verify once it completes."
+msgstr ""
+
+#: includes/class-nvoos-nds-plugin.php:509
+msgid "Verify"
+msgstr ""
+
+#: includes/class-nvoos-nds-plugin.php:510
+msgid "Download ZIP manually"
+msgstr ""
+
+#: includes/class-nvoos-nds-plugin.php:524
+#: includes/class-nvoos-nds-plugin.php:552
+#: includes/class-nvoos-nds-plugin.php:596
+#: includes/class-nvoos-nds-plugin.php:616
+#: includes/class-nvoos-nds-plugin.php:642
+#: includes/class-nvoos-nds-plugin.php:664
+#: includes/class-nvoos-nds-plugin.php:688
 msgid "You do not have sufficient permissions."
 msgstr ""
 
@@ -849,6 +1044,10 @@ msgstr ""
 
 #: includes/class-nvoos-nds-preset-minimal.php:584
 msgid "Dark-mode divider override."
+msgstr ""
+
+#: includes/class-nvoos-nds-preset-misk-example.php:45
+msgid "Worked-example brand palette (espresso / gold / ivory). Reference only — not a default; contrast-corrected."
 msgstr ""
 
 #: includes/emails/class-nvoos-nds-email-admin.php:35
@@ -1456,6 +1655,122 @@ msgstr ""
 
 #: includes/integrations/class-nvoos-nds-integration-jetengine.php:152
 msgid "Compact inline row for table-style listings. All styling driven by NDS tokens."
+msgstr ""
+
+#: includes/mcp/class-nvoos-nds-mcp-discovery.php:92
+#: includes/mcp/class-nvoos-nds-mcp-discovery.php:97
+#: includes/mcp/class-nvoos-nds-mcp.php:75
+msgid "Not found."
+msgstr ""
+
+#: includes/mcp/class-nvoos-nds-mcp-tools.php:53
+msgid "List design tokens"
+msgstr ""
+
+#: includes/mcp/class-nvoos-nds-mcp-tools.php:54
+msgid "List the Design System tokens, optionally filtered by group (e.g. colors, typography, spacing)."
+msgstr ""
+
+#: includes/mcp/class-nvoos-nds-mcp-tools.php:60
+msgid "Optional token group filter."
+msgstr ""
+
+#: includes/mcp/class-nvoos-nds-mcp-tools.php:69
+msgid "Get a design token"
+msgstr ""
+
+#: includes/mcp/class-nvoos-nds-mcp-tools.php:70
+msgid "Return a single design token by its id."
+msgstr ""
+
+#: includes/mcp/class-nvoos-nds-mcp-tools.php:76
+msgid "Token id."
+msgstr ""
+
+#: includes/mcp/class-nvoos-nds-mcp-tools.php:86
+msgid "Audit colour contrast"
+msgstr ""
+
+#: includes/mcp/class-nvoos-nds-mcp-tools.php:87
+msgid "Run the WCAG 2.2 contrast audit over the token colour pairs and return the failing pairs."
+msgstr ""
+
+#: includes/mcp/class-nvoos-nds-mcp-tools.php:97
+msgid "List email templates"
+msgstr ""
+
+#: includes/mcp/class-nvoos-nds-mcp-tools.php:98
+msgid "List the built-in Design System email templates (slug and name)."
+msgstr ""
+
+#. translators: %s: tool name
+#: includes/mcp/class-nvoos-nds-mcp-tools.php:133
+#, php-format
+msgid "Unknown tool: %s"
+msgstr ""
+
+#: includes/mcp/class-nvoos-nds-mcp-tools.php:182
+msgid "id is required."
+msgstr ""
+
+#: includes/mcp/class-nvoos-nds-mcp-tools.php:188
+msgid "Token not found."
+msgstr ""
+
+#: includes/mcp/class-nvoos-nds-mcp-tools.php:209
+msgid "The contrast auditor is unavailable."
+msgstr ""
+
+#: includes/mcp/class-nvoos-nds-mcp.php:80
+msgid "Request body is too large."
+msgstr ""
+
+#: includes/mcp/class-nvoos-nds-mcp.php:88
+msgid "Rate limit exceeded. Please try again later."
+msgstr ""
+
+#: includes/mcp/class-nvoos-nds-mcp.php:97
+msgid "Parse error: invalid JSON."
+msgstr ""
+
+#: includes/mcp/class-nvoos-nds-mcp.php:105
+msgid "Invalid Request: jsonrpc must be \"2.0\"."
+msgstr ""
+
+#: includes/mcp/class-nvoos-nds-mcp.php:108
+msgid "Invalid Request: method is required."
+msgstr ""
+
+#. translators: %s: protocol version
+#: includes/mcp/class-nvoos-nds-mcp.php:203
+#, php-format
+msgid "Unsupported protocol version: %s"
+msgstr ""
+
+#: includes/mcp/class-nvoos-nds-mcp.php:210
+msgid "Header mismatch: Mcp-Method does not match the body method."
+msgstr ""
+
+#: includes/mcp/class-nvoos-nds-mcp.php:220
+msgid "Header mismatch: Mcp-Name does not match the request."
+msgstr ""
+
+#: includes/mcp/class-nvoos-nds-mcp.php:321
+msgid "Invalid params: tool name is required."
+msgstr ""
+
+#. translators: %s: JSON-RPC method name
+#: includes/mcp/class-nvoos-nds-mcp.php:357
+#, php-format
+msgid "Method not found: %s"
+msgstr ""
+
+#: includes/mcp/class-nvoos-nds-mcp.php:430
+msgid "Invalid origin."
+msgstr ""
+
+#: includes/mcp/class-nvoos-nds-mcp.php:513
+msgid "Method not found: the MCP endpoint accepts POST only."
 msgstr ""
 
 #: includes/tools/class-nvoos-nds-tool-audit-email-template.php:42

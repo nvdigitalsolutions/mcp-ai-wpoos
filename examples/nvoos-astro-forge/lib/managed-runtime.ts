@@ -1094,7 +1094,7 @@ export function renderVerifyDeployTree(): string {
 		'// boot the composition must never reach the mirror branch.',
 		"const serverSource = readFileSync(join(tree, 'server.js'), 'utf8');",
 		"if (serverSource.includes('createGate')) {",
-		"\tfor (const file of ['forge-gate/runtime.mjs', 'forge-gate/static.mjs', 'gate.generated.json']) {",
+		"\tfor (const file of ['forge-gate/runtime.mjs', 'forge-gate/static.mjs', 'forge-gate/redirects.mjs', 'gate.generated.json']) {",
 		"\t\tif (!existsSync(join(tree, file))) {",
 		"\t\t\tconsole.error('verify-deploy-tree: ' + file + ' is missing — the front controller cannot boot.');",
 		'\t\t\tprocess.exit(1);',

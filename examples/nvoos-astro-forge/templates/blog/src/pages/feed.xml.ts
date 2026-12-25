@@ -2,6 +2,7 @@
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 import manifest from '../../nvoos.json';
+import { postPath, resolvePostRouteShape } from '../lib/post-routes.ts';
 
 /** @fileoverview /feed.xml — RSS 2.0 over the posts collection. Prerendered in both
  * render modes (the feed is build-time content, not on-demand). */
@@ -12,10 +13,11 @@ export const GET: APIRoute = async ({ site }) => {
 		.filter((post) => post.data.date)
 		.sort((a, b) => b.data.date.localeCompare(a.data.date));
 	const origin = site ? new URL('/', site).href.replace(/\/+$/, '') : '';
+	const postShape = resolvePostRouteShape((manifest as { routes?: { posts?: string } }).routes?.posts);
 
 	const items = posts
 		.map((post) => {
-			const url = new URL(`/posts/${post.id}/${post.data.slug}/`, site).href;
+			const url = new URL(postPath(post, postShape), site).href;
 			return [
 				'<item>',
 				`\t<title>${escapeXml(post.data.title)}</title>`,

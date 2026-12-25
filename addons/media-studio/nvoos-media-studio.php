@@ -3,7 +3,7 @@
  * Plugin Name: NV oOS Media Studio
  * Plugin URI:  https://nvdigitalsolutions.com/wpoos
  * Description: Layer-based image editor with brand-lock tokens, WCAG contrast checks, and provenance-stamped export to the Media Library.
- * Version:     1.0.2
+ * Version:     1.0.3
  * Requires at least: 6.7
  * Requires PHP: 8.1
  * Author: NV Digital Solutions
@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** Plugin version — must match package.json. */
 if ( ! defined( 'NVOOS_MEDIA_STUDIO_VERSION' ) ) {
-	define( 'NVOOS_MEDIA_STUDIO_VERSION', '1.0.2' );
+	define( 'NVOOS_MEDIA_STUDIO_VERSION', '1.0.3' );
 }
 
 /** Absolute path to this plugin file. */
@@ -57,5 +57,22 @@ require_once NVOOS_MEDIA_STUDIO_PATH . 'includes/ai/class-nvoos-media-studio-xmp
 require_once NVOOS_MEDIA_STUDIO_PATH . 'includes/ai/class-nvoos-media-studio-provenance.php';
 require_once NVOOS_MEDIA_STUDIO_PATH . 'includes/shortcode/class-nvoos-media-studio-shortcode.php';
 require_once NVOOS_MEDIA_STUDIO_PATH . 'includes/block/class-nvoos-media-studio-block.php';
+
+// NV oOS Complete purchase flow (vendor checkout API; no Stripe keys ship
+// in this plugin).
+foreach ( array( 'checkout', 'checkout-client', 'checkout-license', 'checkout-installer', 'checkout-rest' ) as $nvoos_ms_checkout_file ) {
+	$nvoos_ms_checkout_path = NVOOS_MEDIA_STUDIO_PATH . 'includes/checkout/class-nvoos-media-studio-' . $nvoos_ms_checkout_file . '.php';
+	if ( file_exists( $nvoos_ms_checkout_path ) ) {
+		require_once $nvoos_ms_checkout_path;
+	}
+}
+
+// Standalone MCP server classes (global, explicitly loaded).
+foreach ( array( 'mcp', 'mcp-tools', 'mcp-discovery', 'mcp-routes' ) as $nvoos_ms_mcp_file ) {
+	$nvoos_ms_mcp_path = NVOOS_MEDIA_STUDIO_PATH . 'includes/mcp/class-nvoos-media-studio-' . $nvoos_ms_mcp_file . '.php';
+	if ( file_exists( $nvoos_ms_mcp_path ) ) {
+		require_once $nvoos_ms_mcp_path;
+	}
+}
 
 NV_oOS_Media_Studio_Plugin::init();

@@ -22,6 +22,9 @@ import ConsentBanner from '../components/ConsentBanner.astro';
 import BuilderAccordion from '../components/BuilderAccordion.astro';
 import BuilderCarousel from '../components/BuilderCarousel.astro';
 import BuilderLightbox from '../components/BuilderLightbox.astro';
+import HeaderDialogs from '../components/HeaderDialogs.astro';
+import NuglMasthead from '../components/NuglMasthead.astro';
+import NuglFooter from '../components/NuglFooter.astro';
 import { generatedPolicy } from '../lib/theme/policy.generated.ts';
 import { chrome } from '../lib/chrome.generated.ts';
 import { footerLineSegments } from '../forge/footer-line.ts';
@@ -101,6 +104,10 @@ interface Props {
 }
 
 const { title, description, canonical, ogImage, seo, markdownHref, ogType: ogTypeProp, article } = Astro.props;
+// The NUGL designed home's header is a three-row masthead (utility strip,
+// brand row, nav shell) — a different anatomy from the generic single-row
+// header. Every page of that site renders it (Proposal 229 §4.2).
+const designedMasthead = ( manifest as { home?: { layout?: string } } ).home?.layout === 'nugl-wire';
 const meta: SeoHead = seo ?? {};
 const copy = useCopy();
 const siteTitle = manifest.name ?? 'Forge';
@@ -423,7 +430,7 @@ const headerActions = (chrome?.headerActions ?? [])
 		const guarded = /\/cdn-cgi\/l\/email-protection/.test(action.href ?? '');
 		return { ...action, href: guarded && topbarEmail ? `mailto:${topbarEmail}` : action.href };
 	})
-	.filter((action) => Boolean(action.href));
+	.filter((action) => Boolean(action.href) || Boolean(action.action));
 
 // Proposal 216 — the header Connect AI menu. Present only when the site has
 // an MCP surface (`manifest.mcp` is emitted by the scaffold for `deploy.mcp`
@@ -600,10 +607,12 @@ const forcedScheme =
 		</script>
 		{chromeGeneratedCss && <style is:inline set:html={chromeGeneratedCss}></style>}
 	</head>
-	<body style={chromeVars || undefined}>
+	<body style={chromeVars || undefined} class:list={[ designedMasthead && 'site--designed-masthead' ]}>
 		{/* WCAG 2.4.1 — the source builder ships its own skip link; a rebuilt
 		    document with chrome needs one too. */}
 		<a class="skip-link" href="#main">Skip to content</a>
+		{ designedMasthead ? <NuglMasthead active={Astro.url.pathname} /> : (
+		<>
 		{chrome?.topbar && chrome.topbar.length > 0 && (
 			<div
 				class:list={[
@@ -663,10 +672,20 @@ const forcedScheme =
 			 */}
 			<div class="site-header-inner">
 			<div class="brand-block">
-				<a class="brand" href="/">
-					{chrome?.logo?.src ? <img class="brand-logo" src={mediaUrl(chrome.logo.src)} alt={chrome.logo.alt ?? siteTitle} /> : siteTitle}
+				<a class="brand" href="/" aria-label={siteTitle}>
+					{chrome?.logo?.src ? <img class="brand-logo" src={mediaUrl(chrome.logo.src)} alt={chrome.logo.alt ?? siteTitle} /> : siteTitle}{chrome?.brandMark && <span class="brand-mark" aria-hidden="true">{chrome.brandMark}</span>}
 				</a>
-				{chrome?.tagline && <p class="brand-tagline">{chrome.tagline}</p>}
+				{chrome?.tagline && (
+					<p class="brand-tagline">
+						{chrome.tagline}
+						{chrome.taglineEm && (
+							<>
+								<br />
+								<strong>{chrome.taglineEm}</strong>
+							</>
+						)}
+					</p>
+				)}
 			</div>
 			<div
 				class="site-nav-shell"
@@ -737,12 +756,35 @@ const forcedScheme =
 					</a>
 				)}
 				{headerActions.map((action) =>
-					action.text ? (
+					action.action && !action.href ? (
+						/* Proposal 229 — a client-side action (search / saved / cart /
+						 * brief): a <button> that opens the matching overlay, not a link.
+						 * Checked BEFORE `action.text` so a labelled pill action (Saved,
+						 * The NUGL Brief +) is a button, not a link to nowhere. */
+						<button
+							class:list={['header-action', `header-action--${action.action}`, action.variant && `header-action--${action.variant}`]}
+							type="button"
+							aria-label={action.label}
+							data-action={action.action}
+							style={[
+								action.fill && `background:${action.fill}`,
+								action.ink && `color:${action.ink}`,
+								action.style?.padding && `padding:${action.style.padding}`,
+								action.style?.radius && `border-radius:${action.style.radius}`,
+								action.style?.size && `font-size:${action.style.size}`,
+								action.style?.weight && `font-weight:${action.style.weight}`,
+							]
+								.filter(Boolean)
+								.join(';')}
+						>
+							{action.text}
+						</button>
+					) : action.text ? (
 						/* A labelled pill: the source's own primary control. Its fill, ink
 						 * and box are MEASURED chrome facts, so they ride the inline style
 						 * rather than a template colour. */
 						<a
-							class:list={['header-cta', action.hideMobile && 'header-cta--hide-mobile']}
+							class:list={['header-cta', action.variant === 'black' && 'header-cta--black', action.variant === 'outline' && 'header-cta--outline', action.hideMobile && 'header-cta--hide-mobile']}
 							href={action.href}
 							style={[
 								action.fill && `background:${action.fill}`,
@@ -796,9 +838,12 @@ const forcedScheme =
 			)}
 		</div>
 		</header>
+		</>
+	) }
 		<main class="site-main" id="main">
 			<slot />
 		</main>
+		{ designedMasthead ? <NuglFooter /> : (
 		<footer class:list={['site-footer', (chrome?.footerBg || chrome?.footerBarBg) && 'site-footer--themed']}>
 			{/* The sub-footer is a REAL strip only when it has something in it. An
 			 * empty one still carried its 24px padding, so a site with a copyright
@@ -900,6 +945,8 @@ const forcedScheme =
 				</div>
 			</div>
 		</footer>
+		) }
+		{/* end designed / generic footer switch */}
 		{/* Proposal 141 follow-up — builder accordions arrive CLOSED (the measured
 				resting state) with no way back open; this restores the toggle. */}
 		<BuilderAccordion />
@@ -909,6 +956,9 @@ const forcedScheme =
 		{/* The source's gallery links opened a vendor lightbox; this restores the
 			viewer on the markup's own terms (a native <dialog>, no dependency). */}
 		<BuilderLightbox />
+		{/* Proposal 229 §4.4 — the masthead action dialogs (search / saved / brief /
+			cart); the header buttons carry data-action to open them. */}
+		<HeaderDialogs />
 		{/* The mobile nav disclosure (APG disclosure pattern). Progressive
 				enhancement: JS-off leaves the nav inline at every width, which is why
 				the stylesheet hides nothing until `data-collapsed` is set here. */}
