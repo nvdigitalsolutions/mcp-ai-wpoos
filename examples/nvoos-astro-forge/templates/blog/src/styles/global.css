@@ -9480,3 +9480,284 @@ h3.legacy-heading {
 @media (max-width: 767px) {
 	.frontpages-viewer .fpv-arrow { display: none; }
 }
+
+/* ---------------------------------------------------------------------------
+ * The tabbed edible-dosage calculator page (Proposal 229 §8.25) — the
+ * design's `calc-page` / `calc-tabs` / guide / CBD / `dose-label` rules.
+ * Reuses the §8.24 `.calc*` form + result vocabulary.
+ * ------------------------------------------------------------------------- */
+.calc-page .page-header {
+	margin-bottom: 26px;
+}
+.calc-from {
+	margin: 0 0 18px;
+	padding: 10px 12px;
+	border-left: 3px solid var( --forge-accent, #c2ff36 );
+	background: var( --forge-surface-alt, #f0f2ec );
+	font-size: 13px;
+	line-height: 1.5;
+}
+.calc-from a {
+	text-decoration: underline;
+}
+.calc-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 0 0 24px;
+	border-bottom: 1px solid var( --forge-line, #d9ddd3 );
+	padding-bottom: 12px;
+}
+.calc-tab {
+	padding: 9px 16px;
+	border: 1px solid var( --forge-line, #d9ddd3 );
+	border-radius: 999px;
+	background: var( --forge-surface, #fff );
+	color: var( --forge-ink, #171916 );
+	font: inherit;
+	font-size: 13px;
+	font-weight: 750;
+	cursor: pointer;
+	transition: background-color 0.2s, border-color 0.2s;
+}
+.calc-tab:hover {
+	background: var( --forge-surface-alt, #f0f2ec );
+}
+.calc-tab:focus-visible {
+	outline: 3px solid var( --forge-accent, #c2ff36 );
+	outline-offset: 2px;
+}
+.calc-tab.active {
+	background: var( --forge-ink, #171916 );
+	border-color: var( --forge-ink, #171916 );
+	color: #fff;
+}
+.calc-panel:focus-visible {
+	outline: 3px solid var( --forge-accent, #c2ff36 );
+	outline-offset: 2px;
+}
+.calc-choices {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	display: grid;
+	gap: 10px;
+}
+.calc-choices legend {
+	margin-bottom: 10px;
+	font-size: 13px;
+	font-weight: 800;
+}
+.calc-choice {
+	display: grid;
+	grid-template-columns: auto 1fr auto;
+	align-items: center;
+	gap: 12px;
+	padding: 12px 14px;
+	border: 1px solid var( --forge-line, #d9ddd3 );
+	background: var( --forge-surface, #fff );
+	font-size: 14px;
+	font-weight: 700;
+	cursor: pointer;
+}
+.calc-choice small {
+	color: var( --forge-muted, #6c7168 );
+	font-size: 12px;
+	font-weight: 600;
+}
+.calc-choice.is-on {
+	border-color: var( --forge-ink, #171916 );
+	box-shadow: inset 3px 0 0 var( --forge-accent, #c2ff36 );
+}
+.calc-choice input {
+	accent-color: var( --forge-ink, #171916 );
+}
+.calc-safety {
+	margin: 16px 0 0;
+	padding-left: 18px;
+	display: grid;
+	gap: 6px;
+	color: var( --forge-muted, #6c7168 );
+	font-size: 12px;
+	line-height: 1.55;
+}
+.calc-safety a {
+	text-decoration: underline;
+}
+.calc-helper {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin: 16px 0 0;
+	font-size: 13px;
+}
+.calc-helper input {
+	width: 84px;
+	padding: 8px 10px;
+	border: 1px solid var( --forge-line, #d9ddd3 );
+	background: var( --forge-surface, #fff );
+	font: inherit;
+}
+.calc-field.has-error .calc-input {
+	border-color: #b3261e;
+}
+.calc-field.has-error .calc-help {
+	color: #b3261e;
+	font-weight: 700;
+}
+
+/* the print-label dialog — native <dialog class="dose-label-dialog"> */
+.dose-label-dialog {
+	width: min( 92vw, 980px );
+	max-height: 90vh;
+	padding: 0;
+	border: 1px solid var( --forge-line, #d9ddd3 );
+	background: var( --forge-surface, #fff );
+	overflow: auto;
+}
+.dose-label-dialog::backdrop {
+	background: #050705cc;
+	backdrop-filter: blur(4px);
+}
+.dose-label-panel {
+	padding: 20px;
+	display: grid;
+	gap: 18px;
+}
+.dose-label-controls {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 16px;
+}
+.dose-label-controls label {
+	display: grid;
+	gap: 6px;
+	font-size: 12px;
+	font-weight: 800;
+}
+.dose-label-controls input[type="text"],
+.dose-label-controls input[type="date"] {
+	padding: 9px 10px;
+	border: 1px solid var( --forge-line, #d9ddd3 );
+	background: var( --forge-surface, #fff );
+	font: inherit;
+	font-size: 14px;
+}
+.dose-label-check {
+	display: flex !important;
+	align-items: center;
+	gap: 8px;
+	font-weight: 600 !important;
+}
+.dose-label-buttons {
+	display: flex;
+	gap: 12px;
+	margin-left: auto;
+}
+.print-area {
+	display: grid;
+	gap: 14px;
+	grid-template-columns: minmax( 0, 1fr );
+}
+.print-area.is-four {
+	grid-template-columns: repeat( 2, minmax( 0, 1fr ) );
+}
+.dose-label {
+	padding: 16px;
+	border: 1.5px solid var( --forge-ink, #171916 );
+	background: #fff;
+	font-size: 12px;
+	line-height: 1.4;
+	page-break-inside: avoid;
+	break-inside: avoid;
+}
+.dose-label-top {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+	padding-bottom: 8px;
+	border-bottom: 1px solid var( --forge-line, #d9ddd3 );
+}
+.dose-label-top strong {
+	font-size: 14px;
+}
+.dose-label-main {
+	display: grid;
+	grid-template-columns: auto minmax( 0, 1fr );
+	gap: 14px;
+	align-items: center;
+	margin: 12px 0;
+}
+.dose-label-big {
+	display: block;
+	font-size: 34px;
+	font-weight: 850;
+	line-height: 1;
+	letter-spacing: -0.04em;
+}
+.dose-label-unit {
+	display: block;
+	color: var( --forge-muted, #6c7168 );
+	font-size: 11px;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+}
+.dose-label-main dl {
+	margin: 0;
+	display: grid;
+	gap: 4px;
+}
+.dose-label-main dl div {
+	display: flex;
+	justify-content: space-between;
+	gap: 10px;
+}
+.dose-label-main dt {
+	color: var( --forge-muted, #6c7168 );
+}
+.dose-label-main dd {
+	margin: 0;
+	font-weight: 800;
+}
+.dose-label-warn {
+	margin: 0;
+	padding: 8px 10px;
+	border-top: 1px solid var( --forge-line, #d9ddd3 );
+	color: #6b2c00;
+	background: #fff4e5;
+	font-size: 11px;
+	font-weight: 700;
+	line-height: 1.5;
+}
+.dose-label-foot {
+	margin-top: 8px;
+	color: var( --forge-muted, #6c7168 );
+	font-size: 10px;
+}
+
+@media print {
+	body.printing-label > :not( .dose-label-dialog ),
+	.calc-page > :not( .dose-label-dialog ) {
+		display: none !important;
+	}
+	.dose-label-dialog {
+		position: static;
+		width: auto;
+		max-height: none;
+		border: 0;
+		overflow: visible;
+	}
+	.dose-label-controls,
+	.dose-label-dialog .dose-label-buttons {
+		display: none !important;
+	}
+	.dose-label-panel {
+		padding: 0;
+	}
+	.print-area {
+		grid-template-columns: repeat( 2, minmax( 0, 1fr ) );
+	}
+}

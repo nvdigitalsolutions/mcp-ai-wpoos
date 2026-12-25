@@ -1118,3 +1118,52 @@ envelope shapes), a build asserting the viewer markup + the `meta.countries` han
 and the class-audit passes with the new `fp*`/`fpv*` classes.
 
 **Actual verification:** the feed e2e (`tests/forge-e2e.test.ts` — "scaffolds a managed feed profile") now also declares a `frontpages` feed with `meta` and asserts the route projects `meta.countries` / `country_count`; `tests/frontpages-viewer.test.ts` pins the viewer markup, the class→CSS coverage and the `/news` wiring (6 cases); a hermetic `sites/nugl.json` scaffold → `astro check` (0 errors) → `astro build` renders both `.frontpages-viewer` sections (hidden by default) and both world pills on `/news/`; `npm run test` (non-e2e) 3074 passed.
+
+### 8.25 Twentieth increment — the tabbed edible-dosage calculator page (2026-12-25)
+
+The design's `/tools/edible-dosage-calculator` is a **tabbed** tool (the SPA's
+`Bi()` shell + `$i()` THC / `Ai()` guide / `Ui()` CBD panels + `Fi()` footer +
+`Ci()` label dialog). The forge still had the plain 3-field island
+(`EdibleDosageCalculator`), so `/tools/edible-dosage-calculator` now renders
+`DosageCalculatorPage.astro` — the full design surface.
+
+**Design contract (from the bundle):**
+
+- Header: eyebrow "NUGL tools", h1 "Edible dosage calculator", tagline; the
+  `calc-from` note from `from`/`fromUrl`/`ft` query params.
+- `calc-tabs` tablist — `thc` "Homemade THC edibles", `guide` "Starting dose
+  guide", `cbd` "CBD products" — WAI-ARIA tabs (roving `tabindex`,
+  `aria-selected`, `aria-controls`, `tabpanel` `aria-labelledby` + `tabindex=0`,
+  ←/→ wrap, Home/End).
+- THC form (full): flower + unit (g/oz), THC %, decarb %, infusion %, fat +
+  fatType (butter/oil) + fatUnit (cup/tbsp/tsp/ml/g), used + usedUnit,
+  servings; result — per-serving mg, dose **band** (≤2.5 Low, ≤10 Moderate,
+  ≤20 Strong, else Very strong), 10 mg cap callout, total / per-tbsp /
+  per-tsp, "servings needed for N mg", notes; actions share / print label /
+  reset.
+- Guide: radio experience profiles (never 1–2.5, occasional 2.5–5, regular
+  5–10, high 10–20 mg), "wait at least 2 hours" callout, safety list + poison
+  control tel.
+- CBD: bottleMg/bottleMl/drops/pieceMg/target → mg/ml, per drop, ml/drops/
+  pieces for the target; safety list; print label / reset.
+- Print-label dialog (the design's `Ci`/`Si`): name/date/4-per-page/print,
+  label card (big number, stats, warning, footer URL).
+- Persistence: `localStorage` `nugl-dosage-thc-v1`; share/deep-link restores
+  from query params (`ft,fl,flu,thc,dc,inf,fat,fatu,used,usedu,srv,tgt`).
+
+**Forge implementation:** `DosageCalculatorPage.astro` (one inline island, no
+client framework — same `connect-src 'self'` rule); a native `<dialog>` for the
+label dialog; field errors are `role="alert"`-style help text linked by
+`aria-describedby`, inputs carry `aria-invalid`; results are
+`aria-live="polite"`. Also carries the recipe `from` back-link and the
+"Adjust in the full calculator" notes. Kept `EdibleDosageCalculator.astro`
+(the §1.4 vocabulary component) in place.
+
+**Verified:** `tests/dosage-calculator-page.test.ts` (8: tabs/roles, THC/guide/
+CBD fields, the design math constants + bands, the label dialog, footer/
+persistence, class→CSS coverage); a hermetic `sites/nugl.json` scaffold →
+`astro check` (0 errors, 192 files) → `astro build` renders
+`/tools/edible-dosage-calculator/` with the tablist + panels; a Playwright pass
+of the built server confirmed the default math (64.7 mg, Very strong), tab
+switching, guide profile change, CBD per-ml, the `aria-invalid` on an empty
+THC field and the label dialog opening.
