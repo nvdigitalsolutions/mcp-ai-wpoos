@@ -27,10 +27,15 @@ const {
 } = Astro.props;
 ---
 
-<aside class="wire-panel" aria-label="Latest news across topics" data-wire-panel={ feed ? feed : undefined }>
+<aside class="wire-panel is-collapsed" aria-label="Latest news across topics" data-wire-panel={ feed ? feed : undefined }>
 	<div class="wire-panel__top">
 		<span class="wire-logo">NUGL<span>.ai</span></span>
-		<span class="mini-wire-status"><span class="feed-state live"><span class="feed-dot"></span>Connected</span></span>
+		<span class="mini-wire-status">
+			<span class="feed-state live"><span class="feed-dot"></span>Connected</span>
+			<button class="mini-wire-refresh" type="button" aria-label="Refresh news" data-wire-panel-refresh>
+				<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 7v5h-5M4 17v-5h5M5.2 7a8 8 0 0 1 13.5-2L20 7M4 17l1.3 2a8 8 0 0 0 13.5-2" /></svg>
+			</button>
+		</span>
 	</div>
 	<h2 class="wire-panel__title">{ title }</h2>
 	<p class="wire-deck">{ deck }</p>
@@ -97,11 +102,34 @@ const {
 							const more = root.querySelector( '[data-wire-panel-more]' );
 							if ( more ) more.hidden = shown >= all.length;
 						};
-						render();
+						const paint = () => {
+							render();
+							root.classList.remove( 'is-collapsed' );
+						};
+						paint();
 						root.querySelector( '[data-wire-panel-more]' )?.addEventListener( 'click', () => {
 							shown += 3;
-							render();
+							paint();
 						} );
+						const refreshBtn = root.querySelector( '[data-wire-panel-refresh]' );
+						if ( refreshBtn ) {
+							refreshBtn.addEventListener( 'click', () => {
+							refreshBtn.classList.add( 'is-spinning' );
+							fetch( '/api/feed/' + encodeURIComponent( feed ) )
+								.then( ( r ) => ( r.ok ? r.json() : null ) )
+								.then( ( data2 ) => {
+									const fresh = ( data2 && ( data2.items || data2 ) ) || [];
+									if ( Array.isArray( fresh ) && fresh.length > 0 ) {
+										all.length = 0;
+										all.push( ...fresh );
+										shown = Math.max( 1, Number( limit ) || 3 );
+										paint();
+									}
+								} )
+								.catch( () => {} )
+								.finally( () => refreshBtn.classList.remove( 'is-spinning' ) );
+							} );
+						}
 					} )
 					.catch( () => {} );
 			})();

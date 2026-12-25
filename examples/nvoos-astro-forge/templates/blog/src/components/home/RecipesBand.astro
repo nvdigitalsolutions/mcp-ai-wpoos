@@ -55,7 +55,7 @@ const cards = posts.slice( 0, limit );
 			<a class="text-button" href={ href }>{ linkLabel }</a>
 		</header>
 		<div class="recipe-grid">
-			{ cards.map( ( post ) => <StoryCard post={ post } eyebrow="Recipes" aspect="3:2" label="Ganja Eats" showExcerpt={false} /> ) }
+			{ cards.map( ( post ) => <StoryCard post={ post } eyebrow="Recipes" aspect="3:2" label="Ganja Eats" labelKind="play" showExcerpt={false} /> ) }
 		</div>
 	</section>
 ) }

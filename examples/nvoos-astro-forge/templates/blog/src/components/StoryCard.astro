@@ -49,11 +49,14 @@ interface Props {
 	aspect?: '16:9' | '3:2';
 	/** The image-label badge text (`NUGL original`, `Ganja Eats`); absent → no badge. */
 	label?: string;
+	/** The badge variant (the design's `image-label` modifiers): press-release, sponsored, or the video play label. */
+	labelKind?: 'press' | 'sponsored' | 'play';
 	/** Show the excerpt under the title (archive default; recipe cards pass false). */
 	showExcerpt?: boolean;
 }
 
-const { post, eyebrow, featured = false, aspect = '16:9', label, showExcerpt = true } = Astro.props;
+const { post, eyebrow, featured = false, aspect = '16:9', label, labelKind, showExcerpt = true } = Astro.props;
+const labelClass = labelKind ? `image-label ${ labelKind }-label` : 'image-label';
 const shape = resolvePostRouteShape(
 	(manifest as { routes?: { posts?: string } }).routes?.posts
 );
@@ -78,7 +81,14 @@ const dateAttr = post.data.date ? String(post.data.date).slice(0, 10) : undefine
 				/>
 			</a>
 		)}
-		{label && <span class="image-label">{label}</span>}
+		{label && (
+			<span class={labelClass}>
+				{labelKind === 'play' && (
+					<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 3 15 9-15 9z" /></svg>
+				)}
+				{label}
+			</span>
+		)}
 		<BookmarkButton href={href} title={post.data.title ?? ''} />
 	</div>
 	<div class="story-card__body">
