@@ -1169,3 +1169,23 @@ rendered INSIDE the `<header>` on the category page (0,2,1 beats .page-toolbar's
 0,2,0) — use `p:not( .page-toolbar )`. The other two 680 rules: `.home-archive`
 padding-block-start 37px and `.shop-section.band--full` margin-top 30 /
 padding-block 30.
+
+
+## The class-set diff is RENDERED-DOM only — a React SPA SSR carries ~28 classes (2026-12-25)
+
+`lib/class-set-diff.ts` diffs the class tokens the SOURCE design renders
+against the build. Do not scan the source's raw HTML: a client-rendered SPA
+(NUGL) ships ~28 class tokens server-side and ~139 after hydration, so a raw
+diff is all noise. `measureRenderedClassTokens` runs the deterministic settle
+in Playwright (animations off, fonts ready, scroll through — the same recipe
+as the parity contract) and reads `el.classList` from `[class]`. The static
+helpers (`classTokensFromHtml`/`classTokensFromLists`) filter template artifacts
+(`${cls}`, `cover-image${isArt`); the rendered DOM never carries them. `diffClassSets`
+names source-only tokens as `missing` (most-used first) and built-only as `extra`
+(recorded, never a finding); `classSetFindings` emits ONE advisory
+`class-set-missing` warn. `forge review --class-diff [--source <url>]` serves
+dist, runs the diff, pushes the finding onto `report.structural`, writes
+`class-set-diff.json`; `review.classDiffIgnore` allowlists built equivalents. The
+live NUGL run named 33 candidates (hero `cover-carousel`/`cover-controls`/
+`cover-dots`, `rail-skeleton*`, `mini-wire-refresh`, `newsletter-note`) — the
+first real use is reading that list, not gating on it.
