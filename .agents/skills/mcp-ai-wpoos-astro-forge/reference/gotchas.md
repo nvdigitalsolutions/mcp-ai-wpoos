@@ -955,3 +955,19 @@ logic in an imported module (`lib/shop-loader.ts` here: `isDesignedShop`,
 file (`story-components.test.ts` asserted `shop.astro`) and keep the pure path
 helpers (`lib/shop-paths.ts`: `SHOP_PAGE_SIZE = 24`, `shopPagePath`,
 `shopTitle`) dependency-free so the unit tests can pin them.
+
+## The article's og:type / og:image / twitter card are Base props the article never passed (2026-12-25)
+
+The designed article (`PostDetail.astro`) emitted `og:type=website`, no
+`og:image`/`twitter:image`, and `twitter:card=summary`, while the design emits
+`og:type=article`, an `og:image` (the article image), `twitter:card=summary_large_image`
++ `twitter:image`, and the `article:*` facts. `Base.astro` already has the
+`ogType` and `article` props (`{ published, modified, author, section }`) and
+derives `twitter:card` from whether a social image exists — so the fix is just
+to pass them: `ogType="article"`, `article={...}` (section via the shared
+`resolveArticleSection`), and an `ogImage` that keeps the build-time `/og`
+card when the `ogImages` surface is on, else `post.data.featuredImage`. The
+localizer re-points `og:image`/`twitter:image` at `${ASTRO_SITE}/media/…`
+(absolute), so do not hand-build the URL — pass the featured image and let the
+meta rewrite do it. Test the result with the built HTML, and note the test
+origin is `http://127.0.0.1` so a regex must allow `https?:`, not `https:`.

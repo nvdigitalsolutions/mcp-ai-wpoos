@@ -1323,3 +1323,31 @@ page 2+ to page 1), `rel=next/prev` as a hint — exactly the forge's existing
 
 **Verified:** `npm run typecheck`; `tests/pagination.test.ts` 7 passed; non-e2e
 suite 203 files / 3108 passed; designed-home e2e passed (86s, hermetic fixture).
+
+### 8.30 Twenty-fifth increment — the article's Open Graph / Twitter card (2026-12-25)
+
+The design's article page emits `og:type=article`, an `og:image` (the article's
+own image), `twitter:card=summary_large_image` + `twitter:image`, and the
+`article:*` facts. The forged article (`PostDetail.astro`) emitted
+`og:type=website`, no `og:image` / `twitter:image`, and `twitter:card=summary`.
+
+**Industry standard (researched):** `og:type=article` + `article:published_time`
+for editorial pages, an absolute `og:image`, and `twitter:card=summary_large_image`.
+`Base.astro` already supported `ogType` and `article` props and derives
+`twitter:card` from the presence of a social image; the article simply did not
+pass them.
+
+- **`PostDetail.astro`**: passes `ogType="article"` and `article` facts
+  (`published`, `modified`, `author`, `section` via the shared
+  `resolveArticleSection`) to `<Base>`. `ogImage` keeps the build-time `/og`
+  card when the `ogImages` surface is on, else falls back to
+  `post.data.featuredImage`. The localizer re-points `og:image` /
+  `twitter:image` at the public origin's `/media/` path (its meta block already
+  handles that), so the image is absolute and never the source host.
+- **`tests/forge-e2e.test.ts`** (designed-home): asserts `og:type=article`,
+  `og:image` + `twitter:image` absolute at the origin's `/media/`,
+  `twitter:card=summary_large_image`, and `article:published_time`.
+- **Gotcha** (`.agents/skills/mcp-ai-wpoos-astro-forge/reference/gotchas.md`).
+
+**Verified:** `npm run typecheck`; non-e2e suite 203 files / 3108 passed;
+designed-home e2e passed (79s, hermetic — the og meta assertions held).
