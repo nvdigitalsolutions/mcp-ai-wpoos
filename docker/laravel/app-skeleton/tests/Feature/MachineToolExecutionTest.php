@@ -32,7 +32,7 @@ final class MachineToolExecutionTest extends TestCase
 
     public function test_a_machine_token_executes_an_assigned_allowlisted_tool(): void
     {
-        config(array('oos.machine_tools' => array('base64')));
+        config(array('oos.deployment_machine_tools' => array('base64')));
 
         [$user, $assistant] = $this->fixture(array('base64'));
 
@@ -84,7 +84,7 @@ final class MachineToolExecutionTest extends TestCase
 
     public function test_an_unassigned_tool_is_refused(): void
     {
-        config(array('oos.machine_tools' => array('base64', 'color_convert')));
+        config(array('oos.deployment_machine_tools' => array('base64', 'color_convert')));
 
         [$user, $assistant] = $this->fixture(array('base64'));
 
@@ -99,7 +99,7 @@ final class MachineToolExecutionTest extends TestCase
         // Denying outright kept machines read-only forever. The guidance for an
         // agent action is propose -> approve -> execute, so an assigned but
         // unallowlisted tool queues an approval rather than failing.
-        config(array('oos.machine_tools' => array('base64')));
+        config(array('oos.deployment_machine_tools' => array('base64')));
 
         [$user, $assistant] = $this->fixture(array('base64', 'color_convert'));
 
@@ -117,7 +117,7 @@ final class MachineToolExecutionTest extends TestCase
 
     public function test_a_tool_that_is_not_registered_is_refused(): void
     {
-        config(array('oos.machine_tools' => array('unregistered_tool')));
+        config(array('oos.deployment_machine_tools' => array('unregistered_tool')));
 
         [$user, $assistant] = $this->fixture(array('unregistered_tool'));
 
@@ -129,7 +129,7 @@ final class MachineToolExecutionTest extends TestCase
 
     public function test_arguments_must_be_an_object(): void
     {
-        config(array('oos.machine_tools' => array('base64')));
+        config(array('oos.deployment_machine_tools' => array('base64')));
 
         [$user, $assistant] = $this->fixture(array('base64'));
 
@@ -141,7 +141,7 @@ final class MachineToolExecutionTest extends TestCase
 
     public function test_every_denial_is_recorded(): void
     {
-        config(array('oos.machine_tools' => array('base64', 'color_convert')));
+        config(array('oos.deployment_machine_tools' => array('base64', 'color_convert')));
 
         [$user, $assistant] = $this->fixture(array('base64'));
 

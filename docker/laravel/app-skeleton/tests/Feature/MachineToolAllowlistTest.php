@@ -16,7 +16,7 @@ use Tests\TestCase;
 /**
  * The machine allowlist has two sources — Proposal 149 §127.
  *
- * `oos.machine_tools` is a deploy decision; the operator-scope `machine_tools`
+ * `oos.deployment_machine_tools` is a deploy decision; the operator-scope `machine_tools`
  * setting is the panel's. These tests pin the union, the closed failure
  * direction, and the surface that may write it: a gate whose source is
  * editable is only as safe as the edit path.
@@ -27,14 +27,14 @@ final class MachineToolAllowlistTest extends TestCase
 
     public function test_an_empty_allowlist_permits_nothing(): void
     {
-        config(array('oos.machine_tools' => array()));
+        config(array('oos.deployment_machine_tools' => array()));
 
         $this->assertSame(array(), app(MachineToolAllowlist::class)->slugs());
     }
 
     public function test_the_operator_setting_adds_a_servable_tool(): void
     {
-        config(array('oos.machine_tools' => array()));
+        config(array('oos.deployment_machine_tools' => array()));
 
         $applied = app(SettingsService::class)->write(
             array('machine_tools' => 'base64'),
@@ -47,7 +47,7 @@ final class MachineToolAllowlistTest extends TestCase
 
     public function test_a_name_that_does_not_resolve_is_ignored(): void
     {
-        config(array('oos.machine_tools' => array()));
+        config(array('oos.deployment_machine_tools' => array()));
 
         app(SettingsService::class)->write(
             array('machine_tools' => 'not_a_tool, base64'),
@@ -62,7 +62,7 @@ final class MachineToolAllowlistTest extends TestCase
 
     public function test_the_setting_cannot_remove_a_config_entry(): void
     {
-        config(array('oos.machine_tools' => array('base64')));
+        config(array('oos.deployment_machine_tools' => array('base64')));
 
         app(SettingsService::class)->write(
             array('machine_tools' => ''),
@@ -83,7 +83,7 @@ final class MachineToolAllowlistTest extends TestCase
 
     public function test_a_tool_allowlisted_by_the_setting_executes(): void
     {
-        config(array('oos.machine_tools' => array()));
+        config(array('oos.deployment_machine_tools' => array()));
 
         app(SettingsService::class)->write(
             array('machine_tools' => 'base64'),
@@ -100,7 +100,7 @@ final class MachineToolAllowlistTest extends TestCase
 
     public function test_the_setting_cannot_make_a_state_changing_tool_unattended(): void
     {
-        config(array('oos.machine_tools' => array()));
+        config(array('oos.deployment_machine_tools' => array()));
 
         app(SettingsService::class)->write(
             array('machine_tools' => 'create_post'),
