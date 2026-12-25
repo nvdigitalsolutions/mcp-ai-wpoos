@@ -1577,3 +1577,36 @@ panel + `.news-menu` column/`.news-menu-panel` two-column/`.intelligence-link` 1
 
 **Verified:** `npm run typecheck`; non-e2e suite 209 files / 3153 passed; designed-home
 e2e passed (117s).
+
+
+### 8.39 Thirty-fourth increment — the class-set diff’s named elements: image labels + the mini-wire refresh (2026-12-25)
+
+The Proposal 230 §11 class-set diff (live: 119 source tokens vs 233 built, 33
+missing at 1440px) named candidates. Triage split them into rebuilt equivalents
+(`story-image`→`story-card__image`, `newsletter`→`.newsletter-band`, `wire-grid`→`.feed-list`,…) and
+**real missing elements**:
+
+1. **The image-label badges** — the source’s archive story cards all carry an
+   `image-label`: `NUGL original` for originals, `image-label press-label`
+   (ink on lime) for press releases, `image-label sponsored-label` (pale gold)
+   for sponsored, and `image-label play-label` (the 11px play glyph + text) on
+   the video stories. The built archive rendered NO badge and the recipe band’s
+   `Ganja Eats` was a plain `.image-label` (no play glyph).
+2. **The mini-wire refresh control** — the source’s `aside.wire-panel` has a
+   `button.mini-wire-refresh` (26px round, the 13px refresh glyph, `.is-spinning`
+   for 0.8s while re-fetching) inside `.mini-wire-status`, and paints the panel
+   `.is-collapsed` until the first list render.
+
+Fix: `StoryCard.astro` gains `labelKind?: 'press' | 'sponsored' | 'play'` (emits
+`image-label <kind>-label`, the play glyph for `play`); `StoryGrid.astro` gains
+`badges?: boolean` (derives `press-release` > `sponsored` > `NUGL original` per
+post) and the home archive grids pass it (`NuglWireHome.astro`); `RecipesBand`
+passes `labelKind="play"`; `WirePanel.astro` gets the refresh button, the
+`is-collapsed` start state and a re-fetch click handler (spinning state +
+`paint()`), `global.css` gets `.mini-wire-refresh` (+ `mini-spin`) and the
+`.wire-panel:not(.is-collapsed)` list rules (`min-width:681px` max-height 330
+scroll; `max-width:680px` show-only-2 until expanded) + the label modifiers
+(`.play-label` svg 11px, `.press-label` ink/lime, `.sponsored-label` #ffe38a).
+
+**Verified:** `npm run typecheck`; non-e2e suite 210 files / 3160 passed;
+designed-home e2e passed (147s).

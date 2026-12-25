@@ -22,6 +22,9 @@ interface PostLike {
 		author?: string;
 		seoDescription?: string;
 		categories?: string[];
+		tags?: string[];
+		isPressRelease?: boolean;
+		isSponsored?: boolean;
 	};
 }
 
@@ -40,9 +43,27 @@ interface Props {
 	 * change.
 	 */
 	heading?: string | true;
+	/**
+	 * Show the design's image-label badge on every card (the archive band's
+	 * `NUGL original` / `Press release` / `Sponsored` chips). Off by default so
+	 * the other grids keep their own chrome.
+	 */
+	badges?: boolean;
 }
 
-const { posts, eyebrow, label, heading } = Astro.props;
+const { posts, eyebrow, label, heading, badges = false } = Astro.props;
+/** The design's image-label badge: press-release > sponsored > NUGL original. */
+const badgeFor = ( post: PostLike ): { label: string; kind?: 'press' | 'sponsored' } => {
+	const data = post.data ?? {};
+	const categories = Array.isArray( data.categories ) ? data.categories : [];
+	if ( data.isPressRelease === true || categories.includes( 'press-release' ) ) {
+		return { label: 'Press release', kind: 'press' };
+	}
+	if ( data.isSponsored === true || ( Array.isArray( data.tags ) && data.tags.includes( 'sponsored' ) ) ) {
+		return { label: 'Sponsored', kind: 'sponsored' };
+	}
+	return { label: 'NUGL original' };
+};
 const headingText = typeof heading === 'string' ? heading : label ?? 'Stories';
 ---
 
@@ -54,9 +75,13 @@ const headingText = typeof heading === 'string' ? heading : label ?? 'Stories';
 			</h2>
 		) }
 		<div class="story-grid" role={ label ? 'region' : undefined } aria-label={ label }>
-			{ posts.map( ( post ) => (
-				<StoryCard post={post} eyebrow={eyebrow} />
-			) ) }
+			{ posts.map( ( post ) => {
+				if ( ! badges ) {
+					return <StoryCard post={post} eyebrow={eyebrow} />;
+				}
+				const badge = badgeFor( post );
+				return <StoryCard post={post} eyebrow={eyebrow} label={badge.label} labelKind={badge.kind} />;
+			} ) }
 		</div>
 	</>
 ) }

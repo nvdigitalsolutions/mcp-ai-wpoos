@@ -197,12 +197,12 @@ const storeOrigin = ( ( manifest as { collections?: Array< { slug?: string; rest
 				) ) }
 			</div>
 			<div class="home-archive__panel" data-archive-panel="all">
-				<StoryGrid posts={archivePosts} heading={true} />
+				<StoryGrid posts={archivePosts} heading={true} badges />
 			</div>
 			{ archiveFilterDefs.map( ( def ) => (
 				<div class="home-archive__panel" data-archive-panel={def.slug} hidden>
 					{ def.posts.length > 0 ? (
-						<StoryGrid posts={def.posts} heading={true} />
+						<StoryGrid posts={def.posts} heading={true} badges />
 					) : (
 						<p class="notice">No { def.label } stories yet.</p>
 					) }

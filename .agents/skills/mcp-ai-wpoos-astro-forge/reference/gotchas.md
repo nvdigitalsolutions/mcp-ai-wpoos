@@ -1189,3 +1189,27 @@ dist, runs the diff, pushes the finding onto `report.structural`, writes
 live NUGL run named 33 candidates (hero `cover-carousel`/`cover-controls`/
 `cover-dots`, `rail-skeleton*`, `mini-wire-refresh`, `newsletter-note`) — the
 first real use is reading that list, not gating on it.
+
+
+## A class-set diff candidate can be THREE things — rebuilt equivalent, badge variant, or a real state class (2026-12-25)
+
+The Proposal 230 §11 diff named 33 home tokens. Triage them before coding:
+
+1. **rebuilt equivalent** — `story-image`/`card-copy` (`story-card__image` etc.),
+   `newsletter` (`.newsletter-band`), `wire-grid`/`wire-bands` (`.feed-list`),
+   `wire-panel-top` (`.wire-panel__top`), `cover-carousel` (`.cover--carousel`),
+   `edition-line` (`.daily-edit`). Record these in `review.classDiffIgnore`.
+2. **badge variant** — the source writes the SAME element with a MODIFIER class:
+   `image-label press-label` (ink on lime), `image-label sponsored-label`
+   (#ffe38a), `image-label play-label` (flex, 7px gap, 11px filled play svg).
+   The built `StoryCard` emitted only `.image-label`. `StoryCard` now takes
+   `labelKind?: 'press'|'sponsored'|'play'`; `StoryGrid` takes `badges` and
+   derives `press-release` category > `sponsored` tag > `NUGL original` (the
+   home archive passes `badges`; `RecipesBand` passes `labelKind="play"`).
+3. **a real state class** — `is-collapsed` on the source’s `aside.wire-panel`
+   (until the first list render; the 680px CSS shows only the first 2 items
+   until `:not(.is-collapsed)`), `mini-wire-refresh` (26px round, 13px refetch
+   glyph, `.is-spinning` 0.8s rotation) — `WirePanel.astro` starts
+   `is-collapsed`, adds the button + `paint()` (removes the class) and a
+   re-fetch click. Do not invent a skeleton for a STATIC rail: the built
+   `ShopRail` is build-time so the source’s `rail-skeleton*` has no state to show.

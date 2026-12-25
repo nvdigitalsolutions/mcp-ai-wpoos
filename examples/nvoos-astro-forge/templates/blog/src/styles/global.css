@@ -5284,6 +5284,27 @@ h3.legacy-heading {
 	text-transform: uppercase;
 	line-height: 1.2;
 }
+/* The design’s image-label modifiers (the difference-classifier, Proposal 230 §8):
+ * the video play label (a 11px play glyph + the text), the press-release chip
+ * (ink on lime) and the sponsored chip (pale gold) — measured on the source. */
+.story-card__image-wrap .image-label.play-label {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+}
+.story-card__image-wrap .image-label.play-label svg {
+	width: 11px;
+	height: 11px;
+	fill: var( --forge-ink, #171916 );
+}
+.story-card__image-wrap .image-label.press-label {
+	background: var( --forge-ink, #171916 );
+	color: var( --forge-accent, #c2ff36 );
+}
+.story-card__image-wrap .image-label.sponsored-label {
+	background: #ffe38a;
+	color: var( --forge-ink, #171916 );
+}
 .story-card__image-wrap .bookmark-button {
 	position: absolute;
 	top: 0.5rem;
@@ -6129,6 +6150,69 @@ h3.legacy-heading {
 .mini-wire-status {
 	font-size: 0.75rem;
 	color: var( --forge-muted, currentColor );
+}
+/* Proposal 230 §8 — the design’s mini-wire refresh control (26px round, the
+   13px refresh glyph, a 0.8s spin while a re-fetch is in flight) + the
+   collapsed state (the source paints `.wire-panel.is-collapsed` until the
+   first list render, and the 680px list shows only 2 items until expanded). */
+.mini-wire-status {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+}
+.mini-wire-refresh {
+	display: inline-grid;
+	place-items: center;
+	width: 26px;
+	height: 26px;
+	padding: 0;
+	border: 1px solid #c9cebf;
+	border-radius: 999px;
+	background: transparent;
+	color: var( --forge-ink, #171916 );
+	cursor: pointer;
+	transition: background-color 0.2s, transform 0.2s;
+}
+.mini-wire-refresh:hover {
+	background: #e2e7d6;
+}
+.mini-wire-refresh svg {
+	width: 13px;
+	height: 13px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.7;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.mini-wire-refresh.is-spinning svg {
+	animation: mini-spin 0.8s linear infinite;
+}
+@keyframes mini-spin {
+	to {
+		transform: rotate( 360deg );
+	}
+}
+@media ( min-width: 681px ) {
+	.wire-panel:not( .is-collapsed ) .wire-mini-list {
+		max-height: 330px;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		padding-right: 6px;
+	}
+}
+@media ( max-width: 680px ) {
+	.wire-panel .wire-mini:nth-of-type( n + 3 ) {
+		display: none;
+	}
+	.wire-panel:not( .is-collapsed ) .wire-mini:nth-of-type( n + 3 ) {
+		display: flex;
+	}
+}
+@media ( prefers-reduced-motion: reduce ) {
+	.mini-wire-refresh.is-spinning svg {
+		animation: none;
+	}
 }
 
 .feed-state.live .feed-dot {
