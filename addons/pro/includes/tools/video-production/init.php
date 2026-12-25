@@ -36,6 +36,24 @@ if ( $is_enabled && ( ! $is_base || $is_pro_active ) ) {
 	require_once WP_MCP_AI_PRO_PATH . 'includes/research-add/class-wp-mcp-ai-video-production-research-add.php';
 	new WP_MCP_AI_Video_Production_Research_Add();
 
+	// Proposal 233 — shot-list CPT (video shot-list orchestration).
+	if ( file_exists( WP_MCP_AI_PRO_PATH . 'includes/class-wp-mcp-ai-video-shotlist-cpt.php' ) ) {
+		require_once WP_MCP_AI_PRO_PATH . 'includes/class-wp-mcp-ai-video-shotlist-cpt.php';
+		WP_MCP_AI_Video_Shotlist_CPT::init();
+	}
+
+	// Proposal 233 — timeline CPT (video timeline assembly).
+	if ( file_exists( WP_MCP_AI_PRO_PATH . 'includes/class-wp-mcp-ai-video-timeline-cpt.php' ) ) {
+		require_once WP_MCP_AI_PRO_PATH . 'includes/class-wp-mcp-ai-video-timeline-cpt.php';
+		WP_MCP_AI_Video_Timeline_CPT::init();
+	}
+
+	// Proposal 233 — generation job CPT (clip generation tracking).
+	if ( file_exists( WP_MCP_AI_PRO_PATH . 'includes/class-wp-mcp-ai-video-job-cpt.php' ) ) {
+		require_once WP_MCP_AI_PRO_PATH . 'includes/class-wp-mcp-ai-video-job-cpt.php';
+		WP_MCP_AI_Video_Job_CPT::init();
+	}
+
 	// Register tools will be loaded automatically via the tools directory structure.
 	// Tools are located in: addons/pro/includes/tools/video-production/.
 }

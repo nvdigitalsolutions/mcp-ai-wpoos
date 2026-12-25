@@ -30,7 +30,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 // Pro plugin constants.
 if ( ! defined( 'WP_MCP_AI_PRO_VERSION' ) ) {
-	define( 'WP_MCP_AI_PRO_VERSION', '1.2.41' );
+	define( 'WP_MCP_AI_PRO_VERSION', '1.2.40' );
 }
 if ( ! defined( 'WP_MCP_AI_PRO_FILE' ) ) {
 	define( 'WP_MCP_AI_PRO_FILE', __FILE__ );
@@ -2262,6 +2262,14 @@ if ( ! function_exists( 'wp_mcp_ai_pro_register_tools' ) ) {
 				'WP_MCP_AI_Tool_Get_Videos_Without_Transcripts' => WP_MCP_AI_PRO_PATH . 'includes/tools/video-production/class-wp-mcp-ai-tool-get-videos-without-transcripts.php',
 				'WP_MCP_AI_Tool_Upload_Video_Batch'        => WP_MCP_AI_PRO_PATH . 'includes/tools/video-production/class-wp-mcp-ai-tool-upload-video-batch.php',
 				'WP_MCP_AI_Tool_Transcribe_Video'          => WP_MCP_AI_PRO_PATH . 'includes/tools/video-production/class-wp-mcp-ai-tool-transcribe-video.php',
+				// Proposal 233 — shot-list orchestration (Track B).
+				'WP_MCP_AI_Tool_Video_Manage_Shot_List'    => WP_MCP_AI_PRO_PATH . 'includes/tools/video-production/class-wp-mcp-ai-tool-video-manage-shot-list.php',
+				'WP_MCP_AI_Tool_Video_Generate_Storyboard' => WP_MCP_AI_PRO_PATH . 'includes/tools/video-production/class-wp-mcp-ai-tool-video-generate-storyboard.php',
+				'WP_MCP_AI_Tool_Video_Assemble_Timeline'   => WP_MCP_AI_PRO_PATH . 'includes/tools/video-production/class-wp-mcp-ai-tool-video-assemble-timeline.php',
+				'WP_MCP_AI_Tool_Video_Burn_Captions'       => WP_MCP_AI_PRO_PATH . 'includes/tools/video-production/class-wp-mcp-ai-tool-video-burn-captions.php',
+				'WP_MCP_AI_Tool_Video_Select_Thumbnail'    => WP_MCP_AI_PRO_PATH . 'includes/tools/video-production/class-wp-mcp-ai-tool-video-select-thumbnail.php',
+				'WP_MCP_AI_Tool_Video_Generate_Clips_From_Shot_List' => WP_MCP_AI_PRO_PATH . 'includes/tools/video-production/class-wp-mcp-ai-tool-video-generate-clips-from-shot-list.php',
+				'WP_MCP_AI_Tool_Video_Check_Generation_Job' => WP_MCP_AI_PRO_PATH . 'includes/tools/video-production/class-wp-mcp-ai-tool-video-check-generation-job.php',
 			);
 			$pro_tools                      = array_merge( $pro_tools, $video_production_toolkit_tools );
 		}
@@ -3262,6 +3270,15 @@ if ( ! function_exists( 'wp_mcp_ai_pro_tool_group_map' ) ) {
 			$pro_tools['generate_material_schedule']     = 'external-tools';
 			$pro_tools['estimate_construction_cost']     = 'external-tools';
 			$pro_tools['generate_construction_timeline'] = 'external-tools';
+			// 3D/BIM module (Proposal 233, Track A) — Blender bridge + glTF fallback.
+			$pro_tools['arch_create_scene_from_floor_plan'] = 'external-tools';
+			$pro_tools['arch_export_gltf']                  = 'external-tools';
+			$pro_tools['arch_render_architectural_still']   = 'external-tools';
+			$pro_tools['arch_render_panorama']              = 'external-tools';
+			$pro_tools['arch_render_walkthrough_frames']    = 'external-tools';
+			$pro_tools['arch_extract_scene_quantities']     = 'external-tools';
+			$pro_tools['arch_check_render_job']             = 'external-tools';
+			$pro_tools['arch_cancel_render_job']            = 'external-tools';
 		}
 
 		// Add Media Toolkit tool mappings if enabled.

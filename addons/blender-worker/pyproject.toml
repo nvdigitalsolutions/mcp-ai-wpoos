@@ -1,0 +1,24 @@
+[build-system]
+requires = [ "setuptools>=68" ]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nvoos-blender-worker"
+version = "0.1.0"
+description = "NV oOS Blender worker sidecar — architectural 3D scene/render capability set (Proposal 233)."
+requires-python = ">=3.11"
+license = { text = "LicenseRef-Proprietary" }
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+    "pydantic-settings>=2.2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "httpx>=0.27",
+]
+
+[tool.pytest.ini_options]
+testpaths = [ "tests" ]

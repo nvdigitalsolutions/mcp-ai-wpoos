@@ -95,6 +95,14 @@ class WP_MCP_AI_Video_Production_MCP_Server extends WP_MCP_AI_Toolkit_Server_Bas
 				// Omni Flash video generation (May 2026).
 				'generate_omni_video',
 				'edit_omni_video',
+				// Proposal 233 — shot-list orchestration (Track B).
+				'video_manage_shot_list',
+				'video_generate_storyboard',
+				'video_assemble_timeline',
+				'video_burn_captions',
+				'video_select_thumbnail',
+				'video_generate_clips_from_shot_list',
+				'video_check_generation_job',
 			)
 		);
 	}

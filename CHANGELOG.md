@@ -1,47 +1,21 @@
 # oOS – Changelog
 
-## [1.2.41] - 2026-12-25
+## [Unreleased]
 
-### Added — Content Graph 1.0.14 continuous lens exploration (Proposal 231, #9108/#9111)
+### Added — Architectural Design 3D/BIM module + Blender bridge (Proposal 233, Track A)
 
-- **`nvoos-content-graph` 1.0.13 → 1.0.14** (the continuous-lens release was briefly named 1.1.0 then corrected back to 1.0.14 per the wp.org live-version rule): six additive, opt-in explorer capabilities — lens/present mode (`visual_lens_enabled`), depth-field focus (`visual_depth_focus`), view presets (`views` / `nvoos_content_graph/views`), basis chips (`visual_color_by`), cluster level-of-detail (`visual_cluster_mode`) and an auto-pilot tour (`visual_tour_enabled`, reduced-motion gated, off by default). New shortcode atts `lens` and `depth_focus`, new `visual_config()` keys, and a per-release wp.org compliance checklist. Two Proposal 065 npm packages ship alongside: `@nvdigitalsolutions/nvoos-graph-theme` 1.1.0 and `@nvdigitalsolutions/nvoos-content-graph-client` 1.1.0 (optional `graph-showcase` Astro forge template + demo profile + CI workflow). `build/nvoos-content-graph-v1.0.14.zip` (+ `.sha256`) is the current artifact.
+- **8 new Pro `arch_*` tools** (`addons/pro/includes/tools/architectural-design/bim-3d/`, gated by `enable_architectural_design_toolkit`): `arch_create_scene_from_floor_plan`, `arch_export_gltf`, `arch_render_architectural_still`, `arch_render_panorama`, `arch_render_walkthrough_frames`, `arch_extract_scene_quantities`, `arch_check_render_job`, `arch_cancel_render_job`. Pure-PHP fallback (`WP_MCP_AI_Architectural_3D_Engine::write_minimal_gltf()` + `quantities_from_plan()`) works with no Blender binary; the Blender worker sidecar (`addons/blender-worker`, Blender 5.2 LTS floor) is optional.
+- **New CPTs** `mcp_ai_arch_scene` and `mcp_ai_arch_job` (`WP_MCP_AI_Architectural_3D_CPTs`) for scenes and async render-job records (status/kind/output/idempotency/correlation).
+- **Blender worker sidecar** (`addons/blender-worker/`): JSON-lines socket protocol, path confinement, no `exec`/`eval`, engine-identifier matrix (`config/engines.json`), pytest suite. Node media-worker forwarder `routes/blender.js` (`BLENDER_WORKER_URL`). Bridge protocol: `docs/project/proposals/233-blender-bridge-protocol.md`.
+- **MCP `blender_3d` tool group** (default OFF) on the `architectural-design` server — exposed only when the server config `tool_groups.enabled` lists `blender_3d`. Generic `tool_groups` config key added to `WP_MCP_AI_Toolkit_Server_Base`.
+- **3D tool registration**: wired into `wp_mcp_ai_load_architectural_design_tools()`, the Pro tool-group map, coverage manifest and capability-flag catalogue.
 
-### Added — ShedCloud client-app tier (Proposal 200) + gateway tool-prefix validation (Proposal 225, #9104)
+### Added — Video Production AI-generation depth (Proposal 233, Track B)
 
-- **New `addons/shed-client/`** 0.1.0-alpha.1 (MIT MCP client bridging ShedCloud's stdio MCP server to the NV oOS gateway): a stdio→streamable-HTTP shim, a tool-policy mirror with drift gate, a write gate (`confirmed: true`, refusing a `shed_delete` mismatch) and tests (gateway-binding + negative auth/privacy). New **`examples/nvoos-shed-pilot/`** pilot intake app (`shed.json` author rule, guest-token lookup, `scripts/deploy-verify.mjs`). Addon count **35 → 36**.
-- **MCP Gateway — tool-prefix validation fix (Proposal 225):** reject a tool name prefixed for a site the caller's key is not bound to, instead of forwarding it to the bound site (3 new tests). Code-only under the existing 0.6.0 line.
-- Proposal 200 (+ implementation plan, Phase 3 ADR) and Proposal 225 land; `astro-forge` and `astro-storefront` skills split over-size SKILL bodies into `reference/`.
-
-### Fixed — `research_product` gpt-6 `max_completion_tokens` 400 (#9102)
-
-- The Pro research tools default to an OpenAI `gpt-6.x` model but the shared research-completion trait matched only o-series and `gpt-5*` for the `max_completion_tokens` rename, so OpenAI rejected `max_tokens` with a 400. `normalize_research_token_budget()` now matches `/^gpt-[5-9](?:\.|$)/` plus o-series (gpt-4.1 unchanged), and `includes/class-wp-mcp-ai-openai-client.php` gains a one-shot 400 `Unsupported parameter` self-heal mirroring the DeepSeek client (corrects `max_tokens` → `max_completion_tokens` once and re-sends). Tests added.
-
-### Changed — npm security advisories (#9107, #9112, #9113)
-
-- Twelve npm advisories are patched (`parse5` 8.1.1, `es-toolkit` 1.53.1, `sanitize-html` 2.18.2, `hono` 4.13.26, `domutils` 4.1.2, `postcss-selector-parser` 7.2.1) across addons and examples; override floors are raised (`axios` 1.23.0, `postcss-selector-parser` 7.2.1, `parse5` 8.1.1, `http-cache-semantics` 4.3.0) in five trees and the Pro PDF/Word bundles rebuilt; `addons/saas-controller` npm 10 `ci` failures from range-keyed overrides are fixed (plain key form, 7 overrides; lockfile collapses 21 nested dev copies; worker dist + debug lint rebuilt). Dependency-only, no application code.
-- Still deferred: `domutils` 2.x/3.x → 4.1.0 (cross-major, cheerio-incompatible); `plugins/nvoos-content-graph-pro/bin/generate-{pdf,word}.bundle.js` still embeds parse5 7.x.
-
-### Changed — Media Studio Live Preview blueprint + NV Digital listing palette + WooCommerce docs (#9109, #9110, #9103)
-
-- **Media Studio Live Preview blueprint (#9110):** `addons/media-studio/.wordpress-org/blueprints/blueprint.json` + `blueprints/seed-content.php` + `bin/generate-media-studio-blueprint.php` — login → installPlugin `nvoos-media-studio` (first, against the wp.org fallback-install trap) → setSiteOptions → runPHP seed of a flat PNG, an 1800×1200 canvas document and a page embedding `[nvoos_media_studio_app]`. Rebuilt `build/nvoos-media-studio-v1.0.2.zip` (32 files, no blueprints/bin).
-- **NV Digital listing palette (#9109):** Media Studio + Design System icon/banner/screenshots regenerated on the NV Digital palette (slate `#0f172a`, mint `#c5faf2`, cream `#f8fafc`, teal `#319b88`); Media Studio readme `Description` trimmed under the 2,500-char cap; `mcp-ai-wpoos-wporg-submission` and `design-brand-kit` skills updated.
-- **WooCommerce `set_id()` attribute trap (#9103):** documented in `.context/conventions.md` (a taxonomy attribute needs `set_id( wc_attribute_taxonomy_id_by_name(...) )` + term IDs; custom attributes take option names as strings); the `create_product_advanced` tool is noted-only, not fixed.
-
-### Added — Skills (#9100, #9105, #9106)
-
-- **`design-stitch-design-framework`** (#9106): Google Stitch MCP → 6-stage DESIGN.md pipeline (Brief → DESIGN.md → project/design-system → screens → variants/edit → land tokens → handoff), WordPress `theme.json` mapping in `reference/token-export.md`, commented `stitch` profile in `.zed/settings.json`.
-- **`hermes-mcp-orchestration`** + **`hermes-bmad-context`** (#9100, Proposal 222): MCP-first routing on the Hermes host (server routing, `tools/list` → `tools/call`, allowlist contract, read-first/confirm-before-write) and BMAD role/phase running against `.bmad/agents/*.yaml` + `.context/*.md`; Composio removed from the host.
-- **Skill placement guard (#9105):** `validate-skill-placement.mjs` fails when a shared repo skill carries a client domain/name, Cloudflare zone id, Cloudways folder id, SKU/article number or absolute operator path; wired into `validate:skills` + `skill-frontmatter.yml`. Coding-time skills **100 → 103**.
-
-### Versioning
-
-- Plugin 1.2.40 → **1.2.41** (header, `WP_MCP_AI_VERSION`, `WP_MCP_AI_PRO_VERSION`, `package.json`, readme.txt Stable tag).
-- Tool count **unchanged**: **~413 base + ~1,471 Pro (~1,884 total)** — no new registrations (`shed-client` is an MCP client; `research_product` is a behaviour fix).
-- Model catalog **2026.12.20** unchanged (266 models, 18 catalog providers); chat providers **19** unchanged.
-- Addons **35 → 36** (new `shed-client` 0.1.0-alpha.1; MCP Gateway stays 0.6.0 — the Proposal 225 fix is unversioned under it; Media Studio stays 1.0.2 — its ZIP was rebuilt twice in-window for the readme/blueprint). Sub-projects: **content-graph 1.0.13 → 1.0.14** (continuous lens); -ai 1.0.4, -ai-platform 2.0.0 unchanged.
-- Packages **28 → 30** (new `nvoos-graph-theme` 1.1.0, `nvoos-content-graph-client` 1.1.0; `nvoos-shed-client` 0.1.0-alpha.1 in `addons/shed-client`). Coding-time skills **100 → 103**. Security classes **13**; base REST controllers **37**.
-- One in-window `@since 1.2.41` in `includes/class-wp-mcp-ai-openai-client.php` matches the shipping version; content-graph `@since 1.0.14` is the sub-project's own line.
-- Stale **1.2.39** oOS build set (**30 files** — 9 root incl. 4 `.sha256`, 2 optional-components, 19 toolkit-addons) removed; the 1.2.40 set stays as the fallback and `build/nvoos-content-graph-v1.0.14.zip` is the current content-graph artifact (the superseded `v1.1.0` ZIP was replaced in-window).
+- **7 new Pro `video_*` tools** (`addons/pro/includes/tools/video-production/`, gated by `enable_video_production_toolkit`): `video_manage_shot_list`, `video_generate_storyboard`, `video_assemble_timeline`, `video_burn_captions`, `video_select_thumbnail`, `video_generate_clips_from_shot_list`, `video_check_generation_job`.
+- **New CPTs** `mcp_ai_vp_shotlist`, `mcp_ai_vp_timeline`, `mcp_ai_vp_job` (terminal `done`/`failed`/`cancelled`).
+- **Media worker**: `POST /api/video/assemble` and `POST /api/video/burn-captions` routes plus `WP_MCP_AI_Fluent_FFmpeg_Service::assemble_timeline()` / `burn_captions()`.
+- **Tool registration** across the Pro registration map, video-production MCP server candidate slugs, coverage manifest and capability-flag catalogue.
 
 ## [1.2.40] - 2026-12-22
 
