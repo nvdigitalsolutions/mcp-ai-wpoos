@@ -11,6 +11,7 @@
  * The chip/sort filter is client-side over the grid (the page is static);
  * each card links to the Shopify product (checkout stays on the store).
  */
+import { shopPagePath } from '../../lib/shop-paths.ts';
 interface Product {
 	title: string;
 	slug?: string;
@@ -34,6 +35,12 @@ interface Props {
 	storeOrigin?: string;
 	/** ISO date the product feed was checked (the meta line). */
 	checked?: string;
+	/** Total products across all pages (the design's shop-count line). */
+	totalCount?: number;
+	/** 1-based current page (Proposal 229 §8.29). */
+	page?: number;
+	/** Total pages (>= 1). */
+	totalPages?: number;
 }
 
 const {
@@ -43,7 +50,12 @@ const {
 	eyebrow = 'The NUGL store / All collections',
 	storeOrigin = '',
 	checked = '',
+	totalCount = 0,
+	page = 1,
+	totalPages = 1,
 } = Astro.props;
+
+const shopPagePathFor = ( target: number ) => shopPagePath( target );
 
 const norm = ( value: string ) => value.trim().toLowerCase();
 const priceLabel = ( price?: string ): string =>
@@ -73,7 +85,9 @@ const collections = tally(
 	products.map( ( p ) => p.collection ).filter( ( value ): value is string => Boolean( value ) )
 );
 const types = tally( products.flatMap( ( p ) => ( p.type ? [ p.type ] : [] ) ) );
-const total = products.length;
+const total = totalCount > 0 ? totalCount : products.length;
+const hasPagination = totalPages > 1;
+
 ---
 
 <article class="shop-grid-page">
@@ -87,7 +101,7 @@ const total = products.length;
 		<h2 class="visually-hidden">All products</h2>
 		<div class="shop-meta-row">
 			<p class="shop-meta">
-				{ total } products · Prices in USD{ checked ? ` · checked ${ checked }` : '' }
+				<span data-testid="shop-count">{ total } products · Prices in USD{ checked ? ` · checked ${ checked }` : '' }</span>
 			</p>
 			<label class="shop-sort">
 				<span class="visually-hidden">Sort products</span>
@@ -156,6 +170,22 @@ const total = products.length;
 			</div>
 		) : (
 			<p class="notice">The store is coming soon.</p>
+		) }
+
+		{ hasPagination && (
+			<nav class="pagination" aria-label="Pagination" data-testid="pagination">
+				{ page > 1 ? (
+					<a class="outline-button" data-testid="pagination-prev" rel="prev" href={ shopPagePathFor( page - 1 ) }>Previous</a>
+				) : (
+					<button class="outline-button" data-testid="pagination-prev" type="button" disabled>Previous</button>
+				) }
+				<span data-testid="pagination-status">Page { page } of { totalPages }</span>
+				{ page < totalPages ? (
+					<a class="black-button" data-testid="pagination-next" rel="next" href={ shopPagePathFor( page + 1 ) }>Next <span class="plus">+</span></a>
+				) : (
+					<button class="black-button" data-testid="pagination-next" type="button" disabled>Next <span class="plus">+</span></button>
+				) }
+			</nav>
 		) }
 	</div>
 </article>

@@ -13,6 +13,7 @@ import { describe, expect, it } from 'vitest';
 import { countLine, pageCount, pagedPath, paginate } from '../templates/blog/src/lib/pagination.ts';
 import { LATEST_PAGE_SIZE, latestPagePath, latestTitle } from '../templates/blog/src/lib/latest-paths.ts';
 import { sectionPagePath, SECTION_PAGE_SIZE } from '../templates/blog/src/lib/section-paths.ts';
+import { SHOP_PAGE_SIZE, shopPagePath, shopTitle } from '../templates/blog/src/lib/shop-paths.ts';
 
 describe( 'pagination helpers (Proposal 227)', () => {
 	it( 'splits into pages of 12 with at least one page even when empty', () => {
@@ -45,5 +46,25 @@ describe( 'pagination helpers (Proposal 227)', () => {
 		expect( latestTitle( 2 ) ).toBe( 'All original stories. (page 2)' );
 		expect( LATEST_PAGE_SIZE ).toBe( 12 );
 		expect( SECTION_PAGE_SIZE ).toBe( 12 );
+	} );
+} );
+
+describe( 'shop pagination (Proposal 229 §8.29)', () => {
+	it( 'pages 24 per page like the design (pageSize: 24)', () => {
+		expect( SHOP_PAGE_SIZE ).toBe( 24 );
+		expect( pageCount( 155, SHOP_PAGE_SIZE ) ).toBe( 7 ); // 155 -> 6 full pages + 1
+		expect( paginate( Array.from( { length: 155 }, ( _, i ) => i ), SHOP_PAGE_SIZE ).map( ( p ) => p.length ) )
+			.toEqual( [ 24, 24, 24, 24, 24, 24, 11 ] );
+	} );
+
+	it( 'builds crawlable path-based shop page URLs', () => {
+		expect( shopPagePath( 1 ) ).toBe( '/shop/' );
+		expect( shopPagePath( 2 ) ).toBe( '/shop/page/2/' );
+		expect( shopPagePath( 7 ) ).toBe( '/shop/page/7/' );
+	} );
+
+	it( 'names the shop page title like the archive', () => {
+		expect( shopTitle( 1 ) ).toBe( 'The Shop' );
+		expect( shopTitle( 2 ) ).toBe( 'The Shop (page 2)' );
 	} );
 } );

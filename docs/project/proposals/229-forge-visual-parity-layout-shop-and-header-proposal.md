@@ -1286,3 +1286,40 @@ re-points it at `siteOrigin`. The designed-home e2e asserts the built article's
 **Verified:** `npm run typecheck`; `tests/media-localize.test.ts` 86 passed;
 non-e2e suite 203 files / 3105 passed; designed-home e2e passed (166s,
 hermetic fixture — the JSON-LD assertion held).
+
+### 8.29 Twenty-fourth increment — the shop paginates 24 per page (2026-12-25)
+
+The design's `/shop` is a product grid paginated **24 per page**: its bundle calls
+`Pagination` with `pageSize: 24` and renders `nav.pagination` (`data-testid`:
+`pagination` → `pagination-prev` outline button "Previous" · `pagination-status`
+"Page X of Y" · `pagination-next` black button "Next +"), and the meta row shows
+the total (`data-testid="shop-count"`: "155 products · Prices in USD · checked …").
+The forge rendered all 155 products on one page (143 KB HTML, ~7x the design's page
+weight) with client-side filtering only.
+
+**Industry standard (researched):** paginate with crawlable path-based URLs (~24–48
+products per page — the sweet spot), each page self-canonical (never canonicalise
+page 2+ to page 1), `rel=next/prev` as a hint — exactly the forge's existing
+`/latest/page/N/` pattern.
+
+- **Route**: `pages/shop.astro` → `pages/shop/[...parts].astro` with
+  `getStaticPaths` producing `/shop/` (page 1) + `/shop/page/N/` (page ≥ 2). The
+  prerender walk gives it `prerender = true` in SSR mode. Data helpers live in
+  `lib/shop-loader.ts` (`isDesignedShop`, `shopCollection`, `loadShopProducts`) —
+  Astro hoists `getStaticPaths`, so it can only call imported functions.
+- **`lib/shop-paths.ts`**: `SHOP_PAGE_SIZE = 24`, `shopPagePath(page)` (via
+  `pagedPath`), `shopTitle(page)`.
+- **`ShopGridPage.astro`**: `totalCount` across pages for the count line
+  (`data-testid="shop-count"`), `page`/`totalPages` for the pager; renders the
+  design's `nav.pagination` with real `<a href>` prev/next (disabled `<button>` at
+  the ends). The chip/sort filters stay client-side over the current page's cards.
+- **CSS**: `.shop-grid-page .pagination` (centred, gap 18px, margin-top 40px, muted
+  13px) + the outline/black buttons, scoped so the archive pager keeps its layout.
+- **Tests**: `tests/pagination.test.ts` +3 (24/page split of 155 → 7 pages,
+  `shopPagePath`, `shopTitle`); the designed-home e2e asserts `/shop/` renders
+  `shop-grid-page` + `shop-count` and no pager with the fixture's 3 products;
+  `story-components.test.ts` route list points at the new route.
+- **Gotcha** (`.agents/skills/mcp-ai-wpoos-astro-forge/reference/gotchas.md`).
+
+**Verified:** `npm run typecheck`; `tests/pagination.test.ts` 7 passed; non-e2e
+suite 203 files / 3108 passed; designed-home e2e passed (86s, hermetic fixture).

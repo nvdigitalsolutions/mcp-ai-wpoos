@@ -941,3 +941,17 @@ script". This is generic: any template that emits JSON-LD `image`
 (BlogPosting, Article, Product, shop ItemList) gets the URL re-pointed to
 `${ASTRO_SITE}/media/…` for free. If you add a template that builds JSON-LD,
 keep emitting the source URL — don't special-case the localizer per component.
+
+## A route that paginates cannot use the component's consts in getStaticPaths (2026-12-25)
+
+Converting the shop to `/shop/page/N/` (the design paginates 24/page) with a
+`pages/shop/[...parts].astro` `getStaticPaths` failed the build with
+`designed is not defined` — Astro **hoists `getStaticPaths` out of the component
+scope**, so it cannot see the frontmatter consts (`designed`, `hasProducts`,
+`productsCollection`). Recompute them inside `getStaticPaths` and put the shared
+logic in an imported module (`lib/shop-loader.ts` here: `isDesignedShop`,
+`shopCollection`, `loadShopProducts`), just like `/latest/[...parts].astro` and
+`/section/[...section].astro` do. Then update any test that names the old route
+file (`story-components.test.ts` asserted `shop.astro`) and keep the pure path
+helpers (`lib/shop-paths.ts`: `SHOP_PAGE_SIZE = 24`, `shopPagePath`,
+`shopTitle`) dependency-free so the unit tests can pin them.

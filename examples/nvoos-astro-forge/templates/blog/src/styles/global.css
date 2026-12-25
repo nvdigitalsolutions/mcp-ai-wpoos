@@ -5496,6 +5496,52 @@ h3.legacy-heading {
 	color: var( --forge-muted, currentColor );
 }
 
+/* Proposal 229 §8.29 — the shop pagination (the design's Pagination component:
+   centred, gap 18px, margin-top 40px, muted 13px; Previous = outline button,
+   Next = black button with the plus). Scoped to the shop grid so the archive
+   pager (above) keeps its own layout. */
+.shop-grid-page .pagination {
+	justify-content: center;
+	gap: 18px;
+	margin-top: 40px;
+	font-size: 13px;
+	color: var( --forge-muted, currentColor );
+}
+.shop-grid-page .pagination .outline-button,
+.shop-grid-page .pagination .black-button {
+	align-items: center;
+	cursor: pointer;
+	display: inline-flex;
+	font-size: 13px;
+	font-weight: 700;
+	gap: 7px;
+	min-height: 44px;
+	padding: 11px 14px;
+	text-decoration: none;
+}
+.shop-grid-page .pagination .outline-button {
+	background: transparent;
+	border: 1px solid var( --line, #d9ddd3 );
+	color: inherit;
+}
+.shop-grid-page .pagination .black-button {
+	background: var( --ink, #171916 );
+	border: 1px solid var( --ink, #171916 );
+	color: #fff;
+	font-weight: 800;
+	justify-content: center;
+}
+.shop-grid-page .pagination .black-button:hover {
+	background: var( --forest, #173e2d );
+}
+.shop-grid-page .pagination button:disabled {
+	cursor: not-allowed;
+	opacity: 0.35;
+}
+.shop-grid-page .pagination .plus {
+	font-weight: 700;
+}
+
 .cover.cover-wire {
 	display: flex;
 	gap: var( --forge-space-lg, 2rem );
