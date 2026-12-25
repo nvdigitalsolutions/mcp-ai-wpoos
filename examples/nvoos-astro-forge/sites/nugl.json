@@ -335,6 +335,56 @@
       "imageHosts": [
         "cdn.shopify.com"
       ]
+    },
+    {
+      "name": "frontpages",
+      "title": "World Front Pages",
+      "url": "https://nugl.com/api/v1/front-pages?scope=world",
+      "ttl": 900,
+      "maxItems": 500,
+      "shape": "envelope",
+      "fields": [
+        "publication",
+        "country",
+        "image_url",
+        "detail_url",
+        "freshness"
+      ],
+      "meta": [
+        "countries",
+        "country_count",
+        "rights_url",
+        "scope",
+        "state"
+      ],
+      "imageHosts": [
+        "img.giornalone.it"
+      ]
+    },
+    {
+      "name": "frontpages-business",
+      "title": "World Business",
+      "url": "https://nugl.com/api/v1/front-pages?scope=business",
+      "ttl": 900,
+      "maxItems": 500,
+      "shape": "envelope",
+      "fields": [
+        "publication",
+        "country",
+        "image_url",
+        "detail_url",
+        "freshness"
+      ],
+      "meta": [
+        "countries",
+        "country_count",
+        "rights_url",
+        "scope",
+        "state"
+      ],
+      "imageHosts": [
+        "img.giornalone.it"
+      ]
     }
   ],
   "assets": [

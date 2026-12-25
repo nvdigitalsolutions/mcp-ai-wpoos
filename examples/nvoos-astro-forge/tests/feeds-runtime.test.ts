@@ -140,4 +140,25 @@ describe( 'feeds — emitted route (Phase 2)', () => {
 		// It never fetches the upstream directly.
 		expect( page ).not.toContain( 'feeds.example.com' );
 	} );
+
+	it( 'emits a meta allowlist for the envelope keys a viewer needs', () => {
+		const fp = resolveFeed( {
+			name: 'frontpages',
+			url: 'https://nugl.com/api/v1/front-pages?scope=world',
+			meta: [ 'countries', 'rights_url' ],
+		} );
+		const out = renderFeedRouteTs( fp );
+		// The allowlist is pinned as a constant, never a request param.
+		// eslint-disable-next-line no-useless-escape
+		expect( out ).toContain( 'const META = ["countries","rights_url"]' );
+		expect( out ).toContain( 'function metaOf(' );
+		expect( out ).toContain( '...( entry.meta ? { meta: entry.meta } : {} )' );
+		expect( syntaxErrors( out ) ).toEqual( [] );
+	} );
+
+	it( 'omits META and metaOf when no meta is declared', () => {
+		expect( src ).toContain( 'const META = null' );
+		// metaOf still exists but returns null when META is not an array.
+		expect( syntaxErrors( src ) ).toEqual( [] );
+	} );
 } );

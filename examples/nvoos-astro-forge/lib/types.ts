@@ -506,6 +506,12 @@ export interface ForgeFeed {
 	imageHosts?: string[];
 	/** Keep only these upstream `category` values. Absent = all. */
 	topics?: string[];
+	/**
+	 * Envelope keys copied from the upstream body into the route's `meta`
+	 * block — the top-level keys a viewer needs that are not per-item (the
+	 * front-pages `countries`, `rights_url`). Absent = no `meta` block.
+	 */
+	meta?: string[];
 	/** Display title for the rendered list. Optional. */
 	title?: string;
 	/**

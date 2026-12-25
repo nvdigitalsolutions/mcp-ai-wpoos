@@ -1058,3 +1058,63 @@ share/print label) remains the forge's simpler `EdibleDosageCalculator`.
 **Verified:** `npm run typecheck` clean; full forge unit suite (excl. e2e)
 3068 passed; the `forge-e2e` designed-home scaffold + `astro check` + build
 passes (CalcPromo.astro compiles in the template).
+
+### 8.22 Nineteenth increment — the front-pages world viewer (`/front-pages?scope=`), the design's `pa()` / `da()` / `ca()` (2026-12-25)
+
+The last remaining item of the parity loop: the design's **world viewer**
+(`/news/?topic=frontpages`, `/news/?topic=business`) — a horizontally-scrolling
+track of newspaper front-page covers that opens a zoomable, pannable lightbox.
+
+**Design contract (extracted from the SPA bundle):**
+
+- The two world pills are NOT wire categories. They read `GET /front-pages?scope=world`
+  (the `frontpages` pill) and `?scope=business` (the `business` pill) — a separate
+  upstream from `nugl.ai/api/news`. The API answers:
+  `{ scope, state, message, retrieved_at, upstream_updated_at, total, country_count,
+  countries:[{name,count}], items:[{publication, country, image_url, detail_url,
+  freshness}], rights_url }`.
+- `frontpages` (scope `world`): country filter pills (`All N` + one per country with
+  its count), a `fp-bar` (total `"N covers · M countries"` / `"N covers · <country>"`,
+  a search field with 150 ms debounce, prev/next scroll buttons), and a
+  `fp-track` of `fp-card`s (180×250 cover, name, country, `· older edition`).
+- `business` (scope `business`): no country pills; total `"N covers · World Business"`.
+- Search: NFD-normalised, case-insensitive substring on `publication` (and on `country`
+  in `frontpages`); total becomes `"N matches for 'q'"` / `"No newspapers match 'q'"`;
+  a `fp-empty` block with Clear search.
+- Tapping a cover opens a native `<dialog class="fpv">` (`showModal()`):
+  publication + `older edition` badge, `country · Edition · N / total`, a publisher
+  domain link resolved from `GET /front-pages/publisher?slug=<detail_url tail>`
+  (`{website, domain}`), a zoomable/pannable stage (wheel/drag/pinch, 1–4×, double-click
+  toggles 2.5×, zoom pill −/100%/+/reset), prev/next arrows + ←/→ keys, a footer with
+  the hint + copyright note, share (native share → X → FB → copy), a `fpv-source`
+  (`detail_url`) and a `fpv-visit` (`domain` / `detail_url`).
+- `?fp=<scope>&pub=<slug>` deep-links straight into the lightbox
+  (`slug = nfdLower(publication).replace(/[^a-z0-9]+/g,'-')`).
+- Fail-soft: unavailable → `"Front pages temporarily unavailable."`, never a broken band.
+
+**Forge seam — a feed is a feed:** the two world sources are declared as feeds in
+`sites/nugl.json` — `frontpages` (`…/front-pages?scope=world`) and `frontpages-business`
+(`…?scope=business`) — with the allowlisted item keys and the cover image host
+(`img.giornalone.it`) in `imageHosts`, so the emitted `/api/feed/<name>` route owns the
+CSP-safe fetch, the TTL cache and the fail-soft exactly as the wire does.
+
+**Envelope metadata (`meta`):** the front-pages API ships `scope`, `state`,
+`countries`, `country_count`, `rights_url`, `retrieved_at`. The emitted feed route
+previously projected only `items`. A feed may now declare `meta: string[]` — the
+top-level envelope keys copied into the route's response (`{ items, total,
+retrieved_at, stale, meta:{…} }`); absent → unchanged shape. `countries` is the one
+envelope key the country pills need.
+
+**Template:** `FrontPagesViewer.astro` (the design's `pa()` + `da()` + `ca()` in one
+inline island, no client framework) + `fp-*` / `fpv-*` CSS ported verbatim from the
+design; the `world` pills in `NewsPage.astro`'s `WireBand` become a second feed panel
+(`data-frontpages=<feed>`) mounted by the page, and the `topic=frontpages|business` deep
+link opens it. No client framework, no `client:*` hydration — the template's CSP stays
+`connect-src 'self'`.
+
+**Verified:** unit tests (`feeds.test.ts` meta projection; `frontpages` viewer tests),
+hermetic fixture mode (`WP_FIXTURE_FEED=front-pages` serves the exact world + business
+envelope shapes), a build asserting the viewer markup + the `meta.countries` hand-off,
+and the class-audit passes with the new `fp*`/`fpv*` classes.
+
+**Actual verification:** the feed e2e (`tests/forge-e2e.test.ts` — "scaffolds a managed feed profile") now also declares a `frontpages` feed with `meta` and asserts the route projects `meta.countries` / `country_count`; `tests/frontpages-viewer.test.ts` pins the viewer markup, the class→CSS coverage and the `/news` wiring (6 cases); a hermetic `sites/nugl.json` scaffold → `astro check` (0 errors) → `astro build` renders both `.frontpages-viewer` sections (hidden by default) and both world pills on `/news/`; `npm run test` (non-e2e) 3074 passed.

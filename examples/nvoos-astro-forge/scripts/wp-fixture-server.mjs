@@ -702,6 +702,54 @@ export function createWpFixtureServer(port = PORT) {
 			});
 			return;
 		}
+		// Proposal 229 §8.22 — the front-pages viewer fixture. The design's
+		// world viewer reads a SEPARATE upstream (`/front-pages?scope=`), not the
+		// wire. `WP_FIXTURE_FEED=on` or `front-pages` serves it; `off` (default)
+		// leaves the route absent. The shape is the live API's: an envelope with
+		// `countries`/`total`/`rights_url` meta plus the per-item covers.
+		if (path === '/feed/front-pages') {
+			const mode = process.env.WP_FIXTURE_FEED ?? 'off';
+			if (mode === 'off') {
+				res.writeHead(404, { 'content-type': 'application/json' });
+				res.end(JSON.stringify({ error: 'fixture feed disabled' }));
+				return;
+			}
+			const scope = url.searchParams.get('scope') === 'business' ? 'business' : 'world';
+			const covers = scope === 'business'
+				? [
+						{ publication: 'Forbes', country: 'World Business', image_url: `${ORIGIN}/covers/forbes.webp`, detail_url: 'https://www.frontpages.com/forbes/', freshness: 'current' },
+						{ publication: 'Financial Times', country: 'World Business', image_url: `${ORIGIN}/covers/ft.webp`, detail_url: 'https://www.frontpages.com/financial-times/', freshness: 'older' },
+					]
+				: [
+						{ publication: 'Clarín', country: 'Argentina', image_url: `${ORIGIN}/covers/clarin.webp`, detail_url: 'https://www.frontpages.com/clarin/', freshness: 'current' },
+						{ publication: 'La Nación', country: 'Argentina', image_url: `${ORIGIN}/covers/la-nacion.webp`, detail_url: 'https://www.frontpages.com/la-nacion/', freshness: 'current' },
+						{ publication: 'The Guardian', country: 'England', image_url: `${ORIGIN}/covers/guardian.webp`, detail_url: 'https://www.frontpages.com/the-guardian/', freshness: 'current' },
+					];
+			json(res, {
+				scope,
+				state: 'live',
+				message: null,
+				retrieved_at: '2026-12-25T05:34:24.627281+00:00',
+				upstream_updated_at: '2026-12-25T05:34:27.746017+00:00',
+				total: covers.length,
+				country_count: scope === 'business' ? 1 : 2,
+				countries: scope === 'business'
+					? [ { name: 'World Business', count: covers.length } ]
+					: [ { name: 'Argentina', count: 2 }, { name: 'England', count: 1 } ],
+				items: covers,
+				rights_url: 'https://nugl.ai/front-pages/rights',
+			});
+			return;
+		}
+		// The publisher-domain lookup the lightbox resolves from the detail_url tail.
+		if (path === '/front-pages/publisher') {
+			const slug = url.searchParams.get('slug') ?? '';
+			const domains = { forbes: 'forbes.com', 'financial-times': 'ft.com', clarin: 'clarin.com', 'la-nacion': 'lanacion.com.ar', 'the-guardian': 'theguardian.com' };
+			const domain = domains[slug];
+			json(res, domain ? { slug, website: `https://${domain}`, domain } : { slug, website: null });
+			return;
+		}
+
 		// The homepage — the design-import fetch target (114 P1): a minimal
 		// HTML document with an Elementor-style inline <style> so the wizard's
 		// --design step extracts deterministic roles hermetically.

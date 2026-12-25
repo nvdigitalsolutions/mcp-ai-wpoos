@@ -13,6 +13,7 @@
  */
 import PageHeader from './PageHeader.astro';
 import WireBand from './WireBand.astro';
+import FrontPagesViewer from './FrontPagesViewer.astro';
 import NewsletterBand from './home/NewsletterBand.astro';
 
 interface Props {
@@ -33,6 +34,12 @@ interface Props {
 	 * declared. Passing none (the default) keeps every visible pill working.
 	 */
 	extraPills?: Array<{ value: string; label: string }>;
+	/** The world-scope front-pages feed name (the `frontpages` pill's source); absent → no viewer. */
+	frontpagesFeed?: string;
+	/** The business-scope front-pages feed name (the `business` pill's source); absent → no business viewer. */
+	businessFeed?: string;
+	/** The world feed's allowlisted image hosts. */
+	frontpagesImageHosts?: string[];
 }
 
 const {
@@ -47,6 +54,9 @@ const {
 	digestFeed,
 	showNewsletter = false,
 	extraPills = [],
+	frontpagesFeed,
+	businessFeed,
+	frontpagesImageHosts = [],
 } = Astro.props;
 ---
 
@@ -55,5 +65,11 @@ const {
 		<PageHeader eyebrow={eyebrow} title={title} lede={lede} />
 	</div>
 	<WireBand name={name} imageHosts={imageHosts} maxItems={maxItems} extraPills={extraPills} />
+	{frontpagesFeed && (
+		<FrontPagesViewer name={frontpagesFeed} business={businessFeed} kind="frontpages" value="frontpages" imageHosts={frontpagesImageHosts} />
+	)}
+	{businessFeed && (
+		<FrontPagesViewer name={businessFeed} kind="business" value="business" imageHosts={frontpagesImageHosts} />
+	)}
 	{showNewsletter && <NewsletterBand feed={digestFeed ?? name} />}
 </article>

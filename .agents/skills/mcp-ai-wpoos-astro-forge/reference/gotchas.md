@@ -826,3 +826,39 @@ tbsp 1 / tsp 1/3 / ml 1/14.787 / g 1/14.2 butter, 1/13.6 oil), flower oz
 (`sectionSlug === 'recipes'`), between the section-feed and the section's
 own stories — the design's order. The full tabbed calculator page is a
 separate, larger surface; the compact band is not a substitute for it.
+
+## A feed may need envelope METADATA, not just items — declare `meta` (2026-12-25)
+
+The forge feed route emits `{ items, total, retrieved_at, stale }`. The same
+projection hides the upstream's top-level keys — and the NUGL front-pages API
+(`/front-pages?scope=`) ships `countries`, `country_count`, `rights_url`
+beside `items`. A feed can now declare `meta: ['countries', 'country_count',
+'rights_url']`: those top-level envelope keys are copied into a `meta`
+block on the route's response (still an allowlist — the raw body never
+escapes). Each `meta` key is validated to a plain identifier at scaffold
+time. Absent → the response shape is unchanged.
+
+## A "filter pill" can be a SEPARATE upstream, not a wire topic (2026-12-25)
+
+The design's `/news/` topic pills include `frontpages` and `business`. They
+are NOT wire categories — they read `GET /front-pages?scope=world|business`,
+a different source with a different item shape (`publication`, `country`,
+`image_url`, `detail_url`, `freshness`). The forge models each as its own
+feed (`frontpages` / `frontpages-business` in the profile) and renders
+`FrontPagesViewer.astro` (the design's card track + native `<dialog>` lightbox
+with a zoom/pan stage). Only render a world pill when its feed is declared —
+a pill with no feed must never appear (every visible pill works). The
+`/news?topic=frontpages` deep link clicks the matching `[data-wire-world]`
+pill (which opens the viewer) rather than filtering the wire list.
+
+## The world viewer's `data-frontpages` is the PILL KEY, not the feed name (2026-12-25)
+
+`WireBand`'s world-pill handler shows the viewer whose `data-frontpages`
+equals the pill's `data-wire-world` value (`frontpages` / `business`). The
+business viewer's feed is named `frontpages-business`, so the component takes
+a `value` prop (the pill key) separate from its feed `name`. Without it the
+business pill would toggle a viewer that never matches. The design's
+publisher-domain lookup (`/front-pages/publisher?slug=`) has no forge
+equivalent; the lightbox falls back to the design's `detail_url` link
+("View on frontpages.com") — the same branch the design takes when the lookup
+returns null.
