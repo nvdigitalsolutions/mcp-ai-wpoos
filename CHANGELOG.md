@@ -1,8 +1,8 @@
 # oOS – Changelog
 
-## [Unreleased]
+## [1.2.42] - 2026-12-25
 
-### Added — Architectural Design 3D/BIM module + Blender bridge (Proposal 233, Track A)
+### Added — Architectural Design 3D/BIM module + Blender bridge (Proposal 233, Track A, #9138)
 
 - **8 new Pro `arch_*` tools** (`addons/pro/includes/tools/architectural-design/bim-3d/`, gated by `enable_architectural_design_toolkit`): `arch_create_scene_from_floor_plan`, `arch_export_gltf`, `arch_render_architectural_still`, `arch_render_panorama`, `arch_render_walkthrough_frames`, `arch_extract_scene_quantities`, `arch_check_render_job`, `arch_cancel_render_job`. Pure-PHP fallback (`WP_MCP_AI_Architectural_3D_Engine::write_minimal_gltf()` + `quantities_from_plan()`) works with no Blender binary; the Blender worker sidecar (`addons/blender-worker`, Blender 5.2 LTS floor) is optional.
 - **New CPTs** `mcp_ai_arch_scene` and `mcp_ai_arch_job` (`WP_MCP_AI_Architectural_3D_CPTs`) for scenes and async render-job records (status/kind/output/idempotency/correlation).
@@ -10,12 +10,50 @@
 - **MCP `blender_3d` tool group** (default OFF) on the `architectural-design` server — exposed only when the server config `tool_groups.enabled` lists `blender_3d`. Generic `tool_groups` config key added to `WP_MCP_AI_Toolkit_Server_Base`.
 - **3D tool registration**: wired into `wp_mcp_ai_load_architectural_design_tools()`, the Pro tool-group map, coverage manifest and capability-flag catalogue.
 
-### Added — Video Production AI-generation depth (Proposal 233, Track B)
+### Added — Video Production AI-generation depth (Proposal 233, Track B, #9138)
 
 - **7 new Pro `video_*` tools** (`addons/pro/includes/tools/video-production/`, gated by `enable_video_production_toolkit`): `video_manage_shot_list`, `video_generate_storyboard`, `video_assemble_timeline`, `video_burn_captions`, `video_select_thumbnail`, `video_generate_clips_from_shot_list`, `video_check_generation_job`.
 - **New CPTs** `mcp_ai_vp_shotlist`, `mcp_ai_vp_timeline`, `mcp_ai_vp_job` (terminal `done`/`failed`/`cancelled`).
 - **Media worker**: `POST /api/video/assemble` and `POST /api/video/burn-captions` routes plus `WP_MCP_AI_Fluent_FFmpeg_Service::assemble_timeline()` / `burn_captions()`.
 - **Tool registration** across the Pro registration map, video-production MCP server candidate slugs, coverage manifest and capability-flag catalogue.
+
+### Added — Forge systematic visual-parity loop (Proposal 230, #9134/#9142/#9146)
+
+- **Forge visual contract** (`lib/parity-contract.ts`): the design ↔ build contract is profile data (`SiteProfile.parity` — `viewports`, `targets` of `{selector, builtSelector, family, properties, tolerance}`); `measureParity` reads both sides in one Playwright session, `checkParity` yields `parity.missing`/`parity.delta`/`parity.off-scale` findings.
+- **Dependency-free SSIM** (`lib/ssim.ts`, `node:zlib` PNG decode → 8×8-window SSIM, `SSIM_PASS = 0.85`) and the **recursive parity loop** (`lib/parity-loop.ts` — MEASURE → DIFF → TRIAGE → NARROW → SCORE, stops at `converged`/`max-passes`/`no-delta`, `passScore = 0.6·SSIM + 0.4·contract rate`); `forge review --loop [--max-passes N]` runs it.
+- **Per-page parity contracts** (`parity.pages` + `forge verify --parity-pages`, `lib/parity-triage.ts` deterministic ranking + optional `--llm` rationale) and the **design ↔ build class-set diff** (`lib/class-set-diff.ts`, `forge review --class-diff`, rendered-DOM only, advisory).
+- **NUGL visual-parity close-out** (#9116–#9126, #9129–#9133, #9139, #9143/#9144, #9147, #9151): designed article template + archive sort, tabbed edible-dosage calculator + recipes calc-promo band + front-pages world viewer, feed-envelope `meta`, category-alias section resolution, article press/sponsored/medical labels, shop pagination (24/page), article OG/Twitter meta, sitemap shop + Photon proxying, semantic bands + contributors, 680px breakpoint + mobile nav panel, image-label badges, mini-wire refresh, footer addresses, `classDiffIgnore` list.
+
+### Added — Laravel estate multi-channel messaging (Proposal 233-adjacent, #9149–#9153)
+
+- **Remote-site connection types** (`RemoteSiteTypes`/`RemoteSiteVerifier`): `whatsapp` (Meta WhatsApp Cloud API — phone-number ID, WABA ID, sealed access token / webhook secret / verify token; rejects App Access Tokens), `brevo` (email — `api_key` secret, `from_email`/`from_name`), `notify_lk` (SMS — `user_id`, `api_key`, `sender_id`).
+- **Channel-agnostic send layer** (`app/Support/Messaging/`): `ChannelSender` + `OutboundMessage` + `ChannelProvider` with `WhatsAppProvider` (free-form text or Meta-approved template), `BrevoProvider`, `NotifyLkProvider`; recipients normalised (WhatsApp/notify.lk strip `+`).
+- **WhatsApp inbound webhook**: public `GET|POST /api/v1/webhooks/whatsapp/{connectionId}` (ULID path) — GET `hub.challenge` verification with constant-time `hub.verify_token`, POST constant-time `X-Hub-Signature-256` HMAC over the raw body before parsing, dispatching `WhatsAppWebhookReceived`; a tenant-agnostic `RemoteSiteStore::webhookSecretsFor()` lookup (fail-closed).
+
+### Fixed — BOLA: object-level access on embedded-client-config endpoints (#9127)
+
+- `GET /mcp-ai/v1/embedded-client-config` and `GET /mcp-ai/v1/vector-store-preload` now enforce object-level assistant/profession visibility (mirroring `validate_assistant_access()`), so a Contributor can no longer read a draft/private/trashed assistant's `system_prompt`, `tools`, `memory_files`, `vector_store_id` or a non-public profession's prompt/memory files by supplying an arbitrary `assistant_id`/`profession_id`. Follow-up for the remaining `get_assistant_configuration()` call sites stays tracked in #9128.
+
+### Changed — wp.org plugin commerce + MCP parity (Proposal 232, #9135)
+
+- **Content Graph 1.0.14 → 1.1.0**, **Design System 1.0.2 → 1.0.3**, **Forge Bridge 0.8.0 → 0.9.0**, **Media Studio 1.0.2 → 1.0.3**: each standalone wp.org plugin gains the optional "Get NV oOS Complete" vendor-checkout purchase flow + upsell card + commerce disclosure, and a standalone dual-era `/mcp` JSON-RPC endpoint + `/.well-known/mcp*` discovery (read-only tool surface, `Origin` guard, rate limit). Shared tooling: `docs/project/templates/{vendor-commerce,mcp-server}/`, `bin/check-nvoos-plugin-parity.php`, activation/commerce-MCP smoke scripts.
+- **`addons/nvoos-wifi` re-licenced to proprietary** (#9136) and gated in the licence boundary check + `.gitattributes` (`addons/nvoos-wifi/ export-ignore`) (#9140).
+- **`nvoos` mirror sync workflows** converted to the snapshot + version-tag pattern (#9137) and self-registered (#9141); `build-assets.yml` rebase-conflict step repaired + DS/Forge-Bridge ZIPs refreshed (#9145).
+
+### Added — Skills (#9148)
+
+- `mcp-ai-wpoos-wporg-submission` gains `reference/svn-release-runbook.md` (wp.org SVN trunk + tag upload flow, traps); `mcp-ai-wpoos-test-suite/reference/wpcs-sweep.md` and `mcp-ai-wpoos-git-ops` record the WPCS/rebase lessons.
+
+### Versioning
+
+- Plugin 1.2.41 → **1.2.42** (header, `WP_MCP_AI_VERSION`, `WP_MCP_AI_PRO_VERSION`, `package.json`, readme.txt Stable tag).
+- Tool count **+15 Pro**: **~413 base + ~1,486 Pro (~1,899 total)** — 8 `arch_*` + 7 `video_*` (Proposal 233).
+- Model catalog **2026.12.20** unchanged (266 models, 18 catalog providers); chat providers **19** unchanged.
+- Addons **36 → 37** (new **`blender-worker`** 0.1.0 Python sidecar, #9138; Design System 1.0.2 → 1.0.3, Media Studio 1.0.2 → 1.0.3). Sub-projects: **content-graph 1.0.14 → 1.1.0** (#9135); -ai 1.0.4, -ai-platform 2.0.0 unchanged. `plugins/nvoos-forge-bridge` 0.8.0 → 0.9.0 is a distribution, not an `addons/` entry.
+- Coding-time skills **103** unchanged. Security classes **13**; base REST controllers **37**.
+- In-window `@since`: the addon-line tags (`0.5.2` docs-hub, `1.0.3` design-system, `1.6.0` Pro module line, `1.0.0` wifi) and one literal placeholder `@since 1.x` in `bin/check-nvoos-plugin-parity.php` (corrected to 1.2.42); no plugin-version out-of-range tags.
+- Stale **1.2.40** oOS build set (**30 files** — 9 root incl. 4 `.sha256`, 2 optional-components, 19 toolkit-addons) removed; the 1.2.41 set stays as the fallback. Superseded addon ZIPs removed: content-graph v1.0.14, design-system v1.0.2, forge-bridge v0.8.0, media-studio v1.0.2 (with `.sha256` pairs).
+- **#9138 stale-branch regression repaired:** the merge had reverted the `## [1.2.41]` CHANGELOG section to `[Unreleased]` and `WP_MCP_AI_PRO_VERSION` 1.2.41 → 1.2.40; both restored ahead of this release.
 
 ## [1.2.41] - 2026-12-25
 
