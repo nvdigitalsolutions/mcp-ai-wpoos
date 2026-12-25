@@ -84,6 +84,11 @@ final class Plugin {
 			}
 		);
 
+		// ─── MCP server (standalone /mcp endpoint + discovery) ───
+		if ( class_exists( 'NV_oOS_Content_Graph_MCP_Routes' ) ) {
+			\NV_oOS_Content_Graph_MCP_Routes::register();
+		}
+
 		// ─── Frontend ──────────────────────────────────────────
 		$this->registerFrontend();
 

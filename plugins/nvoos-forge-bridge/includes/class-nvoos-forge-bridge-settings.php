@@ -755,6 +755,35 @@ final class Settings {
 				</table>
 				<?php submit_button(); ?>
 			</form>
+			<?php self::render_checkout_upsell(); ?>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render the NV oOS Complete upsell card after the settings form.
+	 *
+	 * @since 0.9.0
+	 *
+	 * @return void
+	 */
+	private static function render_checkout_upsell(): void {
+		if ( ! current_user_can( 'manage_options' ) || ! class_exists( 'NvoosForgeBridge\\Checkout\Checkout_Installer' ) ) {
+			return;
+		}
+		if ( Checkout\Checkout_Installer::is_bundle_active() ) {
+			return;
+		}
+		?>
+		<div class="nvoos-forge-bridge-upsell-card" style="background:#f0f6fc;border:1px solid #c5d9ed;border-left:4px solid #0073aa;padding:12px 16px;margin-top:16px;max-width:700px;">
+			<p style="margin:0 0 8px;"><strong><?php esc_html_e( 'Unlock AI-powered features', 'nvoos-forge-bridge' ); ?></strong></p>
+			<p style="margin:0 0 8px;">
+				<?php esc_html_e( 'Install the NV oOS Complete bundle to enable semantic extraction, AI chat, embeddings, and agent memory alongside your Astro Forge rebuilds, form bridge and redirect export.', 'nvoos-forge-bridge' ); ?>
+			</p>
+			<p style="margin:0;">
+				<button type="button" class="button button-primary nvoos-forge-bridge-buy-complete"><?php esc_html_e( 'Get NV oOS Complete', 'nvoos-forge-bridge' ); ?></button>
+				<a href="https://github.com/nvdigitalsolutions/mcp-ai-wpoos" class="button button-link" target="_blank" rel="noopener"><?php esc_html_e( 'Learn more', 'nvoos-forge-bridge' ); ?></a>
+			</p>
 		</div>
 		<?php
 	}

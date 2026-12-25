@@ -3,7 +3,7 @@
  * Plugin Name:  NV oOS Content Graph
  * Plugin URI:   https://github.com/nvdigitalsolutions/nvoos-content-graph
  * Description:  Visual knowledge graph for WordPress. Maps your content into an interactive, navigable graph. Zero API keys required.
- * Version:      1.0.14
+ * Version:      1.1.0
  * Requires at least: 6.5
  * Requires PHP: 8.1
  * Author:       NV Digital Solutions
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'NVOOS_CONTENT_GRAPH_VERSION', '1.0.14' );
+define( 'NVOOS_CONTENT_GRAPH_VERSION', '1.1.0' );
 define( 'NVOOS_CONTENT_GRAPH_FILE', __FILE__ );
 define( 'NVOOS_CONTENT_GRAPH_PATH', plugin_dir_path( __FILE__ ) );
 define( 'NVOOS_CONTENT_GRAPH_URL', plugin_dir_url( __FILE__ ) );
@@ -47,6 +47,14 @@ spl_autoload_register(
 		}
 	}
 );
+
+// ─── Standalone MCP server classes (global, not namespaced) ────
+foreach ( array( 'mcp', 'mcp-tools', 'mcp-discovery', 'mcp-routes' ) as $nvoos_cg_mcp_file ) {
+	$nvoos_cg_mcp_path = NVOOS_CONTENT_GRAPH_PATH . 'includes/mcp/class-nvoos-content-graph-' . $nvoos_cg_mcp_file . '.php';
+	if ( file_exists( $nvoos_cg_mcp_path ) ) {
+		require_once $nvoos_cg_mcp_path;
+	}
+}
 
 // ─── Activation ────────────────────────────────────────────────
 register_activation_hook(

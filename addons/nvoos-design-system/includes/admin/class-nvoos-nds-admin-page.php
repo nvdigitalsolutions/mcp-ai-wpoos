@@ -178,6 +178,49 @@ class NV_oOS_Design_System_Admin_Page {
 				<?php $this->render_import_section(); ?>
 			</div>
 		</div>
+		<?php $this->render_checkout_upsell(); ?>
+		<?php
+	}
+
+	/**
+	 * Render the NV oOS Complete upsell card.
+	 *
+	 * Shown only while the Complete bundle is not active, pointing users at
+	 * the AI features they can unlock. The "Get NV oOS Complete" button opens
+	 * the checkout modal (assets/admin/nvoos-nds-checkout.js) which talks to
+	 * the vendor checkout API — no Stripe keys live in this plugin.
+	 *
+	 * @since 1.0.3
+	 *
+	 * @return void
+	 */
+	private function render_checkout_upsell() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		if ( ! class_exists( 'NV_oOS_Design_System_Checkout_Installer' ) ) {
+			return;
+		}
+		if ( NV_oOS_Design_System_Checkout_Installer::is_bundle_active() ) {
+			return;
+		}
+		?>
+		<div class="nvoos-nds-upsell-card" style="background:#f0f6fc;border:1px solid #c5d9ed;border-left:4px solid #0073aa;padding:12px 16px;margin-top:16px;max-width:700px;">
+			<p style="margin:0 0 8px;">
+				<strong><?php esc_html_e( 'Unlock AI-powered features', 'nvoos-design-system' ); ?></strong>
+			</p>
+			<p style="margin:0 0 8px;">
+				<?php esc_html_e( 'Install the NV oOS Complete bundle to enable semantic extraction, AI chat, embeddings, and agent memory for your design tokens and email templates. Supports 13 AI providers with a single API key.', 'nvoos-design-system' ); ?>
+			</p>
+			<p style="margin:0;">
+				<button type="button" class="button button-primary nvoos-design-system-buy-complete">
+					<?php esc_html_e( 'Get NV oOS Complete', 'nvoos-design-system' ); ?>
+				</button>
+				<a href="https://github.com/nvdigitalsolutions/mcp-ai-wpoos" class="button button-link" target="_blank" rel="noopener">
+					<?php esc_html_e( 'Learn more', 'nvoos-design-system' ); ?>
+				</a>
+			</p>
+		</div>
 		<?php
 	}
 
@@ -272,6 +315,22 @@ class NV_oOS_Design_System_Admin_Page {
 				</a>
 				<p class="description">
 					<?php esc_html_e( 'DTCG 2025.10 is compatible with Tokens Studio for Figma, Style Dictionary, and Terrazzo.', 'nvoos-design-system' ); ?>
+				</p>
+			</div>
+
+			<div class="nvoos-nds-settings-row">
+				<label for="nvoos-nds-mcp-enabled">
+					<input
+						type="checkbox"
+						name="nvoos_nds_mcp_enabled"
+						id="nvoos-nds-mcp-enabled"
+						value="1"
+						<?php checked( $this->mcp_enabled() ); ?>
+					>
+					<?php esc_html_e( 'Publish the read-only MCP endpoint (/mcp)', 'nvoos-design-system' ); ?>
+				</label>
+				<p class="description">
+					<?php esc_html_e( 'Exposes a standalone MCP endpoint at /mcp plus discovery documents at /.well-known/mcp. External MCP clients can list tokens and run the contrast audit. Read-only by default.', 'nvoos-design-system' ); ?>
 				</p>
 			</div>
 		</div>
@@ -730,8 +789,26 @@ class NV_oOS_Design_System_Admin_Page {
 		$global_styles = isset( $_POST['nvoos_nds_global_styles'] ) ? 1 : 0;
 		update_option( NV_oOS_Design_System_Global_Styles::OPTION_KEY, $global_styles, false );
 
+		// MCP endpoint toggle (stored in the main settings option).
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in maybe_handle_post.
+		$mcp                     = isset( $_POST['nvoos_nds_mcp_enabled'] ) ? 1 : 0;
+		$settings                = get_option( NV_oOS_Design_System_Plugin::OPTION_KEY, array() );
+		$settings                = is_array( $settings ) ? $settings : array();
+		$settings['mcp_enabled'] = $mcp;
+		update_option( NV_oOS_Design_System_Plugin::OPTION_KEY, $settings, false );
+
 		NV_oOS_Design_System_Plugin::reset_css_generator();
 		delete_transient( NV_oOS_Design_System_Plugin::CSS_CACHE_KEY );
+	}
+
+	/**
+	 * Whether the MCP endpoint is enabled (default on when never toggled).
+	 *
+	 * @return bool
+	 */
+	private function mcp_enabled() {
+		$settings = get_option( NV_oOS_Design_System_Plugin::OPTION_KEY, array() );
+		return ! isset( $settings['mcp_enabled'] ) || ! empty( $settings['mcp_enabled'] );
 	}
 
 	/**

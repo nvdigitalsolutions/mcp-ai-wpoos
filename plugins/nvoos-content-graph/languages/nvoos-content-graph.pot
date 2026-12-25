@@ -8,9 +8,9 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-24T11:51:25+00:00\n"
-"Project-Id-Version: NV oOS Content Graph 1.0.14\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/work\n"
+"POT-Creation-Date: 2026-12-25T10:53:05+00:00\n"
+"Project-Id-Version: NV oOS Content Graph 1.1.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nvoos-content-graph\n"
 "X-Domain: nvoos-content-graph\n"
 "X-Generator: WP-CLI 3.0.1\n"
 
@@ -39,11 +39,85 @@ msgstr ""
 msgid "https://nvdigitalsolutions.com"
 msgstr ""
 
-#: nvoos-content-graph.php:58
+#: includes/mcp/class-nvoos-content-graph-mcp-discovery.php:92
+#: includes/mcp/class-nvoos-content-graph-mcp-discovery.php:97
+#: includes/mcp/class-nvoos-content-graph-mcp.php:75
+msgid "Not found."
+msgstr ""
+
+#. translators: %s: tool name
+#: includes/mcp/class-nvoos-content-graph-mcp-tools.php:130
+#, php-format
+msgid "Unknown tool: %s"
+msgstr ""
+
+#. translators: %s: tool name
+#: includes/mcp/class-nvoos-content-graph-mcp-tools.php:137
+#, php-format
+msgid "Tool unavailable: %s"
+msgstr ""
+
+#: includes/mcp/class-nvoos-content-graph-mcp-tools.php:148
+msgid "The tool could not complete the request."
+msgstr ""
+
+#: includes/mcp/class-nvoos-content-graph-mcp.php:80
+msgid "Request body is too large."
+msgstr ""
+
+#: includes/mcp/class-nvoos-content-graph-mcp.php:88
+msgid "Rate limit exceeded. Please try again later."
+msgstr ""
+
+#: includes/mcp/class-nvoos-content-graph-mcp.php:97
+msgid "Parse error: invalid JSON."
+msgstr ""
+
+#: includes/mcp/class-nvoos-content-graph-mcp.php:105
+msgid "Invalid Request: jsonrpc must be \"2.0\"."
+msgstr ""
+
+#: includes/mcp/class-nvoos-content-graph-mcp.php:108
+msgid "Invalid Request: method is required."
+msgstr ""
+
+#. translators: %s: protocol version
+#: includes/mcp/class-nvoos-content-graph-mcp.php:203
+#, php-format
+msgid "Unsupported protocol version: %s"
+msgstr ""
+
+#: includes/mcp/class-nvoos-content-graph-mcp.php:210
+msgid "Header mismatch: Mcp-Method does not match the body method."
+msgstr ""
+
+#: includes/mcp/class-nvoos-content-graph-mcp.php:220
+msgid "Header mismatch: Mcp-Name does not match the request."
+msgstr ""
+
+#: includes/mcp/class-nvoos-content-graph-mcp.php:321
+msgid "Invalid params: tool name is required."
+msgstr ""
+
+#. translators: %s: JSON-RPC method name
+#: includes/mcp/class-nvoos-content-graph-mcp.php:357
+#, php-format
+msgid "Method not found: %s"
+msgstr ""
+
+#: includes/mcp/class-nvoos-content-graph-mcp.php:430
+msgid "Invalid origin."
+msgstr ""
+
+#: includes/mcp/class-nvoos-content-graph-mcp.php:513
+msgid "Method not found: the MCP endpoint accepts POST only."
+msgstr ""
+
+#: nvoos-content-graph.php:66
 msgid "NV oOS Content Graph requires PHP 8.1 or higher."
 msgstr ""
 
-#: nvoos-content-graph.php:59
+#: nvoos-content-graph.php:67
 msgid "Plugin Activation Failed"
 msgstr ""
 
@@ -829,6 +903,14 @@ msgstr ""
 msgid "Enable the Knowledge Graph addon."
 msgstr ""
 
+#: src/Admin/Sections/GeneralSection.php:57
+msgid "Publish MCP endpoint"
+msgstr ""
+
+#: src/Admin/Sections/GeneralSection.php:58
+msgid "Publish the read-only Content Graph MCP endpoint (/mcp) and its discovery documents (/.well-known/mcp)."
+msgstr ""
+
 #: src/Admin/Sections/RemoteSection.php:31
 msgid "Remote Enrichment"
 msgstr ""
@@ -1545,15 +1627,15 @@ msgstr ""
 msgid "%1$s #%2$d"
 msgstr ""
 
-#: src/Plugin.php:399
+#: src/Plugin.php:404
 msgid "NV oOS Content Graph: Knowledge graph built successfully! View it in the Graph Explorer."
 msgstr ""
 
-#: src/Plugin.php:412
+#: src/Plugin.php:417
 msgid "NV oOS Content Graph: The OpenSSL PHP extension is not available. Remote-source credentials (API keys, tokens) will be stored with weak encryption. Please enable the OpenSSL extension for secure credential storage."
 msgstr ""
 
-#: src/Plugin.php:420
+#: src/Plugin.php:425
 msgid "NV oOS Content Graph is installed but the graph is not enabled. Go to Settings → NV oOS Content Graph to enable it."
 msgstr ""
 

@@ -3,9 +3,9 @@ Contributors: vsamtani
 Donate link: https://nvdigitalsolutions.com/wpoos
 Tags: design tokens, brand kit, theme.json, accessibility, email templates
 Requires at least: 6.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.0.2
+Stable tag: 1.0.3
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -116,8 +116,13 @@ Options, token metadata, the brand kit, the send log and email template posts ar
 4. The DTCG import report after a successful import.
 5. The design tokens merged into the block editor's Global Styles palette.
 6. The email template library with audit scores and a live preview.
+7. The "Get NV oOS Complete" upsell card on the settings screen — the vendor checkout is optional; the plugin is complete without it.
 
 == Changelog ==
+
+= 1.0.3 =
+* New: optional NV oOS Complete purchase card on the Design System settings page (vendor checkout API; no Stripe keys ship in the plugin).
+* New: standalone MCP endpoint (`/mcp`) with read-only token, contrast-audit and email-template tools, plus `/.well-known/mcp` discovery documents. Toggle in the settings page (default on).
 
 = 1.0.2 =
 * WordPress.org review fixes.
@@ -145,6 +150,9 @@ Options, token metadata, the brand kit, the send log and email template posts ar
 
 == Upgrade Notice ==
 
+= 1.0.3 =
+Adds an optional NV oOS Complete purchase card and a read-only MCP endpoint (/mcp). No configuration changes required.
+
 = 1.0.2 =
 1.0.2 is a WordPress.org review-fix release: WooCommerce emails keep their normal header and footer when rebranding is off or vetoed, and imported email templates reject entity-encoded script URLs. No configuration changes are required.
 
@@ -158,6 +166,16 @@ This plugin does not contact any external service by default and does not bundle
 When an administrator generates an email template with AI, the prompt is handed to the WordPress AI Client (WordPress 7.0+), which sends it to the provider the site owner configured there. The destination host, terms and privacy policy are therefore those of the site's chosen provider and are not chosen by this plugin.
 
 No account is created with this plugin, no data is sent unless the generation action is explicitly triggered, and no usage data is returned to NV Digital Solutions.
+
+### NV oOS Complete purchase (optional, user-initiated)
+
+An optional "Get NV oOS Complete" card is shown on the plugin's own settings page while the Complete bundle is not active. The purchase flow is the only way this plugin contacts the vendor checkout service, and it runs only after an explicit click:
+
+* The vendor checkout API (`https://nvdigitalsolutions.com/wp-json/nvoos-checkout/v1`) receives the product id, site URL, addon version, and — after payment — the Stripe payment-intent id, the buyer's email and country, and the Terms-of-Service consent timestamp.
+* `https://js.stripe.com/v3/` is loaded in the browser on demand when the purchase modal opens (never on page load). Card data goes only to Stripe.
+* After a successful purchase the plugin downloads the NV oOS Complete bundle ZIP from the signed vendor URL (falling back to `github.com` releases).
+
+The free plugin is complete and fully functional without any purchase. Terms: https://nvdigitalsolutions.com/terms-of-service — Refund policy: https://nvdigitalsolutions.com/refund-policy.
 
 == Privacy ==
 

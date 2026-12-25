@@ -354,6 +354,20 @@ MSYS_NO_PATHCONV=1 docker run --rm --entrypoint php \
   not "config missing"; (3) create `wordpress_test` against the host's
   `oos-wp-db` (3306, `root`/`wordpress`) first — the bootstrap installs
   single-site itself.
+- **The repo-root test config also works for every suite (no Docker, SQLite).**
+  Point `WP_PHPUNIT__TESTS_CONFIG` at `tests/wp-tests-config.php` (it falls back
+  to the codex SQLite core when no `WP_DB_HOST` is set):
+  - root suite (DS + MS tests, root `vendor/phpunit/phpunit/phpunit`, PHPUnit 11):
+    `WP_PHPUNIT__TESTS_CONFIG=tests/wp-tests-config.php php vendor/phpunit/phpunit/phpunit --filter '<Class>' --no-coverage`.
+  - standalone CG/FB (plugin-local PHPUnit 9.6):
+    `WP_PHPUNIT__TESTS_CONFIG=$(pwd)/../../tests/wp-tests-config.php vendor/bin/phpunit -c phpunit.xml.dist --filter '<Class>' --no-coverage`.
+  The shared SQLite file occasionally throws `SQLSTATE[HY000]: database is locked`
+  during bootstrap/`set_transient` — retry the run; the assertions themselves pass.
+- **Commerce + MCP port parity:** `php bin/check-nvoos-plugin-parity.php`
+  (npm `parity:plugins`) compares the shared skeleton (methods + constants) of
+  the 7 shared checkout/MCP roles across the 4 ports and against
+  `docs/project/templates/`, plus a placeholder guard and the `mcp-tools`
+  `definitions`/`call` contract. Exits 1 on drift.
 - **DDL escapes the per-test transaction.** For a plugin suite that creates
   its provider's tables (the redirects export), `CREATE TABLE` in `setUp()`
   implicitly commits and leaks state. Create in `setUpBeforeClass()`, `DROP`
