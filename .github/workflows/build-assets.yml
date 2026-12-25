@@ -287,7 +287,7 @@ jobs:
             # agent's change is never clobbered.
             for conflicted in $(git diff --name-only --diff-filter=U); do
               case "$conflicted" in
-                build/*.zip|build/*.zip.sha256|build/toolkit-addons/*.zip|build/optional-components/*.zip|assets/*.min.js|assets/*.min.css|assets/*.min.js.map|assets/*.min.css.map)
+                build/*.zip|build/*.zip.sha256|assets/*.min.js|assets/*.min.css|assets/*.min.js.map|assets/*.min.css.map)
                   # Keep the fresh build (--theirs); if that path only exists
                   # upstream (no local side to replay), fall back to --ours.
                   git checkout --theirs -- "$conflicted" 2>/dev/null || true
