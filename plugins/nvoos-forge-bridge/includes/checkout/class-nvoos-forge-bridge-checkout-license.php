@@ -10,6 +10,8 @@
  * @since   0.5.2
  */
 
+namespace NvoosForgeBridge\Checkout;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -23,7 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @since 0.5.2
  */
-class NV_oOS_Forge_Bridge_Checkout_License {
+class Checkout_License {
 
 	/**
 	 * Persist a purchase record.
@@ -34,7 +36,7 @@ class NV_oOS_Forge_Bridge_Checkout_License {
 	 * @return bool True on success.
 	 */
 	public static function save( $record ) {
-		return (bool) update_option( NV_oOS_Forge_Bridge_Checkout::OPTION_LICENSE, $record, false );
+		return (bool) update_option( Checkout::OPTION_LICENSE, $record, false );
 	}
 
 	/**
@@ -45,7 +47,7 @@ class NV_oOS_Forge_Bridge_Checkout_License {
 	 * @return array<string,mixed> Empty array when no purchase exists.
 	 */
 	public static function get() {
-		$record = get_option( NV_oOS_Forge_Bridge_Checkout::OPTION_LICENSE, array() );
+		$record = get_option( Checkout::OPTION_LICENSE, array() );
 		return is_array( $record ) ? $record : array();
 	}
 
@@ -56,8 +58,9 @@ class NV_oOS_Forge_Bridge_Checkout_License {
 	 *
 	 * @return bool
 	 */
-	public static function is_licensed() { // wporg-ok: purchase receipt presence, not a feature gate.
-		return '' !== self::license_key(); // wporg-ok: purchase receipt field, not a feature gate.
+	public static function is_licensed() { // phpcs:ignore Squiz.Functions.MultiLineFunctionDeclaration.ContentAfterBrace -- wporg-ok: purchase receipt presence, not a feature gate.
+		$key = self::license_key(); // wporg-ok: purchase receipt field, not a feature gate.
+		return '' !== $key;
 	}
 
 	/**
@@ -67,7 +70,7 @@ class NV_oOS_Forge_Bridge_Checkout_License {
 	 *
 	 * @return string
 	 */
-	public static function license_key() { // wporg-ok: purchase receipt field, not a feature gate.
+	public static function license_key() { // phpcs:ignore Squiz.Functions.MultiLineFunctionDeclaration.ContentAfterBrace -- wporg-ok: purchase receipt field, not a feature gate.
 		$record = self::get();
 		return (string) ( isset( $record['license_key'] ) ? $record['license_key'] : '' ); // wporg-ok: purchase receipt field.
 	}

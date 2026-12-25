@@ -12,6 +12,8 @@
  * @since   0.5.2
  */
 
+namespace NvoosForgeBridge\Checkout;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -26,7 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * Runs only after payment verification, inside an admin-authenticated
  * REST request, so filesystem access matches what wp-admin installs use.
- * On hosts that require FTP credentials this fails with a WP_Error
+ * On hosts that require FTP credentials this fails with a \WP_Error
  * carrying the manual download URL.
  *
  * Installing a second copy of the base plugin would fatally conflict
@@ -35,7 +37,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @since 0.5.2
  */
-class NV_oOS_Forge_Bridge_Checkout_Installer {
+class Checkout_Installer {
 
 	/**
 	 * Folder the Complete bundle extracts to.
@@ -133,7 +135,7 @@ class NV_oOS_Forge_Bridge_Checkout_Installer {
 	 * @param string $zip_url The download URL of the Complete bundle ZIP
 	 *                        (vendor-issued signed URL, or the filterable
 	 *                        fallback URL).
-	 * @return array<string,mixed>|WP_Error
+	 * @return array<string,mixed>|\WP_Error
 	 *   array{installed: bool, activated: bool, message: string} on success.
 	 */
 	public static function install( $zip_url ) {
@@ -147,7 +149,7 @@ class NV_oOS_Forge_Bridge_Checkout_Installer {
 
 		$existing = self::detect_existing_base_plugin();
 		if ( '' !== $existing ) {
-			return new WP_Error(
+			return new \WP_Error(
 				'nvoos_forge_bridge_checkout_base_plugin_exists',
 				sprintf(
 					/* translators: %s: existing plugin folder. */
@@ -171,7 +173,7 @@ class NV_oOS_Forge_Bridge_Checkout_Installer {
 		$tmp = download_url( $zip_url, 300 );
 
 		if ( is_wp_error( $tmp ) ) {
-			return new WP_Error(
+			return new \WP_Error(
 				'nvoos_forge_bridge_checkout_download_failed',
 				sprintf(
 					/* translators: %s: error message. */
@@ -194,7 +196,7 @@ class NV_oOS_Forge_Bridge_Checkout_Installer {
 		}
 
 		if ( is_wp_error( $result ) ) {
-			return new WP_Error(
+			return new \WP_Error(
 				'nvoos_forge_bridge_checkout_install_failed',
 				sprintf(
 					/* translators: %s: error message. */
@@ -210,7 +212,7 @@ class NV_oOS_Forge_Bridge_Checkout_Installer {
 		}
 
 		if ( false === $result ) {
-			return new WP_Error(
+			return new \WP_Error(
 				'nvoos_forge_bridge_checkout_install_failed',
 				__( 'The WordPress upgrader could not install the NV oOS Complete package.', 'nvoos-forge-bridge' ),
 				array(
@@ -222,7 +224,7 @@ class NV_oOS_Forge_Bridge_Checkout_Installer {
 		}
 
 		if ( ! self::is_bundle_installed() ) {
-			return new WP_Error(
+			return new \WP_Error(
 				'nvoos_forge_bridge_checkout_install_failed',
 				__( 'The package was installed but its main plugin file is missing. The package may be incomplete.', 'nvoos-forge-bridge' ),
 				array(

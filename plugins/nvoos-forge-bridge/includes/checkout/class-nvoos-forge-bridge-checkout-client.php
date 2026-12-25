@@ -11,6 +11,8 @@
  * @since   0.5.2
  */
 
+namespace NvoosForgeBridge\Checkout;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -28,7 +30,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @since 0.5.2
  */
-class NV_oOS_Forge_Bridge_Checkout_Client {
+class Checkout_Client {
 
 	/**
 	 * Vendor API base URL, no trailing slash.
@@ -53,11 +55,11 @@ class NV_oOS_Forge_Bridge_Checkout_Client {
 	 *
 	 * @since 0.5.2
 	 *
-	 * @return array<string,mixed>|WP_Error
+	 * @return array<string,mixed>|\WP_Error
 	 *   array{client_secret: string, publishable_key: string, amount: int, currency: string, test_mode: bool, terms_url: string, refund_policy_url: string}
 	 */
 	public function create_session() {
-		return $this->post( 'session', NV_oOS_Forge_Bridge_Checkout::purchase_payload() );
+		return $this->post( 'session', Checkout::purchase_payload() );
 	}
 
 	/**
@@ -71,7 +73,7 @@ class NV_oOS_Forge_Bridge_Checkout_Client {
 	 *
 	 * @since 0.5.2
 	 *
-	 * @return array<string,mixed>|WP_Error
+	 * @return array<string,mixed>|\WP_Error
 	 *   array{status: string, service: string, version: string, configured: bool, server_time: int}
 	 */
 	public function health() {
@@ -81,7 +83,7 @@ class NV_oOS_Forge_Bridge_Checkout_Client {
 		);
 
 		if ( is_wp_error( $response ) ) {
-			return new WP_Error(
+			return new \WP_Error(
 				'nvoos_forge_bridge_checkout_vendor_unreachable',
 				sprintf(
 					/* translators: %s: error message. */
@@ -96,7 +98,7 @@ class NV_oOS_Forge_Bridge_Checkout_Client {
 		$data = json_decode( wp_remote_retrieve_body( $response ), true );
 
 		if ( $code < 200 || $code >= 300 || ! is_array( $data ) ) {
-			return new WP_Error(
+			return new \WP_Error(
 				'nvoos_forge_bridge_checkout_vendor_error',
 				sprintf(
 					/* translators: %d: HTTP status code. */
@@ -123,11 +125,11 @@ class NV_oOS_Forge_Bridge_Checkout_Client {
 	 *                                  to the Terms of Service (0 = absent).
 	 * @param string $buyer_email       Buyer's receipt/refund email ('' = absent).
 	 * @param string $buyer_country     Buyer's ISO country code ('' = absent).
-	 * @return array<string,mixed>|WP_Error
+	 * @return array<string,mixed>|\WP_Error
 	 *   array{license_key: string, download_url: string, addon_version: string, amount: int, currency: string} // wporg-ok: vendor API response shape; this file only receives, never gates.
 	 */
 	public function verify( $payment_intent_id, $terms_agreed_at = 0, $buyer_email = '', $buyer_country = '' ) {
-		$payload                   = NV_oOS_Forge_Bridge_Checkout::purchase_payload();
+		$payload                   = Checkout::purchase_payload();
 		$payload['payment_intent'] = $payment_intent_id;
 		if ( $terms_agreed_at > 0 ) {
 			$payload['terms_agreed_at'] = $terms_agreed_at;
@@ -148,7 +150,7 @@ class NV_oOS_Forge_Bridge_Checkout_Client {
 	 *
 	 * @param string              $route   Route name relative to the base URL.
 	 * @param array<string,mixed> $payload Request payload.
-	 * @return array<string,mixed>|WP_Error
+	 * @return array<string,mixed>|\WP_Error
 	 */
 	private function post( $route, $payload ) {
 		$response = wp_remote_post(
@@ -161,7 +163,7 @@ class NV_oOS_Forge_Bridge_Checkout_Client {
 		);
 
 		if ( is_wp_error( $response ) ) {
-			return new WP_Error(
+			return new \WP_Error(
 				'nvoos_forge_bridge_checkout_vendor_unreachable',
 				sprintf(
 					/* translators: %s: error message. */
@@ -184,7 +186,7 @@ class NV_oOS_Forge_Bridge_Checkout_Client {
 					$code
 				);
 
-			return new WP_Error(
+			return new \WP_Error(
 				'nvoos_forge_bridge_checkout_vendor_error',
 				$message,
 				array(

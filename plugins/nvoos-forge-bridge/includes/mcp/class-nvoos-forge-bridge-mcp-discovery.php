@@ -11,6 +11,8 @@
  * @since   1.0.0
  */
 
+namespace NvoosForgeBridge\MCP;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -20,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @since 1.0.0
  */
-class NV_oOS_Forge_Bridge_MCP_Discovery {
+class MCP_Discovery {
 
 	/**
 	 * Known discovery document names.
@@ -43,7 +45,7 @@ class NV_oOS_Forge_Bridge_MCP_Discovery {
 			return null;
 		}
 
-		$mcp_url = NV_oOS_Forge_Bridge_MCP::mcp_url();
+		$mcp_url = MCP::mcp_url();
 		$server  = array(
 			'name'           => 'nvoos-forge-bridge',
 			'version'        => defined( 'NVOOS_FORGE_BRIDGE_VERSION' ) ? NVOOS_FORGE_BRIDGE_VERSION : '0.0.0',
@@ -55,7 +57,7 @@ class NV_oOS_Forge_Bridge_MCP_Discovery {
 				'resources' => true,
 			),
 			'authentication' => 'none',
-			'tools'          => NV_oOS_Forge_Bridge_MCP_Tools::definitions(),
+			'tools'          => MCP_Tools::definitions(),
 		);
 
 		if ( 'server-card.json' === $name ) {
@@ -88,7 +90,7 @@ class NV_oOS_Forge_Bridge_MCP_Discovery {
 	 * @return array{status:int, headers:array<string,string>, body:string}
 	 */
 	public static function build_response( $name, $if_none_match = '' ) {
-		if ( ! NV_oOS_Forge_Bridge_MCP::is_enabled() ) {
+		if ( ! MCP::is_enabled() ) {
 			return self::plain_response( 404, __( 'Not found.', 'nvoos-forge-bridge' ) );
 		}
 

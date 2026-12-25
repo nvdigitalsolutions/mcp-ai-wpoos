@@ -768,10 +768,10 @@ final class Settings {
 	 * @return void
 	 */
 	private static function render_checkout_upsell(): void {
-		if ( ! current_user_can( 'manage_options' ) || ! class_exists( 'NV_oOS_Forge_Bridge_Checkout_Installer' ) ) {
+		if ( ! current_user_can( 'manage_options' ) || ! class_exists( 'NvoosForgeBridge\\Checkout\Checkout_Installer' ) ) {
 			return;
 		}
-		if ( \NV_oOS_Forge_Bridge_Checkout_Installer::is_bundle_active() ) {
+		if ( Checkout\Checkout_Installer::is_bundle_active() ) {
 			return;
 		}
 		?>

@@ -10,6 +10,8 @@
  * @since   1.0.0
  */
 
+namespace NvoosForgeBridge\MCP;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -19,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @since 1.0.0
  */
-class NV_oOS_Forge_Bridge_MCP_Routes {
+class MCP_Routes {
 
 	/**
 	 * Option that records the rewrite version in use.
@@ -136,32 +138,32 @@ class NV_oOS_Forge_Bridge_MCP_Routes {
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param WP_REST_Request $request Request.
-	 * @return WP_REST_Response|WP_Error
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response|\WP_Error
 	 */
 	public static function handle_rest_request( $request ) {
 		$method = strtoupper( (string) $request->get_method() );
 		if ( 'POST' !== $method ) {
-			$response = NV_oOS_Forge_Bridge_MCP::method_not_allowed();
-			return new WP_REST_Response( (object) array(), $response['status'] );
+			$response = MCP::method_not_allowed();
+			return new \WP_REST_Response( (object) array(), $response['status'] );
 		}
 
-		$origin = NV_oOS_Forge_Bridge_MCP::check_origin();
+		$origin = MCP::check_origin();
 		if ( null !== $origin ) {
-			return new WP_REST_Response( array( 'error' => 'invalid_origin' ), 403 );
+			return new \WP_REST_Response( array( 'error' => 'invalid_origin' ), 403 );
 		}
 
 		$raw = (string) $request->get_body();
-		$r   = NV_oOS_Forge_Bridge_MCP::handle_request( $raw );
+		$r   = MCP::handle_request( $raw );
 
 		$decoded = json_decode( $r['body'] );
 		$status  = isset( $r['status'] ) ? (int) $r['status'] : 200;
 
 		if ( null === $decoded && '' !== (string) $r['body'] ) {
-			return new WP_REST_Response( (object) array(), $status );
+			return new \WP_REST_Response( (object) array(), $status );
 		}
 
-		return new WP_REST_Response( $decoded, $status );
+		return new \WP_REST_Response( $decoded, $status );
 	}
 
 	/**
@@ -181,8 +183,8 @@ class NV_oOS_Forge_Bridge_MCP_Routes {
 
 		if ( 'discovery' === $route ) {
 			$if_none = isset( $_SERVER['HTTP_IF_NONE_MATCH'] ) ? sanitize_text_field( wp_unslash( (string) $_SERVER['HTTP_IF_NONE_MATCH'] ) ) : '';
-			$name    = in_array( $doc, NV_oOS_Forge_Bridge_MCP_Discovery::DOCUMENTS, true ) ? $doc : 'mcp';
-			$resp    = NV_oOS_Forge_Bridge_MCP_Discovery::build_response( $name, $if_none );
+			$name    = in_array( $doc, MCP_Discovery::DOCUMENTS, true ) ? $doc : 'mcp';
+			$resp    = MCP_Discovery::build_response( $name, $if_none );
 			self::send( $resp );
 			exit;
 		}
@@ -190,17 +192,17 @@ class NV_oOS_Forge_Bridge_MCP_Routes {
 		if ( 'mcp' === $route ) {
 			$method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( sanitize_text_field( wp_unslash( (string) $_SERVER['REQUEST_METHOD'] ) ) ) : 'POST';
 			if ( 'POST' !== $method ) {
-				self::send( NV_oOS_Forge_Bridge_MCP::method_not_allowed() );
+				self::send( MCP::method_not_allowed() );
 				exit;
 			}
 
-			$origin = NV_oOS_Forge_Bridge_MCP::check_origin();
+			$origin = MCP::check_origin();
 			if ( null !== $origin ) {
 				self::send( $origin );
 				exit;
 			}
 
-			self::send( NV_oOS_Forge_Bridge_MCP::handle_request( (string) file_get_contents( 'php://input' ) ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- JSON-RPC body.
+			self::send( MCP::handle_request( (string) file_get_contents( 'php://input' ) ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- JSON-RPC body.
 			exit;
 		}
 	}

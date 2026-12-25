@@ -51,8 +51,8 @@ final class Plugin {
 		Frontend_Redirect::init();
 
 		// NV oOS Complete purchase flow (vendor checkout API; no Stripe keys
-		// ship in this plugin). Global classes — loaded explicitly since the
-		// plugin autoloader only routes the NvoosForgeBridge\ namespace.
+		// ship in this plugin). Loaded explicitly so the classes are present
+		// before any checkout hook can fire during the plugins_loaded pass.
 		foreach ( array( 'checkout', 'checkout-client', 'checkout-license', 'checkout-installer', 'checkout-rest' ) as $nvoos_fb_checkout_file ) {
 			$nvoos_fb_checkout_path = NVOOS_FORGE_BRIDGE_PATH . 'includes/checkout/class-nvoos-forge-bridge-' . $nvoos_fb_checkout_file . '.php';
 			if ( file_exists( $nvoos_fb_checkout_path ) ) {
@@ -60,15 +60,15 @@ final class Plugin {
 			}
 		}
 
-		// Standalone MCP server classes (global, explicitly loaded).
+		// Standalone MCP server classes (loaded explicitly, as above).
 		foreach ( array( 'mcp', 'mcp-tools', 'mcp-discovery', 'mcp-routes' ) as $nvoos_fb_mcp_file ) {
 			$nvoos_fb_mcp_path = NVOOS_FORGE_BRIDGE_PATH . 'includes/mcp/class-nvoos-forge-bridge-' . $nvoos_fb_mcp_file . '.php';
 			if ( file_exists( $nvoos_fb_mcp_path ) ) {
 				require_once $nvoos_fb_mcp_path;
 			}
 		}
-		if ( class_exists( 'NV_oOS_Forge_Bridge_MCP_Routes' ) ) {
-			\NV_oOS_Forge_Bridge_MCP_Routes::register();
+		if ( class_exists( 'NvoosForgeBridge\\MCP\MCP_Routes' ) ) {
+			MCP\MCP_Routes::register();
 		}
 
 		// REST surface.
@@ -119,8 +119,8 @@ final class Plugin {
 		$listings->register_routes();
 
 		// NV oOS Complete purchase flow.
-		if ( class_exists( 'NV_oOS_Forge_Bridge_Checkout_REST' ) ) {
-			\NV_oOS_Forge_Bridge_Checkout_REST::register_routes();
+		if ( class_exists( 'NvoosForgeBridge\\Checkout\Checkout_REST' ) ) {
+			Checkout\Checkout_REST::register_routes();
 		}
 	}
 
@@ -151,7 +151,7 @@ final class Plugin {
 		if ( false === strpos( (string) $hook_suffix, 'nvoos-forge-bridge' ) ) {
 			return;
 		}
-		if ( ! class_exists( 'NV_oOS_Forge_Bridge_Checkout' ) ) {
+		if ( ! class_exists( 'NvoosForgeBridge\\Checkout\Checkout' ) ) {
 			return;
 		}
 
@@ -164,15 +164,15 @@ final class Plugin {
 			array(
 				'rest_url'          => esc_url_raw( rest_url( 'nvoos-forge-bridge/v1' ) ),
 				'nonce'             => wp_create_nonce( 'wp_rest' ),
-				'price_label'       => \NV_oOS_Forge_Bridge_Checkout::price_label(),
-				'fallback_url'      => esc_url_raw( \NV_oOS_Forge_Bridge_Checkout::fallback_product_url() ),
-				'terms_url'         => esc_url_raw( \NV_oOS_Forge_Bridge_Checkout::terms_url() ),
-				'refund_policy_url' => esc_url_raw( \NV_oOS_Forge_Bridge_Checkout::refund_policy_url() ),
-				'roadmap_url'       => esc_url_raw( \NV_oOS_Forge_Bridge_Checkout::roadmap_url() ),
-				'changelog_url'     => esc_url_raw( \NV_oOS_Forge_Bridge_Checkout::changelog_url() ),
-				'base_version_url'  => esc_url_raw( \NV_oOS_Forge_Bridge_Checkout::base_version_url() ),
+				'price_label'       => Checkout\Checkout::price_label(),
+				'fallback_url'      => esc_url_raw( Checkout\Checkout::fallback_product_url() ),
+				'terms_url'         => esc_url_raw( Checkout\Checkout::terms_url() ),
+				'refund_policy_url' => esc_url_raw( Checkout\Checkout::refund_policy_url() ),
+				'roadmap_url'       => esc_url_raw( Checkout\Checkout::roadmap_url() ),
+				'changelog_url'     => esc_url_raw( Checkout\Checkout::changelog_url() ),
+				'base_version_url'  => esc_url_raw( Checkout\Checkout::base_version_url() ),
 				'buyer_email'       => sanitize_email( (string) wp_get_current_user()->user_email ),
-				'eu_countries'      => \NV_oOS_Forge_Bridge_Checkout::eu_country_codes(),
+				'eu_countries'      => Checkout\Checkout::eu_country_codes(),
 				'i18n'              => array(
 					'title'              => __( 'Get NV oOS Complete', 'nvoos-forge-bridge' ),
 					'pay'                => __( 'Pay', 'nvoos-forge-bridge' ),

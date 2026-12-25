@@ -11,6 +11,8 @@
  * @since   0.5.2
  */
 
+namespace NvoosForgeBridge\Checkout;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -32,7 +34,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @since 0.5.2
  */
-class NV_oOS_Forge_Bridge_Checkout {
+class Checkout {
 
 	/**
 	 * Default price in the smallest currency unit (USD cents).

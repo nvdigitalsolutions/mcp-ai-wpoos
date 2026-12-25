@@ -23,6 +23,8 @@
  * @since   1.0.0
  */
 
+namespace NvoosForgeBridge\MCP;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -32,7 +34,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @since 1.0.0
  */
-class NV_oOS_Forge_Bridge_MCP {
+class MCP {
 
 	/**
 	 * Modern MCP protocol revision this controller speaks natively.
@@ -140,8 +142,8 @@ class NV_oOS_Forge_Bridge_MCP {
 	 * @return string
 	 */
 	public static function mcp_url() {
-		if ( class_exists( 'NV_oOS_Forge_Bridge_MCP_Routes' ) ) {
-			return NV_oOS_Forge_Bridge_MCP_Routes::mcp_url();
+		if ( class_exists( 'MCP_Routes' ) ) {
+			return MCP_Routes::mcp_url();
 		}
 		return home_url( '/mcp' );
 	}
@@ -239,7 +241,7 @@ class NV_oOS_Forge_Bridge_MCP {
 	private static function decode_header_name( $value ) {
 		if ( 0 === strpos( $value, '=?base64?' ) && '?=' === substr( $value, -2 ) ) {
 			$b64 = substr( $value, 9, -2 );
-			$raw = base64_decode( $b64, true );
+			$raw = base64_decode( $b64, true ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- benign: decodes the `=?base64?` header-name sentinel clients use for non-ASCII MCP header names.
 			return false === $raw ? '' : (string) $raw;
 		}
 		return $value;
@@ -270,8 +272,8 @@ class NV_oOS_Forge_Bridge_MCP {
 					'result'  => array(
 						'protocolVersion' => $version,
 						'capabilities'    => array(
-							'tools'     => new stdClass(),
-							'resources' => new stdClass(),
+							'tools'     => new \stdClass(),
+							'resources' => new \stdClass(),
 						),
 						'serverInfo'      => self::server_info(),
 					),
@@ -283,16 +285,16 @@ class NV_oOS_Forge_Bridge_MCP {
 					'jsonrpc' => '2.0',
 					'id'      => $id,
 					'result'  => array(
-						'protocolVersion'  => self::PROTOCOL_VERSION,
+						'protocolVersion'   => self::PROTOCOL_VERSION,
 						'supportedVersions' => self::SUPPORTED_VERSIONS,
-						'resultType'       => 'complete',
-						'capabilities'     => array(
-							'tools'     => new stdClass(),
-							'resources' => new stdClass(),
+						'resultType'        => 'complete',
+						'capabilities'      => array(
+							'tools'     => new \stdClass(),
+							'resources' => new \stdClass(),
 						),
-						'serverInfo'       => self::server_info(),
-						'ttlMs'            => self::LIST_TTL_MS,
-						'cacheScope'       => 'public',
+						'serverInfo'        => self::server_info(),
+						'ttlMs'             => self::LIST_TTL_MS,
+						'cacheScope'        => 'public',
 					),
 				);
 
@@ -300,7 +302,7 @@ class NV_oOS_Forge_Bridge_MCP {
 				return array(
 					'jsonrpc' => '2.0',
 					'id'      => $id,
-					'result'  => new stdClass(),
+					'result'  => new \stdClass(),
 				);
 
 			case 'tools/list':
@@ -308,7 +310,7 @@ class NV_oOS_Forge_Bridge_MCP {
 					'jsonrpc' => '2.0',
 					'id'      => $id,
 					'result'  => array(
-						'tools'      => NV_oOS_Forge_Bridge_MCP_Tools::definitions(),
+						'tools'      => MCP_Tools::definitions(),
 						'resultType' => 'complete',
 						'ttlMs'      => self::LIST_TTL_MS,
 						'cacheScope' => 'public',
@@ -323,7 +325,7 @@ class NV_oOS_Forge_Bridge_MCP {
 					return self::error_payload( $id, -32602, __( 'Invalid params: tool name is required.', 'nvoos-forge-bridge' ) );
 				}
 
-				$result = NV_oOS_Forge_Bridge_MCP_Tools::call( $name, $arguments );
+				$result = MCP_Tools::call( $name, $arguments );
 				if ( is_wp_error( $result ) ) {
 					$code = $result->get_error_code();
 					if ( in_array( $code, array( 'invalid_params', 'unknown_tool' ), true ) ) {
@@ -401,8 +403,17 @@ class NV_oOS_Forge_Bridge_MCP {
 
 		set_transient( $key, $count + 1, $window );
 
-		$filtered = apply_filters( 'nvoos_forge_bridge_mcp_rate_limit', array( 'allowed' => true, 'retry_after' => 0 ) );
-		return is_array( $filtered ) ? $filtered : array( 'allowed' => true, 'retry_after' => 0 );
+		$filtered = apply_filters(
+			'nvoos_forge_bridge_mcp_rate_limit',
+			array(
+				'allowed'     => true,
+				'retry_after' => 0,
+			)
+		);
+		return is_array( $filtered ) ? $filtered : array(
+			'allowed'     => true,
+			'retry_after' => 0,
+		);
 	}
 
 	/**
@@ -422,9 +433,9 @@ class NV_oOS_Forge_Bridge_MCP {
 			return null;
 		}
 
-		$host = wp_parse_url( home_url(), PHP_URL_HOST );
-		$o    = wp_parse_url( $origin, PHP_URL_HOST );
-		$allowed = '' !== $host && '' !== $o && ( $host === $o || preg_match( '/(^|\.)' . preg_quote( $host, '/' ) . '$/', (string) $o ) );
+		$host     = wp_parse_url( home_url(), PHP_URL_HOST );
+		$o        = wp_parse_url( $origin, PHP_URL_HOST );
+		$allowed  = '' !== $host && '' !== $o && ( $host === $o || preg_match( '/(^|\.)' . preg_quote( $host, '/' ) . '$/', (string) $o ) );
 		$filtered = (bool) apply_filters( 'nvoos_forge_bridge_mcp_origin_allowed', $allowed, $origin );
 
 		if ( ! $filtered ) {
@@ -511,7 +522,7 @@ class NV_oOS_Forge_Bridge_MCP {
 	 * @return array{status:int, headers:array<string,string>, body:string}
 	 */
 	public static function method_not_allowed() {
-		$response           = self::json_response(
+		$response                     = self::json_response(
 			self::error_payload( null, -32601, __( 'Method not found: the MCP endpoint accepts POST only.', 'nvoos-forge-bridge' ) ),
 			405
 		);

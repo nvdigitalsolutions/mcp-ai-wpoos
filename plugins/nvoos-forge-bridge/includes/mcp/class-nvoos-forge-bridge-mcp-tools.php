@@ -10,6 +10,8 @@
  * @since   0.9.0
  */
 
+namespace NvoosForgeBridge\MCP;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -19,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @since 0.9.0
  */
-class NV_oOS_Forge_Bridge_MCP_Tools {
+class MCP_Tools {
 
 	/**
 	 * Tool definitions returned by `tools/list` (cached per request).
@@ -71,7 +73,7 @@ class NV_oOS_Forge_Bridge_MCP_Tools {
 	 *
 	 * @param string $name      Tool name.
 	 * @param array  $arguments Tool arguments.
-	 * @return array|WP_Error Tool result array or WP_Error.
+	 * @return array|\WP_Error Tool result array or \WP_Error.
 	 */
 	public static function call( $name, $arguments ) {
 		$arguments = is_array( $arguments ) ? $arguments : array();
@@ -80,7 +82,7 @@ class NV_oOS_Forge_Bridge_MCP_Tools {
 			case 'health_status':
 				return self::tool_health_status();
 			default:
-				return new WP_Error( 'unknown_tool', sprintf( /* translators: %s: tool name */ __( 'Unknown tool: %s', 'nvoos-forge-bridge' ), (string) $name ) );
+				return new \WP_Error( 'unknown_tool', sprintf( /* translators: %s: tool name */ __( 'Unknown tool: %s', 'nvoos-forge-bridge' ), (string) $name ) );
 		}
 	}
 
