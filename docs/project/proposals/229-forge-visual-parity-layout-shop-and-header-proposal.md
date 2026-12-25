@@ -1508,3 +1508,37 @@ sites keep the old pagination markup byte-for-byte.
 
 **Verified:** `npm run typecheck`; targeted parity tests 83 passed; non-e2e suite
 209 files / 3153 passed; designed-home e2e passed (116s).
+
+
+### 8.37 Thirty-second increment — the designed site's 680px breakpoint (2026-12-25)
+
+After #9142 deployed, the live per-page parity contract (source vs the built site,
+at both desktop 1440 and mobile 390) closed its per-page fails on `/news/`,
+`/contributors/` and the desktop archive pages — and surfaced the next class of
+gap: the design has a **680px breakpoint the template never mirrored**. The
+contract read `source=32px built=43px` and similar because source values are
+responsive while the template had only the desktop values.
+
+Source rules measured (via getComputedStyle on nugl.com at 390px):
+
+| Element | Base | ≤680px | ≤1150px |
+|---|---|---|---|
+| `.live-section` (wire band) | `padding: 43px 0 47px; margin-top: 60px` | `padding: 32px 0; margin-top: 37px` | — |
+| `.newsletter` | `padding: 44px; margin: 51px 0 56px` | `padding: 28px 23px; gap: 25px; margin: 35px 0 34px` | `padding: 34px; gap: 32px` |
+| `.page-header` | `padding: 46px 0 30px; margin-bottom: 28px` | `padding: 30px 0 24px`; h1 49px; p 14px; eyebrow 10px | — |
+| `.page-toolbar` | `gap: 20px` | `gap: 12px`; labels/spans 11px | — |
+| `.pagination` | `gap: 18px; margin-top: 40px; font-size: 13px` | `font-size: 12px; gap: 10px` | — |
+
+Also fixed: `.shop-grid-page .page-header` had `margin-bottom: 22px` (a stale
+shop value; source shop is 28px) and won the cascade over the designed header
+rule at equal specificity. Now 28px.
+
+Changes (templates/blog/src/styles/global.css only): the shop header 22→28, and a
+designed-scope `@media ( max-width: 1150px )` + `@media ( max-width: 680px )` block
+under `.site--designed-masthead` mirroring the table above for `.page-header`,
+`.page-toolbar`, `.pagination--designed`, `.shop-grid-page .pagination`,
+`.newsletter-band` and `.live-section.band--wire`. Non-designed scaffolds untouched.
+
+**Verified:** `npm run typecheck`; non-e2e suite 209 files / 3153 passed. The live
+contract re-run after the deploy is the arbiter (expected: mobile fails clear;
+desktop unchanged).
