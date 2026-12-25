@@ -53,7 +53,7 @@ describe( 'story components — the shared design vocabulary', () => {
 	it( 'ships the new route pages (§1.3)', () => {
 		for ( const route of [
 			'news.astro',
-			'shop.astro',
+			'shop/[...parts].astro',
 			'tools/edible-dosage-calculator.astro',
 			'contributors/index.astro',
 			'category/[...slug].astro',

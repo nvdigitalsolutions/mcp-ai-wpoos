@@ -2045,6 +2045,14 @@ describe( 'forge e2e — designed home (Proposal 226 §1.2)', () => {
 			expect( articleHtml ).not.toMatch( /"image":"[^"]*\/wp-content\// );
 			expect( articleHtml ).toMatch( /"image":"[^"]*\/media\// );
 
+			// Proposal 229 §8.29 — the designed shop is the paginated product grid:
+			// the design's `shop-count` line, and no pager when the fixture's 3
+			// products sit on a single page (< 24).
+			const shopHtml = await readFile( path.join( homeDir, 'dist', 'client', 'shop', 'index.html' ), 'utf8' );
+			expect( shopHtml ).toContain( 'shop-grid-page' );
+			expect( shopHtml ).toContain( 'data-testid="shop-count"' );
+			expect( shopHtml ).not.toContain( 'data-testid="pagination"' );
+
 			// The feed route serves the wire (the seam the home reads).
 			const port = await freePort();
 			homeServer = spawn( process.execPath, [ path.join( homeDir, 'server.js' ) ], {

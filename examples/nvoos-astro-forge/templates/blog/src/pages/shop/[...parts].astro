@@ -1,0 +1,77 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview `/shop/` + `/shop/page/N/` (Proposal 226 §1.3, 229 §4.4, §8.29).
+ *
+ * The designed site's `/shop` is a product GRID (header, count + sort,
+ * collection/type chips, 4-column cards) paginated 24 per page (the design's
+ * `Pagination` receives `pageSize: 24`). A static forge serves the same content
+ * as crawlable path-based pages — `/shop/` then `/shop/page/N/` — never the
+ * SPA's `?page=N` query.
+ *
+ * Other sites (not `nugl-wire`) keep the `ShopRail`; a profile with no products
+ * collection falls back to `ShopLanding`'s coming-soon note. All helpers live
+ * in imported modules because Astro hoists `getStaticPaths` out of the
+ * component scope.
+ */
+import Base from '../../layouts/Base.astro';
+import ShopLanding from '../../components/ShopLanding.astro';
+import ShopRail from '../../components/shop/ShopRail.astro';
+import ShopGridPage from '../../components/shop/ShopGridPage.astro';
+import { getCollection } from 'astro:content';
+import manifest from '../../../nvoos.json';
+import { paginate } from '../../lib/pagination.ts';
+import { SHOP_PAGE_SIZE, shopPagePath, shopTitle } from '../../lib/shop-paths.ts';
+import { loadShopProducts, isDesignedShop, hasShopProducts, shopCollection } from '../../lib/shop-loader.ts';
+
+export async function getStaticPaths() {
+	// Only the designed grid paginates; the rail/landing keep one page.
+	// (Astro hoists getStaticPaths: every value must come from an imported
+	// helper or be recomputed here — not from the component's own consts.)
+	const products = isDesignedShop( manifest ) ? await loadShopProducts( manifest ) : [];
+	const pages = paginate( products, SHOP_PAGE_SIZE );
+	return pages.map( ( _slice, index ) => {
+		const page = index + 1;
+		return {
+			params: { parts: page > 1 ? `page/${ page }` : undefined },
+			props: { page, totalPages: pages.length },
+		};
+	} );
+}
+
+const { page = 1, totalPages = 1 } = Astro.props as { page?: number; totalPages?: number };
+
+const designed = isDesignedShop( manifest );
+const railProducts = await loadShopProducts( manifest );
+const current = designed ? paginate( railProducts, SHOP_PAGE_SIZE )[ page - 1 ] ?? [] : railProducts;
+const productsCollection = shopCollection( manifest );
+
+const title = designed ? shopTitle( page ) : 'The Shop';
+const description = 'NUGL merch and curated finds.';
+const pageUrl = Astro.site ? new URL( shopPagePath( page ), Astro.site ).href : undefined;
+const checked = new Date().toLocaleDateString( 'en-US', { year: 'numeric', month: 'long', day: 'numeric' } );
+---
+
+<Base title={title} description={description} canonical={pageUrl}>
+	{railProducts.length > 0 ? (
+		designed ? (
+			<ShopGridPage
+				products={current}
+				totalCount={railProducts.length}
+				storeOrigin={productsCollection?.restBase}
+				checked={checked}
+				page={page}
+				totalPages={totalPages}
+			/>
+		) : (
+			<ShopRail
+				products={railProducts}
+				title="Wear what you’re about."
+				eyebrow="The NUGL store"
+				storeOrigin={productsCollection?.restBase}
+			/>
+		)
+	) : (
+		<ShopLanding title={title} intro={description} products={[]} />
+	)}
+</Base>
