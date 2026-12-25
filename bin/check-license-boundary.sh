@@ -10,6 +10,7 @@
 #   lib/laravel-adapter/   Proprietary        (commercial Laravel runtime)
 #   addons/pro/includes/   Proprietary        (commercial addon)
 #   addons/canvas/         Proprietary        (commercial addon)
+#   addons/nvoos-wifi/     Proprietary        (commercial addon)
 #   docker/laravel/        Commercial         (the Laravel admin, Proposal 149)
 #
 # A repo is not a licence unit — a distributed artefact is. This script asserts
@@ -61,7 +62,7 @@ else
 	fail ".distignore no longer excludes addons/ — base ZIP may ship proprietary code"
 fi
 
-for tree in "addons/pro/" "addons/canvas/" "lib/laravel-adapter/"; do
+for tree in "addons/pro/" "addons/canvas/" "lib/laravel-adapter/" "addons/nvoos-wifi/"; do
 	if grep -qE "^${tree//\//\\/}[[:space:]]+export-ignore" .gitattributes 2>/dev/null; then
 		pass ".gitattributes export-ignores ${tree} (git archive / GitHub source ZIP)"
 	else
@@ -147,6 +148,7 @@ check_tree "includes" "Proprietary" "Proprietary (package is GPL)"
 # The commercial addons are proprietary.
 check_tree "addons/pro/includes" "GPL" "GPL (package is Proprietary)"
 check_tree "addons/canvas" "GPL" "GPL (package is Proprietary)"
+check_tree "addons/nvoos-wifi" "GPL" "GPL (package is Proprietary)"
 
 # The Laravel adapter is commercial (Proposal 149 D-1). It consumes the MIT
 # engine and the proprietary database kernel, but its own files must not
@@ -161,6 +163,7 @@ check_tree "lib/laravel-adapter" "MIT" "MIT (package is Proprietary)"
 # mechanical copy of an MIT file into addons/pro.
 check_tree "addons/pro/includes" "MIT" "MIT (package is Proprietary)"
 check_tree "addons/canvas" "MIT" "MIT (package is Proprietary)"
+check_tree "addons/nvoos-wifi" "MIT" "MIT (package is Proprietary)"
 
 # The database kernel is part of the Pro product (Proposal 167): proprietary,
 # not the MIT shared kernel it was originally scaffolded as.
