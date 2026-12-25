@@ -103,7 +103,10 @@ const isActive = ( href: string ) => href === active || ( active !== '/' && href
 
 <div class="nav-shell">
 	<div class="wrap nav-inner">
-		<nav class="primary-nav site-nav" aria-label="Primary">
+		<button class="menu-button icon-button" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="primary-nav" data-mobile-menu-toggle>
+			<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
+		</button>
+		<nav id="primary-nav" class="primary-nav site-nav" aria-label="Primary">
 			<a class:list={[ isActive( '/' ) && 'active' ]} aria-current={ isActive( '/' ) ? 'page' : undefined } href="/">The Edit</a>
 			<div class="news-menu">
 				<button class="news-menu-toggle" type="button" aria-expanded="false" aria-controls="news-menu-panel" data-news-menu-toggle>
@@ -151,5 +154,36 @@ const isActive = ( href: string ) => href === active || ( active !== '/' && href
 				toggle.focus();
 			}
 		});
+	})();
+</script>
+
+<script is:inline>
+	(() => {
+		const toggle = document.querySelector( '[data-mobile-menu-toggle]' );
+		const nav = document.getElementById( 'primary-nav' );
+		if ( ! toggle || ! nav ) return;
+		const setOpen = ( open ) => {
+			toggle.setAttribute( 'aria-expanded', open ? 'true' : 'false' );
+			toggle.setAttribute( 'aria-label', open ? 'Close navigation' : 'Open navigation' );
+			nav.classList.toggle( 'is-open', open );
+			if ( ! open ) {
+				const sub = nav.querySelector( '[data-news-menu-toggle]' );
+				if ( sub ) {
+					sub.setAttribute( 'aria-expanded', 'false' );
+					const panel = document.getElementById( 'news-menu-panel' );
+					if ( panel ) panel.hidden = true;
+				}
+			}
+		};
+		toggle.addEventListener( 'click', ( event ) => {
+			event.stopPropagation();
+			setOpen( toggle.getAttribute( 'aria-expanded' ) !== 'true' );
+		} );
+		document.addEventListener( 'keydown', ( event ) => {
+			if ( event.key === 'Escape' && nav.classList.contains( 'is-open' ) ) {
+				setOpen( false );
+				toggle.focus();
+			}
+		} );
 	})();
 </script>
