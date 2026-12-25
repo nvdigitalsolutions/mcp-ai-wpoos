@@ -862,3 +862,17 @@ publisher-domain lookup (`/front-pages/publisher?slug=`) has no forge
 equivalent; the lightbox falls back to the design's `detail_url` link
 ("View on frontpages.com") — the same branch the design takes when the lookup
 returns null.
+
+## The calculator is a TABBED page — not a 3-field form (2026-12-25)
+
+The design's `/tools/edible-dosage-calculator` is three tabs (`thc` / `guide` /
+`cbd`) in one WAI-ARIA tablist — the forge's old `EdibleDosageCalculator` was a
+plain 3-field island. `DosageCalculatorPage.astro` is the full surface: the
+THC form with decarb/infusion/used/target + dose band + 10 mg cap callout, the
+experience-profile guide, the CBD product-strength panel and the print-label
+`<dialog>`. The math is the design's: total = flower(g) × THC% × decarb(88%) ×
+infusion(70%) × fat(tbsp) (cup 16 / tbsp 1 / tsp 1/3 / ml 1/14.787 / g 1/14.2
+butter, 1/13.6 oil), per-serving = total / servings, band ≤2.5/≤10/≤20/very.
+Tabs must keep roving `tabindex` + ←/→ + Home/End, and both result panels are
+`aria-live="polite"`. Persist to `localStorage` `nugl-dosage-thc-v1` and restore
+from the share query params (`ft,fl,flu,thc,dc,inf,fat,fatu,used,usedu,srv,tgt`).

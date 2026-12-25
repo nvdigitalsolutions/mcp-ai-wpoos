@@ -6,14 +6,14 @@
  * `EdibleDosageCalculator` island component.
  */
 import Base from '../../layouts/Base.astro';
-import EdibleDosageCalculator from '../../components/EdibleDosageCalculator.astro';
+import DosageCalculatorPage from '../../components/DosageCalculatorPage.astro';
 
 const title = 'Edible Dosage Calculator (THC + CBD)';
 const description =
-	'Estimate the THC and CBD potency per serving from the total extract and the serving count.';
+	"Estimate your edible's strength and find a cautious starting dose: homemade THC edible potency, a starting dose guide and CBD product strength.";
 const pageUrl = Astro.site ? new URL('/tools/edible-dosage-calculator/', Astro.site).href : undefined;
 ---
 
 <Base title={title} description={description} canonical={pageUrl}>
-	<EdibleDosageCalculator />
+	<DosageCalculatorPage path="/tools/edible-dosage-calculator" />
 </Base>
