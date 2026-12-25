@@ -49,13 +49,23 @@ final class WhatsAppProvider implements ChannelProvider
             ];
         }
 
-        $payload = [
-            'messaging_product' => 'whatsapp',
-            'recipient_type' => 'individual',
-            'to' => $to,
-            'type' => 'text',
-            'text' => ['body' => $message->body, 'preview_url' => true],
-        ];
+        if (null !== $message->template && '' === trim((string) ($message->template['name'] ?? ''))) {
+            return [
+                'success' => false,
+                'message' => 'A WhatsApp template name is required.',
+                'provider_message_id' => null,
+            ];
+        }
+
+        $payload = null !== $message->template
+            ? $this->templatePayload($to, $message->template)
+            : [
+                'messaging_product' => 'whatsapp',
+                'recipient_type' => 'individual',
+                'to' => $to,
+                'type' => 'text',
+                'text' => ['body' => $message->body, 'preview_url' => true],
+            ];
 
         $endpoint = sprintf(
             'https://graph.facebook.com/%s/%s/messages',
@@ -91,5 +101,35 @@ final class WhatsAppProvider implements ChannelProvider
             : null;
 
         return ['success' => true, 'message' => 'WhatsApp message sent.', 'provider_message_id' => $messageId];
+    }
+
+    /**
+     * Build a Meta-approved template message.
+     *
+     * Templates are how a business re-engages a customer outside the 24-hour
+     * customer-service window (free-form text would return error 131047).
+     *
+     * @param array{name: string, language: string, components?: list<array<string, mixed>>} $template
+     *
+     * @return array<string, mixed>
+     */
+    private function templatePayload(string $to, array $template): array
+    {
+        $data = [
+            'name' => (string) ($template['name'] ?? ''),
+            'language' => ['code' => (string) ($template['language'] ?? 'en_US')],
+        ];
+
+        if (! empty($template['components']) && is_array($template['components'])) {
+            $data['components'] = $template['components'];
+        }
+
+        return [
+            'messaging_product' => 'whatsapp',
+            'recipient_type' => 'individual',
+            'to' => $to,
+            'type' => 'template',
+            'template' => $data,
+        ];
     }
 }
