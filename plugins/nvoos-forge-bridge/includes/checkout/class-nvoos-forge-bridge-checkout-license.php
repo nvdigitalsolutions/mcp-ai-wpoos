@@ -56,8 +56,8 @@ class NV_oOS_Forge_Bridge_Checkout_License {
 	 *
 	 * @return bool
 	 */
-	public static function is_licensed() {
-		return '' !== self::license_key();
+	public static function is_licensed() { // wporg-ok: purchase receipt presence, not a feature gate.
+		return '' !== self::license_key(); // wporg-ok: purchase receipt field, not a feature gate.
 	}
 
 	/**
@@ -67,9 +67,9 @@ class NV_oOS_Forge_Bridge_Checkout_License {
 	 *
 	 * @return string
 	 */
-	public static function license_key() {
+	public static function license_key() { // wporg-ok: purchase receipt field, not a feature gate.
 		$record = self::get();
-		return (string) ( isset( $record['license_key'] ) ? $record['license_key'] : '' );
+		return (string) ( isset( $record['license_key'] ) ? $record['license_key'] : '' ); // wporg-ok: purchase receipt field.
 	}
 
 	/**

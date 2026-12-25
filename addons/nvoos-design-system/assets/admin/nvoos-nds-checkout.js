@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /* jshint esversion: 6 */
 /**
- * NV oOS Docs Hub — NV oOS Complete Purchase Modal
+ * @fileoverview NV oOS Docs Hub — NV oOS Complete Purchase Modal
  *
  * Opens a modal with Stripe's Payment Element, processes the purchase of
  * the NV oOS Complete plugin bundle, then verifies the payment

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Live smoke + wp.org screenshot capture for the Proposal 232 commerce + MCP
+ * @fileoverview Live smoke + wp.org screenshot capture for the Proposal 232 commerce + MCP
  * features across the four standalone NV oOS plugins.
  *
  * Run against a throwaway WordPress stack where the four plugins are active

@@ -149,12 +149,12 @@ class NV_oOS_Forge_Bridge_Checkout_REST {
 		// Already-licensed site: never create a chargeable session again.
 		// The purchase modal renders the recorded license instead of a
 		// payment form, so a second charge is impossible from this screen.
-		if ( NV_oOS_Forge_Bridge_Checkout_License::is_licensed() && NV_oOS_Forge_Bridge_Checkout_Installer::is_bundle_active() ) {
+		if ( NV_oOS_Forge_Bridge_Checkout_License::is_licensed() && NV_oOS_Forge_Bridge_Checkout_Installer::is_bundle_active() ) { // wporg-ok: avoids double charge; no free feature gated.
 			return rest_ensure_response(
 				array(
 					'already_licensed' => true,
 					'bundle_active'    => true,
-					'license_key'      => NV_oOS_Forge_Bridge_Checkout_License::license_key(),
+					'license_key'      => NV_oOS_Forge_Bridge_Checkout_License::license_key(), // wporg-ok: returns the stored receipt so the buyer can see it.
 					'message'          => __( 'NV oOS Complete is already licensed and active on this site.', 'nvoos-forge-bridge' ),
 				)
 			);
@@ -288,14 +288,14 @@ class NV_oOS_Forge_Bridge_Checkout_REST {
 		$buyer_email     = (string) $request->get_param( 'buyer_email' );
 		$buyer_country   = (string) $request->get_param( 'buyer_country' );
 
-		if ( NV_oOS_Forge_Bridge_Checkout_License::is_licensed() && NV_oOS_Forge_Bridge_Checkout_Installer::is_bundle_active() ) {
+		if ( NV_oOS_Forge_Bridge_Checkout_License::is_licensed() && NV_oOS_Forge_Bridge_Checkout_Installer::is_bundle_active() ) { // wporg-ok: avoids double charge; no free feature gated.
 			return rest_ensure_response(
 				array(
 					'licensed'      => true,
 					'installed'     => true,
 					'activated'     => true,
 					'bundle_active' => true,
-					'license_key'   => NV_oOS_Forge_Bridge_Checkout_License::license_key(),
+					'license_key'   => NV_oOS_Forge_Bridge_Checkout_License::license_key(), // wporg-ok: returns the stored receipt.
 					'message'       => __( 'NV oOS Complete is already licensed and active on this site.', 'nvoos-forge-bridge' ),
 				)
 			);
@@ -316,7 +316,7 @@ class NV_oOS_Forge_Bridge_Checkout_REST {
 			return $result;
 		}
 
-		if ( empty( $result['license_key'] ) ) {
+		if ( empty( $result['license_key'] ) ) { // wporg-ok: validates the vendor-issued receipt before storing.
 			return new WP_Error(
 				'nvoos_forge_bridge_checkout_license_issue_failed',
 				__( 'The checkout service did not issue a license. Please contact support.', 'nvoos-forge-bridge' ),
@@ -328,7 +328,7 @@ class NV_oOS_Forge_Bridge_Checkout_REST {
 		$user = wp_get_current_user();
 
 		$record = array(
-			'license_key'           => sanitize_text_field( (string) $result['license_key'] ),
+			'license_key'           => sanitize_text_field( (string) $result['license_key'] ), // wporg-ok: stores vendor-issued receipt.
 			'stripe_payment_intent' => $intent_id,
 			'amount_received'       => (int) ( isset( $result['amount'] ) ? $result['amount'] : 0 ),
 			'currency'              => sanitize_text_field( (string) ( isset( $result['currency'] ) ? $result['currency'] : NV_oOS_Forge_Bridge_Checkout::currency() ) ),
@@ -384,7 +384,7 @@ class NV_oOS_Forge_Bridge_Checkout_REST {
 				'installed'     => (bool) $install['installed'],
 				'activated'     => (bool) $install['activated'],
 				'bundle_active' => NV_oOS_Forge_Bridge_Checkout_Installer::is_bundle_active(),
-				'license_key'   => $record['license_key'],
+				'license_key'   => $record['license_key'], // wporg-ok: echoes stored receipt.
 				// Manual install is the primary documented path — always
 				// surface the signed download URL alongside the auto-install
 				// result so the buyer can upload the ZIP themselves.

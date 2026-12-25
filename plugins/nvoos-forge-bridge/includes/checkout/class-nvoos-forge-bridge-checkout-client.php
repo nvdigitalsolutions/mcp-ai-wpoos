@@ -124,7 +124,7 @@ class NV_oOS_Forge_Bridge_Checkout_Client {
 	 * @param string $buyer_email       Buyer's receipt/refund email ('' = absent).
 	 * @param string $buyer_country     Buyer's ISO country code ('' = absent).
 	 * @return array<string,mixed>|WP_Error
-	 *   array{license_key: string, download_url: string, addon_version: string, amount: int, currency: string}
+	 *   array{license_key: string, download_url: string, addon_version: string, amount: int, currency: string} // wporg-ok: vendor API response shape; this file only receives, never gates.
 	 */
 	public function verify( $payment_intent_id, $terms_agreed_at = 0, $buyer_email = '', $buyer_country = '' ) {
 		$payload                   = NV_oOS_Forge_Bridge_Checkout::purchase_payload();
