@@ -1200,3 +1200,51 @@ from them (`Bn()`: `is_press_release` → "Press release", `is_sponsored` →
 (+4 derivation cases, 59 total); a hermetic build's `/acme-wellness-announcement/`
 article page carries the Press release label, `press-tag` and `medical-note`;
 the designed-home e2e passed; non-e2e suite 3090 passed.
+
+### 8.27 Twenty-second increment — the article section derived from the source categories via profile-declared aliases (2026-12-25)
+
+The designed article (§8.23) derives the section name from the post's
+`categories` against the profile's `sections[]` by exact `category` equality.
+Real staging posts carry free-form WordPress category slugs
+(`cannabis-industry, featured, legalization, medical, policy-legalization`), so
+no section matched and the eyebrow/breadcrumb fell back to the raw first
+category title-cased with its hyphen kept — `Cannabis-Industry / NUGL original`
+— while the design's API reports `section: "Wellness"` for that story.
+
+The design's section assignment is server-side (not in the SPA bundle:
+`sectionOf` / `section_map` / `category_map` are absent), and the section feeds
+are external news rather than archive posts, so the mapping cannot be scraped —
+the profile declares it.
+
+- **Type** (`lib/types.ts`): `ForgeSectionLanding.categories?: string[]` — the
+  post-category slugs that also belong to this section (aliases).
+- **Scaffold** (`lib/scaffold.ts`): `declaredSections` carries the alias list
+  into the manifest's `sections[]` (byte-identical when absent).
+- **Profile** (`sites/nugl.json`): each section gains a `categories` alias list
+  (its primary `category` first, then the WP categories/tags that map to it):
+  - business → `business, cannabis-industry, industry, economics, politics, policy-legalization, press-release, product-review, cannabis-business`
+  - culture → `culture, entertainment, events, pmg-digital-magazine, digital-archive`
+  - wellness → `wellness, medical, cbd, science, education, psychedelics, vaping`
+  - grow → `grow`
+  - recipes → `cooking`
+- **Shared resolver** (`templates/blog/src/lib/article-section.ts`):
+  `resolveArticleSection(categories, sections)` matches the first post term (in
+  the post's own category order — its editorial priority) that a section claims
+  by primary category or alias, and returns `{ title, href, slug, match }`.
+  `titleCaseSlug()` splits `[-_\s]+` and capitalises each word so the fallback
+  reads `Cannabis Industry`, not `Cannabis-Industry`. `articleCategoryLinks()`
+  applies the same primary/alias matching so "Filed under" links a mapped
+  category at `/section/<slug>/` and anything else at `/category/<slug>/`.
+- **`NuglArticle.astro`** uses both helpers — the eyebrow, breadcrumb and the
+  "Filed under" links all resolve through one definition.
+- **Tests**: `tests/article-section.test.ts` (10) covers alias matching in post
+  order, primary matching, the title-cased fallback, empty categories, the
+  `sectionClaimsCategory` / `titleCaseSlug` / `articleCategoryLinks` contracts,
+  and the nugl profile's alias lists; the designed-home e2e now declares a
+  section whose alias claims the fixture's `grow` post and asserts the built
+  article renders `Wellness / ` with a `/section/wellness/` breadcrumb.
+- **Gotcha** (`.agents/skills/mcp-ai-wpoos-astro-forge/reference/gotchas.md`).
+
+**Verified:** `npm run typecheck`; `npx vitest run tests/article-section.test.ts`
+(10 passed); non-e2e suite 203 files / 3100 passed; designed-home e2e passed
+(183s, hermetic fixture).

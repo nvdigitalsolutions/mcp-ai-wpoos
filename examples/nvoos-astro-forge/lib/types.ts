@@ -659,6 +659,13 @@ export interface ForgeSectionLanding {
 	category: string;
 	/** Landing title (defaults to the category's own name / the slug). */
 	title?: string;
+	/**
+	 * Post-category slugs that belong to this section (alias list). The source's
+	 * section assignment is server-side and not in the design bundle, so the
+	 * profile declares the mapping: a post whose categories include `category`
+	 * or any alias resolves to this section (Proposal 229 §8.27).
+	 */
+	categories?: string[];
 	/** Landing intro copy (the source's section subtitle). */
 	description?: string;
 	/**
