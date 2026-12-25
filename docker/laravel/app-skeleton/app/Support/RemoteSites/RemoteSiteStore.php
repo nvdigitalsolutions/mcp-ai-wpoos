@@ -247,6 +247,48 @@ final class RemoteSiteStore
     }
 
     /**
+     * Open a WhatsApp connection's webhook secrets without tenant scoping.
+     *
+     * Webhooks are public: Meta calls a fixed URL keyed by the connection's
+     * unguessable ULID, so there is no tenant context to resolve. This is the
+     * deliberate exception to the §27 estate scope, and it is deliberately
+     * narrow:
+     *
+     *  - it returns **only** `webhook_secret` and `verify_token` — never the
+     *    rest of the credential map — and only for an **enabled** `whatsapp`
+     *    connection;
+     *  - the ULID is the capability (128-bit, unguessable), and the two secrets
+     *    are used solely for the HMAC / challenge comparison, never serialised
+     *    into a response;
+     *  - an unknown id, a non-WhatsApp type, or a disabled connection answers
+     *    with empty values, which the webhook controller turns into a uniform
+     *    403 (no enumeration oracle).
+     *
+     * @return array{webhook_secret: string, verify_token: string}
+     */
+    public function webhookSecretsFor(string $id): array
+    {
+        $empty = ['webhook_secret' => '', 'verify_token' => ''];
+
+        if (! Schema::hasTable('nvoos_remote_sites')) {
+            return $empty;
+        }
+
+        $row = DB::table('nvoos_remote_sites')->where('id', $id)->first();
+
+        if ($row === null || 'whatsapp' !== (string) $row->connection_type || ! (bool) $row->enabled) {
+            return $empty;
+        }
+
+        $credentials = $this->credentials->decrypt((string) $row->credentials);
+
+        return [
+            'webhook_secret' => (string) ($credentials['webhook_secret'] ?? ''),
+            'verify_token' => (string) ($credentials['verify_token'] ?? ''),
+        ];
+    }
+
+    /**
      * Record the outcome of a verification.
      *
      * Written by the Test action, not by the store's write methods: a
