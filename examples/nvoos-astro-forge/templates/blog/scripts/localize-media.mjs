@@ -640,7 +640,15 @@ async function main() {
 		}
 		const local = [];
 		for ( const url of wanted ) {
-			const proxiedPath = proxyMediaPath( url );
+			// A Photon URL (`i0.wp.com/<source-host>/wp-content/uploads/…`) is a
+			// WordPress.com resized copy; the CMS holds the same upload, so repair
+			// it to the CMS uploads path and let the /media proxy serve it (a
+			// dead Photon URL otherwise stays in the <img src>, while the srcset
+			// candidate already points at /media/…).
+			let proxiedPath = proxyMediaPath( url );
+			if ( ! proxiedPath ) {
+				proxiedPath = proxyMediaPath( resolveDownloadUrl( url, { cmsOrigin: origin, mediaHosts } ) );
+			}
 			if ( proxiedPath ) {
 				proxyMap.set( url, proxiedPath );
 				proxied.push( { url, file: proxiedPath } );

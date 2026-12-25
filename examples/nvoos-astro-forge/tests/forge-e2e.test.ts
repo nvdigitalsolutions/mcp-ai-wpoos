@@ -2062,6 +2062,11 @@ describe( 'forge e2e — designed home (Proposal 226 §1.2)', () => {
 			expect( shopHtml ).toContain( 'data-testid="shop-count"' );
 			expect( shopHtml ).not.toContain( 'data-testid="pagination"' );
 
+			// Proposal 229 §8.31 — the shop is in the sitemap (the designed shop also lists
+			// its /shop/page/N/ pages when it has more than one page).
+			const shopSitemap = await readFile( path.join( homeDir, 'dist', 'client', 'sitemap.xml' ), 'utf8' );
+			expect( shopSitemap ).toContain( '<loc>' + homeOrigin + '/shop/</loc>' );
+
 			// The feed route serves the wire (the seam the home reads).
 			const port = await freePort();
 			homeServer = spawn( process.execPath, [ path.join( homeDir, 'server.js' ) ], {

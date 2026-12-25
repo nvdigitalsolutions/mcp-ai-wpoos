@@ -5,6 +5,8 @@ import manifest from '../../nvoos.json';
 import { postPath, resolvePostRouteShape } from '../lib/post-routes.ts';
 import { categoryArchivePath, categoryPathOf, termKey } from '../lib/category-paths.ts';
 import { LATEST_PAGE_SIZE, latestPagePath } from '../lib/latest-paths.ts';
+import { SHOP_PAGE_SIZE, shopPagePath } from '../lib/shop-paths.ts';
+import { isDesignedShop } from '../lib/shop-loader.ts';
 import { pageCount } from '../lib/pagination.ts';
 
 /** @fileoverview /sitemap.xml — every generated URL, self-referential (never the WP origin).
@@ -115,6 +117,15 @@ export const GET: APIRoute = async ({ site }) => {
 		}
 		if (hasProducts && products.length > 0) {
 			entries.push({ loc: new URL('/products/', site).href });
+		}
+		// Proposal 229 §8.31 — the shop index is a real route; the designed site
+		// paginates it 24 per page (/shop/, /shop/page/N/). List every page so a
+		// crawler can reach them (self-canonical each).
+		if (hasProducts && products.length > 0) {
+			const shopPages = isDesignedShop(manifest) ? pageCount(products.length, SHOP_PAGE_SIZE) : 1;
+			for (let page = 1; page <= shopPages; page += 1) {
+				entries.push({ loc: new URL(shopPagePath(page), site).href });
+			}
 		}
 		for ( const group of extraEntries ) {
 			if ( group.items.length > 0 ) {

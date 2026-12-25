@@ -263,7 +263,7 @@ jobs:
               if node -e "require('playwright').chromium.launch().then((b)=>b.close()).then(()=>process.exit(0)).catch(()=>process.exit(1))" 2>/dev/null; then
                 node scripts/forge.mjs compose "sites/$name.json" --target "$target" --rendered \
                   2>&1 | tee "$FORGE_WORK/$name.rendered.txt" \
-                  || echo "::warning title=Forge rendered::$name found element-surface contrast failures (see above)"
+                  || echo "::warning title=Forge rendered::$name compose reported composition/render errors (render.contrast, dead assets, etc. — see above)"
                 if [ -n "${GITHUB_STEP_SUMMARY:-}" ] && [ -f "$FORGE_WORK/$name.rendered.txt" ]; then
                   {
                     echo "### Rendered — $name"
