@@ -61,6 +61,7 @@ use App\Http\Controllers\WorkflowController;
 use App\Http\Controllers\WorkflowRunController;
 use App\Http\Controllers\Wifi\KpiController as WifiKpisController;
 use App\Http\Controllers\Wp\ContentController as WpContentController;
+use App\Http\Controllers\Webhooks\WhatsAppWebhookController;
 use App\Http\Middleware\EnsureAcpEnabled;
 use App\Http\Middleware\ResolveApiTenant;
 use Illuminate\Support\Facades\Route;
@@ -104,6 +105,16 @@ Route::prefix('api/v1')->group(function (): void {
         ->middleware('throttle:magic-login-request');
     Route::post('/magic-login/confirm', [MagicLoginController::class, 'confirm'])
         ->middleware('throttle:magic-login-confirm');
+
+    // Inbound webhooks are public by necessity — the provider calls a fixed URL
+    // with no session. The connection ULID in the URL is the capability; the
+    // X-Hub-Signature-256 is the proof. Fail-closed: no secret → 403.
+    Route::prefix('webhooks/whatsapp')->group(function (): void {
+        Route::get('/{connectionId}', [WhatsAppWebhookController::class, 'verify'])
+            ->middleware('throttle:120,1');
+        Route::post('/{connectionId}', [WhatsAppWebhookController::class, 'handle'])
+            ->middleware('throttle:120,1');
+    });
 
     // Identity endpoint. Deliberately OUTSIDE tenant resolution: it is how a
     // client learns who it is and which estates it may select, so requiring a
