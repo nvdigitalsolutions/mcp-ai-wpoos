@@ -154,6 +154,12 @@ snapshots land in the source repo.
   runs the **default branch** (`main`), which may lack the fix you just merged
   (`main` was behind `alpha-working` on #9066). Verify the probe run's
   `headSha` matches the merged commit before trusting the deploy.
+  Without `--ref`, a dispatch of a site whose `sites/<name>.json` is not on
+  `main` yet fails instantly with `ENOENT examples/nvoos-astro-forge/sites/<name>.json`
+  (the `Checkout` step defaulted to the default branch). PR #9125 adds a `ref`
+  input to `workflow_dispatch` so a UI dispatch can target `alpha-working`; until
+  that lands, use the CLI form `gh workflow run "Forge Sites" --ref alpha-working`
+  (it runs the workflow file AND checks out that ref).
 - **Dispatch production promotions ONE AT A TIME — a second queued dispatch
   cancels the first.** The workflow has a `forge-sites` concurrency group with
   `cancel-in-progress: false`, but GitHub still keeps **only one pending run per
