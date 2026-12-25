@@ -8834,7 +8834,7 @@ h3.legacy-heading {
    4-column product cards (badge over the image, name, price, type).
    ------------------------------------------------------------------------- */
 .shop-grid-page .page-header {
-	margin-bottom: 22px;
+	margin-bottom: 28px;
 }
 .shop-meta-row {
 	display: flex;
@@ -9865,5 +9865,55 @@ h3.legacy-heading {
 	}
 	.print-area {
 		grid-template-columns: repeat( 2, minmax( 0, 1fr ) );
+	}
+}
+
+/* Proposal 230 §10 — designed-site responsive parity (measured on the live source, 2026-12-25):
+   the design has a 680px breakpoint the template never mirrored. Scoped to
+   the designed masthead so non-designed scaffolds are untouched. */
+@media ( max-width: 1150px ) {
+	.site--designed-masthead .newsletter-band {
+		padding-block: 34px;
+		padding-inline: 34px;
+		gap: 2rem;
+	}
+}
+@media ( max-width: 680px ) {
+	.site--designed-masthead .page-header {
+		padding: 30px 0 24px;
+	}
+	.site--designed-masthead .page-header h1 {
+		font-size: 49px;
+		margin: 13px 0;
+	}
+	.site--designed-masthead .page-header p {
+		font-size: 14px;
+	}
+	.site--designed-masthead .page-header .eyebrow {
+		font-size: 10px;
+	}
+	.site--designed-masthead .page-toolbar {
+		gap: 12px;
+	}
+	.site--designed-masthead .page-toolbar label,
+	.site--designed-masthead .page-toolbar span {
+		font-size: 11px;
+	}
+	.site--designed-masthead .pagination--designed {
+		font-size: 12px;
+		gap: 10px;
+	}
+	.site--designed-masthead .shop-grid-page .pagination {
+		font-size: 12px;
+		gap: 10px;
+	}
+	.site--designed-masthead .newsletter-band {
+		padding: 28px 23px;
+		gap: 25px;
+		margin-block: 35px 34px;
+	}
+	.site--designed-masthead .live-section.band--wire {
+		padding-block: 32px;
+		margin-top: 37px;
 	}
 }

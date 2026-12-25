@@ -1132,3 +1132,20 @@ rule hangs off a class/flag only the designed site has, so non-designed scaffold
 are untouched. This was also the reason `.page-toolbar` read 14px vs 16px and
 `.page-header` had 0 bottom margin vs 28px — the page contract found them; fix
 the CSS and re-measure, do not eyeball.
+
+
+## A parity contract compares source vs built AT THE SAME VIEWPORT — measure mobile too (2026-12-25)
+
+The contract runs at `parity.viewports` (desktop 1440 AND mobile 390 for NUGL). A
+desktop-only probe (`getComputedStyle` at 1440) hides the design's responsive rules:
+the NUGL source has `@media (max-width: 1150px)` and `@media (max-width: 680px)`
+blocks for `.live-section` (wire band), `.newsletter`, `.page-header`,
+`.page-toolbar` and `.pagination` that the template never mirrored — so the contract
+reported `source=32px built=43px` at mobile while desktop matched. Before fixing a
+value, check WHICH viewport the finding came from and probe the source at that
+width (raw-probe the stylesheet rules: `getComputedStyle` on the element plus a
+walk of `document.styleSheets` for `conditionText`); mirror the breakpoint scoped
+under `.site--designed-masthead`. Also watch cascade order: `.shop-grid-page
+.page-header` (0,2,0, later) silently beat `.site--designed-masthead .page-header`
+(0,2,0) — a stale 22px shop value overrode the designed 28px. Fix the shop rule or
+out-specify it, then re-measure; do not eyeball.
