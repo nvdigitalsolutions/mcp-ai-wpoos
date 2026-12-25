@@ -1150,6 +1150,175 @@ class WP_MCP_AI_REST_Assistant_Access_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Build a fresh chat controller wired to a fresh main REST controller.
+	 *
+	 * Calling the handler directly (rather than dispatching through the REST
+	 * server) avoids duplicate route registrations across tests and keeps the
+	 * object-access assertions deterministic.
+	 *
+	 * @return WP_MCP_AI_REST_Chat_Controller
+	 */
+	private function build_embedded_config_chat_controller() {
+		$mock_client     = $this->getMockBuilder( WP_MCP_AI_Language_Model_Router::class )
+			->disableOriginalConstructor()
+			->getMock();
+		$registry        = WP_MCP_AI_Tool_Registry::get_instance();
+		$main_controller = new WP_MCP_AI_REST( $registry, $mock_client );
+
+		return new WP_MCP_AI_REST_Chat_Controller( $main_controller );
+	}
+
+	/**
+	 * Ensure embedded-client-config rejects a draft assistant for a user who
+	 * lacks read_post on it (e.g. a Contributor holding edit_posts only).
+	 */
+	public function test_embedded_client_config_rejected_for_unpublished_assistant() {
+		$owner_id     = self::factory()->user->create( array( 'role' => 'author' ) );
+		$assistant_id = wp_insert_post(
+			array(
+				'post_type'   => WP_MCP_AI_Assistant_CPT::POST_TYPE,
+				'post_title'  => 'Draft Embedded Assistant',
+				'post_status' => 'draft',
+				'post_author' => $owner_id,
+			)
+		);
+		update_post_meta( $assistant_id, WP_MCP_AI_Assistant_CPT::META_PROVIDER, 'embedded' );
+		update_post_meta( $assistant_id, WP_MCP_AI_Assistant_CPT::META_SYSTEM_PROMPT, 'Secret draft prompt' );
+
+		$contributor_id = self::factory()->user->create( array( 'role' => 'contributor' ) );
+		wp_set_current_user( $contributor_id );
+
+		$controller = $this->build_embedded_config_chat_controller();
+
+		$request = new WP_REST_Request( 'GET', '/mcp-ai/v1/embedded-client-config' );
+		$request->set_param( 'assistant_id', $assistant_id );
+
+		$result = $controller->handle_embedded_client_config( $request );
+
+		$this->assertInstanceOf( WP_Error::class, $result );
+		$this->assertSame( 'wp_mcp_ai_assistant_forbidden', $result->get_error_code() );
+		$this->assertSame( 403, $result->get_error_data()['status'] );
+		$this->assertStringNotContainsString( 'Secret draft prompt', wp_json_encode( $result->get_error_data() ) );
+	}
+
+	/**
+	 * Ensure embedded-client-config does not expose a non-public profession's
+	 * prompt or memory files to a user who cannot read that profession.
+	 */
+	public function test_embedded_client_config_ignores_private_profession() {
+		$assistant_id = wp_insert_post(
+			array(
+				'post_type'   => WP_MCP_AI_Assistant_CPT::POST_TYPE,
+				'post_title'  => 'Published Embedded Assistant',
+				'post_status' => 'publish',
+			)
+		);
+		update_post_meta( $assistant_id, WP_MCP_AI_Assistant_CPT::META_PROVIDER, 'embedded' );
+		update_post_meta( $assistant_id, WP_MCP_AI_Assistant_CPT::META_SYSTEM_PROMPT, 'Public prompt' );
+
+		$profession_id = wp_insert_post(
+			array(
+				'post_type'   => WP_MCP_AI_Profession_CPT::POST_TYPE,
+				'post_title'  => 'Private Profession',
+				'post_status' => 'private',
+			)
+		);
+		update_post_meta( $profession_id, WP_MCP_AI_Profession_CPT::META_ROLE_DESCRIPTION, 'Private role description' );
+		update_post_meta( $profession_id, WP_MCP_AI_Profession_CPT::META_MEMORY_FILES, array( 12345 ) );
+
+		$contributor_id = self::factory()->user->create( array( 'role' => 'contributor' ) );
+		wp_set_current_user( $contributor_id );
+
+		$controller = $this->build_embedded_config_chat_controller();
+
+		$request = new WP_REST_Request( 'GET', '/mcp-ai/v1/embedded-client-config' );
+		$request->set_param( 'assistant_id', $assistant_id );
+		$request->set_param( 'profession_id', $profession_id );
+
+		$result = $controller->handle_embedded_client_config( $request );
+
+		$this->assertInstanceOf( WP_REST_Response::class, $result );
+		$data = $result->get_data();
+		$this->assertIsArray( $data );
+		$this->assertSame( 'Public prompt', $data['system_prompt'] );
+		$this->assertSame( '', $data['professional_prompt'] );
+		$this->assertNotContains( 12345, $data['memory_files'] );
+	}
+
+	/**
+	 * Ensure embedded-client-config serves a published embedded assistant and a
+	 * published profession to a normally-authorized user.
+	 */
+	public function test_embedded_client_config_allows_published_assistant_and_profession() {
+		$assistant_id = wp_insert_post(
+			array(
+				'post_type'   => WP_MCP_AI_Assistant_CPT::POST_TYPE,
+				'post_title'  => 'Published Embedded Assistant',
+				'post_status' => 'publish',
+			)
+		);
+		update_post_meta( $assistant_id, WP_MCP_AI_Assistant_CPT::META_PROVIDER, 'embedded' );
+		update_post_meta( $assistant_id, WP_MCP_AI_Assistant_CPT::META_SYSTEM_PROMPT, 'Public prompt' );
+
+		$profession_id = wp_insert_post(
+			array(
+				'post_type'   => WP_MCP_AI_Profession_CPT::POST_TYPE,
+				'post_title'  => 'Published Profession',
+				'post_status' => 'publish',
+			)
+		);
+		update_post_meta( $profession_id, WP_MCP_AI_Profession_CPT::META_ROLE_DESCRIPTION, 'Public role description' );
+
+		$user_id = self::factory()->user->create( array( 'role' => 'author' ) );
+		wp_set_current_user( $user_id );
+
+		$controller = $this->build_embedded_config_chat_controller();
+
+		$request = new WP_REST_Request( 'GET', '/mcp-ai/v1/embedded-client-config' );
+		$request->set_param( 'assistant_id', $assistant_id );
+		$request->set_param( 'profession_id', $profession_id );
+
+		$result = $controller->handle_embedded_client_config( $request );
+
+		$this->assertInstanceOf( WP_REST_Response::class, $result );
+		$data = $result->get_data();
+		$this->assertSame( 'Public prompt', $data['system_prompt'] );
+		$this->assertStringContainsString( 'Public role description', $data['professional_prompt'] );
+	}
+
+	/**
+	 * Ensure vector-store-preload rejects a draft assistant for a user who lacks
+	 * read_post on it (same BOLA class as embedded-client-config).
+	 */
+	public function test_vector_store_preload_rejected_for_unpublished_assistant() {
+		$owner_id     = self::factory()->user->create( array( 'role' => 'author' ) );
+		$assistant_id = wp_insert_post(
+			array(
+				'post_type'   => WP_MCP_AI_Assistant_CPT::POST_TYPE,
+				'post_title'  => 'Draft Assistant With Store',
+				'post_status' => 'draft',
+				'post_author' => $owner_id,
+			)
+		);
+		update_post_meta( $assistant_id, WP_MCP_AI_Assistant_CPT::META_VECTOR_STORE_ID, 'vs_secret_draft_store' );
+
+		$contributor_id = self::factory()->user->create( array( 'role' => 'contributor' ) );
+		wp_set_current_user( $contributor_id );
+
+		$controller = $this->build_embedded_config_chat_controller();
+
+		$request = new WP_REST_Request( 'GET', '/mcp-ai/v1/vector-store-preload' );
+		$request->set_param( 'assistant_id', $assistant_id );
+
+		$result = $controller->handle_vector_store_preload( $request );
+
+		$this->assertInstanceOf( WP_Error::class, $result );
+		$this->assertSame( 'wp_mcp_ai_assistant_forbidden', $result->get_error_code() );
+		$this->assertSame( 403, $result->get_error_data()['status'] );
+		$this->assertStringNotContainsString( 'vs_secret_draft_store', wp_json_encode( $result->get_error_data() ) );
+	}
+
+	/**
 	 * Bootstrap the REST controller with a mocked client.
 	 *
 	 * @param WP_MCP_AI_Language_Model_Router $client Client mock instance.
