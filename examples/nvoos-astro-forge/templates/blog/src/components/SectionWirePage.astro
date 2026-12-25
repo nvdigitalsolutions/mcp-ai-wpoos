@@ -15,6 +15,7 @@
  */
 import PageHeader from './PageHeader.astro';
 import FeedIsland from './FeedIsland.astro';
+import CalcPromo from './CalcPromo.astro';
 import StoryGrid from './StoryGrid.astro';
 import Pagination from './Pagination.astro';
 import NewsletterBand from './home/NewsletterBand.astro';
@@ -100,6 +101,7 @@ const {
 				<button class="outline-button" type="button" data-section-load-more>Load more</button>
 			</div>
 		</section>
+		{sectionSlug === 'recipes' && <CalcPromo />}
 		{posts.length > 0 && (
 			<div class="section-stories" data-testid="section-stories">
 				<div class="page-toolbar">

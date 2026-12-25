@@ -814,3 +814,15 @@ server-rendered newest-first and the select reorders the cards by their
 `data-date` (StoryCard emits it) — the same approach as the section page's
 own-stories sort. Do NOT turn the sort into a query-string route: `?sort=` is
 the SPA's non-canonical URL, and the static pages must stay crawlable.
+
+## A calculator promo band is a design component with the design's math (2026-12-25)
+
+The recipes section page carries a `.calc-promo` band (head + the compact
+`thc-calc-compact` calculator + the `calc-footer` disclaimer). The math is the
+design's: decarb 0.88 and infusion 0.70 defaults, fat units to tbsp (cup 16 /
+tbsp 1 / tsp 1/3 / ml 1/14.787 / g 1/14.2 butter, 1/13.6 oil), flower oz
+28.3495 g, per-serving = total / servings, dose bands (Low ≤ 2.5, Moderate ≤
+10, Strong ≤ 20, Very strong above). Render it only on the recipes section
+(`sectionSlug === 'recipes'`), between the section-feed and the section's
+own stories — the design's order. The full tabbed calculator page is a
+separate, larger surface; the compact band is not a substitute for it.

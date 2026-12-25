@@ -1017,3 +1017,44 @@ and `.select-wrap`.
 3067 passed; the `forge-e2e` designed-home test (scaffold → `astro check` →
 build with the `nugl-wire` layout, which now renders the article template for
 its flat posts) passes.
+
+### 8.24 Twenty-first increment — the recipes calc-promo band (2026-12-25)
+
+The recipes section page carries a dosage-calculator promo band the forge was
+missing (the design's `Hi()` + compact calculator `$i` + `Fi()` footer).
+
+**What the design renders (from the bundle):**
+
+- `.calc-promo` — the head: eyebrow "NUGL tool · THC + CBD", h2 "Edible dosage
+  calculator", the lede "Estimate your edible's strength and find a cautious
+  starting dose." + the "Open the calculator" black-button → `/tools/
+  edible-dosage-calculator`;
+- the **compact** calculator (`.calc.calc-compact`, `data-testid=
+  "thc-calc-compact"`): flower amount + unit (g/oz), THC %, butter/oil amount
+  + type (butter/oil) + unit (cup/tbsp/tsp/ml/g), servings;
+- the live result (`.calc-result`): a big per-serving mg number, the dose band
+  (Low ≤ 2.5 / Moderate ≤ 10 / Strong ≤ 20 / Very strong — above most starting
+  doses), the > 10 mg cap callout, the stats (total in batch, per tbsp, per
+  tsp), the estimate note, and the "Full calculator & dose guide →" link +
+  Reset;
+- the `.calc-footer` disclaimer.
+
+**The math (design's `Yr` defaults, `Fr`/`Dr`/`qr` conversions, `ni()`):**
+defaults 7 g flower / 18% THC / decarb 0.88 / infusion 0.70 / 1 cup butter /
+12 servings; `total = flower_g × thc% × 0.88 × 0.70 × fat_tbsp`,
+`perServing = total / servings`, `fat_tbsp` from cup 16 / tbsp 1 / tsp 1/3 /
+ml 1/14.787 / g 1/14.2 (butter) or 1/13.6 (oil), flower oz 28.3495 g.
+
+**Shipped:** `CalcPromo.astro` (head + compact form + result + footer, an
+inline script computes + validates + resets), rendered by `SectionWirePage`
+when `sectionSlug === 'recipes'` (between the section-feed and the section
+stories — the design's order), and the `calc-*` CSS (design values, with the
+band classes). 
+
+**Not carried:** the design's full calculator page (`/tools/edible-dosage-
+calculator` tabbed calculator with decarb/infusion/used, the dose guide, the
+share/print label) remains the forge's simpler `EdibleDosageCalculator`.
+
+**Verified:** `npm run typecheck` clean; full forge unit suite (excl. e2e)
+3068 passed; the `forge-e2e` designed-home scaffold + `astro check` + build
+passes (CalcPromo.astro compiles in the template).

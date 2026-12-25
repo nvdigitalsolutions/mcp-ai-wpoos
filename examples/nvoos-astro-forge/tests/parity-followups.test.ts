@@ -123,4 +123,38 @@ describe( 'parity follow-ups — archive newsletter, recipe dose link, advertise
 			expect( css ).toContain( cls );
 		}
 	} );
+
+	it( 'the recipes section page carries the calc-promo dosage calculator', async () => {
+		const promo = await readFile( path.join( src, 'components', 'CalcPromo.astro' ), 'utf8' );
+		for ( const cls of [
+			'calc-promo',
+			'calc-promo-head',
+			'calc-compact',
+			'calc-form',
+			'calc-field',
+			'calc-result',
+			'calc-band',
+			'calc-stats',
+			'calc-footer',
+		] ) {
+			expect( promo ).toContain( cls );
+		}
+		expect( promo ).toContain( 'data-testid="dosage-promo"' );
+		expect( promo ).toContain( 'Edible dosage calculator' );
+		expect( promo ).toContain( '/tools/edible-dosage-calculator' );
+		// The design's defaults + the dose band labels.
+		expect( promo ).toContain( 'Low' );
+		expect( promo ).toContain( 'Moderate' );
+		expect( promo ).toContain( 'Very strong' );
+
+		// SectionWirePage renders it only on the recipes section.
+		const swp = await readFile( path.join( src, 'components', 'SectionWirePage.astro' ), 'utf8' );
+		expect( swp ).toContain( 'CalcPromo' );
+		expect( swp ).toContain( "sectionSlug === 'recipes'" );
+
+		const css = await readFile( path.join( src, 'styles', 'global.css' ), 'utf8' );
+		for ( const cls of [ '.calc-promo', '.calc-compact', '.calc-band.band-low', '.calc-footer' ] ) {
+			expect( css ).toContain( cls );
+		}
+	} );
 } );

@@ -1,0 +1,172 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The recipes-page dosage-calculator promo (Proposal 229 §8.24)
+ * — the design's `calc-promo` band on the recipes section landing: the head
+ * ("NUGL tool · THC + CBD" / "Edible dosage calculator" / lede + "Open the
+ * calculator" button), the compact `thc-calc-compact` calculator (flower
+ * amount + unit, THC %, butter/oil amount + type + unit, servings) with its
+ * live result (per-serving mg, dose band, per-tbsp / per-tsp stats), and the
+ * `calc-footer` disclaimer.
+ *
+ * The math follows the design's calculator: total THC = flower(g) × THC% ×
+ * decarb(0.88) × infusion(0.70) × fat(tbsp); per-serving = total / servings;
+ * fat units convert to tbsp (cup 16, tbsp 1, tsp 1/3, ml 1/14.787, g 1/14.2
+ * for butter, 1/13.6 for oil). Pure client-side — the server renders the
+ * defaults; the inline script recomputes on input.
+ */
+interface Props {
+	/** The full calculator route the "Open the calculator" / "Full calculator" links target. */
+	calculatorHref?: string;
+}
+
+const { calculatorHref = '/tools/edible-dosage-calculator' } = Astro.props;
+
+// The design's defaults (`Yr`): 7 g flower, 18% THC, 1 cup butter, 12 servings.
+const defaults = { flower: 7, thc: 18, fat: 1, servings: 12 };
+const FAT_UNITS = [ 'cup', 'tbsp', 'tsp', 'ml', 'g' ];
+---
+
+<section class="calc-promo" aria-labelledby="calc-promo-title" data-testid="dosage-promo">
+	<div class="calc-promo-head">
+		<div>
+			<span class="eyebrow">NUGL tool · THC + CBD</span>
+			<h2 id="calc-promo-title">Edible dosage calculator</h2>
+			<p>Estimate your edible’s strength and find a cautious starting dose.</p>
+		</div>
+		<a class="black-button" href={ calculatorHref } data-testid="dosage-promo-link">Open the calculator</a>
+	</div>
+
+	<div class="calc calc-compact" data-testid="thc-calc-compact" data-calc-compact>
+		<div class="calc-form">
+			<div class="calc-field">
+				<label for="calc-flower">Flower amount</label>
+				<div class="calc-input">
+					<input id="calc-flower" name="flower" type="number" inputmode="decimal" min="0" step="any" value={ defaults.flower } data-calc-field="flower" />
+					<select name="flowerUnit" aria-label="Flower unit" data-calc-field="flowerUnit">
+						<option value="g" selected>g</option>
+						<option value="oz">oz</option>
+					</select>
+				</div>
+				<p class="calc-help">Weight of cannabis flower you’re infusing.</p>
+			</div>
+			<div class="calc-field">
+				<label for="calc-thc">THC %</label>
+				<div class="calc-input">
+					<input id="calc-thc" name="thc" type="number" inputmode="decimal" min="0" max="40" step="any" value={ defaults.thc } data-calc-field="thc" />
+					<span class="calc-suffix">%</span>
+				</div>
+				<p class="calc-help">From the label or lab test. Flower is usually 10–30%.</p>
+			</div>
+			<div class="calc-field">
+				<label for="calc-fat">Butter/oil amount</label>
+				<div class="calc-input">
+					<input id="calc-fat" name="fat" type="number" inputmode="decimal" min="0" step="any" value={ defaults.fat } data-calc-field="fat" />
+					<select name="fatType" aria-label="Fat type" data-calc-field="fatType">
+						<option value="butter" selected>butter</option>
+						<option value="oil">oil</option>
+					</select>
+					<select name="fatUnit" aria-label="Fat unit" data-calc-field="fatUnit">
+						{ FAT_UNITS.map( ( unit ) => <option value={ unit } selected={ unit === 'cup' }>{ unit }</option> ) }
+					</select>
+				</div>
+				<p class="calc-help">How much butter or oil you infused.</p>
+			</div>
+			<div class="calc-field">
+				<label for="calc-servings">Number of servings</label>
+				<div class="calc-input">
+					<input id="calc-servings" name="servings" type="number" inputmode="numeric" min="1" max="500" step="1" value={ defaults.servings } data-calc-field="servings" />
+				</div>
+				<p class="calc-help">How many pieces or portions the recipe makes.</p>
+			</div>
+		</div>
+
+		<div class="calc-result" aria-live="polite" data-testid="thc-result" data-calc-result>
+			<span class="eyebrow">Estimated per serving</span>
+			<p class="calc-big"><span data-calc-per>—</span> <small>mg THC</small></p>
+			<span class="calc-band" data-calc-band></span>
+			<p class="calc-callout" data-calc-callout hidden>Many legal markets cap a single serving at 10 mg THC. Consider more servings.</p>
+			<dl class="calc-stats">
+				<div><dt>Total THC in batch</dt><dd><span data-calc-total>—</span> mg</dd></div>
+				<div><dt>Per tbsp of infused fat</dt><dd><span data-calc-tbsp>—</span> mg</dd></div>
+				<div><dt>Per tsp of infused fat</dt><dd><span data-calc-tsp>—</span> mg</dd></div>
+			</dl>
+			<p class="calc-note">This is an estimate. Real potency varies with strain, decarb and infusion method, and how evenly it’s mixed.</p>
+			<div class="calc-actions">
+				<a class="text-button" href={ calculatorHref } data-testid="calc-full-link">Full calculator &amp; dose guide →</a>
+				<button type="button" class="text-button" data-calc-reset data-testid="calc-reset">Reset</button>
+			</div>
+		</div>
+	</div>
+
+	<p class="calc-footer" data-testid="calc-footer">This calculator gives estimates for adults 21+ (18+ where legal) for informational purposes only. It is not medical advice. Follow the laws where you live. <a href="/terms-of-service/">Terms of Service</a></p>
+</section>
+
+<script is:inline>
+	(() => {
+		// The design's calculator math (see CalcPromo.astro's header comment).
+		const FAT_TBSP = { cup: 16, tbsp: 1, tsp: 1 / 3, ml: 1 / 14.787, g: 1 / 14.2 };
+		const GRAMS_PER_TBSP = { butter: 14.2, oil: 13.6 };
+		const FLOWER_G = { g: 1, oz: 28.3495 };
+		const fatTbsp = ( amount, unit, type ) =>
+			unit === 'g' ? Number( amount ) / ( GRAMS_PER_TBSP[ type ] || 14.2 ) : Number( amount ) * FAT_TBSP[ unit ];
+		const num = ( v ) => ( v === '' || v === null || v === undefined ? NaN : Number( v ) );
+		const fmt = ( v, digits = 1 ) =>
+			Number.isFinite( v ) ? v.toLocaleString( 'en-US', { maximumFractionDigits: digits, minimumFractionDigits: 0 } ) : '—';
+		const band = ( per ) =>
+			per <= 2.5 ? { key: 'low', label: 'Low' }
+				: per <= 10 ? { key: 'moderate', label: 'Moderate' }
+				: per <= 20 ? { key: 'strong', label: 'Strong' }
+				: { key: 'very', label: 'Very strong — above most starting doses' };
+
+		const root = document.querySelector( '[data-calc-compact]' );
+		if ( ! root ) return;
+		const q = ( sel ) => root.querySelector( sel );
+		const field = ( name ) => root.querySelector( '[data-calc-field="' + name + '"]' );
+		const set = ( sel, text ) => { const el = q( sel ); if ( el ) el.textContent = text; };
+		const compute = () => {
+			const flower = num( field( 'flower' ).value ) * FLOWER_G[ field( 'flowerUnit' ).value ];
+			const thc = num( field( 'thc' ).value ) / 100;
+			const fat = fatTbsp( field( 'fat' ).value, field( 'fatUnit' ).value, field( 'fatType' ).value );
+			const servings = Math.max( 1, Math.floor( num( field( 'servings' ).value ) || 1 ) );
+			const valid = Number.isFinite( flower ) && flower > 0 && Number.isFinite( thc ) && thc > 0 && Number.isFinite( fat ) && fat > 0;
+			const total = valid ? flower * thc * 0.88 * 0.70 : NaN;
+			const perServing = total / servings;
+			const perTbsp = total / ( fatTbsp( field( 'fat' ).value, field( 'fatUnit' ).value, field( 'fatType' ).value ) || 1 );
+			set( '[data-calc-per]', fmt( perServing ) );
+			set( '[data-calc-total]', fmt( total, 0 ) );
+			set( '[data-calc-tbsp]', fmt( perTbsp ) );
+			set( '[data-calc-tsp]', fmt( perTbsp / 3 ) );
+			const bandEl = q( '[data-calc-band]' );
+			const callout = q( '[data-calc-callout]' );
+			if ( valid ) {
+				const b = band( perServing );
+				if ( bandEl ) {
+					bandEl.className = 'calc-band band-' + b.key;
+					bandEl.textContent = b.label;
+				}
+				if ( callout ) callout.hidden = !( perServing > 10 );
+			} else if ( bandEl ) {
+				bandEl.className = 'calc-band';
+				bandEl.textContent = '';
+				if ( callout ) callout.hidden = true;
+			}
+		};
+		root.addEventListener( 'input', compute );
+		root.addEventListener( 'change', compute );
+		const reset = q( '[data-calc-reset]' );
+		if ( reset ) {
+			reset.addEventListener( 'click', () => {
+				field( 'flower' ).value = 7;
+				field( 'flowerUnit' ).value = 'g';
+				field( 'thc' ).value = 18;
+				field( 'fat' ).value = 1;
+				field( 'fatType' ).value = 'butter';
+				field( 'fatUnit' ).value = 'cup';
+				field( 'servings' ).value = 12;
+				compute();
+			} );
+		}
+		compute();
+	})();
+</script>
