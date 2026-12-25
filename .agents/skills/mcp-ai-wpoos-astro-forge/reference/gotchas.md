@@ -989,3 +989,33 @@ and re-try `proxyMediaPath`, rewriting the `src` to `/media/<rest>` too.
 Measure contrast for real with Playwright (home + `/about/`) before chasing
 CSS: it was 0 failing samples. And if you reword the warning, keep "contrast"
 in the message so the render.contrast code is still discoverable.
+
+## semanticBands takes <main>'s direct children — a SPA wrapper div becomes a bare band (2026-12-25)
+
+nugl.com's React `<main>` has `<div class="wrap"><section class="cover">`,
+`<section id="wire">`, `<div class="wrap"><section class="section">` as direct
+children. `semanticBands()` made the band list from `<main>`'s direct element
+children, so the two wrapper divs became **fact-less bands** (no anchor, no
+surface — the profile's `design.sections` was three bare `{ id }`) and the
+`<section>` landmarks inside the wrappers lost their identity. Fix: when the
+direct children are wrappers hiding section-level landmarks
+(`section|article|header|footer`), descend and prefer the inner landmarks when
+they out-number the direct landmark children; a direct landmark list is still
+used when its children are landmarks. Then re-derive the profile's
+`design.sections`/`design.outline` (`forge analyze`); the bare ids were never
+referenced outside the profile.
+
+## A contributors page has no data when the source blocks the users endpoint — seed it from the profile (2026-12-25)
+
+`/contributors/` rendered "No contributors yet." because `rest_user_enum_blocked`
+(401) empties `_embedded.author`, so `post.data.author` is undefined — not a
+code bug. The design's own contributors page body (nugl.com's
+`/api/v1/resolve?path=/contributors/`) carries the people (name, /author/<slug>/
+URL, avatar), while the staging `contributors` page body is empty. A profile
+may now declare `contributors`: `{ name, url?, avatar?, role? }[]` (a
+`ForgeContributor` type, emitted to the manifest only when declared so other
+manifests stay byte-identical). The route reads manifest list → post authors →
+notice and emits `ProfilePage` + a `Person` node per person. Do NOT build
+`/contributors/<slug>/` archives: the design's author URLs point at
+`nugl.com/author/<slug>/` which the SPA does not serve (404) — link to the
+source archive the design links to, not a dead route.
