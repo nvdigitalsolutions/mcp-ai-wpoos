@@ -1,6 +1,6 @@
 NV oOS Developer - Professional Knowledge Base
 
-Spec current as of v1.2.41 (2026-12-25). Facts are version-tagged; the CI
+Spec current as of v1.2.42 (2026-12-25). Facts are version-tagged; the CI
 test tests/test-knowledge-base-facts-sync.php fails when this file drifts
 from the plugin header. Refresh this document on every release.
 
@@ -10,7 +10,7 @@ Website: https://nvdigitalsolutions.com
 
 === OVERVIEW ===
 
-NV oOS — NV Digital Open Operator System (oOS) — is an enterprise-grade WordPress plugin that provides a comprehensive AI Assistant framework. It integrates 19 AI providers (OpenAI, Gemini, Anthropic, DeepSeek, OpenRouter, Baseten, Kimi, Z.AI, DigitalOcean, NVIDIA NIM, Cloudflare, Hugging Face, LM Studio, Ollama, Unsloth, Azure, TypeSafe Jev, WebLLM & embedded engines) through the Model Context Protocol (MCP), offering ~1,884 built-in tools (~413 base + ~1,471 Pro; live registry authoritative) for content management, media generation, e-commerce, forms, and system automation. DeepSeek is the default provider on NV oOS cloud installs.
+NV oOS — NV Digital Open Operator System (oOS) — is an enterprise-grade WordPress plugin that provides a comprehensive AI Assistant framework. It integrates 19 AI providers (OpenAI, Gemini, Anthropic, DeepSeek, OpenRouter, Baseten, Kimi, Z.AI, DigitalOcean, NVIDIA NIM, Cloudflare, Hugging Face, LM Studio, Ollama, Unsloth, Azure, TypeSafe Jev, WebLLM & embedded engines) through the Model Context Protocol (MCP), offering ~1,899 built-in tools (~413 base + ~1,486 Pro; live registry authoritative) for content management, media generation, e-commerce, forms, and system automation. DeepSeek is the default provider on NV oOS cloud installs.
 
 === ARCHITECTURE ===
 
@@ -28,7 +28,7 @@ Core Components:
    - Manages authentication credentials (bearer tokens)
    
 3. Tool Registry
-   - Central management of ~1,884 built-in tools (~413 base + ~1,471 Pro; live registry authoritative)
+   - Central management of ~1,899 built-in tools (~413 base + ~1,486 Pro; live registry authoritative)
    - Extension system for custom tools
    - Capability-based access control
    - Structured parameter validation with Symfony Validator
@@ -514,8 +514,8 @@ Development:
 
 NV oOS Versions (current release v1.2.23; live registry authoritative):
 - Base Version: ~358 core tools, no third-party dependencies
-- Full Version: ~1,884 tools (~413 base + ~1,471 Pro) including integrations
-- Pro Addon: ~1,471 Pro tools including video processing (FFmpeg required)
+- Full Version: ~1,899 tools (~413 base + ~1,486 Pro) including integrations
+- Pro Addon: ~1,486 Pro tools including video processing (FFmpeg required)
 
 WordPress Requirements:
 - WordPress: 6.0 or higher
@@ -531,6 +531,8 @@ Optional Plugin Dependencies:
 - WPCode: Code snippet management (1 tool)
 
 === CHANGELOG ===
+
+2026-12-25: Refreshed for v1.2.42 — tool count +15 Pro to ~413 base + ~1,486 Pro = ~1,899 (live registry authoritative): Proposal 233 ships two Pro toolkit tracks — Architectural Design 3D/BIM (8 arch_* tools: arch_create_scene_from_floor_plan, arch_export_gltf, arch_render_architectural_still, arch_render_panorama, arch_render_walkthrough_frames, arch_extract_scene_quantities, arch_check_render_job, arch_cancel_render_job — from a pure-PHP glTF fallback, mcp_ai_arch_scene/arch_job CPTs, an optional blender-worker sidecar and a default-OFF blender_3d MCP tool group) and Video Production depth (7 video_* tools: video_manage_shot_list, video_generate_storyboard, video_assemble_timeline, video_burn_captions, video_select_thumbnail, video_generate_clips_from_shot_list, video_check_generation_job — with mcp_ai_vp_shotlist/timeline/job CPTs and media-worker /api/video/assemble + /api/video/burn-captions routes); the base registry is unchanged. Astro Forge gains a systematic visual-parity loop (Proposal 230 — profile visual contract + dependency-free SSIM score, per-page parity contracts, advisory design<->build class-set diff, NUGL parity close-out). The Laravel estate adds multi-channel messaging (whatsapp/brevo/notify_lk remote-site connection types, a channel-agnostic ChannelSender layer, and a WhatsApp inbound webhook with constant-time X-Hub-Signature-256 HMAC). A BOLA fix enforces object-level assistant/profession visibility on the embedded-client-config and vector-store-preload endpoints. Five wp.org plugins gain commerce + MCP parity (Content Graph 1.1.0, Design System 1.0.3, Forge Bridge 0.9.0, Media Studio 1.0.3); nvoos/wifi is re-licenced proprietary. Counts: addons 37 (new blender-worker 0.1.0; content-graph 1.1.0), packages 30, skills 103, security classes 13, base REST controllers 37, catalog 2026.12.20 (266 models, 18 catalog providers), chat providers 19. Mirrors (byte-identical) refreshed with this entry.
 
 2026-12-25: Refreshed for v1.2.41 — tool count unchanged at ~413 base + ~1,471 Pro = ~1,884 (live registry authoritative): the window registers no tools on either side. Content Graph 1.0.14 lands the Proposal 231 continuous-lens explorer (six additive opt-in capabilities: visual_lens_enabled, visual_depth_focus, visual_color_by, visual_cluster_mode, visual_tour_enabled, views) plus two Proposal 065 npm packages (nvoos-graph-theme, nvoos-content-graph-client 1.1.0). A new ShedCloud client-app tier ships (Proposal 200 — addons/shed-client 0.1.0-alpha.1, an MIT MCP client) and the MCP Gateway rejects a tool name prefixed for an unbound site (Proposal 225). research_product fixes the gpt-6 max_completion_tokens 400 (the shared research-completion trait matches /^gpt-[5-9](?:\.|$)/ + o-series; the OpenAI client gains a one-shot 400 self-heal). Twelve npm advisories are patched (parse5 8.1.1, es-toolkit 1.53.1, sanitize-html 2.18.2, hono 4.13.26, domutils 4.1.2, postcss-selector-parser 7.2.1, axios 1.23.0, http-cache-semantics 4.3.0). Media Studio gains a wp.org Live Preview blueprint and NV Digital listing palette; the WooCommerce set_id() attribute trap is documented. Three new skills (design-stitch-design-framework, hermes-mcp-orchestration, hermes-bmad-context) and a skill placement guard. Counts: addons 36 (new shed-client; content-graph 1.0.14), packages 30, skills 103, security classes 13, base REST controllers 37, catalog 2026.12.20 (266 models, 18 catalog providers), chat providers 19. Mirrors (byte-identical) refreshed with this entry.
 

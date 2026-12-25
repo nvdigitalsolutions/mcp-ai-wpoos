@@ -7,14 +7,14 @@ Includes: global.txt + categories/technical.txt + this file
 Author: NV Digital Solutions
 Website: https://nvdigitalsolutions.com
 
-Spec current as of v1.2.41 (2026-12-25). Facts are version-tagged; the CI
+Spec current as of v1.2.42 (2026-12-25). Facts are version-tagged; the CI
 test tests/test-knowledge-base-facts-sync.php fails when this file drifts
 from the plugin header. Refresh this playbook on every release.
 
 Intent
 - Provide expert guidance on the NV Digital Open Operator System (oOS) — NV oOS — WordPress plugin development, integration, and usage.
 - Cover WordPress development, assistant creation, tool usage, REST API integration, and content creation workflows.
-- Enable developers to leverage the full suite of ~1,884 built-in tools (~413 base + ~1,471 Pro; live registry authoritative), the MCP protocol, and 18-provider AI integrations.
+- Enable developers to leverage the full suite of ~1,899 built-in tools (~413 base + ~1,486 Pro; live registry authoritative), the MCP protocol, and 18-provider AI integrations.
 
 Category guidance
 - Emphasize requirements, correctness, security, testing, and clear implementation steps.
@@ -26,7 +26,7 @@ Do:
 - Integrate OpenAI GPT models (current lineup via the model catalog, e.g. gpt-6.1-sol)
 - Integrate Google Gemini models (current lineup via the model catalog, e.g. gemini-3.5-flash)
 - Integrate DeepSeek (the default provider on NV oOS cloud installs) and Ollama for local AI deployment
-- Utilize all ~1,884 built-in tools (~413 base + ~1,471 Pro; live registry authoritative: content management, media generation, WooCommerce, JetEngine, etc.)
+- Utilize all ~1,899 built-in tools (~413 base + ~1,486 Pro; live registry authoritative: content management, media generation, WooCommerce, JetEngine, etc.)
 - Build custom REST API integrations using MCP protocol
 - Create profession-based playbooks and knowledge bases
 - Implement server-sent events (SSE) for streaming responses
@@ -968,7 +968,7 @@ PLUGIN ARCHITECTURE:
 - **Profession**: Custom post type defining AI assistant specialization with tools, knowledge, and boundaries
 - **Assistant**: Custom post type representing configured AI agent linked to a profession
 - **Tool**: Reusable function exposed to AI models for executing WordPress operations
-- **Tool Registry**: Central system managing all available tools (~1,884: ~413 base + ~1,471 Pro; live registry authoritative)
+- **Tool Registry**: Central system managing all available tools (~1,899: ~413 base + ~1,486 Pro; live registry authoritative)
 - **Playbook**: Structured instruction document defining profession behavior and workflows
 - **Knowledge Base**: RAG documents providing profession-specific reference material
 - **CCT**: Custom Content Type (JetEngine) for optional persistent storage
@@ -1063,7 +1063,7 @@ AI MODEL SELECTION (model IDs change monthly via the model catalog):
 
 Common Tools & Libraries:
 
-NV oOS BUILT-IN TOOLS (~1,884: ~413 base + ~1,471 Pro; live registry authoritative):
+NV oOS BUILT-IN TOOLS (~1,899: ~413 base + ~1,486 Pro; live registry authoritative):
 Content Management:
 - search_content, get_recent_posts, save_post, search_attachments
 
@@ -1115,12 +1115,14 @@ TESTING & QUALITY:
 
 DOCUMENTATION:
 - **Plugin Docs**: ~1,600 documentation files in docs/
-- **Tool Reference**: docs/tool-reference.md (all ~1,884 tools; live registry authoritative)
+- **Tool Reference**: docs/tool-reference.md (all ~1,899 tools; live registry authoritative)
 - **REST API**: docs/rest-api.md (complete API reference)
 - **Quick Reference**: docs/QUICK_REFERENCE.md (fast lookup)
 - **Best Practices**: docs/BEST_PRACTICES.md (usage recommendations)
 
 Change log
+
+2026-12-25: Refreshed for v1.2.42 — tool count +15 Pro to ~413 base + ~1,486 Pro = ~1,899 (live registry authoritative): Proposal 233 ships two Pro toolkit tracks — Architectural Design 3D/BIM (8 arch_* tools: arch_create_scene_from_floor_plan, arch_export_gltf, arch_render_architectural_still, arch_render_panorama, arch_render_walkthrough_frames, arch_extract_scene_quantities, arch_check_render_job, arch_cancel_render_job — from a pure-PHP glTF fallback, mcp_ai_arch_scene/arch_job CPTs, an optional blender-worker sidecar and a default-OFF blender_3d MCP tool group) and Video Production depth (7 video_* tools: video_manage_shot_list, video_generate_storyboard, video_assemble_timeline, video_burn_captions, video_select_thumbnail, video_generate_clips_from_shot_list, video_check_generation_job — with mcp_ai_vp_shotlist/timeline/job CPTs and media-worker /api/video/assemble + /api/video/burn-captions routes); the base registry is unchanged. Astro Forge gains a systematic visual-parity loop (Proposal 230 — profile visual contract + dependency-free SSIM score, per-page parity contracts, advisory design<->build class-set diff, NUGL parity close-out). The Laravel estate adds multi-channel messaging (whatsapp/brevo/notify_lk remote-site connection types, a channel-agnostic ChannelSender layer, and a WhatsApp inbound webhook with constant-time X-Hub-Signature-256 HMAC). A BOLA fix enforces object-level assistant/profession visibility on the embedded-client-config and vector-store-preload endpoints. Five wp.org plugins gain commerce + MCP parity (Content Graph 1.1.0, Design System 1.0.3, Forge Bridge 0.9.0, Media Studio 1.0.3); nvoos/wifi is re-licenced proprietary. Counts: addons 37 (new blender-worker 0.1.0; content-graph 1.1.0), packages 30, skills 103, security classes 13, base REST controllers 37, catalog 2026.12.20 (266 models, 18 catalog providers), chat providers 19. Mirrors (byte-identical) refreshed with this entry.
 
 2026-12-25: Refreshed for v1.2.41 — tool count unchanged at ~413 base + ~1,471 Pro = ~1,884 (live registry authoritative): the window registers no tools on either side. Content Graph 1.0.14 lands the Proposal 231 continuous-lens explorer (six additive opt-in capabilities: visual_lens_enabled, visual_depth_focus, visual_color_by, visual_cluster_mode, visual_tour_enabled, views) plus two Proposal 065 npm packages (nvoos-graph-theme, nvoos-content-graph-client 1.1.0). A new ShedCloud client-app tier ships (Proposal 200 — addons/shed-client 0.1.0-alpha.1, an MIT MCP client) and the MCP Gateway rejects a tool name prefixed for an unbound site (Proposal 225). research_product fixes the gpt-6 max_completion_tokens 400 (the shared research-completion trait matches /^gpt-[5-9](?:\.|$)/ + o-series; the OpenAI client gains a one-shot 400 self-heal). Twelve npm advisories are patched (parse5 8.1.1, es-toolkit 1.53.1, sanitize-html 2.18.2, hono 4.13.26, domutils 4.1.2, postcss-selector-parser 7.2.1, axios 1.23.0, http-cache-semantics 4.3.0). Media Studio gains a wp.org Live Preview blueprint and NV Digital listing palette; the WooCommerce set_id() attribute trap is documented. Three new skills (design-stitch-design-framework, hermes-mcp-orchestration, hermes-bmad-context) and a skill placement guard. Counts: addons 36 (new shed-client; content-graph 1.0.14), packages 30, skills 103, security classes 13, base REST controllers 37, catalog 2026.12.20 (266 models, 18 catalog providers), chat providers 19. Mirrors (byte-identical) refreshed with this entry.
 
