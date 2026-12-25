@@ -158,7 +158,7 @@ final class MachineToolApprovalTest extends TestCase
      */
     private function fixture(): array
     {
-        config(array('oos.machine_tools' => array('base64')));
+        config(array('oos.deployment_machine_tools' => array('base64')));
 
         $user = User::factory()->admin()->withoutEstate()->create();
 

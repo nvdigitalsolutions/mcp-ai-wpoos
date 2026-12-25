@@ -23,7 +23,7 @@ use Tests\TestCase;
  * reader: the machine policy ignored them. These tests pin the rule that the
  * reader implements.
  *
- * The rule is a **veto, never a permit**. `oos.machine_tools` is the operator
+ * The rule is a **veto, never a permit**. `oos.deployment_machine_tools` is the operator
  * saying a machine may run a tool; a tool's own declaration can only add
  * "not unattended". Applying the specification's defaults (readOnlyHint false,
  * destructiveHint true) to a tool that declares *nothing* would route every
@@ -85,7 +85,7 @@ final class MachineToolAnnotationsTest extends TestCase
 
     public function test_an_allowlisted_state_changing_tool_is_routed_to_approval(): void
     {
-        config(array('oos.machine_tools' => array('create_post')));
+        config(array('oos.deployment_machine_tools' => array('create_post')));
 
         $this->usesManifest(array(
             'create_post' => array('read_only' => false, 'destructive' => false),
@@ -101,7 +101,7 @@ final class MachineToolAnnotationsTest extends TestCase
 
     public function test_an_allowlisted_read_only_tool_still_executes(): void
     {
-        config(array('oos.machine_tools' => array('base64')));
+        config(array('oos.deployment_machine_tools' => array('base64')));
 
         $this->usesManifest(array(
             'base64' => array('read_only' => true, 'destructive' => false),

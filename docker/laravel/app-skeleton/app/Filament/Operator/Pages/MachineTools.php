@@ -249,7 +249,7 @@ final class MachineTools extends Page implements HasTable
     {
         return array_values(array_filter(array_map(
             static fn (mixed $slug): string => is_string($slug) ? trim($slug) : '',
-            (array) config('oos.machine_tools', array()),
+            (array) config('oos.deployment_machine_tools', array()),
         )));
     }
 

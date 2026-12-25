@@ -224,7 +224,7 @@ Route::prefix('api/v1')->group(function (): void {
             // 159 slice 4 — machine tool execution. The catalogue above
             // stays readable to any member; executing is an action, so it
             // requires an assistant scope, the assistant's own tool list,
-            // and an operator allowlist (`oos.machine_tools`).
+            // and an operator allowlist (`oos.deployment_machine_tools`).
             Route::post('/tools/{tool}', MachineToolController::class)
                 ->middleware('scope:assistant');
 
