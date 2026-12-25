@@ -891,3 +891,26 @@ frontmatter. The design's label order is `is_press_release` → `is_sponsored`
 flags `undefined` (not `false`) when the source has no `_embed` — an
 un-decipherable entry must not be labelled "original" by accident. A visible
 text label (not a CSS pseudo-element) is the sponsored-disclosure guidance.
+
+## The article's section is an ALIAS lookup — the source categories don't equal the section slugs (2026-12-25)
+
+The designed article's eyebrow/breadcrumb (`Wellness / NUGL original`,
+breadcrumb `Wellness`) is derived from the post's WordPress categories against
+the profile's `sections[]`. But the source categories are free-form slugs
+(`cannabis-industry`, `policy-legalization`, `medical`, `cbd`, …) that rarely
+equal a section's `category` (`wellness`, `business`, …), so the old
+`categories.includes(section.category)` never matched and the fallback
+title-cased the raw first slug with its hyphen kept (`Cannabis-Industry`).
+
+The design's assignment is **server-side** — not in the SPA bundle
+(`sectionOf`/`section_map`/`category_map` are absent), and `/api/v1/section-feed`
+is external news, not archive posts — so the profile must declare the mapping.
+Each section takes `categories?: string[]` (its primary `category` first, then
+aliases); the scaffold copies it into the manifest; the shared resolver in
+`templates/blog/src/lib/article-section.ts` (`resolveArticleSection`,
+`articleCategoryLinks`, `titleCaseSlug`) matches the first post term (in the
+post's own category order) that a section claims by primary OR alias. The
+fallback title-cases hyphen/underscore-split words (`cannabis-industry` →
+"Cannabis Industry"). "Filed under" uses the same helper so a mapped category
+links to `/section/<slug>/` and any other to `/category/<slug>/`. When the
+article topic is `nugl-wire`, edit the resolver not the component.

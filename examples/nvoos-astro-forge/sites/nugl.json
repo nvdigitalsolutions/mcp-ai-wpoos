@@ -87,13 +87,15 @@
       "title": "Business",
       "description": "The policies, people and businesses shaping the cannabis industry.",
       "leadCount": 4,
-      "disclaimer": "Market and company headlines are third-party news, not financial advice."
+      "disclaimer": "Market and company headlines are third-party news, not financial advice.",
+      "categories": ["business", "cannabis-industry", "industry", "economics", "politics", "policy-legalization", "press-release", "product-review", "cannabis-business"]
     },
     {
       "slug": "culture",
       "category": "culture",
       "title": "Culture",
-      "description": "The communities, creative minds and shared experiences behind the movement."
+      "description": "The communities, creative minds and shared experiences behind the movement.",
+      "categories": ["culture", "entertainment", "events", "pmg-digital-magazine", "digital-archive"]
     },
     {
       "slug": "wellness",
@@ -101,21 +103,24 @@
       "title": "Wellness",
       "description": "A closer look at the plant, the science and the questions worth asking.",
       "leadCount": 4,
-      "disclaimer": "This content is for informational purposes only and is not medical advice. Consult a qualified healthcare professional. Follow the laws where you live."
+      "disclaimer": "This content is for informational purposes only and is not medical advice. Consult a qualified healthcare professional. Follow the laws where you live.",
+      "categories": ["wellness", "medical", "cbd", "science", "education", "psychedelics", "vaping"]
     },
     {
       "slug": "grow",
       "category": "grow",
       "title": "Grow",
       "description": "The knowledge behind the plant. From the first seed to the next frontier.",
-      "leadCount": 2
+      "leadCount": 2,
+      "categories": ["grow"]
     },
     {
       "slug": "recipes",
       "category": "cooking",
       "title": "Recipes",
       "description": "Good food and cannabis culture meet in the Ganja Eats kitchen.",
-      "disclaimer": "Know your dose, start low and go slow, and follow local laws. This content is for informational purposes only and is not medical advice. Consult a qualified healthcare professional."
+      "disclaimer": "Know your dose, start low and go slow, and follow local laws. This content is for informational purposes only and is not medical advice. Consult a qualified healthcare professional.",
+      "categories": ["cooking"]
     }
   ],
   "collections": [

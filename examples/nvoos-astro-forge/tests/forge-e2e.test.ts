@@ -1992,6 +1992,12 @@ describe( 'forge e2e — designed home (Proposal 226 §1.2)', () => {
 						wire: { source: 'feed', name: 'wire' },
 						archive: { source: 'posts', limit: 9, title: 'From the NUGL Archive' },
 					},
+					// Proposal 229 §8.27 — a section whose primary category differs from
+					// the post's slug resolves via its alias list (the grow post maps to
+					// wellness through the alias, not the primary).
+					sections: [
+						{ slug: 'wellness', category: 'wellness', title: 'Wellness', categories: [ 'medical', 'grow' ] },
+					],
 				} as SiteProfile,
 				targetDir: homeDir,
 				template: 'blog',
@@ -2000,6 +2006,7 @@ describe( 'forge e2e — designed home (Proposal 226 §1.2)', () => {
 			} );
 			const manifest = JSON.parse( await readFile( path.join( homeDir, 'nvoos.json' ), 'utf8' ) );
 			expect( manifest.home.layout ).toBe( 'nugl-wire' );
+			expect( manifest.sections[ 0 ].categories ).toEqual( [ 'medical', 'grow' ] );
 
 			const install = run( homeDir, 'npm', [ 'install', '--no-audit', '--no-fund' ] );
 			expect( install.status, `npm install failed:\n${ install.stderr }` ).toBe( 0 );
@@ -2023,6 +2030,14 @@ describe( 'forge e2e — designed home (Proposal 226 §1.2)', () => {
 			// The archive band links posts at the flat URL, never the default shape.
 			expect( homeHtml ).toContain( '/fjord-merino-sweater/' );
 			expect( homeHtml ).not.toContain( '/posts/1/fjord-merino-sweater/' );
+
+			// The built article resolves its section via the alias (Proposal 229
+			// §8.27): the grow-category post lands in the wellness section rather
+			// than falling back to the raw hyphenated slug.
+			const articleHtml = await readFile( path.join( homeDir, 'dist', 'client', 'fjord-merino-sweater', 'index.html' ), 'utf8' );
+			expect( articleHtml ).toContain( 'data-testid="article-eyebrow"' );
+			expect( articleHtml ).toContain( 'Wellness / ' );
+			expect( articleHtml ).toContain( 'href="/section/wellness/"' );
 
 			// The feed route serves the wire (the seam the home reads).
 			const port = await freePort();

@@ -20,6 +20,7 @@ import BookmarkButton from './BookmarkButton.astro';
 import StoryGrid from './StoryGrid.astro';
 import manifestJson from '../../nvoos.json';
 import { doseHref } from '../lib/dose-link.ts';
+import { resolveArticleSection, articleCategoryLinks } from '../lib/article-section.ts';
 
 interface Props {
 	post: any;
@@ -47,10 +48,14 @@ const label = isPressRelease ? 'Press release' : isSponsored ? 'Sponsored' : 'NU
 const labelClass = isPressRelease ? 'press-tag' : isSponsored ? 'sponsored-tag' : '';
 const medicalNote = typeof data.medicalNote === 'string' && data.medicalNote.trim() ? data.medicalNote.trim() : '';
 
-const sections = ( manifestJson as { sections?: Array<{ slug: string; category: string; title?: string }> } ).sections ?? [];
-const sectionMatch = sections.find( ( section ) => categories.includes( section.category ) );
-const sectionTitle = sectionMatch?.title ?? ( categories[ 0 ] ? String( categories[ 0 ] ).replace( /\b\w/g, ( c ) => c.toUpperCase() ) : 'Story' );
-const sectionHref = sectionMatch ? `/section/${ sectionMatch.slug }/` : '/latest/';
+const sections = ( manifestJson as { sections?: Array<{ slug: string; category: string; categories?: string[]; title?: string }> } ).sections ?? [];
+// The section name: the post's categories include the section's primary
+// category or one of its declared aliases — the design maps categories
+// server-side, so the profile declares the mapping (Proposal 229 §8.27).
+const resolvedSection = resolveArticleSection( categories, sections );
+const sectionMatch = resolvedSection.match;
+const sectionTitle = resolvedSection.title;
+const sectionHref = resolvedSection.href;
 
 // Reading time from the body's text (the design's `reading_minutes`; the forge
 // source has no such field) — ~200 words per minute, at least 1.
@@ -73,13 +78,7 @@ const doseLinkUrl = isRecipe ? doseHref( title, path ) : '';
 const isoInitial = author.charAt( 0 ).toUpperCase() || 'N';
 // "Filed under" category links: a category that maps to a declared section
 // links to that section; any other to the /category/ archive.
-const categoryLinks = categories.map( ( slug ) => {
-	const sec = sections.find( ( s ) => s.category === slug );
-	return {
-		name: String( slug ).replace( /\b\w/g, ( c ) => c.toUpperCase() ),
-		href: sec ? `/section/${ sec.slug }/` : `/category/${ slug }/`,
-	};
-} );
+const categoryLinks = articleCategoryLinks( categories, sections );
 ---
 
 <div class="article-page" data-testid="article-page">
