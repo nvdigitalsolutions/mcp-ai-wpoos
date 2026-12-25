@@ -103,6 +103,7 @@ import { runReview } from '../lib/review-run.ts';
 import { runParityGate, checkParity, measureParity, reportOk } from '../lib/parity-contract.ts';
 import { runParityLoop, measureBandSsim, passScore } from '../lib/parity-loop.ts';
 import { buildTriage } from '../lib/parity-triage.ts';
+import { classSetFindings, diffRenderedClassSets } from '../lib/class-set-diff.ts';
 import { namedDefects, regressions } from '../lib/review.ts';
 import { extractWireframes } from '../lib/wireframes.ts';
 import { learnVocabulary } from '../lib/vocabulary.ts';
@@ -5307,6 +5308,52 @@ async function runReviewCommand( profileRef, options ) {
 		}
 	}
 
+	// Proposal 230 §9.6 — the design <-> build CLASS-SET DIFF: the rendered source
+	// page’s class names vs the built page’s. Missing CHROME/overlay elements
+	// (a live-refresh pill, a feed-state line, a disclaimer) are small; their
+	// classes are a deterministic candidate list. ADVISORY (warn) by design.
+	if ( options.classDiff ) {
+		const sourceUrl = options.source ?? profile.url;
+		if ( ! sourceUrl ) {
+			console.warn( '⚠ Class-set diff: no source URL (pass --source <url> or set profile.url).' );
+		} else if ( ! ( await browserAvailable() ) ) {
+			console.warn( '⚠ Class-set diff: skipped — Playwright/Chromium is not available.' );
+		} else {
+			const served = await serveDir( await builtStaticRoot( join( target, 'dist' ) ) );
+			try {
+				const diff = await diffRenderedClassSets( {
+					sourceUrl: String( sourceUrl ),
+					builtUrl: served.url,
+					viewport: { width: 1440, height: 900 },
+					ignore: Array.isArray( profile.review?.classDiffIgnore ) ? profile.review.classDiffIgnore : undefined,
+				} );
+				if ( ! diff ) {
+					console.warn( '⚠ Class-set diff: could not load both pages.' );
+				} else {
+					const findings = classSetFindings( diff );
+					report.structural.push( ...findings );
+					const outPath = join( options.out ?? join( target, 'review-artifacts' ), 'class-set-diff.json' );
+					await mkdir( options.out ?? join( target, 'review-artifacts' ), { recursive: true } );
+					await writeFile( outPath, `${ JSON.stringify( diff, null, '	' ) }
+`, 'utf8' );
+					if ( diff.missing.length === 0 ) {
+						console.log( `✓ Class-set diff: the build emits every one of the ${ diff.sourceCount } source class name(s).` );
+					} else {
+						console.warn( `⚠ Class-set diff: ${ diff.missing.length } source class(es) absent from the build (${ diff.builtCount } built tokens).` );
+						for ( const entry of diff.missing.slice( 0, 30 ) ) {
+							console.warn( `  - ${ entry.name } ×${ entry.count }` );
+						}
+						if ( diff.missing.length > 30 ) {
+							console.warn( `  … ${ diff.missing.length - 30 } more; see ${ outPath }` );
+						}
+					}
+				}
+			} finally {
+				await served.server.close();
+			}
+		}
+	}
+
 	// Report writers.
 	const outDir = options.out ?? join( target, 'review-artifacts' );
 	await mkdir( outDir, { recursive: true } );
@@ -6916,6 +6963,7 @@ program
 	.option( '--strict', 'fail (exit 1) when a structural check fails or the score is below --min-score' )
 	.option( '--loop', 'run the systematic parity loop (Proposal 230): visual contract + per-band SSIM, recursive narrowing, per-pass artifacts' )
 	.option( '--max-passes <n>', 'with --loop: the maximum number of passes (default 5)' )
+	.option( '--class-diff', 'also diff the rendered source class set against the built page (advisory; names candidate missing elements)' )
 	.option( '--llm', 'with --loop: also ask a local model for an advisory triage rationale (Ollama :11434, LM Studio :1234); skipped silently when neither answers' )
 	.action( async ( profileRef, options ) => {
 		if ( options.loop ) {

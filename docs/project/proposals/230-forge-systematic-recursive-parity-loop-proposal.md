@@ -445,3 +445,52 @@ surface as a warning.
   the manifest and absent parity leaves no key).
 - Validated: `npm run typecheck`; `node --check scripts/forge.mjs`; non-e2e suite
   209 files / 3153 passed; designed-home e2e passed (116s).
+
+## 11. Follow-up: the design <-> build CLASS-SET DIFF (2026-12-25)
+
+§8’s last bullet ("missing CHROME/overlay elements ... worth adding as a
+"missing element" finding in `forge review`") is now shipped as `lib/class-set-diff.ts`.
+
+### 11.1 Why a RENDERED diff
+
+The NUGL source is a client-rendered SPA: its raw SSR HTML carries only ~28 class
+tokens — the design markup exists only after hydration (139 tokens rendered). A
+raw-HTML diff would be noise; the measurement pass therefore reads the class lists
+of the RENDERED DOM with Playwright (the same deterministic settle as the parity
+contract: animations off, fonts ready, the page scrolled through). Measured live
+at 1440px (source vs the deployed build): 119 source tokens vs 202 built; 33
+source-only tokens surfaced as candidates — `cover-carousel`, `cover-controls`,
+`cover-dots` (the hero controls), `rail-skeleton*` (the loading skeleton),
+`mini-wire-refresh` (live refresh), `newsletter-note`, `play-label`, `press-label`,
+`feed-note`, `culture-feature-copy`, the `cover-*` text classes.
+
+### 11.2 The module (`lib/class-set-diff.ts`)
+
+- `isRealClassToken`, `classTokensFromHtml(html)`, `classTokensFromLists(lists)` —
+  pure token extraction (template artifacts like `${cls}` filtered).
+- `diffClassSets(source, built, { ignore? })` → `{ sourceCount, builtCount, missing,
+  extra }`, both arrays most-used-first, exact-name `ignore`.
+- `classSetFindings(diff, { limit? })` → one `class-set-missing` structural finding
+  (`severity: warn`) naming the missing classes (limit 20, `(+N more)`).
+- `measureRenderedClassTokens({ url, viewport?, timeout? })` and
+  `diffRenderedClassSets({ sourceUrl, builtUrl, ... })` — Playwright; `undefined`
+  when a page cannot load (never throws).
+
+### 11.3 Wiring
+
+- `forge review --class-diff [--source <url>]` — after the structural stage, serves
+  the built dist, diffs it against the source URL, pushes the finding onto
+  `report.structural`, writes `class-set-diff.json`, prints the missing classes.
+  ADVISORY: the warning does not fail `--strict` (a missing class may be a rebuilt
+  equivalent — the build emits `.story-card` where the design emits `.feed-card`).
+- `profile.review.classDiffIgnore?: string[]` — exact class names to ignore on both
+  sides (types.ts `ForgeReview`).
+- Extra (built-only) classes are recorded in the artifact but never a finding.
+
+### 11.4 Tests + validation
+
+- `tests/class-set-diff.test.ts` — 7 tests (token extraction incl. template
+  artifacts, the diff ordering/ignore, the finding limit + overflow).
+- Validated: `npm run typecheck`; `node --check scripts/forge.mjs`; non-e2e suite
+  210 files / 3160 passed.
+

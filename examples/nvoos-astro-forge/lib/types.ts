@@ -793,6 +793,12 @@ export interface ForgeReview {
 	motion?: boolean;
 	/** The strict gate's minimum per-band score (0-1). Default 0.7. */
 	minScore?: number;
+	/**
+	 * Class names the class-set diff (Proposal 230 §9.6) should ignore on BOTH
+	 * sides — built equivalents, state classes or hashed names the operator
+	 * has judged equivalent. Exact names.
+	 */
+	classDiffIgnore?: string[];
 }
 
 /**
