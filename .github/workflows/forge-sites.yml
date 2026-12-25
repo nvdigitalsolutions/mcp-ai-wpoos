@@ -44,6 +44,10 @@ on:
         required: false
         type: boolean
         default: false
+      ref:
+        description: 'Ref to build from (default: the repository default branch). Dispatch alpha-working here when sites/*.json does not exist on main yet'
+        required: false
+        type: string
   repository_dispatch:
     types: [ nvoos-forge-content-changed ]
 
@@ -71,6 +75,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # A dispatch may target a ref whose sites/*.json is not on the default
+          # branch yet (alpha-working); pushes check out their own ref.
+          ref: ${{ github.event.inputs.ref || '' }}
 
       - name: Setup Node
         uses: actions/setup-node@v4
