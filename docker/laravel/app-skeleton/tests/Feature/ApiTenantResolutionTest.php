@@ -179,6 +179,12 @@ class ApiTenantResolutionTest extends TestCase
             // estate-resolved by the next request.
             'api/v1/magic-login/request',
             'api/v1/magic-login/confirm',
+            // Inbound webhooks are public — the provider calls a fixed URL with
+            // no session, so there is no estate to resolve. The connection ULID
+            // in the URL is the capability; X-Hub-Signature-256 is the proof,
+            // and the secret lookup is tenant-agnostic (§27 exception,
+            // RemoteSiteStore::webhookSecretsFor).
+            'api/v1/webhooks/whatsapp/{connectionId}',
         ];
 
         $unprotected = [];
