@@ -27,7 +27,7 @@ return array(
     | This list is the interim authority; `ReadOnlyToolGuard` becomes usable as
     | tools start declaring flags.
     */
-    'machine_tools' => array(),
+    'deployment_machine_tools' => array(),
 
     /*
     |--------------------------------------------------------------------------
