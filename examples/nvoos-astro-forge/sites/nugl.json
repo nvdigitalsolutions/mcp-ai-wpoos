@@ -78,7 +78,8 @@
       "desktop",
       "mobile"
     ],
-    "motion": true
+    "motion": true,
+    "classDiffIgnore": ["story-image", "story-image-wrap", "card-copy", "card-excerpt", "newsletter", "newsletter-note", "rail-section", "culture-feature-copy", "wire-bands", "wire-grid", "feed-note", "wire-panel-top", "wire-panel-bottom", "cover-carousel", "edition-line", "load-more-wrap", "digest-head", "fin-note", "topic", "rail-skeleton", "rail-skeleton-row", "rail-skeleton-item", "rail-skeleton-note", "wire-thumb-wide", "press-label"]
   },
   "sections": [
     {

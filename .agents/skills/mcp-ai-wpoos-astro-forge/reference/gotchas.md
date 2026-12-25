@@ -1213,3 +1213,18 @@ The Proposal 230 §11 diff named 33 home tokens. Triage them before coding:
    `is-collapsed`, adds the button + `paint()` (removes the class) and a
    re-fetch click. Do not invent a skeleton for a STATIC rail: the built
    `ShopRail` is build-time so the source’s `rail-skeleton*` has no state to show.
+
+
+## `classDiffIgnore` is the right home for the rebuilt-equivalent names (2026-12-25)
+
+A class-set diff will keep reporting a rebuilt equivalent (`digest-head` vs
+`.digest__head`, `fin-note` vs `.mini-fin-note`, `topic` vs `.wire-mini-topic`,
+`newsletter` vs `.newsletter-band`, `cover-carousel` vs `.cover--carousel`,
+`story-image` vs `.story-card__image`, `wire-grid` vs `.feed-list`,…) on every
+run. Record the exact names in `review.classDiffIgnore` (profile) so the diff
+only names NEW candidates. One real one was left after the ignores: the source
+`.footer-addresses` line (a full-width 10px muted row in `.footer-bottom`,
+`flex-basis: 100%; order: 5`) — the built footer had copyright/age/legal but no
+addresses; added `flex-wrap: wrap; row-gap: 10px` on `.footer-bottom` too so it
+wraps underneath. Read a diff’s residual candidates by shape, not by name: the
+same text with a different class is an equivalent, not a miss.
