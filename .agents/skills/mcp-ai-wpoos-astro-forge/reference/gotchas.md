@@ -971,3 +971,21 @@ localizer re-points `og:image`/`twitter:image` at `${ASTRO_SITE}/media/…`
 (absolute), so do not hand-build the URL — pass the featured image and let the
 meta rewrite do it. Test the result with the built HTML, and note the test
 origin is `http://127.0.0.1` so a regex must allow `https?:`, not `https:`.
+
+## The "element-surface contrast failures" warning is any compose failure, and Photon srcs are left remote (2026-12-25)
+
+The workflow's rendered step runs `compose --rendered` and on a non-zero exit
+echoes "found element-surface contrast failures" — but that command exits
+non-zero on **any** composition error (dead assets, token contract, …). NUGL's
+"contrast" warning was actually 68 `assets.dead-cms-path` errors from **Photon**
+URLs (`https://i0.wp.com/<sister-site>/wp-content/uploads/…`) in old posts: not
+JSON-LD, not CMS-host uploads. In proxy (managed) mode `proxyMediaPath` only
+serves a pathname starting `/wp-content/uploads/`, so a Photon URL was
+`leftRemote` — its dead `src` stayed in the `<img>` while the `srcset`
+candidate (a CMS path) was already `/media/…`. Fix: in the proxy loop, when
+`proxyMediaPath(url)` is undefined, repair with
+`resolveDownloadUrl(url, { cmsOrigin: origin, mediaHosts })` (Photon → the CMS uploads path)
+and re-try `proxyMediaPath`, rewriting the `src` to `/media/<rest>` too.
+Measure contrast for real with Playwright (home + `/about/`) before chasing
+CSS: it was 0 failing samples. And if you reword the warning, keep "contrast"
+in the message so the render.contrast code is still discoverable.

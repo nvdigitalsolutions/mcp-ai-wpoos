@@ -205,4 +205,32 @@ describe( 'localize-media — managed (proxy) tier', () => {
 			await server.close();
 		}
 	} );
+
+	it( 'repairs a Photon URL to the CMS uploads path and proxies it (NUGL §8.32)', async () => {
+		const server = await fixtureServer( {
+			'/wp-content/uploads/2019/11/zbeeez.jpg': { body: Buffer.from( 'not-a-real-jpeg' ), type: 'image/jpeg' },
+		} );
+		try {
+			const root = await mkdtemp( path.join( os.tmpdir(), 'forge-photon-' ) );
+			await mkdir( path.join( root, 'dist' ), { recursive: true } );
+			await writeFile(
+				path.join( root, 'nvoos.json' ),
+				JSON.stringify( { url: server.origin, runtime: 'managed', media: { localize: true } } )
+			);
+			// A WordPress.com Photon URL for a sister site's upload, embedded in a post
+			// body — its <img src> is the dead Photon copy, the srcset already /media/.
+			await writeFile(
+				path.join( root, 'dist', 'index.html' ),
+				'<img src="https://i1.wp.com/nuglmagazine.com/wp-content/uploads/2019/11/zbeeez.jpg?fit=800,800&ssl=1" alt="p">'
+			);
+			const run = await runScript( root, { ...process.env, NVOOS_FORGE_MEDIA_MODE: 'proxy' } );
+			expect( run.status, `${ run.stdout }
+${ run.stderr }` ).toBe( 0 );
+			const html = await readFile( path.join( root, 'dist', 'index.html' ), 'utf8' );
+			expect( html ).toContain( '/media/2019/11/zbeeez.jpg' );
+			expect( html ).not.toContain( 'i1.wp.com' );
+		} finally {
+			await server.close();
+		}
+	} );
 } );

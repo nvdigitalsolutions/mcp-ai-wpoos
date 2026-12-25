@@ -1351,3 +1351,44 @@ pass them.
 
 **Verified:** `npm run typecheck`; non-e2e suite 203 files / 3108 passed;
 designed-home e2e passed (79s, hermetic — the og meta assertions held).
+
+### 8.31 Twenty-sixth increment — the shop in the sitemap (2026-12-25)
+
+The shop route (`/shop/`, §8.29) was not listed in `sitemap.xml`, and its
+paginated pages (`/shop/page/N/`) were not either. The design's shop is a real
+indexable route, so a crawler had no path to it.
+
+- `pages/sitemap.xml.ts`: when the profile has a products collection, the sitemap
+  now lists `/shop/` plus `/shop/page/N/` for the designed site (paging is
+  `pageCount(products.length, SHOP_PAGE_SIZE)`), mirroring the `/latest/` paging.
+- `tests/forge-e2e.test.ts` (designed-home): asserts the built `sitemap.xml`
+  contains `<loc>…/shop/</loc>`.
+- **Gotcha** (`.agents/skills/mcp-ai-wpoos-astro-forge/reference/gotchas.md`).
+
+### 8.32 Twenty-seventh increment — the Photon body-image `src`, and the
+misleading "contrast failures" warning (2026-12-25)
+
+The production `compose` reported 68 `assets.dead-cms-path` errors for `nugl`:
+image URLs of the form `https://i0.wp.com/<sister-site>/wp-content/uploads/…`
+(WordPress.com Photon copies embedded in old posts — nuglmagazine.com /
+ggmag.com). These were **not** JSON-LD (§8.28) and **not** CMS-host uploads:
+`proxyMediaPath` only proxies a pathname that starts `/wp-content/uploads/`, so
+in proxy (managed) mode a Photon URL was `leftRemote` and its dead `src` stayed
+in the page while the `srcset` candidate (a CMS path) was already `/media/…`.
+
+- `templates/blog/scripts/localize-media.mjs` (proxy loop): when
+  `proxyMediaPath(url)` is undefined, **repair** the URL with
+  `resolveDownloadUrl(url, { cmsOrigin: origin, mediaHosts })` (Photon → the CMS
+  uploads path) and re-try `proxyMediaPath` — so the Photon `src` is rewritten
+  to `/media/<rest>` too. The CMS holds the same upload (verified: the `/media/…`
+  candidate loads 200).
+- `tests/localize-media-proxy.test.ts` +1: a Photon `src` is rewritten to
+  `/media/…` (the Photon host gone from the HTML).
+- **The "element-surface contrast failures" warning was misleading.** The
+  workflow's rendered step says `|| echo "…found element-surface contrast
+  failures"` on ANY non-zero exit from `compose --rendered` — which includes
+  base composition errors (the 200 dead-cms-path errors), not only contrast.
+  Live Playwright measurement of the NUGL home and `/about/` showed **0**
+  failing contrast samples. The warning text now reads "compose reported
+  composition/render errors (render.contrast, dead assets, etc.)".
+- Proposal 229 §8.32 + gotcha.
