@@ -670,6 +670,9 @@ echo ""
 
 echo "[14/${TOTAL_STEPS}] Building nvoos-design-system-v${CDS_VERSION}.zip"
 # Pure PHP addon — no JS/npm build step required.
+# Honours addons/nvoos-design-system/.distignore: dev-only files (.wordpress-org,
+# WPORG-REVIEW-*.md, README.md, bin/, tests/, vendor/, phpcs/phpunit configs,
+# *.md, *.log) never ship in the wp.org ZIP.
 mkdir -p "${TMP_DIR}/cds-stage/nvoos-design-system"
 rsync -a "addons/nvoos-design-system/" "${TMP_DIR}/cds-stage/nvoos-design-system/" \
 	--exclude 'node_modules/' \
@@ -677,7 +680,22 @@ rsync -a "addons/nvoos-design-system/" "${TMP_DIR}/cds-stage/nvoos-design-system
 	--exclude '.DS_Store' \
 	--exclude '.gitignore' \
 	--exclude 'tests/' \
-	--exclude 'package-lock.json'
+	--exclude '.github/' \
+	--exclude '.distignore' \
+	--exclude '.gitattributes' \
+	--exclude '.wordpress-org/' \
+	--exclude 'bin/' \
+	--exclude 'dist/' \
+	--exclude 'vendor/' \
+	--exclude 'package-lock.json' \
+	--exclude 'composer.json' \
+	--exclude 'composer.lock' \
+	--exclude 'phpcs.xml' \
+	--exclude 'phpcs.xml.dist' \
+	--exclude 'phpunit.xml.dist' \
+	--exclude '*.log' \
+	--exclude '*.md' \
+	--exclude 'NUL'
 (
 	cd "${TMP_DIR}/cds-stage"
 	zip -r -q "${ROOT_DIR}/${CDS_ZIP}" nvoos-design-system/
