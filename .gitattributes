@@ -178,6 +178,7 @@ addons/embedded/tests/      export-ignore
 # addons/embedded and addons/cloud-worker, which ship inside the base build.
 addons/pro/                 export-ignore
 addons/canvas/              export-ignore
+addons/nvoos-wifi/          export-ignore
 
 # Docker (dev-only)
 docker-compose.yml          export-ignore
