@@ -876,3 +876,18 @@ butter, 1/13.6 oil), per-serving = total / servings, band ≤2.5/≤10/≤20/ver
 Tabs must keep roving `tabindex` + ←/→ + Home/End, and both result panels are
 `aria-live="polite"`. Persist to `localStorage` `nugl-dosage-thc-v1` and restore
 from the share query params (`ft,fl,flu,thc,dc,inf,fat,fatu,used,usedu,srv,tgt`).
+
+## The press / sponsored label and medical note ARE in the WordPress source (2026-12-25)
+
+The designed article (`NuglArticle`) used to hard-code "NUGL original": the
+design's `is_press_release` / `is_sponsored` / `medical_note` were assumed to
+be SPA-only. They are derivable — the source carries a **`press-release`
+category** (slug `press-release`) and a **`sponsored` tag** (slug `sponsored`),
+and the loader now reads `post_tag` slugs from the same `_embedded['wp:term']`
+payload the categories come from (`extractTagSlugs`), setting `tags`,
+`isPressRelease`, `isSponsored` and (when present) `medicalNote` on the post
+frontmatter. The design's label order is `is_press_release` → `is_sponsored`
+→ original, and the label span takes `press-tag` / `sponsored-tag`. Keep the
+flags `undefined` (not `false`) when the source has no `_embed` — an
+un-decipherable entry must not be labelled "original" by accident. A visible
+text label (not a CSS pseudo-element) is the sponsored-disclosure guidance.
