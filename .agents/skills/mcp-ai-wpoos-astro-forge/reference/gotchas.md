@@ -1228,3 +1228,19 @@ only names NEW candidates. One real one was left after the ignores: the source
 addresses; added `flex-wrap: wrap; row-gap: 10px` on `.footer-bottom` too so it
 wraps underneath. Read a diff’s residual candidates by shape, not by name: the
 same text with a different class is an equivalent, not a miss.
+
+
+## The designed masthead is a separate component — `chrome.navToggle` is the GENERIC path (2026-12-25)
+
+`reference/mobile-nav-disclosure.md` describes the generic chrome path
+(`chrome.navToggle` → `Base.astro` `.site-nav-shell` / `data-nav-toggle`). A
+DESIGNED site (manifest `home.layout === 'nugl-wire'`, body class
+`.site--designed-masthead`) renders `components/NuglMasthead.astro` instead, so a
+`navToggle` fact does nothing there. The NUGL designed masthead carries its own
+toggle: `button.menu-button.icon-button` with `aria-controls="primary-nav"` and
+`data-mobile-menu-toggle`, hidden by default and `display: flex` at ≤680px; the
+`nav` is `position: absolute; z-index: 31; display: none` (`.is-open` →
+`display: grid`) inside `.nav-inner { position: relative }`. Mirror the source
+breakpoints exactly (NUGL: 681–1150 gap 18 / links 13px, ≤680 the panel, not a
+scroller; `.nav-end` stays visible) — the class-set diff doesn’t see a missing
+toggle, the parity contract’s `site nav z-index` target does.
