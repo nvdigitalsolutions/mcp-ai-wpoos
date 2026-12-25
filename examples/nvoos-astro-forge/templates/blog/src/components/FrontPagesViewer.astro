@@ -1,0 +1,467 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The front-pages world viewer — the design's `pa()` / `da()` /
+ * `ca()` (Proposal 229 §8.22).
+ *
+ * Two world pills on `/news/` (`frontpages` / `business`) filter a SEPARATE
+ * upstream from the wire: `GET /front-pages?scope=world|business`, returned
+ * here through the forge feed route (`/api/feed/<name>`), never fetched
+ * directly — the CSP `connect-src 'self'` stays intact and the route owns the
+ * TTL cache + the fail-soft.
+ *
+ * The panel is the design's: a country filter row (frontpages only), a `fp-bar`
+ * (total, search field, scroll buttons), the horizontally-scrolling `fp-track`
+ * of covers, the rights note, and a native `<dialog class="fpv">` lightbox with
+ * a zoomable/pannable stage, share row and publisher-domain link.
+ *
+ * Progressive enhancement: the SSR shell renders the country-less skeleton; the
+ * island fills it after load. A feed outage leaves "Front pages temporarily
+ * unavailable." — never a broken band.
+ */
+interface Props {
+	/** The feed name for the world scope (`/api/feed/<name>`). */
+	name: string;
+	/** The feed name for the business scope; absent → no business pill. */
+	business?: string;
+	/** The `country` value this feed's items carry (`world` vs `business`). */
+	kind?: 'frontpages' | 'business';
+	/** The pill key that opens this viewer (defaults to `kind`). */
+	value?: string;
+	/** The feed's allowlisted image hosts (same rule as the wire). */
+	imageHosts?: string[];
+}
+
+const { name, business, kind = 'frontpages', value, imageHosts = [] } = Astro.props;
+const hostsJson = JSON.stringify( imageHosts.map( ( host ) => host.toLowerCase() ) );
+const route = `/api/feed/${ encodeURIComponent( name ) }`;
+const businessRoute = business ? `/api/feed/${ encodeURIComponent( business ) }` : '';
+---
+
+<section
+	class="frontpages-viewer"
+	data-frontpages={ value ?? kind }
+	data-fp-kind={ kind }
+	data-fp-route={ route }
+	data-fp-business-route={ businessRoute || undefined }
+	data-fp-hosts={ hostsJson }
+	aria-label={ kind === 'business' ? 'World Business front pages' : 'World front pages' }
+	hidden
+>
+	<div class="fp" data-testid={`fp-${ kind }`}>
+		<div class="filter-row fp-countries" aria-label="Filter front pages by country" data-fp-countries hidden></div>
+		<div class="fp-bar">
+			<span class="fp-total" aria-live="polite" data-fp-total>Loading front pages…</span>
+			<div class="fp-search" role="search">
+				<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+				<input type="search" placeholder="Find a newspaper…" aria-label="Search newspapers" data-fp-search-input />
+				<button type="button" aria-label="Clear search" data-fp-search-clear hidden>
+					<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 6 12 12M18 6 6 18"></path></svg>
+				</button>
+			</div>
+			<span class="fp-nav">
+				<button type="button" aria-label="Previous covers" data-fp-prev>
+					<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"></path></svg>
+				</button>
+				<button type="button" aria-label="Next covers" data-fp-next>
+					<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"></path></svg>
+				</button>
+			</span>
+		</div>
+		<div class="fp-empty" data-fp-empty hidden>
+			<p data-fp-empty-text>No newspapers match.</p>
+			<button class="text-button" type="button" data-fp-clear-search>Clear search</button>
+		</div>
+		<ul class="fp-track" tabindex="0" aria-label="Newspaper front pages (use arrow keys to scroll)" data-fp-track></ul>
+		<p class="fp-rights" data-testid="fp-rights">
+			Front pages shown for news reporting and commentary. Images may be subject to copyright; display does not imply endorsement.
+			<a href="https://nugl.ai/front-pages/rights" target="_blank" rel="noopener noreferrer">Rights info</a>
+		</p>
+	</div>
+</section>
+
+<dialog class="fpv" aria-labelledby="fpv-title" data-frontpages-lightbox>
+	<div class="fpv-panel">
+		<header class="fpv-head">
+			<span class="fpv-dot" aria-hidden="true"></span>
+			<span class="fpv-icon" aria-hidden="true">
+				<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 8h6M7 12h10M7 16h10"></path></svg>
+			</span>
+			<div class="fpv-titles">
+				<h2 id="fpv-title" data-fpv-title></h2>
+				<p>
+					<span data-fpv-meta></span>
+					<span data-fpv-position></span>
+					<a class="fpv-domain" href="#" target="_blank" rel="noopener noreferrer" data-fpv-domain hidden></a>
+				</p>
+			</div>
+			<button class="fpv-close" type="button" aria-label="Close viewer" data-fpv-close>
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 6 12 12M18 6 6 18"></path></svg>
+			</button>
+		</header>
+		<div class="fpv-body">
+			<div class="fpv-stage" data-fpv-stage>
+				<img alt="" referrerpolicy="no-referrer" draggable="false" data-fpv-image />
+				<div class="fpv-zoom" data-fpv-zoom>
+					<button type="button" aria-label="Zoom out" data-fpv-zoom-out>
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"></path></svg>
+					</button>
+					<span data-fpv-zoom-level>100%</span>
+					<button type="button" aria-label="Zoom in" data-fpv-zoom-in>
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"></path></svg>
+					</button>
+					<button type="button" aria-label="Reset zoom" data-fpv-zoom-reset>
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7"></path><path d="M3 4v5h5"></path></svg>
+					</button>
+				</div>
+			</div>
+			<button class="fpv-arrow fpv-prev" type="button" aria-label="Previous front page" data-fpv-prev>
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"></path></svg>
+			</button>
+			<button class="fpv-arrow fpv-next" type="button" aria-label="Next front page" data-fpv-next>
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"></path></svg>
+			</button>
+		</div>
+		<footer class="fpv-foot">
+			<div class="fpv-hint">
+				<span>Scroll / pinch to zoom · drag to pan · ← → flip · Esc close</span>
+				<small>Images may be subject to copyright; shown for news reporting and commentary.</small>
+			</div>
+			<div class="fpv-share">
+				<span class="fpv-share-label" aria-live="polite" data-fpv-share-note>Share</span>
+				<button type="button" aria-label="Share" data-fpv-share>
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"></path><path d="M12 16V4M8 8l4-4 4 4"></path></svg>
+				</button>
+				<button type="button" aria-label="Share on X" data-fpv-share-x>
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4l16 16M20 4 4 20"></path></svg>
+				</button>
+				<button type="button" aria-label="Share on Facebook" data-fpv-share-fb>
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 9h3V5h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V9a1 1 0 0 1 1-1Z"></path></svg>
+				</button>
+				<button type="button" aria-label="Copy link" data-fpv-copy>
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg>
+				</button>
+			</div>
+			<a class="fpv-source" href="#" target="_blank" rel="noopener noreferrer" data-fpv-source hidden>View on frontpages.com</a>
+			<a class="fpv-visit" href="#" target="_blank" rel="noopener noreferrer" data-fpv-visit>Visit frontpages.com</a>
+		</footer>
+	</div>
+</dialog>
+
+<script is:inline>
+	(() => {
+		const root = document.querySelector( '.frontpages-viewer' );
+		if ( ! root ) return;
+		const route = root.getAttribute( 'data-fp-route' ) || '';
+		const kind = root.getAttribute( 'data-fp-kind' ) || 'frontpages';
+		if ( ! route ) return;
+
+		const countriesEl = root.querySelector( '[data-fp-countries]' );
+		const totalEl = root.querySelector( '[data-fp-total]' );
+		const trackEl = root.querySelector( '[data-fp-track]' );
+		const emptyEl = root.querySelector( '[data-fp-empty]' );
+		const emptyText = root.querySelector( '[data-fp-empty-text]' );
+		const searchInput = root.querySelector( '[data-fp-search-input]' );
+		const searchClear = root.querySelector( '[data-fp-search-clear]' );
+		const prevBtn = root.querySelector( '[data-fp-prev]' );
+		const nextBtn = root.querySelector( '[data-fp-next]' );
+		const dialog = root.querySelector( '[data-frontpages-lightbox]' );
+
+		// The design's `sa()`: a publication slug from the display name.
+		const slug = ( s ) => ( s || '' ).toLowerCase().normalize( 'NFD' ).replace( /[\u0300-\u036f]/g, '' ).replace( /[^a-z0-9]+/g, '-' ).replace( /^-|-$/g, '' );
+		// The design's `ha()`: the case-insensitive search normaliser.
+		const norm = ( s ) => ( s || '' ).normalize( 'NFD' ).replace( /[\u0300-\u036f]/g, '' ).toLowerCase().trim();
+		const esc = ( v ) => String( v == null ? '' : v ).replace( /[&<>"']/g, ( c ) => ( { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ c ] ) );
+		const hosts = ( () => { try { return JSON.parse( root.getAttribute( 'data-fp-hosts' ) || '[]' ); } catch { return []; } } )();
+		const imageAllowed = ( url ) => { try { return hosts.includes( new URL( url ).hostname.toLowerCase() ); } catch { return false; } };
+
+		let data = null;
+		let country = 'all';
+		let query = '';
+		let openIndex = null;
+		let zoom = { s: 1, x: 0, y: 0 };
+		const publisherCache = new Map();
+
+		fetch( route, { credentials: 'same-origin' } )
+			.then( ( r ) => ( r.ok ? r.json() : Promise.reject( r.status ) ) )
+			.then( ( payload ) => {
+				const items = Array.isArray( payload && payload.items ) ? payload.items : [];
+				const meta = ( payload && payload.meta ) || {};
+				data = {
+					items,
+					total: Number( meta.total ?? items.length ) || items.length,
+					country_count: Number( meta.country_count ?? 0 ) || 0,
+					countries: Array.isArray( meta.countries ) ? meta.countries : [],
+					rights_url: meta.rights_url || '',
+					state: meta.state || 'live',
+				};
+				root.hidden = false;
+				renderAll();
+			} )
+			.catch( () => {
+				root.hidden = false;
+				if ( totalEl ) totalEl.textContent = 'Front pages temporarily unavailable.';
+				if ( trackEl ) trackEl.hidden = true;
+			} );
+
+		const visibleItems = () => {
+			if ( ! data ) return [];
+			const q = norm( query );
+			return data.items.filter( ( item ) => {
+				if ( country !== 'all' && item.country !== country ) return false;
+				if ( ! q ) return true;
+				const hay = kind === 'frontpages' ? [ item.publication, item.country ] : [ item.publication ];
+				return hay.some( ( v ) => norm( v ).includes( q ) );
+			} );
+		};
+
+		const renderCountries = () => {
+			if ( ! countriesEl ) return;
+			if ( kind !== 'frontpages' || ! data || ! data.countries.length ) { countriesEl.hidden = true; return; }
+			countriesEl.hidden = false;
+			const pill = ( value, label, count, pressed ) =>
+				`<button class="filter-pill ${ pressed ? 'active' : '' }" type="button" aria-pressed="${ pressed }" data-fp-country="${ esc( value ) }">${ esc( label ) } <span class="fp-count">${ esc( count ) }</span></button>`;
+			countriesEl.innerHTML =
+				pill( 'all', 'All', data.total, country === 'all' ) +
+				data.countries.map( ( c ) => pill( c.name, c.name, c.count, country === c.name ) ).join( '' );
+		};
+
+		const renderTotal = ( list ) => {
+			if ( ! totalEl || ! data ) return;
+			const q = query.trim();
+			if ( q ) {
+				totalEl.textContent = list.length
+					? `${ list.length } match${ list.length > 1 ? 'es' : '' } for '${ q }'`
+					: `No newspapers match '${ q }'`;
+				return;
+			}
+			totalEl.textContent = kind === 'business'
+				? `${ data.total } covers · World Business`
+				: country === 'all'
+					? `${ data.total } covers · ${ data.country_count } countries`
+					: `${ list.length } covers · ${ country }`;
+		};
+
+		const renderTrack = ( list ) => {
+			if ( ! trackEl ) return;
+			trackEl.innerHTML = list.map( ( item, i ) => {
+				const ok = item.image_url && imageAllowed( item.image_url );
+				const img = ok ? `<img src="${ esc( item.image_url ) }" alt="Front page: ${ esc( item.publication ) }" referrerpolicy="no-referrer" loading="lazy" decoding="async" width="180" height="250">` : '';
+				return `<li class="fp-card"><button class="fp-open" type="button" data-fp-open="${ i }" aria-label="${ esc( item.publication ) }, ${ esc( item.country ) }: view front page">
+					<span class="fp-img">${ img }<span class="fp-missing" ${ ok ? 'hidden' : '' }>${ esc( item.publication ) }</span></span>
+					<span class="fp-name">${ esc( item.publication ) }</span>
+					<span class="fp-country">${ esc( item.country ) }${ item.freshness === 'older' ? ' · older edition' : '' }</span>
+				</button></li>`;
+			} ).join( '' );
+		};
+
+		const renderEmpty = ( list ) => {
+			if ( ! emptyEl ) return;
+			const show = !! ( data && ! list.length && query.trim() );
+			emptyEl.hidden = ! show;
+			if ( show && emptyText ) emptyText.textContent = `No newspapers match '${ query.trim() }'.`;
+		};
+
+		const renderAll = () => {
+			const list = visibleItems();
+			renderCountries();
+			renderTotal( list );
+			renderTrack( list );
+			renderEmpty( list );
+		};
+
+		let debounce = 0;
+		const onSearch = ( value ) => { query = value; if ( searchClear ) searchClear.hidden = ! value; renderAll(); };
+		if ( searchInput ) {
+			searchInput.addEventListener( 'input', () => { clearTimeout( debounce ); const v = searchInput.value; debounce = setTimeout( () => onSearch( v ), 150 ); } );
+			searchInput.addEventListener( 'keydown', ( e ) => { if ( e.key === 'Escape' ) { e.preventDefault(); searchInput.value = ''; onSearch( '' ); } } );
+		}
+		if ( searchClear ) searchClear.addEventListener( 'click', () => { if ( searchInput ) searchInput.value = ''; onSearch( '' ); } );
+		if ( emptyEl ) emptyEl.addEventListener( 'click', ( e ) => { if ( e.target.closest( '[data-fp-clear-search]' ) ) { if ( searchInput ) searchInput.value = ''; onSearch( '' ); } } );
+
+		if ( countriesEl ) countriesEl.addEventListener( 'click', ( e ) => {
+			const btn = e.target.closest( '[data-fp-country]' );
+			if ( ! btn ) return;
+			country = btn.getAttribute( 'data-fp-country' ) || 'all';
+			renderAll();
+		} );
+
+		const scrollBy = ( dir ) => { if ( trackEl ) trackEl.scrollBy( { left: dir * trackEl.clientWidth * 0.9, behavior: 'smooth' } ); };
+		if ( prevBtn ) prevBtn.addEventListener( 'click', () => scrollBy( -1 ) );
+		if ( nextBtn ) nextBtn.addEventListener( 'click', () => scrollBy( 1 ) );
+		if ( trackEl ) trackEl.addEventListener( 'keydown', ( e ) => {
+			if ( e.key === 'ArrowRight' ) { e.preventDefault(); scrollBy( 1 ); }
+			if ( e.key === 'ArrowLeft' ) { e.preventDefault(); scrollBy( -1 ); }
+		} );
+
+		// ---- lightbox ----
+		const lbTitle = root.querySelector( '[data-fpv-title]' );
+		const lbMeta = root.querySelector( '[data-fpv-meta]' );
+		const lbPos = root.querySelector( '[data-fpv-position]' );
+		const lbDomain = root.querySelector( '[data-fpv-domain]' );
+		const lbImg = root.querySelector( '[data-fpv-image]' );
+		const lbStage = root.querySelector( '[data-fpv-stage]' );
+		const zoomLevel = root.querySelector( '[data-fpv-zoom-level]' );
+		const shareNote = root.querySelector( '[data-fpv-share-note]' );
+		const sourceLink = root.querySelector( '[data-fpv-source]' );
+		const visitLink = root.querySelector( '[data-fpv-visit]' );
+		const lbPrev = root.querySelector( '[data-fpv-prev]' );
+		const lbNext = root.querySelector( '[data-fpv-next]' );
+		const listNow = () => visibleItems();
+		const current = () => { const l = listNow(); return openIndex == null ? null : ( l[ openIndex ] || null ); };
+
+		const applyZoom = () => {
+			if ( lbImg ) lbImg.style.transform = `translate(${ zoom.x }px, ${ zoom.y }px) scale(${ zoom.s })`;
+			if ( zoomLevel ) zoomLevel.textContent = `${ Math.round( 100 * zoom.s ) }%`;
+		};
+		const resetZoom = () => { zoom = { s: 1, x: 0, y: 0 }; applyZoom(); };
+
+		/**
+		 * The design resolves the publisher domain via a lookup route; the forge
+		 * has no such route, so the lightbox falls back to detail_url exactly as
+		 * the design does when the lookup returns null.
+		 */
+		const fetchPublisher = () => Promise.resolve( null );
+
+		const renderLightbox = ( item ) => {
+			if ( ! item ) return;
+			const l = listNow();
+			if ( lbTitle ) lbTitle.textContent = item.publication + ( item.freshness !== 'current' ? ' · older edition' : '' );
+			if ( lbMeta ) lbMeta.textContent = `${ item.country } · Edition`;
+			if ( lbPos ) lbPos.textContent = `${ openIndex + 1 } / ${ l.length }`;
+			if ( lbImg ) { lbImg.src = item.image_url || ''; lbImg.alt = `Front page: ${ item.publication }`; lbImg.hidden = ! item.image_url; }
+			if ( lbDomain ) { lbDomain.hidden = true; lbDomain.removeAttribute( 'href' ); }
+			if ( sourceLink ) { if ( item.detail_url ) { sourceLink.hidden = false; sourceLink.href = item.detail_url; } else sourceLink.hidden = true; }
+			if ( visitLink ) { visitLink.href = item.detail_url || '#'; visitLink.textContent = 'View on frontpages.com'; }
+			resetZoom();
+			fetchPublisher( item ).then( ( pub ) => {
+				const cur = current();
+				if ( ! pub || ! cur || cur.publication !== item.publication ) return;
+				if ( lbDomain ) { lbDomain.hidden = false; lbDomain.href = pub.website; lbDomain.textContent = pub.domain; }
+				if ( visitLink ) { visitLink.href = pub.website; visitLink.textContent = `Visit ${ pub.domain }`; }
+			} );
+			if ( lbPrev ) lbPrev.hidden = l.length < 2;
+			if ( lbNext ) lbNext.hidden = l.length < 2;
+		};
+
+		const openLightbox = ( index ) => {
+			const l = listNow();
+			if ( ! l.length ) return;
+			openIndex = ( ( index % l.length ) + l.length ) % l.length;
+			if ( dialog && dialog.tagName === 'DIALOG' && ! dialog.open ) {
+				if ( typeof dialog.showModal === 'function' ) dialog.showModal(); else dialog.setAttribute( 'open', '' );
+			}
+			renderLightbox( l[ openIndex ] );
+		};
+		const closeLightbox = () => { openIndex = null; if ( dialog && dialog.open && typeof dialog.close === 'function' ) dialog.close(); };
+		const step = ( dir ) => { const l = listNow(); if ( ! l.length || openIndex == null ) return; openLightbox( ( openIndex + dir + l.length ) % l.length ); };
+
+		if ( trackEl ) trackEl.addEventListener( 'click', ( e ) => {
+			const btn = e.target.closest( '[data-fp-open]' );
+			if ( btn ) openLightbox( Number( btn.getAttribute( 'data-fp-open' ) ) );
+		} );
+		if ( dialog ) {
+			dialog.addEventListener( 'click', ( e ) => { if ( e.target === dialog ) closeLightbox(); } );
+			dialog.addEventListener( 'close', () => { openIndex = null; } );
+			dialog.addEventListener( 'keydown', ( e ) => {
+				if ( e.key === 'ArrowRight' ) { e.preventDefault(); step( 1 ); }
+				if ( e.key === 'ArrowLeft' ) { e.preventDefault(); step( -1 ); }
+			} );
+			const closeBtn = root.querySelector( '[data-fpv-close]' );
+			if ( closeBtn ) closeBtn.addEventListener( 'click', closeLightbox );
+		}
+		if ( lbPrev ) lbPrev.addEventListener( 'click', () => step( -1 ) );
+		if ( lbNext ) lbNext.addEventListener( 'click', () => step( 1 ) );
+
+		// ---- zoom / pan stage ----
+		const clamp = ( v, min, max ) => Math.min( max, Math.max( min, v ) );
+		const panBounds = ( s ) => {
+			const r = lbStage ? lbStage.getBoundingClientRect() : { width: 0, height: 0 };
+			return { x: ( s - 1 ) * r.width / 2, y: ( s - 1 ) * r.height / 2 };
+		};
+		const setZoom = ( s, x, y ) => {
+			const b = panBounds( s );
+			zoom = { s: clamp( s, 1, 4 ), x: clamp( x, -b.x, b.x ), y: clamp( y, -b.y, b.y ) };
+			applyZoom();
+		};
+		const zoomStep = ( delta ) => {
+			const s = clamp( zoom.s + delta, 1, 4 );
+			const b = panBounds( s );
+			setZoom( s, clamp( zoom.x, -b.x, b.x ), clamp( zoom.y, -b.y, b.y ) );
+		};
+		const zoomOutBtn = root.querySelector( '[data-fpv-zoom-out]' );
+		const zoomInBtn = root.querySelector( '[data-fpv-zoom-in]' );
+		const zoomResetBtn = root.querySelector( '[data-fpv-zoom-reset]' );
+		if ( zoomOutBtn ) zoomOutBtn.addEventListener( 'click', () => zoomStep( -0.5 ) );
+		if ( zoomInBtn ) zoomInBtn.addEventListener( 'click', () => zoomStep( 0.5 ) );
+		if ( zoomResetBtn ) zoomResetBtn.addEventListener( 'click', resetZoom );
+
+		if ( lbStage ) {
+			let pointerId = null;
+			let start = null;
+			lbStage.addEventListener( 'pointerdown', ( e ) => {
+				pointerId = e.pointerId;
+				start = { x: e.clientX, y: e.clientY, zx: zoom.x, zy: zoom.y };
+				if ( lbStage.setPointerCapture ) lbStage.setPointerCapture( e.pointerId );
+			} );
+			lbStage.addEventListener( 'pointermove', ( e ) => {
+				if ( pointerId !== e.pointerId || ! start || zoom.s <= 1 ) return;
+				setZoom( zoom.s, start.zx + ( e.clientX - start.x ), start.zy + ( e.clientY - start.y ) );
+			} );
+			const end = ( e ) => { if ( pointerId === e.pointerId ) { pointerId = null; start = null; } };
+			lbStage.addEventListener( 'pointerup', end );
+			lbStage.addEventListener( 'pointercancel', end );
+			lbStage.addEventListener( 'dblclick', () => { if ( zoom.s > 1 ) resetZoom(); else setZoom( 2.5, 0, 0 ); } );
+			lbStage.addEventListener( 'wheel', ( e ) => {
+				e.preventDefault();
+				const next = clamp( zoom.s * Math.exp( 0.0022 * -e.deltaY ), 1, 4 );
+				const b = panBounds( next );
+				setZoom( next, clamp( zoom.x, -b.x, b.x ), clamp( zoom.y, -b.y, b.y ) );
+			}, { passive: false } );
+		}
+
+		// ---- share ----
+		const shareUrl = ( item ) => `${ location.origin }/news/?fp=${ encodeURIComponent( kind === 'business' ? 'business' : 'frontpages' ) }&pub=${ slug( item.publication ) }`;
+		const shareText = ( item ) => `${ item.publication } front page · via NUGL`;
+		const copy = async ( item ) => {
+			try { await navigator.clipboard.writeText( shareUrl( item ) ); if ( shareNote ) shareNote.textContent = 'Link copied'; }
+			catch { if ( shareNote ) shareNote.textContent = 'Copy failed'; }
+			setTimeout( () => { if ( shareNote ) shareNote.textContent = 'Share'; }, 2500 );
+		};
+		const shareBtn = root.querySelector( '[data-fpv-share]' );
+		const shareX = root.querySelector( '[data-fpv-share-x]' );
+		const shareFb = root.querySelector( '[data-fpv-share-fb]' );
+		const copyBtn = root.querySelector( '[data-fpv-copy]' );
+		if ( shareBtn ) shareBtn.addEventListener( 'click', async () => {
+			const item = current(); if ( ! item ) return;
+			const text = shareText( item ), url = shareUrl( item );
+			if ( navigator.share ) { try { await navigator.share( { title: text, text, url } ); return; } catch {} }
+			copy( item );
+		} );
+		if ( shareX ) shareX.addEventListener( 'click', () => {
+			const item = current(); if ( ! item ) return;
+			window.open( `https://twitter.com/intent/tweet?text=${ encodeURIComponent( shareText( item ) ) }&url=${ encodeURIComponent( shareUrl( item ) ) }`, '_blank', 'noopener,noreferrer' );
+		} );
+		if ( shareFb ) shareFb.addEventListener( 'click', () => {
+			const item = current(); if ( ! item ) return;
+			window.open( `https://www.facebook.com/sharer/sharer.php?u=${ encodeURIComponent( shareUrl( item ) ) }`, '_blank', 'noopener,noreferrer' );
+		} );
+		if ( copyBtn ) copyBtn.addEventListener( 'click', () => { const item = current(); if ( item ) copy( item ); } );
+
+		// ---- deep link: /news/?fp=<scope>&pub=<slug> opens the lightbox ----
+		const params = new URLSearchParams( location.search );
+		const scope = kind === 'business' ? 'business' : 'frontpages';
+		if ( params.get( 'fp' ) === scope && params.get( 'pub' ) ) {
+			const pubSlug = params.get( 'pub' );
+			const tryOpen = () => { if ( data ) { const i = data.items.findIndex( ( it ) => slug( it.publication ) === pubSlug ); if ( i >= 0 ) openLightbox( i ); } };
+			if ( data ) tryOpen(); else setTimeout( tryOpen, 400 );
+		}
+
+		// A hook for the topic pill (a deep link to a publication) and for tests.
+		root.__fpOpenPub = ( pubSlug ) => {
+			if ( ! data ) return;
+			const i = data.items.findIndex( ( it ) => slug( it.publication ) === pubSlug );
+			if ( i >= 0 ) openLightbox( i );
+		};
+	})();
+</script>

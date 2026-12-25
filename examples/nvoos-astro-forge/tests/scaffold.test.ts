@@ -222,6 +222,43 @@ describe('scaffold — production blog template', () => {
 		expect(manifest.collections).toHaveLength(1);
 	});
 
+	it('keeps the category archive route when the profile declares categories', async () => {
+		const root = await tempDir();
+		const target = path.join(root, 'cat');
+		await scaffold({
+			profile: {
+				...PROFILE,
+				collections: [
+					...PROFILE.collections,
+					{
+						slug: 'categories',
+						restBase: 'wp/v2/categories',
+						fields: [ 'id', 'slug', 'name', 'parent', 'count' ],
+						passthrough: [ 'parent', 'count' ],
+						optional: true,
+					},
+				],
+			},
+			targetDir: target,
+			template: 'blog',
+		});
+		await expect(stat(path.join(target, 'src/pages/category/[...slug].astro'))).resolves.toBeTruthy();
+		// The generic extra-collection route pair is NOT emitted for categories —
+		// the template owns the nested archive.
+		await expect(stat(path.join(target, 'src/pages/categories/index.astro'))).rejects.toThrow();
+	});
+
+	it('prunes the category archive route for a profile without categories', async () => {
+		const root = await tempDir();
+		const target = path.join(root, 'blog2');
+		await scaffold({
+			profile: { ...PROFILE, collections: PROFILE.collections.filter((c) => c.slug !== 'categories') },
+			targetDir: target,
+			template: 'blog',
+		});
+		await expect(stat(path.join(target, 'src/pages/category/[...slug].astro'))).rejects.toThrow();
+	});
+
 	it('records the front page slug in the manifest', async () => {
 		const root = await tempDir();
 		const target = path.join(root, 'front');
@@ -1527,6 +1564,15 @@ describe( 'scaffold — hybrid local content (Proposal 106 P2)', () => {
 			expect( bad ).toContain('timeoutMs: Number(import.meta.env.WP_FETCH_TIMEOUT_MS) || undefined');
 		}
 	} );
+
+	it( 'serialises the profile a11y block into the loader site (absent -> byte-identical)', () => {
+		// The loader derives SanitizeOptions.a11y from `site`, so the generated
+		// content.config must carry it or the normalisations never reach the build.
+		const out = renderContentConfig( { ...PROFILE, a11y: { headingLevels: true } } );
+		expect( out ).toContain( 'a11y: {"headingLevels":true}' );
+
+		expect( renderContentConfig( PROFILE ) ).not.toContain( 'a11y:' );
+	} );
 } );
 
 describe( 'scaffold — design rebuild (Proposal 114)', () => {
@@ -1918,7 +1964,9 @@ describe( 'scaffold — forms bridge block (Proposal 114 §3.9)', () => {
 			expect( previewPage ).toContain( 'export const prerender = false;' );
 			expect( previewPage ).toContain( 'preview_token: token' );
 
-			expect( await readFile( path.join( target, 'server.js' ), 'utf8' ) ).toContain( "await import( './dist/server/entry.mjs' );" );
+			// Every managed site composes the front controller (so the redirect stage
+			// always runs); it imports the Astro handler for the middleware adapter.
+			expect( await readFile( path.join( target, 'server.js' ), 'utf8' ) ).toContain( "from './dist/server/entry.mjs'" );
 			expect( await readFile( path.join( target, 'scripts/sync-deploy-tree.mjs' ), 'utf8' ) ).toContain( "start: 'node server.js'" );
 			// The tree must be booted before it is published: a managed manifest
 			// without dependencies installs nothing on Velocity and the release
@@ -2645,4 +2693,122 @@ describe( 'scaffold — on-site commerce', () => {
 		expect( pkg.dependencies[ '@astrojs/react' ] ).toBeTruthy();
 		expect( pkg.dependencies[ '@stripe/stripe-js' ] ).toBeTruthy();
 	} );
+} );
+
+describe( 'scaffold — section landings (Proposal 223 §8b.10)', () => {
+	it( 'emits the section block when declared and keeps the section route', async () => {
+		const target = await tempDir();
+		await scaffold( {
+			profile: { ...PROFILE, sections: [ { slug: 'recipes', category: 'cooking', title: 'Recipes', description: 'Good food.' } ] },
+			targetDir: target,
+			template: path.join( FORGE_ROOT, 'templates', 'blog' ),
+		} );
+		const manifest = JSON.parse( await readFile( path.join( target, 'nvoos.json' ), 'utf8' ) );
+		expect( manifest.sections ).toEqual( [ { slug: 'recipes', category: 'cooking', title: 'Recipes', description: 'Good food.' } ] );
+		await expect( stat( path.join( target, 'src', 'pages', 'section', '[section].astro' ) ) ).resolves.toBeTruthy();
+	} );
+
+	it( 'prunes the section route when the profile declares none (byte-identical manifest)', async () => {
+		const target = await tempDir();
+		await scaffold( { profile: PROFILE, targetDir: target, template: path.join( FORGE_ROOT, 'templates', 'blog' ) } );
+		const manifest = JSON.parse( await readFile( path.join( target, 'nvoos.json' ), 'utf8' ) );
+		expect( manifest.sections ).toBeUndefined();
+		await expect( stat( path.join( target, 'src', 'pages', 'section' ) ) ).rejects.toThrow();
+	} );
+
+	it( 'refuses a reserved section landing slug', async () => {
+		const target = await tempDir();
+		await expect(
+			scaffold( {
+				profile: { ...PROFILE, sections: [ { slug: 'search', category: 'cooking' } ] },
+				targetDir: target,
+				template: path.join( FORGE_ROOT, 'templates', 'blog' ),
+			} )
+		).rejects.toThrow( /reserved/ );
+	} );
+} );
+
+describe( 'scaffold — the /latest archive index (Proposal 227 §A)', () => {
+it( 'prunes the latest route + keeps /posts when the profile does not opt in', async () => {
+	const target = await tempDir();
+	await scaffold( { profile: PROFILE, targetDir: target, template: path.join( FORGE_ROOT, 'templates', 'blog' ) } );
+	const manifest = JSON.parse( await readFile( path.join( target, 'nvoos.json' ), 'utf8' ) );
+	expect( manifest.routes?.latest ).toBeUndefined();
+	await expect( stat( path.join( target, 'src', 'pages', 'latest' ) ) ).rejects.toThrow();
+	await expect( stat( path.join( target, 'src', 'pages', 'posts', 'index.astro' ) ) ).resolves.toBeTruthy();
+} );
+
+it( 'emits the latest route + drops the old /posts index when opted in', async () => {
+	const target = await tempDir();
+	await scaffold( {
+		profile: { ...PROFILE, routes: { posts: 'flat', latest: true } } as SiteProfile,
+		targetDir: target,
+		template: path.join( FORGE_ROOT, 'templates', 'blog' ),
+	} );
+	const manifest = JSON.parse( await readFile( path.join( target, 'nvoos.json' ), 'utf8' ) );
+	expect( manifest.routes ).toEqual( { posts: 'flat', latest: true } );
+	await expect( stat( path.join( target, 'src', 'pages', 'latest', '[...parts].astro' ) ) ).resolves.toBeTruthy();
+	await expect( stat( path.join( target, 'src', 'pages', 'posts', 'index.astro' ) ) ).rejects.toThrow();
+} );
+} );
+
+describe( 'scaffold — designed home (Proposal 226 §1.2)', () => {
+const HOME_FEED = {
+	name: 'wire',
+	url: 'https://feeds.example.com/news.json',
+	ttl: 300,
+	maxItems: 50,
+	fields: [ 'id', 'title', 'category', 'publisher_name', 'image_url' ],
+	imageHosts: [ 'cdn.example.com' ],
+};
+
+it( 'emits the home block when declared (cover/wire from a declared feed)', async () => {
+	const target = await tempDir();
+	await scaffold( {
+		profile: {
+			...PROFILE,
+			deploy: { runtime: 'managed' } as SiteProfile[ 'deploy' ],
+			feeds: [ HOME_FEED ],
+			home: {
+				layout: 'nugl-wire',
+				cover: { source: 'feed', name: 'wire' },
+				wire: { source: 'feed', name: 'wire' },
+				archive: { source: 'posts', limit: 9, title: 'From the NUGL Archive' },
+			},
+		} as SiteProfile,
+		targetDir: target,
+		template: path.join( FORGE_ROOT, 'templates', 'blog' ),
+		render: 'ssr',
+	} );
+	const manifest = JSON.parse( await readFile( path.join( target, 'nvoos.json' ), 'utf8' ) );
+	expect( manifest.home ).toEqual( {
+		layout: 'nugl-wire',
+		cover: { source: 'feed', name: 'wire' },
+		wire: { source: 'feed', name: 'wire' },
+		archive: { source: 'posts', limit: 9, title: 'From the NUGL Archive' },
+	} );
+} );
+
+it( 'keeps the manifest byte-identical when no home block is declared', async () => {
+	const target = await tempDir();
+	await scaffold( { profile: PROFILE, targetDir: target, template: path.join( FORGE_ROOT, 'templates', 'blog' ) } );
+	const manifest = JSON.parse( await readFile( path.join( target, 'nvoos.json' ), 'utf8' ) );
+	expect( manifest.home ).toBeUndefined();
+} );
+
+it( 'refuses a feed band that references an undeclared feed', async () => {
+	const target = await tempDir();
+	await expect(
+		scaffold( {
+			profile: {
+				...PROFILE,
+				deploy: { runtime: 'managed' } as SiteProfile[ 'deploy' ],
+				home: { layout: 'nugl-wire', cover: { source: 'feed', name: 'missing' } },
+			} as SiteProfile,
+			targetDir: target,
+			template: path.join( FORGE_ROOT, 'templates', 'blog' ),
+			render: 'ssr',
+		} )
+	).rejects.toThrow( /not a declared feed/ );
+} );
 } );

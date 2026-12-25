@@ -356,6 +356,11 @@ console.log('form-endpoint guard parity');
 /** Tools both apps expose with IDENTICAL semantics (title + annotations). */
 const SHARED_MCP_TOOLS = [];
 
+// Proposal 223 — `feed_list` / `feed_get` (read-only live-feed inspection) are
+// forge-only today. No declaration is needed while velocity has neither name;
+// the forward guard above applies the moment one appears on both sides: move
+// it into SHARED_MCP_TOOLS (if identical) or declare it in MCP_NAME_COLLISIONS.
+
 /** Same name, deliberately different products/semantics — reason required. */
 const MCP_NAME_COLLISIONS = [
 	{

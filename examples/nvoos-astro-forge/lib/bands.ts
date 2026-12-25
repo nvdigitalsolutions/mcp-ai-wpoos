@@ -784,6 +784,22 @@ export function semanticBands( root: BandNode ): BandCandidate[] {
 	// <main>'s direct element children — the most reliable signal, but only when
 	// there are at least two: a lone wrapper is not a band list, and claiming it
 	// here would stop the VIPS-lite pass from ever running.
+	//
+	// A SPA-wrapped page (React/Vue/Next: `<main><div class="wrap"><section>…`
+	// `</div><div class="wrap"><section>…</section></div></main>`) has its real
+	// bands one level down, so some direct children are FACT-LESS wrappers while
+	// a sibling landmark (e.g. the `#wire` section) sits beside them. Those
+	// wrappers took the band list and the wrapped bands lost their anchor and
+	// background — nugl.com's three bands came out as bare ids (2026-12-25).
+	// Prefer the section-level landmarks INSIDE the children whenever they
+	// out-number the direct landmark children.
+	const inner = innerLandmarks( scope );
+	if ( inner.length >= 2 && inner.length > landmarksOf( scope ).length ) {
+		return inner
+			.map( ( node, index ) => toCandidate( node, synthetic, index ) )
+			.filter( ( candidate ): candidate is BandCandidate => Boolean( candidate ) );
+	}
+
 	const fromMain = childElements( scope )
 		.map( ( child, index ) => toCandidate( child, synthetic, index ) )
 		.filter( ( candidate ): candidate is BandCandidate => Boolean( candidate ) );
@@ -796,6 +812,34 @@ export function semanticBands( root: BandNode ): BandCandidate[] {
 		.map( ( node, index ) => toCandidate( node, synthetic, index ) )
 		.filter( ( candidate ): candidate is BandCandidate => Boolean( candidate ) );
 	return landmarks;
+}
+
+/** The landmark nodes that are DIRECT children of `scope`. */
+function landmarksOf( scope: BandNode ): BandNode[] {
+	return childElements( scope ).filter( ( child ) =>
+		[ 'section', 'article', 'header', 'footer' ].includes( child.name ?? '' )
+	);
+}
+
+/**
+ * The section-level landmarks nested inside `scope`'s children, in document
+ * order, without descending into a landmark's own subtree (a nested `<section>`
+ * inside a band is the band's content, not a new band).
+ */
+function innerLandmarks( scope: BandNode ): BandNode[] {
+	const out: BandNode[] = [];
+	const walk = ( node: BandNode, insideLandmark: boolean ): void => {
+		for ( const child of childElements( node ) ) {
+			const landmark = [ 'section', 'article', 'header', 'footer' ].includes( child.name ?? '' );
+			if ( landmark && ! insideLandmark ) {
+				out.push( child );
+				continue;
+			}
+			walk( child, insideLandmark || landmark );
+		}
+	};
+	walk( scope, false );
+	return out;
 }
 
 /** VIPS-lite: siblings that visually differ from the container are bands. */

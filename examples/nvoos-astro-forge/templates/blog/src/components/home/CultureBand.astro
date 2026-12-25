@@ -1,0 +1,120 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The home's "Beyond the headlines." culture band (Proposal 226
+ * parity — the design's `home-culture` band).
+ *
+ * Two parts, from real posts in the culture section:
+ *   - a large FEATURE card (image + eyebrow + headline + meta),
+ *   - a side column of STRIP stories (small thumb + eyebrow + headline + date).
+ *
+ * Data-driven and server-rendered: the caller passes the culture posts (already
+ * filtered + sorted). No band renders when the section has no posts.
+ */
+import SmartImage from '../SmartImage.astro';
+import { postPath, resolvePostRouteShape } from '../../lib/post-routes.ts';
+import manifest from '../../../nvoos.json';
+
+interface PostLike {
+	id: string | number;
+	data: {
+		slug?: string;
+		title?: string;
+		excerpt?: string;
+		featuredImage?: string;
+		date?: string;
+		categories?: string[];
+	};
+}
+
+interface Props {
+	posts: PostLike[];
+	/** Section landing the "Explore culture" link points at. */
+	href?: string;
+	title?: string;
+	eyebrow?: string;
+	linkLabel?: string;
+}
+
+const {
+	posts,
+	href = '/section/culture/',
+	title = 'Beyond the headlines.',
+	eyebrow = 'People, places & the culture',
+	linkLabel = 'Explore culture',
+} = Astro.props;
+
+const shape = resolvePostRouteShape(
+	(manifest as { routes?: { posts?: string } }).routes?.posts
+);
+const dateLabel = ( value?: string ): string => {
+	if ( ! value || ! /^\d{4}-\d{2}-\d{2}/.test( value ) ) {
+		return '';
+	}
+	return new Date( value ).toLocaleDateString( 'en-US', {
+		year: 'numeric',
+		month: 'short',
+		day: 'numeric',
+	} );
+};
+
+const feature = posts[ 0 ];
+const side = posts.slice( 1, 4 );
+---
+
+{ feature && (
+	<section class="section home-culture" aria-label={title}>
+		<header class="section-heading">
+			<div>
+				<span class="eyebrow">{ eyebrow }</span>
+				<h2>{ title }</h2>
+			</div>
+			<a class="text-button" href={ href }>{ linkLabel }</a>
+		</header>
+		<div class="culture-layout">
+			<a class="culture-feature" href={ postPath( feature, shape ) }>
+				{ feature.data.featuredImage && (
+					<SmartImage
+						class="culture-feature__image"
+						src={ feature.data.featuredImage }
+						alt=""
+						sizes="(min-width: 64rem) 50vw, 100vw"
+					/>
+				) }
+				<div class="culture-feature__copy">
+					<span class="eyebrow">From the NUGL archive</span>
+					<h3 class="culture-feature__title">{ feature.data.title }</h3>
+					<div class="tiny-meta">
+						<span class="tiny-meta__eyebrow">{ feature.data.categories?.[0] ?? 'Culture' }</span>
+						{ feature.data.date && <time datetime={ feature.data.date }>{ dateLabel( feature.data.date ) }</time> }
+					</div>
+				</div>
+			</a>
+			{ side.length > 0 && (
+				<div class="culture-side">
+					{ side.map( ( post ) => (
+						<article class="strip-story">
+							<a class="strip-story__media" href={ postPath( post, shape ) } tabindex="-1" aria-hidden="true">
+								{ post.data.featuredImage && (
+									<SmartImage
+										class="strip-story__image"
+										src={ post.data.featuredImage }
+										alt=""
+										sizes="150px"
+									/>
+								) }
+							</a>
+							<div class="strip-story__copy">
+								<span class="eyebrow">{ post.data.categories?.[0] ?? 'Culture' }</span>
+								<h3 class="strip-story__title">
+									<a href={ postPath( post, shape ) }>{ post.data.title }</a>
+								</h3>
+								{ post.data.date && <time datetime={ post.data.date }>{ dateLabel( post.data.date ) }</time> }
+							</div>
+						</article>
+					) ) }
+				</div>
+			) }
+		</div>
+	</section>
+) }

@@ -347,6 +347,24 @@ export function extensionForContentType( contentType, fallback = 'bin' ) {
 }
 
 /**
+ * Whether a Content-Type header describes an image.
+ *
+ * A source behind a holding page / login wall answers `200 text/html` for a
+ * `/wp-content/uploads/…` URL (staging.nugl.com, 2026-12-22). Mirroring that
+ * response as `<hash>.jpg` ships the HTML string as a broken image — and a
+ * build-time `<Image>` probe on the same URL aborts the build. Treating a
+ * definitive non-image type as "not an image" keeps the artifact honest:
+ * the localizer skips it and reports it, never writes bytes that lie about
+ * what they are.
+ *
+ * @param {string|undefined|null} contentType Header value.
+ * @returns {boolean} True for `image/*`.
+ */
+export function isImageContentType( contentType ) {
+	return /^image\//i.test( String( contentType ?? '' ).trim() );
+}
+
+/**
  * Deterministic, filesystem-safe filename for a mirrored asset.
  *
  * Content addressing (a URL hash prefix) keeps repeat builds byte-stable and
@@ -483,6 +501,46 @@ export function collectAssetUrls( html ) {
 		const url = ( match[ 1 ] ?? '' ).trim();
 		if ( /^https?:\/\//i.test( url ) ) {
 			urls.add( url );
+		}
+	}
+	// JSON-LD (schema.org image URLs): a JSON-LD-only image (e.g. a BlogPosting
+	// `image` whose featured image the template renders via Astro <Image> to
+	// /_astro/… so the raw source URL appears nowhere else) would otherwise never
+	// enter the localize map and would stay pointing at the retiring CMS. Only
+	// WordPress asset paths are collected — a JSON-LD `@id`/`url` that is not an
+	// upload is left untouched.
+	for ( const url of collectJsonLdAssetUrls( html ) ) {
+		urls.add( url );
+	}
+	return urls;
+}
+
+/**
+ * Absolute WordPress asset URLs that appear only inside a JSON-LD script payload.
+ *
+ * Walks each application/ld+json block raw text for an absolute URL whose path is a
+ * WordPress asset path (wp-content / wp-includes) or a WordPress.com Photon upload —
+ * the same path notion shouldLocalizeUrl accepts, scoped so non-asset JSON-LD strings
+ * (@id, url, sameAs) are never pulled in as download candidates.
+ *
+ * @param {string} html Built HTML document.
+ * @returns {Set<string>} Absolute WordPress asset URLs found in JSON-LD.
+ */
+export function collectJsonLdAssetUrls( html ) {
+	const urls = new Set();
+	for ( const match of html.matchAll( /<script\b[^>]*application\/ld\+json[^>]*>[\s\S]*?<\/script>/gi ) ) {
+		const body = match[ 0 ] ?? '';
+		for ( const urlMatch of body.matchAll( /https?:\/\/[^"' \s<>\\]+/gi ) ) {
+			const url = urlMatch[ 0 ].replace( /\\\//g, '/' );
+			let parsed;
+			try {
+				parsed = new URL( url );
+			} catch {
+				continue;
+			}
+			if ( isWpAssetPath( parsed.pathname ) || isPhotonUploadUrl( parsed ) ) {
+				urls.add( url );
+			}
 		}
 	}
 	return urls;

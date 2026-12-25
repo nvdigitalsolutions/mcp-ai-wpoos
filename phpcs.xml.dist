@@ -83,6 +83,12 @@
 <exclude-pattern>*/addons/nvoos-astro-bridge/**</exclude-pattern>
 <exclude-pattern>*/addons/nvoos-wifi/**</exclude-pattern>
 
+<!-- docs/project/templates/ holds copy-in port templates whose PHP tokens
+     (`PREFIX`, `PREFIX_...`) are deliberately unexpanded placeholders — they
+     are rewritten by docs/project/templates/port.py before use and are not
+     shipped or loadable as PHP. Exclude the template tree from WPCS. -->
+<exclude-pattern>*/docs/project/templates/**</exclude-pattern>
+
 <rule ref="WordPress.Files.FileName">
 <exclude-pattern>mcp-ai-wpoos\.php$</exclude-pattern>
 <!-- class-wp-mcp-ai-plugin.php contains the WP_MCP_AI singleton; the '-plugin' suffix

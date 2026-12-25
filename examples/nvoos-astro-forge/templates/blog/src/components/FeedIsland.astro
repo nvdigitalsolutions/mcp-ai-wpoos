@@ -1,0 +1,286 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The feed island (Proposal 223) — a client-side refresh.
+ *
+ * The template ships no `client:*` islands (CSP + the ClientRouter-free rule),
+ * so the island is an inline script that fetches `/api/feed/<name>` after load
+ * and renders the list into this container. The server render is the empty
+ * state: the page works with the feed switched off, and the island is a
+ * progressive enhancement, not a dependency.
+ *
+ * One read path: the island reads the same `/api/feed/<name>` route the SSR
+ * page reads server-side. It never fetches the upstream.
+ */
+interface Props {
+	/** The feed name — the route is `/api/feed/<name>`. */
+	name: string;
+	/** The feed's allowlisted image hosts (same rule as the server render). */
+	imageHosts?: string[];
+	title?: string;
+	/** Max items to render (mirrors the route cap). */
+	maxItems?: number;
+	/**
+	 * The wrapper element. `section` (default) when the island is the page's
+	 * own band (the /news page, /section landings); `div` when it is nested
+	 * INSIDE a band (the wire band) so it does not add a second band to the
+	 * document outline.
+	 */
+	tag?: 'section' | 'div';
+	/** Render the feed item's summary under the title (the section page's cards). */
+	showSummary?: boolean;
+	/** Optional heading above the list. */
+	heading?: string;
+	/**
+	 * The design's section-feed lead band size (the section-feed API's
+	 * `lead_count`): the first N items render as a lead band (each its own
+	 * column), the rest through the wire `Sa()` composition. Only used inside
+	 * a `.section-wire-page`; absent / 0 → the whole list composes with `Sa()`.
+	 */
+	leadCount?: number;
+	/**
+	 * Append the design's recipe "Check the dose →" link to each card (the
+	 * recipes section page). The link opens the edible dosage calculator
+	 * prefilled from the recipe title + url (Proposal 229 §8.22).
+	 */
+	doseLink?: boolean;
+}
+
+const { name, imageHosts = [], title, maxItems = 120, tag = 'section', showSummary = false, heading, leadCount = 0, doseLink = false } = Astro.props;
+const route = `/api/feed/${ encodeURIComponent( name ) }`;
+const hostsJson = JSON.stringify( imageHosts.map( ( host ) => host.toLowerCase() ) );
+const Wrapper = tag;
+---
+
+<Wrapper class="feed-list feed-island" data-feed={ name } data-feed-route={ route } data-summary={ showSummary ? '1' : undefined } aria-label={ title ?? 'Latest headlines' }>
+	{ heading ? <h2 class="feed-list__title feed-list__heading">{ heading }</h2> : null }
+	{ title ? <h2 class="feed-list__title">{ title }</h2> : null }
+	<div class:list={['feed-list__items', showSummary && 'wire-grid-single']} data-feed-items></div>
+	<p class="feed-list__empty" data-feed-empty>No headlines right now.</p>
+</Wrapper>
+<script is:inline define:vars={{ route, hostsJson, maxItems, feedName: name, showSummary, leadCount, doseLink }}>
+	(() => {
+		const root = document.querySelector(`.feed-island[data-feed="${CSS.escape(feedName)}"]`);
+		if (!root) return;
+		const itemsEl = root.querySelector('[data-feed-items]');
+		const emptyEl = root.querySelector('[data-feed-empty]');
+		const allowedHosts = (() => {
+			try { return JSON.parse(hostsJson); } catch { return []; }
+		})();
+		const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+		const imageAllowed = (url) => {
+			try { return allowedHosts.includes(new URL(url).hostname.toLowerCase()); } catch { return false; }
+		};
+		// The design's topic labels (the feed's category keys are slugs).
+		const TOPIC_LABELS = { market: 'Markets', cannabis: 'Cannabis', crypto: 'Digital assets', ai: 'AI & tech', psychedelics: 'Psychedelics' };
+		const topicLabel = (raw) => TOPIC_LABELS[String(raw || '').toLowerCase()] || raw || '';
+		// The design prints a SOURCE NAME (MarketWatch, Marijuana Moment, …). The
+		// upstream's publisher_name is null, so derive it from the article host:
+		// a known-host map first, then a readable title-case of the domain.
+		const SOURCE_NAMES = {
+			'marketwatch.com': 'MarketWatch', 'techmeme.com': 'Techmeme', 'marijuanamoment.net': 'Marijuana Moment',
+			'psychedelicalpha.com': 'Psychedelic Alpha', 'coindesk.com': 'CoinDesk', 'cointelegraph.com': 'Cointelegraph',
+			'reuters.com': 'Reuters', 'bloomberg.com': 'Bloomberg', 'cnbc.com': 'CNBC', 'ft.com': 'Financial Times',
+		};
+		const sourceName = (item) => {
+			if (item.publisher_name) return item.publisher_name;
+			if (item.publisher) return item.publisher;
+			let host = '';
+			try { host = new URL(item.source_url || item.url || '').hostname.toLowerCase().replace(/^www\./, ''); } catch { return ''; }
+			if (!host) return '';
+			if (SOURCE_NAMES[host]) return SOURCE_NAMES[host];
+			// news.google.com wraps many feeds — fall back to the article link's own
+			// host if the wrapper hides it, else the readable domain.
+			const base = host.split('.').slice(-2).join('.');
+			if (SOURCE_NAMES[base]) return SOURCE_NAMES[base];
+			return base.replace(/\.(com|net|org|co|uk|news|blog)$/i, '').split(/[.-]/).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+		};
+		// Proposal 229 §8.22 — the design's wire status ("Connected" / "Saved
+		// edition" / "Unavailable") + the manual refresh button. The island owns the
+		// fetch; it publishes its state on itemsEl (data-feed-state /
+		// data-feed-retrieved) and a bubbling 'feed:state' event the wire band's
+		// status + refresh control listen to.
+		const setState = (state, retrievedAt) => {
+			itemsEl.setAttribute('data-feed-state', state);
+			if (retrievedAt) itemsEl.setAttribute('data-feed-retrieved', retrievedAt);
+			itemsEl.dispatchEvent(new CustomEvent('feed:state', { bubbles: true, detail: { state, retrievedAt: retrievedAt || '' } }));
+		};
+		const load = () => {
+			setState('updating');
+			fetch(route, { credentials: 'same-origin' })
+			.then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
+			.then((data) => {
+				// Keep the WHOLE list so a topic filter can filter first and slice
+				// second (the design: `k = items.filter(category)` then `k.slice(0, n)`).
+				// Slicing at fetch time made every topic whose items sat beyond the
+				// first `maxItems` look empty (the wire has 1 cannabis item at ~#30).
+				const all = Array.isArray(data && data.items) ? data.items : [];
+				if (!all.length) { setState('stale', (data && data.retrieved_at) || ''); return; }
+				const cardHtml = (item) => {
+					const img = item.image_url && imageAllowed(item.image_url)
+						? `<figure class="feed-card__media"><img class="feed-card__image" src="${esc(item.image_url)}" alt="" loading="lazy" decoding="async"></figure>`
+						: '';
+					// Wire carries `category` (a slug); the section feed carries
+					// `categories` (an array) or `label`.
+					const catRaw = item.category || (Array.isArray(item.categories) ? item.categories[0] : '') || item.label || '';
+					const category = catRaw ? `<span class="feed-card__category">${esc(topicLabel(catRaw))}</span>` : '';
+					const when = item.published_at ? (() => {
+						const t = Date.parse(item.published_at);
+						if (!t) return '';
+						const mins = Math.round((Date.now() - t) / 60000);
+						if (mins < 60) return `${Math.max(1, mins)}m ago`;
+						if (mins < 1440) return `${Math.round(mins / 60)}h ago`;
+						return `${Math.round(mins / 1440)}d ago`;
+					})() : '';
+					const metaRow = `<div class="tiny-meta">${category}${category && when ? '<span>·</span>' : ''}${when ? `<time datetime="${esc(item.published_at)}">${esc(when)}</time>` : ''}</div>`;
+					const titleText = item.title ? `<h3 class="feed-card__title"><a class="feed-card__link" href="${esc(item.url || item.source_url || '#')}" rel="noopener">${esc(item.title)}</a></h3>` : '';
+					const publisher = item.publisher_name
+						? (item.publisher_url
+							? `<a class="feed-card__publisher" href="${esc(item.publisher_url)}" rel="noopener">${esc(item.publisher_name)}</a>`
+							: `<span class="feed-card__publisher">${esc(item.publisher_name)}</span>`)
+						: '';
+					const srcName = sourceName(item);
+					const articleHref = item.source_url || item.url || '#';
+					const sourceLink = srcName
+						? `<a class="source-link" href="${esc(articleHref)}" target="_blank" rel="noopener noreferrer">${esc(srcName)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4 10 14M10 4H4v16h16v-6"></path></svg></a>`
+						: '';
+					// Two feed shapes: the wire (nugl.ai) carries `content` /
+					// `publisher_name` / `source_url`; the design's per-section feed
+					// carries `summary` / `publisher` / `url`. Accept both.
+					const summary = item.summary || item.content || '';
+					// The design's recipe "Check the dose →" link (recipes section only): the
+					// calculator prefilled from the recipe title + url (the same query the
+					// server-side doseHref builds).
+					const dose = doseLink && item.title
+						? (() => {
+							const oil = /oils?|gumm|tincture|coconut|olive|mct/i.test(item.title) && !/butter/i.test(item.title);
+							const q = new URLSearchParams({ tab: 'thc', ft: oil ? 'oil' : 'butter', fat: '1', fatu: 'cup', from: String(item.title).slice(0, 140), fromUrl: String(item.url || item.source_url || '') });
+							return `<a class="dose-link" data-testid="recipe-dose-link" href="/tools/edible-dosage-calculator?${esc(q.toString())}">Check the dose →</a>`;
+						})()
+						: '';
+					return `<article class="feed-card news-card ${img ? 'has-img' : 'is-text'}" data-category="${esc(String(catRaw || '').toLowerCase())}">${img}<div class="feed-card__body">${metaRow}${titleText}${showSummary && summary ? `<p class="feed-summary">${esc(summary)}</p>` : ''}${sourceLink}</div>${dose}</article>`;
+				};
+				const compose = () => {
+					// Proposal 229 §8.21 — the design's band composition, always run
+					// (filtered lists included). Two modes:
+					//   - the wire band (`#wire`): the design's `Sa(items, hasImg, cols)`;
+					//   - a section page's feed (`.section-wire-page`): the design's
+					//     `pi(items, leadCount, hasImg, cols)` — the first `leadCount`
+					//     items form a lead band (each its own column), the rest `Sa()`.
+					// The design walks the items six at a time and picks each band's
+					// KIND from the window (`img` = every item has a thumb, `text` =
+					// none do, `mixed` = some): an img/text band is one item per column,
+					// a mixed band leads with an image and pairs the remaining text items
+					// into stacked columns. A band is `.wire-band` with `--cols` = the
+					// responsive column count (3 desktop, 2 tablet, 1 mobile). Every band
+					// — including an all-text one — keeps the band layout, so a filtered
+					// view looks like "All topics".
+					//
+					// (The old guard `features >= 1 && texts >= 4` fell through to the flat
+					// list whenever a filter left no image items — e.g. the AI topic.)
+					const inWire = !!root.closest('#wire');
+					const inSection = !!root.closest('.section-wire-page');
+					if (!inWire && !inSection) return;
+					const cards = [...itemsEl.children];
+					const hasImg = (c) => !!c.querySelector('.feed-card__media');
+					const cols = window.innerWidth <= 680 ? 1 : window.innerWidth <= 900 ? 2 : 3;
+					const toBands = (list) => {
+						const remaining = [...list];
+						const take = (pred) => {
+							const i = remaining.slice(0, 6).findIndex(pred);
+							return i < 0 ? null : remaining.splice(i, 1)[0];
+						};
+						const bands = [];
+						while (remaining.length) {
+							const window6 = remaining.slice(0, 6);
+							const imgCount = window6.filter(hasImg).length;
+							const textCount = window6.length - imgCount;
+							const kind = imgCount ? (textCount ? 'mixed' : 'img') : 'text';
+							const bandCols = [];
+							for (let i = 0; i < cols && remaining.length; i++) {
+								if (kind === 'text' || kind === 'img') {
+									const card = take(() => true);
+									if (card) bandCols.push([card]);
+								} else if (i === 0) {
+									const card = take(hasImg) || take(() => true);
+									if (card) bandCols.push([card]);
+								} else if (remaining.slice(0, 6).filter((c) => !hasImg(c)).length >= 2) {
+									const pair = [take((c) => !hasImg(c)), take((c) => !hasImg(c))].filter(Boolean);
+									if (pair.length) bandCols.push(pair);
+								} else {
+									const card = take(hasImg) || take(() => true);
+									if (card) bandCols.push([card]);
+								}
+							}
+							bands.push({ kind, cols: bandCols });
+						}
+						return bands;
+					};
+					// Section mode: a lead band of `leadCount` items (one per column) +
+					// `Sa()` for the rest (the design's `pi()`).
+					let bands;
+					if (inSection && leadCount > 0) {
+						const lead = cards.slice(0, leadCount);
+						const leadImg = lead.filter(hasImg).length;
+						const leadKind = leadImg ? (leadImg === lead.length ? 'img' : 'mixed') : 'text';
+						bands = [
+							{ kind: leadKind, cols: lead.map((c) => [c]) },
+							...toBands(cards.slice(leadCount)),
+						];
+					} else {
+						bands = toBands(cards);
+					}
+					const makeCol = (cardsIn) => {
+						const d = document.createElement('div');
+						d.className = 'wire-col' + (cardsIn.length > 1 ? ' is-stack' : '');
+						cardsIn.forEach((c) => d.appendChild(c));
+						return d;
+					};
+					const makeBand = (band) => {
+						const d = document.createElement('div');
+						d.className = 'wire-band wire-band-' + band.kind;
+						d.style.setProperty('--cols', String(cols));
+						band.cols.forEach((cardsIn) => d.appendChild(makeCol(cardsIn)));
+						return d;
+					};
+					itemsEl.replaceChildren(...bands.map(makeBand));
+				};
+				const render = (list) => {
+					itemsEl.innerHTML = list.slice(0, maxItems).map(cardHtml).join('');
+					compose();
+				};
+				// The full list + a re-render hook, so the wire-band filter (and any
+				// other band filter) can filter the WHOLE feed and slice after — the
+				// design's order — instead of hiding among the already-sliced cards.
+				itemsEl.__feedAll = all;
+				itemsEl.__feedRender = (list) => render(list);
+				render(all);
+				emptyEl.hidden = true;
+				setState(data && data.stale ? 'stale' : 'live', (data && data.retrieved_at) || '');
+				// The design recomputes the column count on resize (`Na()`); recompose
+				// the bands when the breakpoint (900px / 680px) changes. Re-run `compose`
+				// on the existing cards (the card DOM is reused; only the band wrap
+				// changes).
+				if ((root.closest('#wire') || root.closest('.section-wire-page')) && !itemsEl.__resizeBound) {
+					itemsEl.__resizeBound = true;
+					let lastCols = window.innerWidth <= 680 ? 1 : window.innerWidth <= 900 ? 2 : 3;
+					let resizeTimer = 0;
+					window.addEventListener('resize', () => {
+						const next = window.innerWidth <= 680 ? 1 : window.innerWidth <= 900 ? 2 : 3;
+						if (next === lastCols) return;
+						lastCols = next;
+						clearTimeout(resizeTimer);
+						resizeTimer = setTimeout(() => {
+							const cards = [...itemsEl.querySelectorAll('.feed-card')];
+							itemsEl.replaceChildren(...cards);
+							compose();
+						}, 120);
+					});
+				}
+			})
+			.catch(() => { setState('error'); /* progressive enhancement: the empty state stays */ });
+		};
+		itemsEl.__feedRefresh = load;
+		load();
+	})();
+</script>

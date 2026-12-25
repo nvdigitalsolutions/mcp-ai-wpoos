@@ -20,6 +20,7 @@ on the NV Digital brand palette.
 | `screenshot-3.png` | 1680 × 1260 | Brand Lock palette, fonts and contrast |
 | `screenshot-4.png` | 1680 × 1260 | Proof view with the export manifest |
 | `screenshot-5.png` | 1680 × 1260 | Edit graph masters, compare and operations |
+| `screenshot-6.png` | 1680 × 1260 | Settings screen with the "Get NV oOS Complete" upsell card |
 
 All screenshots are 4:3 and use the WordPress.org display ratio (772 × 579).
 Filenames are lowercase; PNGs stay well under the 1 MB icon, 4 MB banner and
@@ -65,6 +66,7 @@ uploaded to SVN).
 3. `screenshot-3.png` — Brand Lock and contrast
 4. `screenshot-4.png` — proof view and export manifest
 5. `screenshot-5.png` — edit graph and masters
+6. `screenshot-6.png` — settings screen with the upsell card
 
 ## How they were produced
 

@@ -5,7 +5,7 @@ Tags: image editor, layers, brand, media library, accessibility
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.0.2
+Stable tag: 1.0.3
 License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -54,6 +54,7 @@ Outbound requests happen only when you configure and trigger one of the actions 
 3. Brand Lock checks every text layer against WCAG 2.2 AA and reports the contrast ratio.
 4. The proof view records operations, contrast results, and the SHA-256 of the exported image.
 5. The edit graph keeps approved masters, compares revisions, and branches a new document.
+6. The "Get NV oOS Complete" upsell card on the settings screen — the vendor checkout is optional; the plugin is complete without it.
 
 == Installation ==
 
@@ -98,6 +99,10 @@ When a recipe produced or edited a layer, the export records IPTC 2025.1 AI fiel
 
 == Changelog ==
 
+= 1.0.3 =
+* New: optional NV oOS Complete purchase card on a new Media Studio settings page (vendor checkout API; no Stripe keys ship in the plugin).
+* New: standalone MCP endpoint (`/mcp`) with read-only health, AI-capabilities, presets and models tools, plus `/.well-known/mcp` discovery documents.
+
 = 1.0.2 =
 * Security: canvas export now authorizes reference attachments before hashing them into the composite manifest.
 * Security: the output pipeline saves derived images under a unique filename and never overwrites an existing file.
@@ -120,6 +125,9 @@ When a recipe produced or edited a layer, the export records IPTC 2025.1 AI fiel
 * Privacy: no remote scripts or SDKs; AI alt text is opt-in and documented under External services.
 
 == Upgrade Notice ==
+
+= 1.0.3 =
+Adds an optional NV oOS Complete purchase card and a read-only MCP endpoint (/mcp). No configuration changes required.
 
 = 1.0.2 =
 Security hardening for derived image exports and canvas reference attachments.
@@ -145,6 +153,8 @@ Media Studio works offline for editing, masking, Brand Lock, export, and provena
 **5. Media you play back.** The media player renders the media URL you supply (for example an MP4, WebM, or HLS URL from your own site or CDN). Your visitor's browser fetches that URL directly from the host you named; the plugin does not contact that host itself. Third-party platform embeds (YouTube, Vimeo, and similar) are handled by WordPress' own embed blocks, not by this plugin.
 
 No other hosts are contacted.
+
+**6. NV oOS Complete purchase (optional, user-initiated).** An optional "Get NV oOS Complete" card is shown on the plugin's own settings page while the Complete bundle is not active. This flow runs only after an explicit click: the vendor checkout API (`https://nvdigitalsolutions.com/wp-json/nvoos-checkout/v1`) receives the product id, site URL and addon version, and — after payment — the Stripe payment-intent id, buyer email/country and Terms-of-Service consent timestamp; `https://js.stripe.com/v3/` loads in the browser on demand when the purchase modal opens; after a successful purchase the NV oOS Complete ZIP is downloaded from the signed vendor URL (falling back to `github.com` releases). The free plugin is complete without any purchase. Terms: https://nvdigitalsolutions.com/terms-of-service — Refund policy: https://nvdigitalsolutions.com/refund-policy.
 
 == Source code ==
 

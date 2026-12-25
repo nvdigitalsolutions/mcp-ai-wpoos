@@ -135,6 +135,110 @@ final class RemoteSiteTypes
                 ],
             ],
         ],
+        'whatsapp' => [
+            'id' => 'whatsapp',
+            'label' => 'WhatsApp',
+            'category' => 'Messaging',
+            'help' => 'Connect to the WhatsApp Cloud API (Meta). Send and receive messages through a WhatsApp Business phone number.',
+            'fields' => [
+                [
+                    'key' => 'phone_number_id',
+                    'label' => 'Phone number ID',
+                    'required' => true,
+                    'placeholder' => '123456789012345',
+                    'help' => 'The WhatsApp Business phone number ID from the Meta app dashboard.',
+                ],
+                [
+                    'key' => 'display_phone_number',
+                    'label' => 'Display phone number',
+                    'placeholder' => '+1 555 000 1234',
+                    'help' => 'Optional. Shown in the console for this connection.',
+                ],
+                [
+                    'key' => 'business_account_id',
+                    'label' => 'Business account ID',
+                    'help' => 'Optional. The WhatsApp Business Account (WABA) ID.',
+                ],
+                [
+                    'key' => 'graph_api_version',
+                    'label' => 'Graph API version',
+                    'placeholder' => 'v21.0',
+                    'help' => 'Optional. Defaults to v21.0 when blank.',
+                ],
+                [
+                    'key' => 'access_token',
+                    'label' => 'Access token',
+                    'secret' => true,
+                    'required' => true,
+                    'help' => 'A System User or User access token with the whatsapp_business_messaging scope — not an App Access Token.',
+                ],
+                [
+                    'key' => 'webhook_secret',
+                    'label' => 'Webhook secret',
+                    'secret' => true,
+                    'help' => 'Optional. The Meta app secret used to validate the X-Hub-Signature-256 on inbound webhooks.',
+                ],
+                [
+                    'key' => 'verify_token',
+                    'label' => 'Verify token',
+                    'secret' => true,
+                    'help' => 'Optional. The token Meta echoes back during webhook verification.',
+                ],
+            ],
+        ],
+        'brevo' => [
+            'id' => 'brevo',
+            'label' => 'Brevo',
+            'category' => 'Email',
+            'help' => 'Send transactional email through the Brevo (formerly Sendinblue) API.',
+            'fields' => [
+                [
+                    'key' => 'api_key',
+                    'label' => 'API key',
+                    'secret' => true,
+                    'required' => true,
+                    'help' => 'Brevo → SMTP & API → API Keys. Sent as the api-key header.',
+                ],
+                [
+                    'key' => 'from_email',
+                    'label' => 'Default from address',
+                    'placeholder' => 'game@example.com',
+                    'help' => 'Optional. Fallback sender when a message does not specify one.',
+                ],
+                [
+                    'key' => 'from_name',
+                    'label' => 'Default from name',
+                    'help' => 'Optional. Display name for the fallback sender.',
+                ],
+            ],
+        ],
+        'notify_lk' => [
+            'id' => 'notify_lk',
+            'label' => 'notify.lk',
+            'category' => 'SMS',
+            'help' => 'Send SMS through the notify.lk gateway (Sri Lanka).',
+            'fields' => [
+                [
+                    'key' => 'user_id',
+                    'label' => 'User ID',
+                    'required' => true,
+                    'help' => 'Your notify.lk user ID from the settings page.',
+                ],
+                [
+                    'key' => 'api_key',
+                    'label' => 'API key',
+                    'secret' => true,
+                    'required' => true,
+                    'help' => 'Your notify.lk API key from the settings page.',
+                ],
+                [
+                    'key' => 'sender_id',
+                    'label' => 'Sender ID',
+                    'required' => true,
+                    'help' => 'Your approved sender ID (case-sensitive). NotifyDEMO works for testing.',
+                ],
+            ],
+        ],
     ];
 
     /**

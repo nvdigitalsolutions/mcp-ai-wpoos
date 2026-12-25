@@ -1,0 +1,85 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview Section landing pages 2+ — `/section/<slug>/page/N/`
+ * (Proposal 227 §B). Page 1 is `section/[section].astro`; this route builds
+ * every later page so the whole archive is crawlable (path-based paging, each
+ * page self-canonical) — the design's `?page=N` is the SPA's client pager and
+ * is not a crawlable URL.
+ */
+import Base from '../../../../layouts/Base.astro';
+import PageHeader from '../../../../components/PageHeader.astro';
+import PageToolbar from '../../../../components/PageToolbar.astro';
+import SectionFeed from '../../../../components/SectionFeed.astro';
+import StoryGrid from '../../../../components/StoryGrid.astro';
+import Pagination from '../../../../components/Pagination.astro';
+import manifest from '../../../../../nvoos.json';
+import { getCollection } from 'astro:content';
+import { jsonLdFor, renderJsonLd } from '../../../../lib/seo.ts';
+import { buildGraph, homeCrumb } from '../../../../lib/seo-graph.ts';
+import { SECTION_PAGE_SIZE, sectionPagePath } from '../../../../lib/section-paths.ts';
+import { paginate } from '../../../../lib/pagination.ts';
+
+interface SectionLanding {
+	slug: string;
+	category: string;
+	title?: string;
+	description?: string;
+}
+
+export async function getStaticPaths() {
+	const declared = ((manifest as { sections?: SectionLanding[] }).sections ?? []).filter(
+		(section) => section && section.slug && section.category
+	);
+	const posts = await getCollection('posts');
+	return declared.flatMap((section) => {
+		const matched = posts
+			.filter((post) => (post.data.categories ?? []).includes(section.category))
+			.sort((a, b) => (b.data.date ?? '').localeCompare(a.data.date ?? ''));
+		const totalPages = paginate(matched, SECTION_PAGE_SIZE).length;
+		const paths = [];
+		for (let page = 2; page <= totalPages; page += 1) {
+			paths.push({
+				params: { section: section.slug, page: String(page) },
+				props: { section, page, totalPages },
+			});
+		}
+		return paths;
+	});
+}
+
+const { section, page, totalPages } = Astro.props as {
+	section: SectionLanding;
+	page: number;
+	totalPages: number;
+};
+const posts = (await getCollection('posts'))
+	.filter((post) => (post.data.categories ?? []).includes(section.category))
+	.sort((a, b) => (b.data.date ?? '').localeCompare(a.data.date ?? ''));
+const current = paginate(posts, SECTION_PAGE_SIZE)[page - 1] ?? [];
+const baseTitle =
+	section.title ?? section.slug.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+const title = `${baseTitle} (page ${page})`;
+const pageUrl = Astro.site ? new URL(sectionPagePath(section.slug, page), Astro.site).href : undefined;
+const description =
+	section.description ?? `Posts in the ${baseTitle} section of ${manifest.name ?? 'this site'}.`;
+const jsonLd = buildGraph(
+	Astro.site,
+	jsonLdFor('WebPage', { url: pageUrl, title, description }),
+	[ ...homeCrumb(Astro.site), ...(pageUrl ? [ { name: title, url: pageUrl } ] : []) ]
+);
+const hrefFor = (target: number) => sectionPagePath(section.slug, target);
+---
+
+<Base title={title} description={description} canonical={pageUrl}>
+	<article class="section-landing">
+		<PageHeader eyebrow="Collection" title={baseTitle} lede={section.description}>
+			<PageToolbar slot="toolbar" count={posts.length} page={page} totalPages={totalPages} />
+		</PageHeader>
+		<SectionFeed title={baseTitle}>
+			<StoryGrid posts={current as any} heading={true} />
+		</SectionFeed>
+		<Pagination page={page} totalPages={totalPages} hrefFor={hrefFor} />
+	</article>
+	<script type="application/ld+json" set:html={renderJsonLd(jsonLd)} />
+</Base>

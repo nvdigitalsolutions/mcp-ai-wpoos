@@ -24,6 +24,7 @@ require_once WP_MCP_AI_PRO_PATH . 'includes/class-wp-mcp-ai-architectural-projec
 require_once WP_MCP_AI_PRO_PATH . 'includes/class-wp-mcp-ai-architectural-drawing-cpt.php';
 require_once WP_MCP_AI_PRO_PATH . 'includes/class-wp-mcp-ai-architectural-specification-cpt.php';
 require_once WP_MCP_AI_PRO_PATH . 'includes/class-wp-mcp-ai-architectural-precedent-cpt.php';
+require_once WP_MCP_AI_PRO_PATH . 'includes/class-wp-mcp-ai-architectural-3d-cpts.php';
 
 // Register architectural meta fields with JetEngine for listing/discovery.
 if ( function_exists( 'jet_engine' ) && class_exists( 'WP_MCP_AI_JetEngine_Meta_Helper' ) ) {
@@ -37,6 +38,7 @@ WP_MCP_AI_Architectural_Project_CPT::init();
 WP_MCP_AI_Architectural_Drawing_CPT::init();
 WP_MCP_AI_Architectural_Specification_CPT::init();
 WP_MCP_AI_Architectural_Precedent_CPT::init();
+WP_MCP_AI_Architectural_3D_CPTs::init();
 
 // Load Research & Add and Settings pages for admin.
 if ( is_admin() ) {
@@ -182,6 +184,9 @@ function wp_mcp_ai_load_architectural_design_tools() {
 	require_once $tools_dir . 'precedents/class-wp-mcp-ai-tool-manage-architectural-precedents.php';
 	require_once $tools_dir . 'precedents/class-wp-mcp-ai-tool-search-architectural-precedents.php';
 
+	// Phase 233 Track A — 3D/BIM module (Blender bridge + pure-PHP fallback).
+	require_once $tools_dir . 'bim-3d/init.php';
+
 	// Register all tools with the tool registry.
 	$registry = wp_mcp_ai_get_tool_registry();
 
@@ -249,6 +254,16 @@ function wp_mcp_ai_load_architectural_design_tools() {
 			// Phase E — Precedent library + semantic search.
 			'WP_MCP_AI_Tool_Manage_Architectural_Precedents',
 			'WP_MCP_AI_Tool_Search_Architectural_Precedents',
+
+			// Phase 233 Track A — 3D/BIM module.
+			'WP_MCP_AI_Tool_Arch_Create_Scene_From_Floor_Plan',
+			'WP_MCP_AI_Tool_Arch_Export_Gltf',
+			'WP_MCP_AI_Tool_Arch_Render_Architectural_Still',
+			'WP_MCP_AI_Tool_Arch_Render_Panorama',
+			'WP_MCP_AI_Tool_Arch_Render_Walkthrough_Frames',
+			'WP_MCP_AI_Tool_Arch_Extract_Scene_Quantities',
+			'WP_MCP_AI_Tool_Arch_Check_Render_Job',
+			'WP_MCP_AI_Tool_Arch_Cancel_Render_Job',
 		);
 
 		foreach ( $tool_classes as $tool_class ) {

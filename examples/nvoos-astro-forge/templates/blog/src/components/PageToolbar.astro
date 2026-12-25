@@ -1,0 +1,50 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The page toolbar — the design's count/status line for a
+ * paginated archive (Proposal 227 §B).
+ *
+ * The design renders `<p class="page-toolbar">537 stories · page 1 of 45</p>`
+ * on `/latest`, `/section/*` and `/category/*`. It is a STATUS LINE, not a
+ * chip nav: a plain `<p>` (no landmark), placed in the `PageHeader` toolbar
+ * slot. Server-rendered, deterministic (explicit en-US locale), no JS.
+ */
+import { countLine } from '../lib/pagination.ts';
+
+interface Props {
+	/** Total stories in the archive (all pages). */
+	count: number;
+	/** 1-based current page. */
+	page: number;
+	/** Total pages (>= 1). */
+	totalPages: number;
+	/** The noun after the number ("stories" for editorial archives). */
+	noun?: string;
+	/**
+	 * Show the design's sort <select> beside the count (Proposal 229 §8.23).
+	 * The design's archive toolbar is the count line + a "Newest first / Oldest
+	 * first" select in a `.select-wrap`. The select reorders the server-rendered
+	 * story grid client-side by each card's `data-date` (no query string, no
+	 * re-fetch) — the same approach the section page's own-stories sort takes.
+	 */
+	sort?: boolean;
+}
+
+const { count, page, totalPages, noun = 'stories', sort = false } = Astro.props;
+---
+
+{ sort ? (
+	<div class="page-toolbar">
+		<span data-testid="list-count">{ countLine( count, page, totalPages, noun ) }</span>
+		<label class="select-wrap">
+			<span class="visually-hidden">Sort stories</span>
+			<select data-archive-sort data-testid="list-sort">
+				<option value="latest">Newest first</option>
+				<option value="oldest">Oldest first</option>
+			</select>
+			<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m7 10 5 5 5-5"></path></svg>
+		</label>
+	</div>
+) : (
+	<p class="page-toolbar">{ countLine( count, page, totalPages, noun ) }</p>
+) }

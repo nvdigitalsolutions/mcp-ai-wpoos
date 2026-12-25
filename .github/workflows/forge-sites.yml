@@ -44,6 +44,10 @@ on:
         required: false
         type: boolean
         default: false
+      ref:
+        description: 'Ref to build from (default: the repository default branch). Dispatch alpha-working here when sites/*.json does not exist on main yet'
+        required: false
+        type: string
   repository_dispatch:
     types: [ nvoos-forge-content-changed ]
 
@@ -71,6 +75,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # A dispatch may target a ref whose sites/*.json is not on the default
+          # branch yet (alpha-working); pushes check out their own ref.
+          ref: ${{ github.event.inputs.ref || '' }}
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -255,7 +263,7 @@ jobs:
               if node -e "require('playwright').chromium.launch().then((b)=>b.close()).then(()=>process.exit(0)).catch(()=>process.exit(1))" 2>/dev/null; then
                 node scripts/forge.mjs compose "sites/$name.json" --target "$target" --rendered \
                   2>&1 | tee "$FORGE_WORK/$name.rendered.txt" \
-                  || echo "::warning title=Forge rendered::$name found element-surface contrast failures (see above)"
+                  || echo "::warning title=Forge rendered::$name compose reported composition/render errors (render.contrast, dead assets, etc. — see above)"
                 if [ -n "${GITHUB_STEP_SUMMARY:-}" ] && [ -f "$FORGE_WORK/$name.rendered.txt" ]; then
                   {
                     echo "### Rendered — $name"

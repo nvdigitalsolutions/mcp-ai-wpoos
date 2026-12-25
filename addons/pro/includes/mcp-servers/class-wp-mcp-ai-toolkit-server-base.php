@@ -56,6 +56,8 @@ abstract class WP_MCP_AI_Toolkit_Server_Base implements WP_MCP_AI_Toolkit_Server
 			'requests_per_minute' => 0,
 			'max_payload_bytes'   => 0,
 			'max_iterations'      => 0,
+			// Proposal 233 (A2-01) — opt-in named tool groups (default: none).
+			'tool_groups'         => array( 'enabled' => array() ),
 		);
 		if ( ! is_array( $option ) ) {
 			$option = array();
@@ -84,6 +86,11 @@ abstract class WP_MCP_AI_Toolkit_Server_Base implements WP_MCP_AI_Toolkit_Server
 			'requests_per_minute' => isset( $config['requests_per_minute'] ) ? max( 0, (int) $config['requests_per_minute'] ) : 0,
 			'max_payload_bytes'   => isset( $config['max_payload_bytes'] ) ? max( 0, (int) $config['max_payload_bytes'] ) : 0,
 			'max_iterations'      => isset( $config['max_iterations'] ) ? max( 0, (int) $config['max_iterations'] ) : 0,
+			'tool_groups'         => array(
+				'enabled' => isset( $config['tool_groups']['enabled'] ) && is_array( $config['tool_groups']['enabled'] )
+					? array_values( array_unique( array_map( 'sanitize_key', $config['tool_groups']['enabled'] ) ) )
+					: array(),
+			),
 		);
 		return update_option( self::OPTION_PREFIX . $this->get_slug(), $sanitized );
 	}

@@ -13,7 +13,7 @@ import sanitizeHtmlLib from 'sanitize-html';
 import { readableInk } from './contrast.ts';
 
 /** Bump on every allowlist/behaviour change. Generated projects carry this. */
-export const SANITIZE_VERSION = 7;
+export const SANITIZE_VERSION = 8;
 
 /** The default sanitize-html options — Gutenberg output minus scripts/events. */
 /**
@@ -450,6 +450,32 @@ const transformTags: sanitizeHtmlLib.IOptions['transformTags'] = {
 	},
 };
 
+export interface SanitizeA11yOptions {
+	/**
+	 * Give an image that carried NO `alt` attribute an explicit empty one
+	 * (`alt=""`, decorative). WCAG 1.1.1 / HTML-validate H37: an undescribed
+	 * image must not omit `alt`; an empty value is the correct marking where
+	 * no description exists. An existing `alt` (including `alt=""`) is left
+	 * alone. Default on: the attribute cannot change layout, only semantics.
+	 */
+	imgAlt?: boolean;
+	/**
+	 * Normalise the body's heading levels so the outline descends one level at
+	 * a time (WCAG 1.3.1). WordPress bodies routinely start at `h3`/`h4` under
+	 * the template's `<h1>` title, which is a heading-order skip.
+	 *
+	 * The shift is UNIFORM over the body: its shallowest heading becomes `h2`
+	 * (the page already has an `h1`), sibling levels keep their relative
+	 * relationship, and a residual internal skip is clamped down one level.
+	 *
+	 * Opt-in: renumbering changes the `hN` element, so a design-rebuild site
+	 * whose measured band facts are keyed on `[data-section-id] h3` can see the
+	 * measured box stop matching. Only a site that renders prose bodies (not
+	 * measured bands) should turn this on.
+	 */
+	headingLevels?: boolean;
+}
+
 /** Options for {@link sanitizeHtml}. */
 export interface SanitizeOptions {
 	/**
@@ -460,6 +486,8 @@ export interface SanitizeOptions {
 	 * scheme count as one origin.
 	 */
 	internalOrigins?: string[];
+	/** Content accessibility normalisations (see {@link SanitizeA11yOptions}). */
+	a11y?: SanitizeA11yOptions;
 }
 
 /** Compare hosts without the `www.` prefix, so apex and `www` are one origin. */
@@ -500,26 +528,81 @@ export function relativizeInternalUrl(href: string, origins: string[]): string |
 }
 
 /**
- * `transformTags` plus the internal-origin rewrite. sanitize-html replaces the
- * transform map wholesale for a call, so the default map is spread in here
- * rather than merged by the library.
+ * Give every `<img>` that carried NO `alt` attribute an explicit empty one
+ * (decorative). No layout impact; WCAG 1.1.1 wants the attribute present.
  */
-function transformTagsFor(origins: string[]): sanitizeHtmlLib.IOptions['transformTags'] {
-	if (origins.length === 0) {
-		return transformTags;
+function addMissingAlt( attribs: { [ key: string ]: string } ): { [ key: string ]: string } {
+	if ( attribs.alt === undefined ) {
+		attribs.alt = '';
 	}
-	return {
-		...transformTags,
-		a: (_tagName: string, attribs: { [key: string]: string }) => {
-			if (typeof attribs.href === 'string') {
-				const internal = relativizeInternalUrl(attribs.href, origins);
-				if (internal !== null) {
-					attribs.href = internal;
-				}
-			}
-			return linkAttribs(attribs);
-		},
+	return attribs;
+}
+
+/**
+ * Build the heading-level transform (WCAG 1.3.1) over a body.
+ *
+ * The pre-scan computes ONE uniform shift so the body's shallowest heading
+ * becomes `h2` (the page already renders an `<h1>` before the body). That
+ * keeps sibling relationships intact — two `<h3>`s stay siblings — unlike a
+ * naive per-tag "never skip" renumber, which would make the second a child
+ * of the first. A body that also skipped INTERNALLY is then clamped down to
+ * one level below the previous heading.
+ */
+function headingLevelTransforms( html: string ): sanitizeHtmlLib.IOptions[ 'transformTags' ] {
+	const levels = [ ...html.matchAll( /<h([1-6])\b/gi ) ].map( ( match ) => Number( match[ 1 ] ) );
+	if ( levels.length === 0 ) {
+		return {};
+	}
+	const shift = 2 - Math.min( ...levels );
+	let lastLevel = 1;
+	const transform = ( tagName: string, attribs: { [ key: string ]: string } ) => {
+		const original = Number( tagName.slice( 1 ) );
+		let level = Math.min( 6, Math.max( 2, original + shift ) );
+		if ( level > lastLevel + 1 ) {
+			level = lastLevel + 1;
+		}
+		lastLevel = level;
+		return { tagName: `h${ level }`, attribs };
 	};
+	return {
+		h1: transform,
+		h2: transform,
+		h3: transform,
+		h4: transform,
+		h5: transform,
+		h6: transform,
+	};
+}
+
+/**
+ * `transformTags` plus the internal-origin rewrite plus the content a11y
+ * normalisations. sanitize-html replaces the transform map wholesale for a
+ * call, so the default map is spread in here rather than merged by the
+ * library.
+ */
+function transformTagsFor( origins: string[], html: string, a11y: SanitizeA11yOptions = {} ): sanitizeHtmlLib.IOptions['transformTags'] {
+	let map: NonNullable< sanitizeHtmlLib.IOptions['transformTags'] > = { ...transformTags };
+	if ( origins.length > 0 ) {
+		map = {
+			...map,
+			a: (_tagName: string, attribs: { [key: string]: string }) => {
+				if (typeof attribs.href === 'string') {
+					const internal = relativizeInternalUrl(attribs.href, origins);
+					if (internal !== null) {
+						attribs.href = internal;
+					}
+				}
+				return linkAttribs(attribs);
+			},
+		};
+	}
+	if ( a11y.imgAlt !== false ) {
+		map = { ...map, img: ( tagName: string, attribs: { [ key: string ]: string } ) => ( { tagName, attribs: addMissingAlt( attribs ) } ) };
+	}
+	if ( a11y.headingLevels === true ) {
+		map = { ...map, ...headingLevelTransforms( html ) };
+	}
+	return map;
 }
 
 /** Sanitize rendered WordPress HTML for `set:html` (allowlist, versioned). */
@@ -529,6 +612,6 @@ export function sanitizeHtml(html: string, options: SanitizeOptions = {}): strin
 	}
 	return sanitizeHtmlLib(html, {
 		...SANITIZE_OPTIONS,
-		transformTags: transformTagsFor(options.internalOrigins ?? []),
+		transformTags: transformTagsFor(options.internalOrigins ?? [], html, options.a11y),
 	});
 }

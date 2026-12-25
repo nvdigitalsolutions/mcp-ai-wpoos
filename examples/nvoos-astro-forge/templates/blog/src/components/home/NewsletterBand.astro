@@ -1,0 +1,122 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The home's newsletter band (Proposal 226 parity, 229 §4.5 —
+ * the design's `newsletter` band: "The week's news, curated." + digest preview
+ * + inline sign-up form).
+ *
+ * Layout (the design's): a two-column band — the LEFT column carries the
+ * eyebrow, heading, lede and the digest preview (an island over the wire feed
+ * seam `/api/feed/<name>`); the RIGHT column carries the sign-up form (email +
+ * "Count me in +" + consent + preview note).
+ *
+ * The digest is progressive: the band renders its copy server-side; the
+ * island fills the ordered list from the live feed. No feed → heading + copy.
+ */
+interface Props {
+	title?: string;
+	eyebrow?: string;
+	description?: string;
+	/** The feed name whose items become the digest preview. */
+	feed?: string;
+	/** How many digest items. */
+	limit?: number;
+	/** Where the privacy link points. */
+	privacyHref?: string;
+}
+
+const {
+	title = 'The week’s news, curated.',
+	eyebrow = 'The NUGL Brief · A curated news digest',
+	description = 'One short read on the headlines that matter across cannabis, markets, digital assets, AI and psychedelics. Hand-picked from the NUGL.ai wire, with links to the original reporting.',
+	feed,
+	limit = 5,
+	privacyHref = '/privacy-policy/',
+} = Astro.props;
+---
+
+<section class="newsletter-band" aria-labelledby="newsletter-heading">
+	<div class="newsletter-band__main">
+		<div class="newsletter-band__intro">
+			<span class="eyebrow">{ eyebrow }</span>
+			<h2 id="newsletter-heading" class="newsletter-band__title">{ title.split(', ').length > 1 ? <>{ title.split(', ')[0] },<br />{ title.split(', ').slice(1).join(', ') }</> : title }</h2>
+			<p class="newsletter-band__lede">{ description }</p>
+		</div>
+		<div class="digest" data-digest-feed={ feed ? feed : undefined } data-digest-limit={ limit }>
+			<div class="digest__head">
+				<strong>Digest preview</strong>
+				<span>Built from this week’s NUGL.ai wire</span>
+			</div>
+			<ol class="digest__list" data-digest-items></ol>
+			{ feed && (
+				<script is:inline define:vars={{ feed, limit }}>
+					(function () {
+						const root = document.querySelector( `.digest[data-digest-feed="${ CSS.escape( feed ) }"]` );
+						if ( ! root ) return;
+						const list = root.querySelector( '[data-digest-items]' );
+						if ( ! list ) return;
+						const esc = ( v ) => String( v == null ? '' : v ).replace( /[&<>"']/g, ( c ) => (
+							{ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ c ]
+						) );
+						fetch( '/api/feed/' + encodeURIComponent( feed ) )
+							.then( ( r ) => ( r.ok ? r.json() : null ) )
+							.then( ( data ) => {
+								const items = ( data && ( data.items || data ) ) || [];
+								const slice = Array.isArray( items ) ? items.slice( 0, Number( limit ) || 5 ) : [];
+								const labels = { market: 'Markets', cannabis: 'Cannabis', crypto: 'Digital assets', ai: 'AI & tech', psychedelics: 'Psychedelics' };
+								const relative = ( iso ) => {
+									const t = Date.parse( iso || '' );
+									if ( ! t ) return '';
+									const mins = Math.round( ( Date.now() - t ) / 60000 );
+									if ( mins < 60 ) return Math.max( 1, mins ) + 'm ago';
+									if ( mins < 1440 ) return Math.round( mins / 60 ) + 'h ago';
+									return Math.round( mins / 1440 ) + 'd ago';
+								};
+								list.innerHTML = slice.map( ( item ) => {
+									const url = item.source_url || item.url || '#';
+									const raw = String( item.category || item.topic || 'Wire' ).toLowerCase();
+									const topic = labels[ raw ] || ( item.category || item.topic || 'Wire' );
+									const pub = item.publisher_name || item.publisher || '';
+									const when = relative( item.published_at );
+									return '<li><span class="digest-topic">' + esc( topic ) + '</span>'
+										+ '<a href="' + esc( url ) + '" target="_blank" rel="noopener noreferrer">' + esc( item.title || '' ) + '</a>'
+										+ '<small>' + esc( pub ) + ( when ? ' · ' + esc( when ) : '' ) + '</small></li>';
+								} ).join( '' );
+							} )
+							.catch( () => {} );
+					})();
+				</script>
+			) }
+		</div>
+	</div>
+	<div class="newsletter-band__aside">
+		<form class="newsletter-form" novalidate data-newsletter-form>
+			<label class="visually-hidden" for="nl-inline-email">Your email address</label>
+			<input id="nl-inline-email" placeholder="Your email address" autocomplete="email" type="email" />
+			<button class="black-button" type="submit">Count me in <span class="plus">+</span></button>
+		</form>
+		<label class="consent-row">
+			<input type="checkbox" />
+			<span>I’d like to receive the NUGL Brief. I can unsubscribe at any time. See our <a href={ privacyHref }>privacy policy</a>.</span>
+		</label>
+		<p class="newsletter-band__note">
+			The Brief hasn’t launched yet and no emails are being sent. Sign up now and we’ll confirm
+			your address by email when the first digest is ready.
+		</p>
+		<button class="newsletter-sample" type="button" data-newsletter-sample>
+			<span>What’s inside the digest</span>
+			<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="1" /><path d="m3 6 9 7 9-7" /></svg>
+		</button>
+	</div>
+	<script is:inline>
+		(() => {
+			const form = document.querySelector('[data-newsletter-form]');
+			if (!form) return;
+			form.addEventListener('submit', (event) => {
+				event.preventDefault();
+				const note = form.parentElement?.querySelector('.newsletter-band__note');
+				if (note) note.textContent = 'Thanks — the Brief is not sending yet. We’ll be in touch.';
+			});
+		})();
+	</script>
+</section>

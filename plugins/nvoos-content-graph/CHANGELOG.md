@@ -1,5 +1,12 @@
 # NV oOS Content Graph — Changelog
 
+## 1.1.0 — 2026-12-25
+
+### Added — standalone MCP server (Proposal 232)
+
+- **MCP endpoint** — `/mcp` exposes the 10 read-only graph tools (graph_stats, query_graph, get_node, get_neighbors, get_community, god_nodes, shortest_path, content_gaps, retrieve_context, list_remote_sources) over JSON-RPC 2.0, plus `/.well-known/mcp` discovery documents.
+- Toggle on the General settings tab (`mcp_enabled`, default on).
+
 ## 1.0.14 — 2026-12-24
 
 ### Added — "continuous lens" exploration (Proposal 231, Track A)

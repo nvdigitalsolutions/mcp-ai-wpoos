@@ -1,0 +1,80 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The NUGL designed footer (Proposal 229 §4.9) — the design's
+ * site footer, rebuilt as one component:
+ *
+ *   .wrap.footer-main   — a four-column grid (1.35fr 1fr 1fr 1fr, 40px gap,
+ *                         ink top rule, 48/40 padding): the NUGL® logo + the
+ *                         "Rooted in cannabis. / Connected to what's next."
+ *                         tagline, then Explore, The NUGL world, Stay connected.
+ *   .wrap.footer-bottom — the legal row (line top rule, 10px muted, space-
+ *                         between): copyright, the 18+/21+ note, the addresses,
+ *                         and the footer-legal link group.
+ *
+ * It renders INSTEAD of the generic template footer for the designed home
+ * (`home.layout === 'nugl-wire'), the same switch the masthead uses.
+ */
+const year = new Date().getFullYear();
+const explore = [
+	{ label: 'Business & policy', href: '/section/business/' },
+	{ label: 'Culture & community', href: '/section/culture/' },
+	{ label: 'Wellness & science', href: '/section/wellness/' },
+	{ label: 'Grow & learn', href: '/section/grow/' },
+	{ label: 'All stories', href: '/latest/' },
+];
+const world = [
+	{ label: 'NUGL.ai intelligence', href: 'https://nugl.ai/news', external: true },
+	{ label: 'Shop the collection', href: 'https://shop.nugl.com', external: true },
+	{ label: 'Investor relations', href: 'https://nugl.ai/investors', external: true },
+	{ label: 'Partner with NUGL', href: '/advertise/' },
+];
+const connected = [
+	{ label: 'Instagram', href: 'https://www.instagram.com/nuglofficial/', external: true },
+	{ label: 'Facebook', href: 'https://www.facebook.com/nuglmedia', external: true },
+	{ label: 'Contact us', href: 'mailto:info@nugl.com' },
+	{ label: 'About this site', href: '/about/' },
+];
+const legal = [
+	{ label: 'Terms of Service', href: '/terms-of-use/' },
+	{ label: 'Privacy Policy', href: '/privacy-policy/' },
+	{ label: 'Cookie Policy', href: '/cookie-policy/' },
+];
+---
+
+<footer class="site-footer nugl-footer" aria-label="Site footer">
+	<div class="wrap footer-main">
+		<div>
+			<a class="footer-logo" href="/">NUGL<span>®</span></a>
+			<p>Rooted in cannabis.<br>Connected to what’s next.</p>
+		</div>
+		<div class="footer-col">
+			<span class="eyebrow">Explore</span>
+			{explore.map((link) => (
+				<a href={link.href}>{link.label}</a>
+			))}
+		</div>
+		<div class="footer-col">
+			<span class="eyebrow">The NUGL world</span>
+			{world.map((link) => (
+				<a href={link.href} {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{link.label}</a>
+			))}
+		</div>
+		<div class="footer-col">
+			<span class="eyebrow">Stay connected</span>
+			{connected.map((link) => (
+				<a href={link.href} {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{link.label}</a>
+			))}
+		</div>
+	</div>
+	<div class="wrap footer-bottom">
+		<span class="footer-copyright">© {year} NUGL, all rights reserved. No copying or scraping of NUGL content, code or data without written permission.</span>
+		<span class="footer-age-note">For educational and informational purposes only. Must be 18+ (21+ in certain jurisdictions).</span>
+		<span class="footer-addresses">NUGL, Inc. (USA), 13771 Roswell Ave Suite F, Chino, CA 91701 · NUGL Inc. (Caribbean), 82 Lady Musgrave Road, Kingston 6, Jamaica</span>
+		<span class="footer-legal">
+			{legal.map((link) => (
+				<a href={link.href}>{link.label}</a>
+			))}
+		</span>
+	</div>
+</footer>

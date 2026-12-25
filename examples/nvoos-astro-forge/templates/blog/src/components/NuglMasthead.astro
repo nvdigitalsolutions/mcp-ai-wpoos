@@ -1,0 +1,189 @@
+---
+// SPDX-License-Identifier: MIT
+import manifest from '../../nvoos.json';
+/**
+ * @fileoverview The NUGL designed-home masthead (Proposal 229 §4.2) — the
+ * design's three-row header, rebuilt as one component:
+ *
+ *   1. `.utility`    — the dark strip (35px): "INDEPENDENT MINDS. EMERGING
+ *                      WORLDS." left, Investor relations · Kaya Herb House right.
+ *   2. `.masthead`   — the 157px brand row: the 125px NUGL® wordmark, the
+ *                      two-line tagline and the four action buttons (search,
+ *                      Saved, bag, The NUGL Brief).
+ *   3. `.nav-shell`  — the 60px nav row: The Edit · News ▾ · Business · Culture ·
+ *                      Wellness · Grow · Recipes · The Shop, with NUGL.ai News
+ *                      wire on the right.
+ *
+ * It renders INSTEAD of the generic template header for the designed home
+ * (`home.layout === 'nugl-wire'`): the generic header is a single row, and the
+ * source's header is a static three-row block — the transparent-header flag on
+ * the profile made the single row float over the cover (the nav collapsed and
+ * the masthead overlapped the hero).
+ *
+ * The action buttons carry `data-action`, which the shared `HeaderDialogs`
+ * script binds to the four dialogs (Base still renders it).
+ */
+interface Props {
+	/** The active nav item's href (the current page). */
+	active?: string;
+}
+
+const { active = '/' } = Astro.props;
+
+// The utility strip's links are profile chrome facts (they carry an external
+// brand origin the feed audit must know is a content link, not a feed read).
+type UtilityLink = { text?: string; href?: string };
+const utilityLinks: UtilityLink[] =
+	( ( manifest as { design?: { chrome?: { utilityLinks?: UtilityLink[] } } } ).design?.chrome?.utilityLinks ?? [] ).filter(
+		( link ) => Boolean( link?.text && link?.href )
+	);
+const stripDefaults: UtilityLink[] = [
+	{ text: 'Investor relations', href: 'https://nugl.ai/investors' },
+	{ text: 'Kaya Herb House', href: 'https://kayaherbhouse.com' },
+];
+const stripLinks = utilityLinks.length > 0 ? utilityLinks : stripDefaults;
+
+// The design's nav: a News disclosure (All news + the five topics) then the
+// five sections + The Shop.
+const newsTopics = [
+	{ label: 'All news', href: '/news/' },
+	{ label: 'Markets', href: '/news/?topic=market' },
+	{ label: 'Cannabis', href: '/news/?topic=cannabis' },
+	{ label: 'Digital assets', href: '/news/?topic=crypto' },
+	{ label: 'AI & tech', href: '/news/?topic=ai' },
+	{ label: 'Psychedelics', href: '/news/?topic=psychedelics' },
+];
+const sections = [
+	{ label: 'Business', href: '/section/business/' },
+	{ label: 'Culture', href: '/section/culture/' },
+	{ label: 'Wellness', href: '/section/wellness/' },
+	{ label: 'Grow', href: '/section/grow/' },
+	{ label: 'Recipes', href: '/section/recipes/' },
+	{ label: 'The Shop', href: '/shop/' },
+];
+const isActive = ( href: string ) => href === active || ( active !== '/' && href.startsWith( active ) );
+---
+
+<div class="utility">
+	<div class="wrap utility-inner">
+		<span>INDEPENDENT MINDS. EMERGING WORLDS.</span>
+		<div>
+			{ stripLinks.map( ( link, index ) => (
+				<>
+					{ index > 0 && <span class="utility-divider" aria-hidden="true"></span> }
+					<a href={ link.href } target="_blank" rel="noopener noreferrer">{ link.text }</a>
+				</>
+			) ) }
+		</div>
+	</div>
+</div>
+
+<header class="masthead wrap">
+	<a class="brand" href="/" aria-label="NUGL home">NUGL<span class="brand-mark" aria-hidden="true">®</span></a>
+	<div class="masthead-tagline brand-tagline">
+		Cannabis. Culture.<br /><strong>What’s next.</strong>
+	</div>
+	<div class="masthead-actions">
+		<button class="icon-button header-action" type="button" aria-label="Search NUGL" data-action="search">
+			<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="7.3" /><path d="m16.5 16.5 4.5 4.5" /></svg>
+		</button>
+		<button class="outline-button header-action" type="button" aria-label="Saved stories" data-action="saved">
+			<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 4h12v16l-6-4-6 4z" /></svg>
+			<span>Saved</span>
+		</button>
+		<button class="icon-button cart-button header-action" type="button" aria-label="Shopping bag" data-action="cart">
+			<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 8h12l-1 12H7z" /><path d="M9 8a3 3 0 0 1 6 0" /></svg>
+		</button>
+		<button class="black-button header-action" type="button" aria-label="The NUGL Brief" data-action="brief">
+			<span>The NUGL Brief</span>
+			<span class="plus" aria-hidden="true">+</span>
+		</button>
+	</div>
+</header>
+
+<div class="nav-shell">
+	<div class="wrap nav-inner">
+		<button class="menu-button icon-button" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="primary-nav" data-mobile-menu-toggle>
+			<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
+		</button>
+		<nav id="primary-nav" class="primary-nav site-nav" aria-label="Primary">
+			<a class:list={[ isActive( '/' ) && 'active' ]} aria-current={ isActive( '/' ) ? 'page' : undefined } href="/">The Edit</a>
+			<div class="news-menu">
+				<button class="news-menu-toggle" type="button" aria-expanded="false" aria-controls="news-menu-panel" data-news-menu-toggle>
+					News<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg>
+				</button>
+				<div class="news-menu-panel" id="news-menu-panel" hidden>
+					{ newsTopics.map( ( topic ) => (
+						<a href={ topic.href }>{ topic.label }</a>
+					) ) }
+				</div>
+			</div>
+			{ sections.map( ( section ) => (
+				<a class:list={[ isActive( section.href ) && 'active' ]} aria-current={ isActive( section.href ) ? 'page' : undefined } href={ section.href }>{ section.label }</a>
+			) ) }
+		</nav>
+		<div class="nav-end">
+			<a class="intelligence-link" href="/news/">
+				NUGL<span>.ai</span>
+				<span class="wire-nav-label">News wire</span>
+				<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 4h6v6M20 4 10 14M10 4H4v16h16v-6" /></svg>
+			</a>
+		</div>
+	</div>
+</div>
+
+<script is:inline>
+	(() => {
+		const toggle = document.querySelector('[data-news-menu-toggle]');
+		const panel = document.getElementById('news-menu-panel');
+		if (!toggle || !panel) return;
+		const setOpen = (open) => {
+			toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+			panel.hidden = !open;
+		};
+		toggle.addEventListener('click', (event) => {
+			event.stopPropagation();
+			setOpen(toggle.getAttribute('aria-expanded') !== 'true');
+		});
+		document.addEventListener('click', (event) => {
+			if (!panel.contains(event.target) && !toggle.contains(event.target)) setOpen(false);
+		});
+		document.addEventListener('keydown', (event) => {
+			if (event.key === 'Escape') {
+				setOpen(false);
+				toggle.focus();
+			}
+		});
+	})();
+</script>
+
+<script is:inline>
+	(() => {
+		const toggle = document.querySelector( '[data-mobile-menu-toggle]' );
+		const nav = document.getElementById( 'primary-nav' );
+		if ( ! toggle || ! nav ) return;
+		const setOpen = ( open ) => {
+			toggle.setAttribute( 'aria-expanded', open ? 'true' : 'false' );
+			toggle.setAttribute( 'aria-label', open ? 'Close navigation' : 'Open navigation' );
+			nav.classList.toggle( 'is-open', open );
+			if ( ! open ) {
+				const sub = nav.querySelector( '[data-news-menu-toggle]' );
+				if ( sub ) {
+					sub.setAttribute( 'aria-expanded', 'false' );
+					const panel = document.getElementById( 'news-menu-panel' );
+					if ( panel ) panel.hidden = true;
+				}
+			}
+		};
+		toggle.addEventListener( 'click', ( event ) => {
+			event.stopPropagation();
+			setOpen( toggle.getAttribute( 'aria-expanded' ) !== 'true' );
+		} );
+		document.addEventListener( 'keydown', ( event ) => {
+			if ( event.key === 'Escape' && nav.classList.contains( 'is-open' ) ) {
+				setOpen( false );
+				toggle.focus();
+			}
+		} );
+	})();
+</script>

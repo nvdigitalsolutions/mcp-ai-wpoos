@@ -13,6 +13,7 @@ import type { APIRoute, GetStaticPaths } from 'astro';
 import { getCollection } from 'astro:content';
 import manifest from '../../../nvoos.json';
 import { markdownFromHtml, markdownFromSource } from '../../forge/llms.ts';
+import { resolvePostRouteShape } from '../../lib/post-routes.ts';
 
 export const getStaticPaths: GetStaticPaths = async () => {
 	const pages = await getCollection('pages');
@@ -21,7 +22,7 @@ export const getStaticPaths: GetStaticPaths = async () => {
 	// `index.md`, which the static host answered with 403 (no index.html) — and a
 	// second URL for the same content (krishandramikasavethe.world, 2026-11-19).
 	// `[slug].astro` filters the same way for the HTML route.
-	return pages
+	const pagePaths = pages
 		.filter((page) => page.data.slug !== manifest.frontPage)
 		.map((page) => ({
 			params: { slug: page.data.slug },
@@ -29,6 +30,23 @@ export const getStaticPaths: GetStaticPaths = async () => {
 			// it is projected to markdown instead of shipped raw.
 			props: { body: page.rendered?.html, source: page.body },
 		}));
+
+	// A flat post profile (`routes.posts: "flat"`, Proposal 223 §8b.8) serves the
+	// post markdown at `/<slug>/index.md` too. The scaffold refuses a slug that
+	// collides with a page, so the two sets are disjoint.
+	const shape = resolvePostRouteShape((manifest as { routes?: { posts?: string } }).routes?.posts);
+	if (shape !== 'flat') {
+		return pagePaths;
+	}
+	const pageSlugs = new Set(pages.map((page) => page.data.slug));
+	const posts = (await getCollection('posts')).filter((post) => !pageSlugs.has(post.data.slug));
+	return [
+		...pagePaths,
+		...posts.map((post) => ({
+			params: { slug: post.data.slug },
+			props: { body: post.rendered?.html, source: post.body },
+		})),
+	];
 };
 
 export const GET: APIRoute = ({ props }) => {

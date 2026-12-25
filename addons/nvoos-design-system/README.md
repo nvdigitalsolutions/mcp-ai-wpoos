@@ -6,7 +6,7 @@ bridges the same tokens into the block editor's Global Styles, checks WCAG 2.2
 contrast, and can brand outgoing email with an accessible template.
 
 - **Slug:** `nvoos-design-system`
-- **Version:** 1.0.2
+- **Version:** 1.0.3
 - **Requires:** WordPress 6.0+, PHP 8.1+
 - **License:** GPLv3 or later
 - **Standalone:** no API keys, no external service, no theme dependency

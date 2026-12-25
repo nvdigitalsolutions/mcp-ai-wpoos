@@ -1,0 +1,19 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview `/tools/edible-dosage-calculator/` (Proposal 226 §1.3) — the
+ * design's interactive tool page. The calculator itself is the
+ * `EdibleDosageCalculator` island component.
+ */
+import Base from '../../layouts/Base.astro';
+import DosageCalculatorPage from '../../components/DosageCalculatorPage.astro';
+
+const title = 'Edible Dosage Calculator (THC + CBD)';
+const description =
+	"Estimate your edible's strength and find a cautious starting dose: homemade THC edible potency, a starting dose guide and CBD product strength.";
+const pageUrl = Astro.site ? new URL('/tools/edible-dosage-calculator/', Astro.site).href : undefined;
+---
+
+<Base title={title} description={description} canonical={pageUrl}>
+	<DosageCalculatorPage path="/tools/edible-dosage-calculator" />
+</Base>

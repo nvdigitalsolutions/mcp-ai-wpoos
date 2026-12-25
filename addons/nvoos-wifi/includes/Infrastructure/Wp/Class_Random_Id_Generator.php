@@ -4,7 +4,7 @@
  *
  * @package NvoosWifi
  * @since   0.1.0
- * @license GPL-3.0-or-later
+ * @license Proprietary
  */
 
 declare( strict_types=1 );

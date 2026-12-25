@@ -225,6 +225,22 @@ class NV_oOS_Design_System_Plugin {
 		// its tool-registration action (the addon itself stays standalone).
 		add_action( 'wp_mcp_ai_register_tools', array( __CLASS__, 'register_tools' ) );
 
+		// NV oOS Complete purchase flow (vendor checkout API; no Stripe keys
+		// ship in this plugin).
+		add_action(
+			'rest_api_init',
+			static function () {
+				if ( class_exists( 'NV_oOS_Design_System_Checkout_REST' ) ) {
+					NV_oOS_Design_System_Checkout_REST::register_routes();
+				}
+			}
+		);
+
+		// Standalone MCP endpoint (/mcp + /.well-known/mcp).
+		if ( class_exists( 'NV_oOS_Design_System_MCP_Routes' ) ) {
+			NV_oOS_Design_System_MCP_Routes::register();
+		}
+
 		// Activation / deactivation.
 		register_activation_hook( NVOOS_DESIGN_SYSTEM_FILE, array( __CLASS__, 'activate' ) );
 		register_deactivation_hook( NVOOS_DESIGN_SYSTEM_FILE, array( __CLASS__, 'deactivate' ) );
@@ -413,6 +429,86 @@ class NV_oOS_Design_System_Plugin {
 			array(),
 			NVOOS_DESIGN_SYSTEM_VERSION,
 			true
+		);
+
+		self::enqueue_checkout_assets();
+	}
+
+	/**
+	 * Enqueue the NV oOS Complete purchase modal on the settings screen.
+	 *
+	 * Stripe.js is NOT enqueued here — the checkout script injects
+	 * https://js.stripe.com/v3/ on demand when the user opens the modal, so
+	 * Stripe is never contacted by merely visiting the settings page.
+	 *
+	 * @since 1.0.3
+	 *
+	 * @return void
+	 */
+	private static function enqueue_checkout_assets() {
+		if ( ! class_exists( 'NV_oOS_Design_System_Checkout' ) ) {
+			return;
+		}
+
+		wp_enqueue_script(
+			'nvoos-nds-checkout',
+			NVOOS_DESIGN_SYSTEM_URL . 'assets/admin/nvoos-nds-checkout.js',
+			array(),
+			NVOOS_DESIGN_SYSTEM_VERSION,
+			true
+		);
+
+		wp_enqueue_style(
+			'nvoos-nds-checkout',
+			NVOOS_DESIGN_SYSTEM_URL . 'assets/admin/nvoos-nds-checkout.css',
+			array(),
+			NVOOS_DESIGN_SYSTEM_VERSION
+		);
+
+		wp_localize_script( 'nvoos-nds-checkout', 'NVOOS_NDS_CHECKOUT', self::checkout_script_config() );
+	}
+
+	/**
+	 * Build the checkout script configuration (localize payload).
+	 *
+	 * @since 1.0.3
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function checkout_script_config() {
+		return array(
+			'rest_url'          => esc_url_raw( rest_url( 'nvoos-design-system/v1' ) ),
+			'nonce'             => wp_create_nonce( 'wp_rest' ),
+			'price_label'       => NV_oOS_Design_System_Checkout::price_label(),
+			'fallback_url'      => esc_url_raw( NV_oOS_Design_System_Checkout::fallback_product_url() ),
+			'terms_url'         => esc_url_raw( NV_oOS_Design_System_Checkout::terms_url() ),
+			'refund_policy_url' => esc_url_raw( NV_oOS_Design_System_Checkout::refund_policy_url() ),
+			'roadmap_url'       => esc_url_raw( NV_oOS_Design_System_Checkout::roadmap_url() ),
+			'changelog_url'     => esc_url_raw( NV_oOS_Design_System_Checkout::changelog_url() ),
+			'base_version_url'  => esc_url_raw( NV_oOS_Design_System_Checkout::base_version_url() ),
+			'buyer_email'       => sanitize_email( (string) wp_get_current_user()->user_email ),
+			'eu_countries'      => NV_oOS_Design_System_Checkout::eu_country_codes(),
+			'i18n'              => array(
+				'title'              => __( 'Get NV oOS Complete', 'nvoos-design-system' ),
+				'pay'                => __( 'Pay', 'nvoos-design-system' ),
+				'cancel'             => __( 'Cancel', 'nvoos-design-system' ),
+				'close'              => __( 'Close', 'nvoos-design-system' ),
+				'secure_note'        => __( 'Payments are processed securely by Stripe. Your card never touches this server.', 'nvoos-design-system' ),
+				'generic_error'      => __( 'Something went wrong. Please try again.', 'nvoos-design-system' ),
+				'installing'         => __( 'Recording your license and installing NV oOS Complete…', 'nvoos-design-system' ),
+				'success_title'      => __( 'You’re all set!', 'nvoos-design-system' ),
+				'refresh'            => __( 'Reload page', 'nvoos-design-system' ),
+				'license_label'      => __( 'License key', 'nvoos-design-system' ),
+				'test_mode'          => __( 'Test mode — no real payment will be taken.', 'nvoos-design-system' ),
+				'terms_consent'      => __( 'I have read and agree to the Terms of Service and the Refund Policy, including the 30-day money-back guarantee.', 'nvoos-design-system' ),
+				'terms_required'     => __( 'Please agree to the Terms of Service and Refund Policy to continue.', 'nvoos-design-system' ),
+				'email_label'        => __( 'Email for receipt and refunds', 'nvoos-design-system' ),
+				'email_invalid'      => __( 'Please enter a valid email address for your receipt.', 'nvoos-design-system' ),
+				'payment_loading'    => __( 'Loading secure payment form…', 'nvoos-design-system' ),
+				'payment_processing' => __( 'Payment is still processing. Click Verify once it completes.', 'nvoos-design-system' ),
+				'verify'             => __( 'Verify', 'nvoos-design-system' ),
+				'download_zip'       => __( 'Download ZIP manually', 'nvoos-design-system' ),
+			),
 		);
 	}
 

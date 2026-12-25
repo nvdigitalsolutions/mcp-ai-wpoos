@@ -67,7 +67,11 @@ export function createWpFixtureData() {
 						'<ul><li>Lightweight</li><li>Midweight</li><li>Expedition</li></ul>',
 					].join(''),
 				},
-				_embedded: { 'wp:featuredmedia': [{ source_url: `${ORIGIN}/wp-content/uploads/featured.png` }] },
+				_embedded: {
+					'wp:featuredmedia': [{ source_url: `${ORIGIN}/wp-content/uploads/featured.png` }],
+					// Proposal 223 §8b.10 — the category term the section landing reads.
+					'wp:term': [[{ id: 9001, slug: 'grow', name: 'Grow', taxonomy: 'category' }]],
+				},
 			},
 			{
 				id: 2,
@@ -148,6 +152,10 @@ export function createWpFixtureData() {
 				// Rank Math-style SEO meta — the loader's primary path (106 §1.2).
 				rank_math_title: 'Studio Notes: The Autumn Palette — a curated journal',
 				rank_math_description: 'Moss, bark and bone: the autumn palette, curated by the studio.',
+				_embedded: {
+					// Proposal 223 §8b.10 — the section landing reads this category term.
+					'wp:term': [[{ id: 9002, slug: 'cooking', name: 'Cooking', taxonomy: 'category' }]],
+				},
 				content: {
 					rendered:
 						'<p>Moss, bark and bone.</p><iframe src="https://www.youtube-nocookie.com/embed/abc123" title="Palette film" width="560" height="315" frameborder="0" allowfullscreen></iframe>',
@@ -200,6 +208,27 @@ export function createWpFixtureData() {
 						'<div class="elementor-widget elementor-widget-image"><div class="elementor-widget-container"><img src="/wp-content/uploads/notes.png" alt="Field notes" /></div></div>',
 						'</div></div></div></div>',
 					].join( '' ),
+				},
+			},
+			{
+				// Proposal 229 §8.26 — a press-release post with a sponsored tag and a
+				// medical note: the designed article derives its label from the
+				// `press-release` category (isPressRelease), the `sponsored` tag
+				// (isSponsored) and renders the note when source meta carries it.
+				id: 13,
+				date_gmt: '2026-10-10T09:00:00',
+				modified_gmt: '2026-10-10T09:00:00',
+				title: { rendered: 'Acme Wellness announces a new distribution deal' },
+				slug: 'acme-wellness-announcement',
+				link: `${ORIGIN}/acme-wellness-announcement/`,
+				excerpt: { rendered: '<p>A press release from Acme Wellness.</p>' },
+				content: { rendered: '<p>Acme Wellness today announced a distribution deal.</p>' },
+				meta: { medical_note: 'This content is for informational purposes only and is not medical advice.' },
+				_embedded: {
+					'wp:term': [
+						[ { id: 9003, slug: 'press-release', name: 'Press Release', taxonomy: 'category' } ],
+						[ { id: 9013, slug: 'sponsored', name: 'sponsored', taxonomy: 'post_tag' } ],
+					],
 				},
 			},
 		],
@@ -508,10 +537,25 @@ function json(res, body, headers = {}) {
 //   WP_FIXTURE_GATE=holding   HTML answers 200 + a coming-soon page unless authorized
 //   WP_FIXTURE_GATE=edge      HTML answers 401 + WWW-Authenticate: Basic
 //
+// `WP_FIXTURE_GATE_UPLOADS=holding` additionally puts `/wp-content/uploads/*`
+// behind the same holding page. That is the staging.nugl.com shape (2026-12-22):
+// the Under Construction plugin gates EVERY non-/wp-json path, uploads included,
+// so an image fetch returns `200 text/html`. The e2e uses it to prove the forge's
+// build-time image probe (and the localizer's content-type guard) degrade a
+// non-image response to the plain fallback instead of aborting the build.
+//
 // `/wp-json/` stays open in 503 and holding — that pair IS the failure mode the
 // gate exists for (content forges, design does not). Authorization is either
 // the login session (wp-login.php below), the bypass query (`forge_bypass=1`),
 // or Basic credentials for `edge`.
+//
+// Proposal 223 — the live-feed fixture mode (a third-party JSON upstream the
+// managed feed route fetches):
+//
+//   WP_FIXTURE_FEED=on    /feed/wire answers 200 with a small item list
+//   WP_FIXTURE_FEED=off   (default) /feed/wire answers 404
+//
+// The e2e scopes this off by default so no unrelated build can reach a feed.
 // ---------------------------------------------------------------------------
 const GATE_COOKIE = 'wordpress_logged_in_fixture=1';
 
@@ -540,7 +584,15 @@ function fixtureAuthorized(req, url) {
 
 /** True when the request was answered by the gate (the caller returns). */
 function handleFixtureGate(req, res, url, path, mode) {
-	if (path === '/health' || path === '/echo-headers' || path.startsWith('/wp-json') || path.startsWith('/wp-content') || path.startsWith('/wp-includes')) {
+	const uploadsGate = (process.env.WP_FIXTURE_GATE_UPLOADS ?? '').toLowerCase() === 'holding';
+	const gatedUpload = uploadsGate && path.startsWith('/wp-content/uploads/');
+	if (path === '/health' || path === '/echo-headers' || path.startsWith('/wp-json') || path.startsWith('/wp-includes') || path.startsWith('/feed')) {
+		return false;
+	}
+	if (path.startsWith('/wp-content') && ! gatedUpload) {
+		return false;
+	}
+	if (gatedUpload && fixtureAuthorized(req, url)) {
 		return false;
 	}
 	if (path === '/wp-login.php') {
@@ -628,6 +680,97 @@ export function createWpFixtureServer(port = PORT) {
 			});
 			return;
 		}
+		// Proposal 223 — the live-feed fixture mode. A feed upstream is a
+		// third-party JSON endpoint; the e2e must never depend on one, so this
+		// is a hermetic stand-in with the same wire shape the emitted route
+		// projects. `WP_FIXTURE_FEED=on` serves the feed; the default `off`
+		// leaves the route absent (404), so a build with a feed declared still
+		// scaffolds without the upstream.
+		if (path === '/feed/wire') {
+			const mode = process.env.WP_FIXTURE_FEED ?? 'off';
+			if (mode === 'off') {
+				res.writeHead(404, { 'content-type': 'application/json' });
+				res.end(JSON.stringify({ error: 'fixture feed disabled' }));
+				return;
+			}
+			json(res, {
+				items: [
+					{
+						id: 'fixture-1',
+						title: 'Fixture headline about cannabis culture',
+						category: 'cannabis',
+						publisher_name: 'Fixture Press',
+						publisher_url: `${ORIGIN}/press/fixture`,
+						// The article link uses the nugl.ai shape (`source_url`), which the
+						// template's cover/wire components also accept.
+						source_url: `${ORIGIN}/press/fixture/story-1`,
+						// Text-only card: the fixture carries no image, which is the common
+						// case for a wire item and the path the template must render.
+						image_url: null,
+						published_at: '2026-12-22T00:00:00Z',
+					},
+					{
+						id: 'fixture-2',
+						title: 'Second fixture headline',
+						category: 'crypto',
+						publisher_name: 'Fixture Press',
+						publisher_url: `${ORIGIN}/press/fixture-2`,
+						source_url: `${ORIGIN}/press/fixture/story-2`,
+						image_url: null,
+						published_at: '2026-12-21T00:00:00Z',
+					},
+				],
+			});
+			return;
+		}
+		// Proposal 229 §8.22 — the front-pages viewer fixture. The design's
+		// world viewer reads a SEPARATE upstream (`/front-pages?scope=`), not the
+		// wire. `WP_FIXTURE_FEED=on` or `front-pages` serves it; `off` (default)
+		// leaves the route absent. The shape is the live API's: an envelope with
+		// `countries`/`total`/`rights_url` meta plus the per-item covers.
+		if (path === '/feed/front-pages') {
+			const mode = process.env.WP_FIXTURE_FEED ?? 'off';
+			if (mode === 'off') {
+				res.writeHead(404, { 'content-type': 'application/json' });
+				res.end(JSON.stringify({ error: 'fixture feed disabled' }));
+				return;
+			}
+			const scope = url.searchParams.get('scope') === 'business' ? 'business' : 'world';
+			const covers = scope === 'business'
+				? [
+						{ publication: 'Forbes', country: 'World Business', image_url: `${ORIGIN}/covers/forbes.webp`, detail_url: 'https://www.frontpages.com/forbes/', freshness: 'current' },
+						{ publication: 'Financial Times', country: 'World Business', image_url: `${ORIGIN}/covers/ft.webp`, detail_url: 'https://www.frontpages.com/financial-times/', freshness: 'older' },
+					]
+				: [
+						{ publication: 'Clarín', country: 'Argentina', image_url: `${ORIGIN}/covers/clarin.webp`, detail_url: 'https://www.frontpages.com/clarin/', freshness: 'current' },
+						{ publication: 'La Nación', country: 'Argentina', image_url: `${ORIGIN}/covers/la-nacion.webp`, detail_url: 'https://www.frontpages.com/la-nacion/', freshness: 'current' },
+						{ publication: 'The Guardian', country: 'England', image_url: `${ORIGIN}/covers/guardian.webp`, detail_url: 'https://www.frontpages.com/the-guardian/', freshness: 'current' },
+					];
+			json(res, {
+				scope,
+				state: 'live',
+				message: null,
+				retrieved_at: '2026-12-25T05:34:24.627281+00:00',
+				upstream_updated_at: '2026-12-25T05:34:27.746017+00:00',
+				total: covers.length,
+				country_count: scope === 'business' ? 1 : 2,
+				countries: scope === 'business'
+					? [ { name: 'World Business', count: covers.length } ]
+					: [ { name: 'Argentina', count: 2 }, { name: 'England', count: 1 } ],
+				items: covers,
+				rights_url: 'https://nugl.ai/front-pages/rights',
+			});
+			return;
+		}
+		// The publisher-domain lookup the lightbox resolves from the detail_url tail.
+		if (path === '/front-pages/publisher') {
+			const slug = url.searchParams.get('slug') ?? '';
+			const domains = { forbes: 'forbes.com', 'financial-times': 'ft.com', clarin: 'clarin.com', 'la-nacion': 'lanacion.com.ar', 'the-guardian': 'theguardian.com' };
+			const domain = domains[slug];
+			json(res, domain ? { slug, website: `https://${domain}`, domain } : { slug, website: null });
+			return;
+		}
+
 		// The homepage — the design-import fetch target (114 P1): a minimal
 		// HTML document with an Elementor-style inline <style> so the wizard's
 		// --design step extracts deterministic roles hermetically.

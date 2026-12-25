@@ -290,6 +290,15 @@ The two-pass screenshot protocol and the ECA page invariants moved to
 to stay under the skill load limit. Read it before reviewing a forged page
 or adding an ECA route.
 
+**Feed/list parity — read the design's algorithm, don't invent one.**
+[`reference/feed-band-composition.md`](reference/feed-band-composition.md)
+has the design's `Sa()` (wire band) and `pi()` (section feed, lead band) band
+composition, the filtered-list traps (filter the FULL list then slice; no
+`features >= 1` guard), the `--cols` CSS contract, and how to verify with the
+band count/kinds + `gridTemplateColumns` (420px) + the count line. The
+gotchas file also records the schema-transform `override` drop, the empty
+static pages, the products-api facet labels and the inert sort handler.
+
 ### `forge review` — per-band UX/UI + motion (Proposal 228, shipped 2026-12-23)
 
 The NUGL deploy (226) passed every deterministic gate while looking nothing
@@ -315,6 +324,50 @@ default; `--strict` exits 1 on a structural fail or a band below the bar.
 The `review` block on the profile (`bands[]` with `selector` + `media`,
 `viewports`, `motion`) is the hand-designed page's inventory — after
 designing the home, list its bands or nothing gets coverage-checked.
+
+### `forge review --loop` + the parity contract (Proposal 230, shipped 2026-12-25)
+
+A systematic, recursive parity cycle: the profile's `parity` block catalogs the
+design's measurable presentation facts (padding, gap, radius, overlay, z-index)
+as DATA, and the loop measures both sides, scores each band with SSIM, and
+narrows to failing bands. **Full procedure, the triage routine and the class-set
+diff: [`reference/parity-loop.md`](reference/parity-loop.md) — read it before
+running the loop on a site.**
+
+```bash
+node scripts/forge.mjs review sites/<name>.json --target <proj> --loop \
+  [--max-passes 5] [--viewports desktop,mobile] [--parity-pages a,b] [--llm] [--strict]
+node scripts/forge.mjs review sites/<name>.json --target <proj> --class-diff [--source <url>]
+```
+
+- **`lib/parity-contract.ts`** — `parity: { viewports?, targets[], pages? }`; a
+  target is `{ name, selector, builtSelector?, family, properties[], tolerance? }`;
+  `pages[slug] = { path, sourcePath?, targets[] }` are PER-PAGE contracts measured at
+  every viewport (`pageFindings[slug]`). Findings: `parity.missing` (fail),
+  `parity.delta` (px beyond tolerance, fail, `ΔNpx`), `parity.off-scale` (warn).
+  `builtSelector` bridges a renamed class (source `section.newsletter` → built
+  `.newsletter-band`). `measureParity` / `runParityGate` use the deterministic
+  settle recipe (a client-rendered band only exists after the scroll).
+- **`lib/ssim.ts`** — dependency-free PNG decode (`node:zlib`) + 8×8-window SSIM;
+  `SSIM_PASS = 0.85`; overlap compare; unsupported PNG ⇒ undefined.
+- **`lib/parity-loop.ts`** — MEASURE → DIFF → TRIAGE → NARROW → SCORE; pass 2+
+  re-measures only failing bands; stops at `converged` / `max-passes` / `no-delta`;
+  `passScore` = 0.6·SSIM + 0.4·contract rate; writes `parity-pass-N.json` + `.md`,
+  `parity-triage-pass-N.json`, `parity-pages.json`; prints `next fix: [1] …` and
+  `parity pages: N page(s), X fail, Y warn`.
+- **`lib/parity-triage.ts`** — deterministic `rankFindings` / `suggestFix` /
+  `nextFix` / `buildTriage`; `triageWithModel` is an optional OpenAI-compatible
+  rationale (`--llm`). ADVISORY — the math gate is the verdict; `triage.next` is
+  a STRING, not an object.
+- **`lib/class-set-diff.ts`** — `forge review --class-diff`: diffs the RENDERED
+  source class set against the build (the source is a client-rendered SPA — raw
+  SSR carries ~28 tokens, rendered ~139). One advisory `class-set-missing` finding;
+  `review.classDiffIgnore` holds the rebuilt-equivalent names. A candidate is a
+  rebuilt equivalent, a badge variant (labelKind), or a real state class — triage
+  it, do not crack it blind.
+- **`verify` gate `parity contract`** — runs when the profile has `parity` (skipped
+  under `--minimal` or without Playwright); ADVISORY by default (`AUTO_DEFAULTS`),
+  opt in with `verify.gates['parity contract'] = 'gate'`.
 
 ## Template contract (FORGE markers)
 
@@ -1147,6 +1200,15 @@ contracts, standards checklist, tests and rollout — is
   `repository_dispatch` consumer works; the forge is the reference
   consumer). Its wp.org submission track and review conventions live in
   the `mcp-ai-wpoos-wporg-submission` skill.
+- **Feed band composition** (2026-12-24):
+  [`reference/feed-band-composition.md`](reference/feed-band-composition.md)
+  — the design's `Sa()` / `pi()` band composition, the filtered-list traps
+  (filter the full list then slice; never a `features >= 1` guard), the
+  `--cols` CSS contract and the number-based verification.
+- **The parity loop** (Proposal 230): [`reference/parity-loop.md`](reference/parity-loop.md)
+  — the measured contract (`parity` targets + per-page `pages`), the loop, the
+  triage step, the class-set diff and its three candidate kinds, and the NUGL
+  lessons (viewports, specificity, designed-site guards, off-scale warnings).
 - Chrome + banded scales (Proposal 120):
   [`reference/proposal-120-chrome-banded-scales.md`](reference/proposal-120-chrome-banded-scales.md)
   — site-chrome extraction, banded type/space ladders, full-bleed layering,

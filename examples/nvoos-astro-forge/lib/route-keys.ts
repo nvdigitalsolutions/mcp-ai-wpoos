@@ -75,13 +75,30 @@ function routeSlug(value: unknown): string {
  *
  * Mirrors `src/pages/[slug].astro` (`page.data.slug`), `posts/[...parts].astro`
  * and `EntryView.astro` (`entry.id` + `data.slug`).
+ *
+ * A `flat` post route shape (Proposal 223 §8b.8) puts a `posts` entry at
+ * `/<slug>/` — the same root namespace as a page.
  */
-export function routeKeyFor(collection: CollectionLike, id: string, slug: unknown): string {
+export function routeKeyFor(
+	collection: CollectionLike,
+	id: string,
+	slug: unknown,
+	routes?: RouteShapeOptions
+): string {
 	const normalized = routeSlug(slug) || routeSlug(id);
 	if (collection.kind === 'page') {
 		return `/${normalized}/`;
 	}
+	if (collection.slug === 'posts' && routes?.posts === 'flat') {
+		return `/${normalized}/`;
+	}
 	return `${baseOf(collection)}/${String(id).trim()}/${normalized}/`;
+}
+
+/** The profile's URL-shape options (only the shape the route keys read). */
+export interface RouteShapeOptions {
+	/** Post detail URL shape: `id-slug` (default) or `flat`. */
+	posts?: 'id-slug' | 'flat';
 }
 
 /**
@@ -92,10 +109,13 @@ export function routeKeyFor(collection: CollectionLike, id: string, slug: unknow
  * @param collections     The profile's collections (kind + basePath decide the
  *                        route shape); a collection the profile omits falls
  *                        back to the id-routed shape.
+ * @param shapeOptions   URL-shape options (Proposal 223 §8b.8) — a `flat`
+ *                        post shape puts posts in the root namespace.
  */
 export function findRouteKeyConflicts(
 	root: Record<string, unknown>,
-	collections: ReadonlyArray<CollectionLike>
+	collections: ReadonlyArray<CollectionLike>,
+	shapeOptions?: RouteShapeOptions
 ): RouteKeyReport {
 	const bySlug = new Map<string, CollectionLike>();
 	for (const collection of collections) {
@@ -127,7 +147,7 @@ export function findRouteKeyConflicts(
 				(entry as { id?: unknown }).id ?? storeId
 			);
 			const slug = String(data.slug ?? id);
-			const route = routeKeyFor(collection, id, slug);
+			const route = routeKeyFor(collection, id, slug, shapeOptions);
 
 			const onRoute = routes.get(route);
 			if (onRoute) {

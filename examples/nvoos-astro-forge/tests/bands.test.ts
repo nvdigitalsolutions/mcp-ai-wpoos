@@ -261,6 +261,34 @@ describe( 'other builders', () => {
 	} );
 } );
 
+describe( 'SPA-wrapped main (React/Vue/Next)', () => {
+	it( 'descends past wrapper divs to the section landmarks inside them', () => {
+		// nugl.com's React main: <main><div class="wrap"><section class="cover"/></div>
+		// <section id="wire"/> <div class="wrap"><section/></div></main> — the
+		// wrapped sections used to lose their identity to the fact-less wrapper
+		// (the band list was 3 bare ids, 2026-12-25).
+		const html = page(
+			`<main><div class="wrap"><section class="cover" aria-label="Cover story"><p>${ LONG }</p></section></div>
+			<section class="live-section" id="wire"><p>${ LONG }</p></section>
+			<div class="wrap"><section class="section"><p>${ LONG }</p></section></div></main>`
+		);
+		const { bands, adapter } = extractBandsFromHtml( html );
+		expect( adapter ).toBe( 'semantic' );
+		expect( bands ).toHaveLength( 3 );
+		// The wire section keeps its anchor, and its id is the same whether it was
+		// reached directly or through the wrapper walk (structural seed).
+		expect( bands[ 1 ].anchor ).toBe( 'wire' );
+	} );
+
+	it( 'keeps a direct landmark band list when the children are landmarks', () => {
+		const html = page(
+			`<main><section id="services"><p>${ LONG }</p></section><section id="contact"><p>${ LONG }</p></section></main>`
+		);
+		const { bands } = extractBandsFromHtml( html );
+		expect( bands.map( ( band ) => band.anchor ) ).toEqual( [ 'services', 'contact' ] );
+	} );
+} );
+
 describe( 'fallbacks', () => {
 	it( 'uses semantic landmarks when no builder matches', () => {
 		const { bands, adapter } = extractBandsFromHtml(

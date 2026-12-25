@@ -1686,3 +1686,432 @@ describe( 'forge e2e — tracking capture (Proposal 130)', () => {
 		}
 	}, 180_000 );
 } );
+
+	describe('forge e2e — live feed (Proposal 223)', () => {
+	it('scaffolds a managed feed profile, builds, and serves /api/feed/<name>', async () => {
+		const feedDir = await mkdtemp(path.join(os.tmpdir(), 'forge-feed-e2e-'));
+		let serverProc: ReturnType<typeof spawn> | undefined;
+		let feedFixture: ReturnType<typeof spawn> | undefined;
+		try {
+			// A dedicated fixture with the feed mode ON (the shared beforeAll
+			// fixture leaves the feed route 404). The profile's feed URL is the
+			// fixture origin; loopback is admitted only via the CLI-only env.
+			const feedPort = await freePort();
+			const feedOrigin = `http://127.0.0.1:${feedPort}`;
+			feedFixture = spawn(process.execPath, [FIXTURE_SERVER, '--port', String(feedPort), '--quiet'], {
+				stdio: 'pipe',
+				env: { ...process.env, WP_FIXTURE_FEED: 'on' },
+			});
+			await waitForHealth(`${feedOrigin}/health`);
+			process.env.NVOOS_FORGE_ALLOW_LOOPBACK = '1';
+
+			await scaffold({
+				profile: {
+					...PROFILE,
+					// A managed feed profile: the route exists only on the managed tier.
+					deploy: { runtime: 'managed' },
+					feeds: [
+						{
+							name: 'wire',
+							url: `${feedOrigin}/feed/wire`,
+							ttl: 300,
+							maxItems: 50,
+							fields: ['id', 'title', 'category', 'publisher_name', 'image_url'],
+							imageHosts: ['cdn.example.com'],
+						},
+						{
+							name: 'frontpages',
+							url: `${feedOrigin}/feed/front-pages?scope=world`,
+							ttl: 900,
+							maxItems: 500,
+							fields: ['publication', 'country', 'image_url', 'detail_url', 'freshness'],
+							meta: ['countries', 'country_count', 'rights_url', 'scope', 'state'],
+							imageHosts: ['cdn.example.com'],
+						},
+					],
+				} as SiteProfile,
+				targetDir: feedDir,
+				template: 'blog',
+				render: 'ssr',
+			});
+
+			// The route module is emitted at the declared path.
+			await expect(stat(path.join(feedDir, 'src', 'pages', 'api', 'feed', 'wire.ts'))).resolves.toBeTruthy();
+			// Proposal 229 §8.22 — the front-pages feed route is emitted too.
+			await expect(stat(path.join(feedDir, 'src', 'pages', 'api', 'feed', 'frontpages.ts'))).resolves.toBeTruthy();
+
+			const install = run(feedDir, 'npm', ['install', '--no-audit', '--no-fund']);
+			expect(install.status, `npm install failed:\n${install.stderr}`).toBe(0);
+			const check = run(feedDir, 'npm', ['run', 'check'], { WP_SITE_URL: origin });
+			expect(check.status, `astro check failed:\n${check.stdout}\n${check.stderr}`).toBe(0);
+			const build = run(feedDir, 'npm', ['run', 'build'], {
+				WP_SITE_URL: origin,
+				ASTRO_SITE: origin,
+				WP_WC_CONSUMER_KEY: 'ck_test',
+				WP_WC_CONSUMER_SECRET: 'cs_test',
+			});
+			expect(build.status, `astro build failed:\n${build.stdout}\n${build.stderr}`).toBe(0);
+
+			const port = await freePort();
+			serverProc = spawn(process.execPath, [path.join(feedDir, 'server.js')], {
+				env: {
+					...process.env,
+					HOST: '127.0.0.1',
+					PORT: String(port),
+					WP_SITE_URL: origin,
+					WP_WC_CONSUMER_KEY: 'ck_test',
+					WP_WC_CONSUMER_SECRET: 'cs_test',
+				},
+				stdio: 'pipe',
+			});
+			await waitForHealth(`http://127.0.0.1:${port}/`);
+
+			// The feed route answers with the RFC 5861 cache contract.
+			const res = await fetch(`http://127.0.0.1:${port}/api/feed/wire`);
+			expect(res.status).toBe(200);
+			const cacheControl = res.headers.get('cache-control') ?? '';
+			expect(cacheControl).toContain('max-age=300');
+			expect(cacheControl).toContain('stale-while-revalidate=');
+			expect(cacheControl).toContain('stale-if-error=86400');
+			const body = (await res.json()) as { items: Array<{ id: string; title: string }> };
+			expect(Array.isArray(body.items)).toBe(true);
+			expect(body.items.length).toBeGreaterThan(0);
+			// The projection dropped unlisted upstream keys.
+			expect(body.items[0]).toHaveProperty('id');
+			expect(body.items[0]).toHaveProperty('title');
+
+			// Proposal 229 §8.22 — the front-pages route projects the envelope meta
+			// (countries/country_count/rights_url) so the viewer can render its
+			// country pills and total — never the raw upstream body.
+			const fpRes = await fetch(`http://127.0.0.1:${port}/api/feed/frontpages`);
+			expect(fpRes.status).toBe(200);
+			const fpBody = (await fpRes.json()) as { items: Array<Record<string, unknown>>; meta?: Record<string, unknown> };
+			expect(Array.isArray(fpBody.items)).toBe(true);
+			expect(fpBody.meta).toBeTruthy();
+			expect(Array.isArray((fpBody.meta as { countries?: unknown }).countries)).toBe(true);
+			expect(typeof (fpBody.meta as { country_count?: unknown }).country_count).toBe('number');
+			expect(fpBody.items[0]).toHaveProperty('publication');
+			expect(fpBody.items[0]).toHaveProperty('detail_url');
+
+			// The upstream origin must not leak into any built HTML page.
+			const html = await readFile(path.join(feedDir, 'dist', 'client', 'index.html'), 'utf8').catch(() => '');
+			expect(html).not.toContain(`${feedOrigin}/feed/wire`);
+		} finally {
+			serverProc?.kill();
+			feedFixture?.kill();
+			delete process.env.NVOOS_FORGE_ALLOW_LOOPBACK;
+			await rmTemp(feedDir);
+		}
+	}, 600_000);
+});
+
+describe( 'forge e2e — gated uploads build (staging.nugl.com shape)', () => {
+	it( 'degrades a non-image upload response to the plain fallback instead of aborting the build', async () => {
+		const gatedDir = await mkdtemp( path.join( os.tmpdir(), 'forge-gated-e2e-' ) );
+		let gatedFixture: ReturnType< typeof spawn > | undefined;
+		try {
+			// The staging.nugl.com shape (2026-12-22): the Under Construction
+			// plugin answers EVERY non-/wp-json path — uploads included — with its
+			// holding page at 200 text/html. Before the build-time image probe,
+			// `inferRemoteSize` threw NoImageMetadata on the first gated image and
+			// aborted the whole build.
+			const gatedPort = await freePort();
+			const gatedOrigin = `http://127.0.0.1:${gatedPort}`;
+			gatedFixture = spawn( process.execPath, [ FIXTURE_SERVER, '--port', String( gatedPort ), '--quiet' ], {
+				stdio: 'pipe',
+				env: { ...process.env, WP_FIXTURE_GATE: 'holding', WP_FIXTURE_GATE_UPLOADS: 'holding' },
+			} );
+			await waitForHealth( `${ gatedOrigin }/health` );
+
+			// Sanity: the upload really is the holding page, not an image.
+			const probe = await fetch( `${ gatedOrigin }/wp-content/uploads/featured.png` );
+			expect( probe.headers.get( 'content-type' ) ).toContain( 'text/html' );
+
+			await scaffold( { profile: PROFILE, targetDir: gatedDir, template: 'blog', demoContent: true } );
+			const install = run( gatedDir, 'npm', [ 'install', '--no-audit', '--no-fund' ] );
+			expect( install.status, `npm install failed:\n${ install.stderr }` ).toBe( 0 );
+
+			const build = run( gatedDir, 'npm', [ 'run', 'build' ], {
+				WP_SITE_URL: gatedOrigin,
+				ASTRO_SITE: gatedOrigin,
+				WP_WC_CONSUMER_KEY: 'ck_test',
+				WP_WC_CONSUMER_SECRET: 'cs_test',
+			} );
+			expect(
+				build.status,
+				`build aborted on a gated upload (the pre-fix NoImageMetadata failure):\n${ build.stdout }\n${ build.stderr }`
+			).toBe( 0 );
+
+			// The featured image degrades to the plain <img> fallback — the URL is
+			// the gated one, not a hashed /_astro/ optimization of HTML bytes.
+			const detail = await readFile(
+				path.join( gatedDir, 'dist', 'posts', '1', 'fjord-merino-sweater', 'index.html' ),
+				'utf8'
+			);
+			expect( detail ).toContain( `${ gatedOrigin }/wp-content/uploads/featured.png` );
+			// The build log names the rejected URL (never silent).
+			expect( build.stdout + build.stderr ).toMatch( /image probe: not an image/ );
+		} finally {
+			gatedFixture?.kill();
+			await rmTemp( gatedDir );
+		}
+	}, 600_000 );
+} );
+
+describe( 'forge e2e — flat post routes (staging.nugl.com shape)', () => {
+	it( 'serves posts at /<slug>/, keeps the sitemap/feed/redirects consistent', async () => {
+		const flatDir = await mkdtemp( path.join( os.tmpdir(), 'forge-flat-e2e-' ) );
+		let flatFixture: ReturnType< typeof spawn > | undefined;
+		try {
+			const flatPort = await freePort();
+			const flatOrigin = `http://127.0.0.1:${ flatPort }`;
+			flatFixture = spawn( process.execPath, [ FIXTURE_SERVER, '--port', String( flatPort ), '--quiet' ], {
+				stdio: 'pipe',
+			} );
+			await waitForHealth( `${ flatOrigin }/health` );
+
+			await scaffold( {
+				profile: {
+					...PROFILE,
+					url: flatOrigin,
+					// Proposal 227 §A — the archive index at /latest/ (+ paging).
+					routes: { posts: 'flat', latest: true },
+					// Proposal 223 §8b.10 — the section landings.
+					sections: [
+						{ slug: 'recipes', category: 'cooking', title: 'Recipes', description: 'Good food and cannabis culture meet.' },
+						{ slug: 'grow', category: 'grow' },
+					],
+				} as SiteProfile,
+				targetDir: flatDir,
+				template: 'blog',
+				demoContent: true,
+			} );
+			// The manifest carries the opt-in (the template reads routes.posts).
+			const manifest = JSON.parse( await readFile( path.join( flatDir, 'nvoos.json' ), 'utf8' ) );
+			expect( manifest.routes ).toEqual( { posts: 'flat', latest: true } );
+			expect( manifest.sections ).toHaveLength( 2 );
+
+			const install = run( flatDir, 'npm', [ 'install', '--no-audit', '--no-fund' ] );
+			expect( install.status, `npm install failed:\n${ install.stderr }` ).toBe( 0 );
+			const check = run( flatDir, 'npm', [ 'run', 'check' ], { WP_SITE_URL: flatOrigin } );
+			expect( check.status, `astro check failed:\n${ check.stdout }\n${ check.stderr }` ).toBe( 0 );
+			const build = run( flatDir, 'npm', [ 'run', 'build' ], {
+				WP_SITE_URL: flatOrigin,
+				ASTRO_SITE: flatOrigin,
+				WP_WC_CONSUMER_KEY: 'ck_test',
+				WP_WC_CONSUMER_SECRET: 'cs_test',
+			} );
+			expect( build.status, `astro build failed:\n${ build.stdout }\n${ build.stderr }` ).toBe( 0 );
+
+			// The post is served at the source's own flat URL (096 §0 URL-level
+			// preservation) — and NOT at the default /posts/<id>/<slug>/.
+			await expect( stat( path.join( flatDir, 'dist', 'fjord-merino-sweater', 'index.html' ) ) ).resolves.toBeTruthy();
+			await expect( stat( path.join( flatDir, 'dist', 'posts', '1', 'fjord-merino-sweater', 'index.html' ) ) ).rejects.toThrow();
+			// Pages still serve at /<slug>/.
+			await expect( stat( path.join( flatDir, 'dist', 'contact', 'index.html' ) ) ).resolves.toBeTruthy();
+
+			// Sitemap, feed, llms.txt and the redirect map all speak the flat shape.
+			const sitemap = await readFile( path.join( flatDir, 'dist', 'sitemap.xml' ), 'utf8' );
+			expect( sitemap ).toContain( `${ flatOrigin }/fjord-merino-sweater/` );
+			expect( sitemap ).not.toContain( '/posts/1/fjord-merino-sweater/' );
+			const feed = await readFile( path.join( flatDir, 'dist', 'feed.xml' ), 'utf8' );
+			expect( feed ).toContain( `${ flatOrigin }/fjord-merino-sweater/` );
+			expect( feed ).not.toContain( '/posts/1/fjord-merino-sweater/' );
+			const redirects = JSON.parse( await readFile( path.join( flatDir, 'dist', 'redirects.json' ), 'utf8' ) ) as Array< { from: string; to: string } >;
+			// A stored rule that carried the default shape was remapped (not a 301 to a 404).
+			expect( redirects.some( ( row ) => row.to === '/fjord-merino-sweater/' ) ).toBe( true );
+
+			// Section landings (Proposal 223 §8b.10): one page per declared
+			// section, listing the posts that carry the category term.
+			const recipes = await readFile( path.join( flatDir, 'dist', 'section', 'recipes', 'index.html' ), 'utf8' );
+			expect( recipes ).toContain( 'Recipes' );
+			expect( recipes ).toContain( '/studio-notes-autumn/' ); // the cooking-category post, flat URL
+			expect( recipes ).not.toContain( '/posts/4/' );
+			const grow = await readFile( path.join( flatDir, 'dist', 'section', 'grow', 'index.html' ), 'utf8' );
+			expect( grow ).toContain( '/fjord-merino-sweater/' ); // the grow-category post
+			expect( sitemap ).toContain( `${ flatOrigin }/section/recipes/` );
+
+			// Proposal 227 §A — the archive index lives at /latest/ with the
+			// design's h1 + count line; the old /posts/ index is a one-hop 301.
+			const latest = await readFile( path.join( flatDir, 'dist', 'latest', 'index.html' ), 'utf8' );
+			expect( latest ).toContain( 'All original stories.' );
+			expect( latest ).toContain( 'page-toolbar' );
+			// The design page-toolbar markup: a div carrying the count line in a
+			// <span data-testid="list-count"> plus the sort select (Proposal 229 §8.23).
+			expect( latest ).toMatch( /<div class="page-toolbar">[\s\S]*?\d+ stories · page 1 of \d+[\s\S]*?data-archive-sort/ );
+			expect( latest ).toContain( '/fjord-merino-sweater/' );
+			expect( sitemap ).toContain( `${ flatOrigin }/latest/` );
+			expect( sitemap ).not.toContain( `${ flatOrigin }/posts/` );
+			expect( redirects.some( ( row ) => row.from === '/posts/' && row.to === '/latest/' ) ).toBe( true );
+			await expect( stat( path.join( flatDir, 'dist', 'posts', 'index.html' ) ) ).rejects.toThrow();
+		} finally {
+			flatFixture?.kill();
+			await rmTemp( flatDir );
+		}
+	}, 600_000 );
+} );
+describe( 'forge e2e — designed home (Proposal 226 §1.2)', () => {
+	it( 'renders the three home bands from the feed seam + the post collection', async () => {
+		const homeDir = await mkdtemp( path.join( os.tmpdir(), 'forge-home-e2e-' ) );
+		let homeFixture: ReturnType< typeof spawn > | undefined;
+		let homeServer: ReturnType< typeof spawn > | undefined;
+		try {
+			const homePort = await freePort();
+			const homeOrigin = `http://127.0.0.1:${ homePort }`;
+			homeFixture = spawn( process.execPath, [ FIXTURE_SERVER, '--port', String( homePort ), '--quiet' ], {
+				stdio: 'pipe',
+				env: { ...process.env, WP_FIXTURE_FEED: 'on' },
+			} );
+			await waitForHealth( `${ homeOrigin }/health` );
+			process.env.NVOOS_FORGE_ALLOW_LOOPBACK = '1';
+
+			await scaffold( {
+				profile: {
+					...PROFILE,
+					url: homeOrigin,
+					// A designed home is not a WordPress front page: drop `frontPage`
+					// so `index.astro` takes the `home.layout` branch (the blog-style
+					// home is the fallback only).
+					frontPage: undefined,
+					// A managed SSR profile: the feed route exists only on managed.
+					deploy: { runtime: 'managed' },
+					routes: { posts: 'flat' },
+					feeds: [
+						{
+							name: 'wire',
+							url: `${ homeOrigin }/feed/wire`,
+							ttl: 300,
+							maxItems: 50,
+							fields: [ 'id', 'title', 'category', 'publisher_name', 'image_url', 'source_url' ],
+							imageHosts: [ 'cdn.example.com' ],
+						},
+					],
+					home: {
+						layout: 'nugl-wire',
+						cover: { source: 'feed', name: 'wire' },
+						wire: { source: 'feed', name: 'wire' },
+						archive: { source: 'posts', limit: 9, title: 'From the NUGL Archive' },
+					},
+					// Proposal 229 §8.27 — a section whose primary category differs from
+					// the post's slug resolves via its alias list (the grow post maps to
+					// wellness through the alias, not the primary).
+					sections: [
+						{ slug: 'wellness', category: 'wellness', title: 'Wellness', categories: [ 'medical', 'grow' ] },
+					],
+				} as SiteProfile,
+				targetDir: homeDir,
+				template: 'blog',
+				render: 'ssr',
+				demoContent: true,
+			} );
+			const manifest = JSON.parse( await readFile( path.join( homeDir, 'nvoos.json' ), 'utf8' ) );
+			expect( manifest.home.layout ).toBe( 'nugl-wire' );
+			expect( manifest.sections[ 0 ].categories ).toEqual( [ 'medical', 'grow' ] );
+
+			const install = run( homeDir, 'npm', [ 'install', '--no-audit', '--no-fund' ] );
+			expect( install.status, `npm install failed:\n${ install.stderr }` ).toBe( 0 );
+			const check = run( homeDir, 'npm', [ 'run', 'check' ], { WP_SITE_URL: homeOrigin } );
+			expect( check.status, `astro check failed:\n${ check.stdout }\n${ check.stderr }` ).toBe( 0 );
+			const build = run( homeDir, 'npm', [ 'run', 'build' ], {
+				WP_SITE_URL: homeOrigin,
+				ASTRO_SITE: homeOrigin,
+				WP_WC_CONSUMER_KEY: 'ck_test',
+				WP_WC_CONSUMER_SECRET: 'cs_test',
+			} );
+			expect( build.status, `astro build failed:\n${ build.stdout }\n${ build.stderr }` ).toBe( 0 );
+
+			// The prerendered home carries all three bands: the cover band, the
+			// #wire live section, and the archive heading + story grid.
+			const homeHtml = await readFile( path.join( homeDir, 'dist', 'client', 'index.html' ), 'utf8' );
+			expect( homeHtml ).toContain( 'cover cover-wire' );
+			expect( homeHtml ).toContain( 'id="wire"' );
+			expect( homeHtml ).toContain( 'The world, in motion.' );
+			expect( homeHtml ).toContain( 'From the NUGL Archive' );
+			// The archive band links posts at the flat URL, never the default shape.
+			expect( homeHtml ).toContain( '/fjord-merino-sweater/' );
+			expect( homeHtml ).not.toContain( '/posts/1/fjord-merino-sweater/' );
+
+			// The built article resolves its section via the alias (Proposal 229
+			// §8.27): the grow-category post lands in the wellness section rather
+			// than falling back to the raw hyphenated slug.
+			const articleHtml = await readFile( path.join( homeDir, 'dist', 'client', 'fjord-merino-sweater', 'index.html' ), 'utf8' );
+
+			// Proposal 229 §8.30 — the article Open Graph / Twitter meta the design emits:
+			// og:type=article, an og:image + twitter:image that are absolute and point at
+			// the public origin (never the source /wp-content), and summary_large_image.
+			expect( articleHtml ).toContain( 'property="og:type" content="article"' );
+			expect( articleHtml ).toMatch( /property="og:image" content="https?:\/\/[^"]*\/media\// );
+			expect( articleHtml ).toContain( 'name="twitter:card" content="summary_large_image"' );
+			expect( articleHtml ).toMatch( /name="twitter:image" content="https?:\/\/[^"]*\/media\// );
+			expect( articleHtml ).toContain( 'property="article:published_time"' );
+			expect( articleHtml ).toContain( 'data-testid="article-eyebrow"' );
+			expect( articleHtml ).toContain( 'Wellness / ' );
+			expect( articleHtml ).toContain( 'href="/section/wellness/"' );
+
+			// The JSON-LD BlogPosting `image` must not point at the source's
+			// /wp-content path (Proposal 139 — the localizer collects a JSON-LD-only
+			// image and re-points it at the public origin's /media/ path).
+			expect( articleHtml ).not.toMatch( /"image":"[^"]*\/wp-content\// );
+			expect( articleHtml ).toMatch( /"image":"[^"]*\/media\// );
+
+			// Proposal 229 §8.29 — the designed shop is the paginated product grid:
+			// the design's `shop-count` line, and no pager when the fixture's 3
+			// products sit on a single page (< 24).
+			const shopHtml = await readFile( path.join( homeDir, 'dist', 'client', 'shop', 'index.html' ), 'utf8' );
+			expect( shopHtml ).toContain( 'shop-grid-page' );
+			expect( shopHtml ).toContain( 'data-testid="shop-count"' );
+			expect( shopHtml ).not.toContain( 'data-testid="pagination"' );
+
+			// Proposal 229 §8.31 — the shop is in the sitemap (the designed shop also lists
+			// its /shop/page/N/ pages when it has more than one page).
+			const shopSitemap = await readFile( path.join( homeDir, 'dist', 'client', 'sitemap.xml' ), 'utf8' );
+			expect( shopSitemap ).toContain( '<loc>' + homeOrigin + '/shop/</loc>' );
+
+			// The feed route serves the wire (the seam the home reads).
+			const port = await freePort();
+			homeServer = spawn( process.execPath, [ path.join( homeDir, 'server.js' ) ], {
+				env: {
+					...process.env,
+					HOST: '127.0.0.1',
+					PORT: String( port ),
+					WP_SITE_URL: homeOrigin,
+					WP_WC_CONSUMER_KEY: 'ck_test',
+					WP_WC_CONSUMER_SECRET: 'cs_test',
+				},
+				stdio: 'pipe',
+			} );
+			await waitForHealth( `http://127.0.0.1:${ port }/` );
+			const feedRes = await fetch( `http://127.0.0.1:${ port }/api/feed/wire` );
+			expect( feedRes.status ).toBe( 200 );
+			const feedBody = ( await feedRes.json() ) as { items: Array< { title: string; source_url?: string } > };
+			expect( feedBody.items.some( ( item ) => item.title === 'Fixture headline about cannabis culture' ) ).toBe( true );
+			// The feed projection carries the article link (nugl.ai `source_url`),
+			// which the cover band's "Read at …" CTA reads.
+			expect( feedBody.items[ 0 ].source_url ).toContain( '/press/fixture/story-1' );
+
+			// The upstream origin must not leak into the built home page.
+
+			// Proposal 229 §8.26 — the designed article derives its label from the
+			// source (the `press-release` category + the `sponsored` tag) and renders
+			// a source medical note when carried. The fixture's press-release post
+			// (slug acme-wellness-announcement) proves all three.
+			const prHtml = await readFile( path.join( homeDir, 'dist', 'client', 'acme-wellness-announcement', 'index.html' ), 'utf8' );
+			expect( prHtml ).toContain( 'Press release' );
+			expect( prHtml ).toContain( 'press-tag' );
+			expect( prHtml ).toContain( 'medical-note' );
+			expect( prHtml ).toContain( 'article-medical-note' );
+
+			// The ordinary post keeps the site's own-story label (no press/sponsored).
+			const ownHtml = await readFile( path.join( homeDir, 'dist', 'client', 'fjord-merino-sweater', 'index.html' ), 'utf8' );
+			expect( ownHtml ).toContain( 'NUGL original' );
+			expect( ownHtml ).not.toContain( 'medical-note' );
+
+			expect( homeHtml ).not.toContain( `${ homeOrigin }/feed/wire` );
+		} finally {
+			homeServer?.kill();
+			homeFixture?.kill();
+			delete process.env.NVOOS_FORGE_ALLOW_LOOPBACK;
+			await rmTemp( homeDir );
+		}
+	}, 600_000 );
+} );

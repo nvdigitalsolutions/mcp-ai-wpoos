@@ -5,6 +5,8 @@
 # smoke test that locks the contract for every registered tool: get_slug(),
 # parameter-schema validity, required_capability resolution, and execute() denial).
 #
+wp-mcp-ai-architectural-3d-engine
+wp-mcp-ai-architectural-3d-jobs
 wp-mcp-ai-architectural-codes
 wp-mcp-ai-architectural-engine
 wp-mcp-ai-architectural-interop
@@ -404,8 +406,16 @@ wp-mcp-ai-tool-apply-comic-style
 wp-mcp-ai-tool-apply-media-template
 wp-mcp-ai-tool-apply-watermark-batch
 wp-mcp-ai-tool-approve-registration
+wp-mcp-ai-tool-arch-cancel-render-job
+wp-mcp-ai-tool-arch-check-render-job
+wp-mcp-ai-tool-arch-create-scene-from-floor-plan
+wp-mcp-ai-tool-arch-export-gltf
+wp-mcp-ai-tool-arch-extract-scene-quantities
 wp-mcp-ai-tool-archive-documents
 wp-mcp-ai-tool-archive-stale-contacts
+wp-mcp-ai-tool-arch-render-architectural-still
+wp-mcp-ai-tool-arch-render-panorama
+wp-mcp-ai-tool-arch-render-walkthrough-frames
 wp-mcp-ai-tool-assess-project-risk
 wp-mcp-ai-tool-asset-allocation-planner
 wp-mcp-ai-tool-assign-lead-to-owner
@@ -1542,6 +1552,13 @@ wp-mcp-ai-tool-vehicle-cleaning-estimate
 wp-mcp-ai-tool-vehicle-repair-estimate
 wp-mcp-ai-tool-verify-lead-email
 wp-mcp-ai-tool-verify-prescription-interactions
+wp-mcp-ai-tool-video-assemble-timeline
+wp-mcp-ai-tool-video-burn-captions
+wp-mcp-ai-tool-video-check-generation-job
+wp-mcp-ai-tool-video-generate-clips-from-shot-list
+wp-mcp-ai-tool-video-generate-storyboard
+wp-mcp-ai-tool-video-manage-shot-list
+wp-mcp-ai-tool-video-select-thumbnail
 wp-mcp-ai-tool-vin-decode
 wp-mcp-ai-tool-watchlist-sync
 wp-mcp-ai-tool-web-browser

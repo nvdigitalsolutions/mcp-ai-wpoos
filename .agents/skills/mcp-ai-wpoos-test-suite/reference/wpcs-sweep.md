@@ -309,3 +309,45 @@ Behaviour that surprises people:
 7. Budget edit in the same commit; the PR body states `prev → new`.
 8. Merge the fix-PR before the sweep-PR when the sweep depends on it — see
    `mcp-ai-wpoos-git-ops` § "Sequencing a fix-PR against a sweep-PR".
+
+
+## 8. New-file traps that cost a CI round (2026-12-25)
+
+Three classes came up while adding new classes to a `plugins/` standalone
+plugin (commerce + MCP parity, Proposal 232) — each fails the ratchet on the
+first push and is fixed at the file, not the ruleset.
+
+- **`Class name is not valid` for a new `NV_oOS_*` class in `plugins/`.**
+  `phpcs.xml.dist` excludes `PEAR.NamingConventions.ValidClassName` for
+  `*/addons/*` only, **not** `*/plugins/*`. The addon convention
+  (`NV_oOS_Docs_Hub_*`) therefore passes in `addons/` and fails in `plugins/`
+  (Forge Bridge's `phpcs.xml.dist` is the full `WordPress` standard with no
+  such exclusion). Fix: put new plugin classes in the plugin's own namespace
+  and drop the prefix (Forge Bridge →
+  `NvoosForgeBridge\Checkout\Checkout`, `NvoosForgeBridge\MCP\MCP`),
+  matching the existing `Claims\*` classes; the plugin's autoloader maps
+  `NvoosForgeBridge\<Dir>\<Short_Name>` to
+  `includes/<dir>/class-nvoos-forge-bridge-<short-name>.php`. Then prefix
+  global WordPress classes (`\WP_Error`, `\WP_REST_Server`, `\stdClass`)
+  in the namespaced files — bare ones resolve to `NvoosForgeBridge\…`.
+- **Placeholder templates in `docs/` are scanned by the root ruleset.**
+  `docs/project/templates/**` holds copy-in PHP whose `PREFIX` tokens are
+  deliberately unexpanded (rewritten by `port.py`, not loadable PHP). It is
+  not excluded anywhere, so it lands in the `uncovered` (catch-all) scope and
+  adds ~323 errors to a `0` budget. Exclude the subtree in `phpcs.xml.dist`
+  (`<exclude-pattern>*/docs/project/templates/**</exclude-pattern>`) — like
+  the `plugins/nvoos-content-graph/**` exclusions — instead of adding a
+  per-file `phpcs:ignore`.
+- **Test-method docblocks use `/** @test */`** (PHPUnit annotation). WPCS
+  (`WordPress.Commenting.FunctionComment` / `Squiz.Commenting`) wants a short
+  description, so every `/** @test */` one-liner is an error in a scanned
+  scope (`addons/*/tests/` is scanned; Forge Bridge's own phpcs config
+  excludes `tests/`). Give each its own block — `/**
+ * <Short description>.
+ *
+ * @test
+ */` —
+  or exclude the file if the suite uses the annotation style.
+
+The trialware-marker (`wporg-ok:`) vs `ContentAfterBrace` interaction is in
+`.agents/skills/mcp-ai-wpoos-wporg-submission/SKILL.md` (trialware gate).

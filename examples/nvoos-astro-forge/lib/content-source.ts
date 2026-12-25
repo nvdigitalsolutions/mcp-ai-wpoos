@@ -117,3 +117,26 @@ export function resolveMediaDir( input: MediaDirInput ): string | undefined {
 	}
 	return input.profilePath ? input.profilePath.replace( /\.json$/, '.media' ) : undefined;
 }
+
+/**
+ * The committed feed-snapshot directory a scaffold should copy, or `undefined`
+ * when no declared feed asks for a snapshot (Proposal 223).
+ *
+ * Mirrors `resolveMediaDir`: an explicit `--feed-snapshot <dir>` wins,
+ * otherwise any feed with `snapshot: true` derives `sites/<name>.feeds` from the
+ * profile path so a CI rebuild needs no extra flag. Each file is
+ * `<feed-name>.json` (the projected envelope the route serves as zero-state).
+ */
+export function resolveFeedSnapshotDir( input: {
+	feeds?: Array< { snapshot?: boolean } >;
+	profilePath?: string;
+	explicit?: string;
+} ): string | undefined {
+	if ( input.explicit ) {
+		return input.explicit;
+	}
+	if ( ! ( input.feeds ?? [] ).some( ( feed ) => feed.snapshot === true ) ) {
+		return undefined;
+	}
+	return input.profilePath ? input.profilePath.replace( /\.json$/, '.feeds' ) : undefined;
+}

@@ -1,6 +1,6 @@
 {
   "name": "mcp-ai-wpoos",
-  "version": "1.2.41",
+  "version": "1.2.42",
   "description": "NV oOS — AI assistant and MCP server framework for WordPress (GPL-3.0-or-later) and Laravel (proprietary runtime), with OpenAI, Gemini, Anthropic, DeepSeek, Hugging Face, Cloudflare, OpenRouter and Ollama integrations",
   "private": true,
   "scripts": {
@@ -16,6 +16,7 @@
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage || exit 0",
     "test:verbose": "jest --verbose",
+    "parity:plugins": "php bin/check-nvoos-plugin-parity.php",
     "credits:check": "node bin/verify-credits.mjs",
     "credits:check:versions": "node bin/verify-credits.mjs --versions",
     "credits:draft": "node bin/generate-credits.mjs",

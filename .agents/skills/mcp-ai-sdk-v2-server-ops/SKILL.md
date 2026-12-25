@@ -219,9 +219,63 @@ but get the **factory right first**: a broken factory produces misleading
 500s that look like wire-shape failures. This exact trap wasted the
 handshake session that produced this skill.
 
+## WordPress/PHP stateless server (no SDK)
+
+The standalone NV oOS wp.org plugins expose a tiny stateless JSON-RPC 2.0
+MCP server in **plain PHP** (no `@modelcontextprotocol/server`), and the
+same dual-era rules above apply. Reference: `docs/project/templates/mcp-server/`
+(Docs Hub is the origin).
+
+- **Endpoint:** a `^mcp/?$` rewrite + `template_redirect` dispatcher, with a
+  REST fallback (`rest_url('<ns>/mcp')`) when permalinks are off. Discovery
+  docs at `/.well-known/mcp{,/mcp.json,/server-card.json,/server-cards.json}`.
+- **Dual-era:** `initialize` (legacy, negotiates `protocolVersion`) **and**
+  `server/discover` (modern, `supportedVersions` + `resultType:"complete"` +
+  `ttlMs`/`cacheScope`). `tools/list` also carries `ttlMs` + `cacheScope`.
+- **SEP-2243 headers:** validate `MCP-Protocol-Version`, `Mcp-Method`,
+  `Mcp-Name` (decode the `=?base64?…?=` sentinel before comparing) → `400
+  -32020` on mismatch. Only enforce when a header is present (2025-era
+  clients send none).
+- **`GET` → `405`** with `Allow: POST` — never a JSON body to an SSE-only
+  GET (the legacy SSE stall from §"Client compatibility").
+- **`mcp_enabled` default ON** (absent key = enabled), matching Docs Hub.
+- **Unknown tool** → `-32602` on HTTP **200**; oversized body → `413`;
+  rate-limited → `429` + `Retry-After`; bad `Origin` → `403`.
+- **Tool surface:** read-only by default, MCP `annotations`
+  (`readOnlyHint`/`destructiveHint`/`idempotentHint`/`openWorldHint`), and
+  handlers that reuse the plugin's own tool/REST classes standalone (never
+  the NV oOS core-only `WP_MCP_AI_Tool_Interface` iface).
+
+`docs/project/templates/port.py --which mcp` applies it to a plugin.
+
+### Porting gotchas (learned — check these on every port)
+
+- **Namespace-qualified global classes.** A plugin bootstrap that sits in a
+  `namespace X;` file must call global classes as `\NV_oOS_...` (leading
+  backslash). `class_exists( 'NV_oOS_Foo' )` with a literal finds the global
+  class and passes the `if`, but the unqualified `NV_oOS_Foo::bar()` call is
+  resolved to `X\NV_oOS_Foo` and **fatals**. Fixed in Forge Bridge +
+  Content Graph (`NvoosForgeBridge\`, `NvoosContentGraph\`).
+- **Class-name mismatch on the bootstrap check.** Design System's bootstrap
+  guarded on `class_exists( 'NV_oOS_NDS_MCP_Routes' )` but the class was
+  `NV_oOS_Design_System_MCP_Routes` — the `/mcp` route silently never
+  registered even though nothing fatalled. Grep the class name actually
+  declared in `includes/mcp/` against the `class_exists()` guard.
+- **Template placeholders must be angle-bracket tokens.** `port.py` replaces
+  `<prefix>` / `<PREFIX>` / `<slug>` etc. A bare `prefix_mcp_route` is *not*
+  replaced, so every ported plugin shares the same query var, option key and
+  filter name (they collide when several plugins load together, e.g. the NV
+  oOS fleet bundle). The template now uses `<prefix>_mcp_*` (e.g.
+  `nvoos_content_graph_mcp_*`). After a port, `grep -rn 'prefix_mcp'` must be
+  empty.
+- **MCP parity = `mcp_enabled` default ON** in every port (absent key =
+  enabled), not just Docs Hub. Verify the default with a read of
+  `is_enabled()`.
+
 ## References
 
 - `examples/nvoos-astro-velocity/mcp/bff.ts` — canonical dual-era wiring
 - `examples/nvoos-astro-velocity/tests/mcp/handshake.test.ts` — conformance suite
+- `docs/project/templates/mcp-server/` — WordPress/PHP stateless server template (no SDK)
 - `docs/project/proposals/095-astro-design-system-mcp-research.md` — SDK v2 selection rationale
 - Related: `mcp-ai-wpoos-astro-storefront` (storefront ops), `mcp-ai-artcraft-ops` (generic MCP handshake debugging for third-party servers)

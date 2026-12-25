@@ -31,6 +31,8 @@ describe( 'FORGE_ADDRESSABLE_GATES', () => {
 			'interaction states',
 			'animated effects',
 			'page structure',
+			'feeds',
+			'parity contract',
 		] );
 	} );
 
@@ -259,3 +261,13 @@ describe( 'resolvePixelMasks', () => {
 		expect( resolvePixelMasks( undefined, [ '', 7, '.x' ] ) ).toEqual( [ '.x' ] );
 	} );
 } );
+
+describe('parity contract — the visual contract gate (Proposal 230)', () => {
+	it('is ADVISORY by default: a site opts in to blocking once its facts are clean', () => {
+		expect(resolveGateMode('parity contract', undefined).mode).toBe('advisory');
+	});
+
+	it('can be strengthened to gate by the profile', () => {
+		expect(resolveGateMode('parity contract', { gates: { 'parity contract': 'gate' } }).mode).toBe('gate');
+	});
+});

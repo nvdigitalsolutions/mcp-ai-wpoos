@@ -1,0 +1,87 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The responsive story grid — the `story-grid` vocabulary.
+ *
+ * A thin wrapper over `StoryCard`: one column on narrow screens, two at the
+ * `40rem` breakpoint, three at `64rem` (styled in global.css from the
+ * `--forge-*` tokens). Used by the home archive band, `/latest`, section and
+ * category landings, and search.
+ */
+import StoryCard from './StoryCard.astro';
+
+interface PostLike {
+	id: string | number;
+	data: {
+		slug?: string;
+		title?: string;
+		excerpt?: string;
+		featuredImage?: string;
+		date?: string;
+		readingMinutes?: number;
+		author?: string;
+		seoDescription?: string;
+		categories?: string[];
+		tags?: string[];
+		isPressRelease?: boolean;
+		isSponsored?: boolean;
+	};
+}
+
+interface Props {
+	posts: PostLike[];
+	/** Optional eyebrow override per card (e.g. a section name). */
+	eyebrow?: string;
+	/** Optional heading level for the container (screen-reader semantics). */
+	label?: string;
+	/**
+	 * The grid's section heading. Rendered as an `<h2>` so the cards' `<h3>`s
+	 * never skip under the page's `<h1>` (WCAG 1.3.1). Pass a string for a
+	 * VISIBLE heading; `true` when the caller already rendered its own `<h2>`
+	 * before the grid (e.g. a section landing or the home archive band). Omit
+	 * for a visually-hidden heading, so the outline stays valid with no design
+	 * change.
+	 */
+	heading?: string | true;
+	/**
+	 * Show the design's image-label badge on every card (the archive band's
+	 * `NUGL original` / `Press release` / `Sponsored` chips). Off by default so
+	 * the other grids keep their own chrome.
+	 */
+	badges?: boolean;
+}
+
+const { posts, eyebrow, label, heading, badges = false } = Astro.props;
+/** The design's image-label badge: press-release > sponsored > NUGL original. */
+const badgeFor = ( post: PostLike ): { label: string; kind?: 'press' | 'sponsored' } => {
+	const data = post.data ?? {};
+	const categories = Array.isArray( data.categories ) ? data.categories : [];
+	if ( data.isPressRelease === true || categories.includes( 'press-release' ) ) {
+		return { label: 'Press release', kind: 'press' };
+	}
+	if ( data.isSponsored === true || ( Array.isArray( data.tags ) && data.tags.includes( 'sponsored' ) ) ) {
+		return { label: 'Sponsored', kind: 'sponsored' };
+	}
+	return { label: 'NUGL original' };
+};
+const headingText = typeof heading === 'string' ? heading : label ?? 'Stories';
+---
+
+{ posts.length > 0 && (
+	<>
+		{ heading !== true && (
+			<h2 class:list={[ 'story-grid__heading', typeof heading === 'string' ? undefined : 'visually-hidden' ]}>
+				{ headingText }
+			</h2>
+		) }
+		<div class="story-grid" role={ label ? 'region' : undefined } aria-label={ label }>
+			{ posts.map( ( post ) => {
+				if ( ! badges ) {
+					return <StoryCard post={post} eyebrow={eyebrow} />;
+				}
+				const badge = badgeFor( post );
+				return <StoryCard post={post} eyebrow={eyebrow} label={badge.label} labelKind={badge.kind} />;
+			} ) }
+		</div>
+	</>
+) }

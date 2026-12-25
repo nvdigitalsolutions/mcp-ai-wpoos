@@ -7,7 +7,7 @@ metadata:
   plugin: mcp-ai-wpoos
   plugin-version: "1.2.11"
   plugin-version-tested: "1.2.11"
-  last-updated: "2026-12-24"
+  last-updated: "2026-12-25"
 ---
 
 # NV oOS WordPress.org Submission — Readiness Playbook
@@ -353,7 +353,15 @@ split goes wrong:
   `readme.txt`, docblocks or changelog prose are documentation, not a control
   path. Guideline 5 permits upselling within guideline 11's bounds.
 - A line carrying the marker `wporg-ok:` is skipped — keep the justification
-  next to the code instead of in a file that drifts.
+  next to the code instead of in a file that drifts. **The marker must be on
+  the same line as the matched identifier**, which collides with WPCS on a
+  function-signature line: `public static function is_licensed() { // wporg-ok: …`
+  fails `Squiz.Functions.MultiLineFunctionDeclaration.ContentAfterBrace`.
+  The working form combines both —
+  `public static function is_licensed() { // phpcs:ignore Squiz.Functions.MultiLineFunctionDeclaration.ContentAfterBrace -- wporg-ok: <reason>`
+  (`phpcs:ignore` does not hide the `wporg-ok:` substring); a line inside the
+  body is fine as a plain trailing `// wporg-ok: …`. The gate scans only
+  `plugins/nvoos-forge-bridge` (CG/DH/DS/MS are not scanned).
 - Run `php .github/scripts/check-wporg-compliance.php` (or
   `composer run quality:wporg-compliance`). It is wired into
   `phpunit-forge-bridge.yml` and `sync-nvoos-forge-bridge.yml`.
@@ -833,6 +841,16 @@ being overwritten with the old dev-file-heavy ZIP (`src/`, `.wordpress-org/`,
 `.gitkeep`). `release-spa-addons.yml` also carries the media-studio
 `README.md`/`*.gitkeep` excludes that `build-spa-addons.yml` already had.
 
+**Two builders did NOT honour `.distignore` (fixed 2026-12-25):** the
+`bin/build-addon-zips.sh` **design-system** block shipped `.wordpress-org/`,
+`README.md` and `WPORG-REVIEW-COMMERCE-NOTES.md` (now mirrors the DS
+`.distignore`); the `build-spa-addons.yml` assemble list for **media-studio**
+lacked `WPORG-REVIEW-*.md`, `*.map`, `.github/`. When adding a `.distignore`
+entry, grep every builder/workflow step for that addon. PCP stages the
+*distignore* tree while the committed ZIP ships the *builder* tree — verify a
+built ZIP's top-level entries before upload (clean DS ZIP: `assets/ includes/
+languages/ <slug>.php readme.txt uninstall.php`).
+
 ### Native binaries ship in optional npm packages — assert them
 
 A per-platform npm package (`@neplex/vectorizer-linux-x64-gnu`, `sharp`,
@@ -1043,7 +1061,9 @@ Layout mirrors `plugins/nvoos-content-graph/.wordpress-org/`:
 ```
 
 - `.wordpress-org/` maps to the plugin's SVN `assets/` dir — it never ships
-  inside the ZIP.
+  inside the ZIP. **The end-to-end upload procedure (assets + trunk + tag,
+  credentials, traps) is in
+  [`reference/svn-release-runbook.md`](reference/svn-release-runbook.md).**
 - PNGs are gitignored locally via `.git/info/exclude` (`*.png`) — stage with
   `git add -f` (content-graph precedent).
 - **Live Preview (`assets/blueprints/blueprint.json`)** — enables the

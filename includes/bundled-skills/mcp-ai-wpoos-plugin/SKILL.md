@@ -5,13 +5,13 @@ description: Operational guide for the NV oOS (Open Operator System) WordPress p
 license: Proprietary. See LICENSE.txt
 metadata:
   plugin: mcp-ai-wpoos
-  plugin-version: "1.2.41"
-  plugin-version-tested: "1.2.41"
+  plugin-version: "1.2.42"
+  plugin-version-tested: "1.2.42"
   last-updated: "2026-12-25"
 ---
 # NV oOS Plugin — Docker/WSL2 Setup & Operational Guide
 
-> **Spec current as of v1.2.41** (last verified 2026-12-25). The console
+> **Spec current as of v1.2.42** (last verified 2026-12-25). The console
 > install at console.nvoos.cloud runs v1.2.15 with DeepSeek as the default
 > provider. Version-tagged facts are CI-enforced by
 > `tests/test-knowledge-base-facts-sync.php` for the shipped knowledge base.
@@ -917,13 +917,36 @@ Historical per-version release notes (v1.1.66 through v1.1.96) moved to
 [RELEASE-NOTES.md](RELEASE-NOTES.md) to keep SKILL.md under the Zed 100KB
 skill-size limit. Older quick notes (v1.1.93 through v1.2.34) moved to
 [reference/release-notes-archive.md](reference/release-notes-archive.md);
-the newest entries stay inline under `### v1.2.41` / `### v1.2.40` in
+the newest entries stay inline under `### v1.2.42` / `### v1.2.41` in
 Plugin Internals Reference. Append new version sections to
 [RELEASE-NOTES.md](RELEASE-NOTES.md), not here.
 
 ---
 
 ## Plugin Internals Reference
+
+### v1.2.42 — Arch 3D/BIM + video toolkits, Forge parity loop, estate messaging, wp.org plugin parity
+
+- **Proposal 233 toolkits (#9138)** — 8 Pro `arch_*` tools (Architectural Design 3D/BIM: pure-PHP
+  `write_minimal_gltf()` fallback, `mcp_ai_arch_scene`/`arch_job` CPTs, default-OFF `blender_3d`
+  MCP tool group, optional `addons/blender-worker` 0.1.0 sidecar) + 7 Pro `video_*` tools
+  (shot-list/storyboard/timeline/captions + `mcp_ai_vp_shotlist`/`timeline`/`job` CPTs,
+  media-worker `/api/video/assemble` + `/api/video/burn-captions`).
+- **Astro Forge visual-parity loop (Proposal 230, #9134/#9142/#9146)** — profile visual
+  contract + dependency-free SSIM score (`SSIM_PASS = 0.85`), recursive MEASURE→DIFF→TRIAGE→
+  NARROW→SCORE pass (`forge review --loop`), per-page parity contracts, advisory design↔build
+  class-set diff (`--class-diff`), plus the NUGL parity close-out.
+- **Laravel estate multi-channel messaging (#9149–#9153)** — `whatsapp`/`brevo`/`notify_lk`
+  remote-site types, `ChannelSender` send layer, WhatsApp inbound webhook (constant-time
+  `X-Hub-Signature-256` HMAC + `hub.verify_token`).
+- **BOLA fix (#9127)** — `embedded-client-config` / `vector-store-preload` enforce object-level
+  assistant/profession visibility (remaining sites in #9128). **wp.org plugin commerce + MCP
+  parity (Proposal 232, #9135)** — Content Graph 1.1.0, Design System 1.0.3, Forge Bridge
+  0.9.0, Media Studio 1.0.3; `nvoos/wifi` re-licenced proprietary (#9136).
+- **Regression repair** — #9138's stale branch had reverted the `[1.2.41]` CHANGELOG section
+  and `WP_MCP_AI_PRO_VERSION` to 1.2.40; both restored. Counts: tools **+15 Pro**
+  (~413 base + ~1,486 Pro = ~1,899); addons 37 (new `blender-worker`); skills 103; security
+  classes 13; base REST controllers 37; catalog 2026.12.20 (266 models, 18 providers).
 
 ### v1.2.41 — Content Graph 1.0.14 continuous lens, ShedCloud client tier, gpt-6 research fix
 

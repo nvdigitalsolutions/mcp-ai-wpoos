@@ -1,0 +1,204 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The designed-site section landing — the design's
+ * `section.section-feed` page: the inner-page header (eyebrow "The NUGL
+ * collection", the 68px title with a full stop, the lede and the ink rule),
+ * then the "FRESH FROM THE INDUSTRY" heading row with the "6 of 27 headlines"
+ * count, a 3-column wire-card grid (each card carries the feed summary) and
+ * the "Load more" foot, then the newsletter band.
+ *
+ * Unlike the generic post archive (SectionFeed + StoryGrid), the source's
+ * section pages are a FEED slice: `/news`'s wire filtered by the section's
+ * topic. The feed is the runtime seam (FeedIsland), so a feed outage renders
+ * an empty state rather than a failed build.
+ */
+import PageHeader from './PageHeader.astro';
+import FeedIsland from './FeedIsland.astro';
+import CalcPromo from './CalcPromo.astro';
+import StoryGrid from './StoryGrid.astro';
+import Pagination from './Pagination.astro';
+import NewsletterBand from './home/NewsletterBand.astro';
+import { paginate } from '../lib/pagination.ts';
+import { SECTION_PAGE_SIZE } from '../lib/section-paths.ts';
+
+interface Props {
+	/** The feed name — its route is `/api/feed/<name>`. */
+	name: string;
+	/** The feed's allowlisted image hosts. */
+	imageHosts?: string[];
+	/** The feed topic this section filters to (e.g. `culture`); '' → all. */
+	topic?: string;
+	/** The section title, without the trailing full stop. */
+	title: string;
+	/** The section description (the header lede). */
+	lede?: string;
+	/** The feed name the newsletter digest reads. */
+	digestFeed?: string;
+	/** Show the newsletter band under the feed (the design does). */
+	showNewsletter?: boolean;
+	/** The section's eyebrow (the design: "Fresh from the industry"/kitchen). */
+	eyebrow?: string;
+	/** The section's own stories (the design's story-grid below the feed slice). */
+	posts?: Array< { id: string | number; data: Record< string, unknown > } >;
+	/** Builds the href for a paginated section page (`/section/<slug>/page/N/`). */
+	hrefFor?: ( page: number ) => string;
+	/** The feed's lead-band size (the feed API's `lead_count`); 0 → compose all. */
+	leadCount?: number;
+	/**
+	 * The section feed footer disclaimer (the design's per-section legality note:
+	 * business/wellness/recipes carry one). Rendered under the base footer line
+	 * as a `.feed-disclaimer` span; absent → no note.
+	 */
+	disclaimer?: string;
+	/** The section slug — decides the footer base line (recipes link to creators). */
+	sectionSlug?: string;
+}
+
+const {
+	name,
+	imageHosts = [],
+	topic = '',
+	title,
+	lede,
+	digestFeed,
+	showNewsletter = false,
+		eyebrow,
+		posts = [],
+		hrefFor,
+		leadCount = 0,
+		disclaimer,
+		sectionSlug = '',
+	} = Astro.props;
+	// The design's per-section footer base line (recipes credit their creators;
+	// every other section says headlines link to the original publisher).
+	const footBase = sectionSlug === 'recipes'
+		? 'Recipes link to their original creators.'
+		: 'Headlines and summaries link to their original publishers.';
+	// The design's section page carries its OWN stories below the feed slice: a
+	// page-toolbar ("N stories · dates shown as originally published" + sort) and
+	// a 3-column story-grid, paginated. `paginate` slices to the page size.
+	const sectionPages = paginate( posts as never, SECTION_PAGE_SIZE );
+	const sectionStories = ( sectionPages[ 0 ] ?? [] ) as never;
+	const totalPages = sectionPages.length;
+---
+
+<article class="section-wire-page">
+	<div class="wrap">
+		<PageHeader eyebrow="The NUGL collection" title={`${ title.replace( /\.$/, '' ) }.`} lede={lede} />
+	</div>
+	<div class="wrap page-grid">
+		<section class="section-feed" aria-label={title} data-section-topic={topic || undefined}>
+			<div class="section-feed-head">
+				<span class="eyebrow">{ eyebrow || 'Fresh from the industry' }</span>
+				<span class="section-feed-count" data-section-count aria-live="polite"></span>
+			</div>
+			{/* The section's own feed (the design's per-section feed): no topic filter —
+			    every item already belongs to this section. */}
+			<FeedIsland name={name} imageHosts={imageHosts} maxItems={60} tag="div" showSummary leadCount={leadCount} doseLink={sectionSlug === 'recipes'} />
+			<div class="section-feed-foot">
+				<span>{ footBase }{ disclaimer && ( <><br /><span class="feed-disclaimer" data-testid="section-feed-disclaimer">{ disclaimer }</span></> ) }</span>
+				<button class="outline-button" type="button" data-section-load-more>Load more</button>
+			</div>
+		</section>
+		{sectionSlug === 'recipes' && <CalcPromo />}
+		{posts.length > 0 && (
+			<div class="section-stories" data-testid="section-stories">
+				<div class="page-toolbar">
+					<span data-testid="list-count">{ posts.length } stories · dates shown as originally published</span>
+					<label class="select-wrap">
+						<span class="visually-hidden">Sort stories</span>
+						<select data-section-sort>
+							<option value="latest">Newest first</option>
+							<option value="oldest">Oldest first</option>
+						</select>
+					</label>
+				</div>
+				<StoryGrid posts={sectionStories} label={`${ title } stories`} />
+				{totalPages > 1 && hrefFor && <Pagination page={1} totalPages={totalPages} hrefFor={hrefFor} />}
+			</div>
+		)}
+	</div>
+	{showNewsletter && <NewsletterBand feed={digestFeed ?? name} />}
+</article>
+
+<script is:inline>
+	(() => {
+		const root = document.querySelector('.section-wire-page [data-section-topic], .section-wire-page .section-feed');
+		if (!root) return;
+		const countEl = root.querySelector('[data-section-count]');
+		const moreBtn = root.querySelector('[data-section-load-more]');
+		const STEP = 6;
+		let shown = STEP;
+		const apply = () => {
+			const itemsEl = root.querySelector('[data-feed-items]');
+			const all = itemsEl && itemsEl.__feedAll;
+			const render = itemsEl && itemsEl.__feedRender;
+			const cards = [...root.querySelectorAll('.feed-card')];
+			if (!cards.length) return false;
+			if (Array.isArray(all) && typeof render === 'function') {
+				// The design slices the ORIGINAL list to `shown` and then composes
+				// (`pi(f.slice(0, i), …)`), so the bands are always built from the
+				// shown slice — not hidden inside a band composed from all items.
+				const slice = all.slice(0, shown);
+				if (itemsEl.__feedShown !== shown) {
+					itemsEl.__feedShown = shown;
+					render(slice);
+				}
+			} else {
+				cards.forEach((card, index) => { card.hidden = index >= shown; });
+			}
+			// Hide wrappers whose cards are all hidden (a composed band left with
+			// no visible card would still reserve a grid cell).
+			root.querySelectorAll('.wire-col').forEach((col) => {
+				col.hidden = !col.querySelector('.feed-card:not([hidden])');
+			});
+			root.querySelectorAll('.wire-band').forEach((band) => {
+				band.hidden = !band.querySelector('.wire-col:not([hidden])');
+			});
+			const total = Array.isArray(all) ? all.length : cards.length;
+			const label = `${Math.min(shown, total)} of ${total} headlines`;
+			// Only write the count when it CHANGES: textContent is a childList
+			// mutation inside the observed subtree, so rewriting it on every
+			// observer callback re-armed the observer forever and locked the
+			// main thread (wellness, 60 cards).
+			if (countEl && countEl.textContent !== label) countEl.textContent = label;
+			if (moreBtn && moreBtn.hidden !== (shown >= total)) moreBtn.hidden = shown >= total;
+			return true;
+		};
+		// The feed island fills asynchronously: wait for cards, then paginate.
+		// Disconnect once the cards are in — a late fill re-arms via the same
+		// observer only while there are no cards yet.
+		const observer = new MutationObserver(() => {
+			if (apply()) observer.disconnect();
+		});
+		observer.observe(root, { childList: true, subtree: true });
+		apply();
+		moreBtn?.addEventListener('click', () => {
+			shown += STEP;
+			apply();
+		});
+	})();
+</script>
+<script is:inline>
+	// Proposal 229 §8.19 — the section page's Newest/Oldest sort. The <select>
+	// had no handler: it was inert. Reorder the story grid's cards by their
+	// `data-date` (StoryCard emits it); the grid is server-rendered so this is
+	// a DOM reorder, no fetch.
+	(() => {
+		const sort = document.querySelector('.section-wire-page [data-section-sort]');
+		if (!sort) return;
+		const grid = document.querySelector('.section-wire-page .section-stories .story-grid');
+		if (!grid) return;
+		const cards = [...grid.children];
+		sort.addEventListener('change', () => {
+			const oldest = sort.value === 'oldest';
+			const sorted = [...cards].sort((a, b) => {
+				const da = a.getAttribute('data-date') || '';
+				const db = b.getAttribute('data-date') || '';
+				return oldest ? da.localeCompare(db) : db.localeCompare(da);
+			});
+			sorted.forEach((card) => grid.appendChild(card));
+		});
+	})();
+</script>

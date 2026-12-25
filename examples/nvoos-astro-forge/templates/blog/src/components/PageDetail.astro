@@ -1,0 +1,108 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview One page detail — extracted from `pages/[slug].astro` so the
+ * root `[slug].astro` can render either a page or a flat post (Proposal 223 §8b.8).
+ */
+import Base from '../layouts/Base.astro';
+import manifest from '../../nvoos.json';
+import { render } from 'astro:content';
+import DesignRenderer from './design/DesignRenderer.astro';
+import { pageBands } from '../lib/pages.generated.ts';
+import { jsonLdFor, renderJsonLd } from '../lib/seo.ts';
+import { buildGraph, homeCrumb } from '../lib/seo-graph.ts';
+import LegalPage from './LegalPage.astro';
+import AdvertisePage from './AdvertisePage.astro';
+
+/**
+ * The document slugs rendered through the legal layout (Proposal 227 §C).
+ * They are unambiguous legal docs by name; a site's own docs use the same
+ * slug for the source's page, so the selector matches the slug, not the body.
+ */
+const LEGAL_SLUGS = new Set( [ 'terms', 'terms-of-use', 'terms-of-service', 'privacy-policy', 'cookie-policy', 'cookies' ] );
+
+/**
+ * A designed utility page whose source WordPress body is empty and whose
+ * markup is component-owned (Proposal 229 §8.22). The advertise page is the
+ * first: the SPA renders it from its own bundle (format grid + enquiry form)
+ * while the CMS page is an empty paragraph.
+ */
+const DESIGNED_SLUGS = new Map( [ [ 'advertise', AdvertisePage ] ] );
+
+interface Props {
+	page: any;
+	body?: string;
+}
+
+const { page, body } = Astro.props;
+const { Content } = await render(page);
+const pageUrl = Astro.site ? new URL(`/${page.data.slug}/`, Astro.site).href : undefined;
+// A REBUILT page's own markup already carries its heading (Flatsome's
+// single-page-nav templates render no `.page-title` element at all, and the
+// hero heading may be an `<h3>` for design reasons). Rendering the template's
+// `<h1>` on top of it invented a visible title the source never had — and, with
+// an overlay header, pushed the whole band down by the title's height. A page
+// whose body carries its own heading keeps a VISUALLY HIDDEN `<h1>` so the
+// document outline still has one; only a page with no heading at all shows the
+// template title.
+const bandHeading = /<h[1-6][\s>]/i.test( body ?? '' );
+const showTitle = ! bandHeading;
+const srTitle = bandHeading && ! /<h1[\s>]/i.test( body ?? '' );
+const isLegal = LEGAL_SLUGS.has( String( page.data.slug ?? '' ).toLowerCase() );
+const DesignedPage = DESIGNED_SLUGS.get( String( page.data.slug ?? '' ).toLowerCase() );
+// SEO meta from the source (Rank Math → Yoast → the WP title/excerpt, 106 §1.2).
+const seoTitle = page.data.seoTitle ?? page.data.title;
+
+/**
+ * Description fallback for source pages that carry neither a Rank Math
+ * description nor an excerpt (Proposal 131 gate: `meta-description-missing`).
+ * Derive one from the sanitized body first — that keeps it UNIQUE per page —
+ * and only then fall back to the site description. Duplicating the site
+ * description across every page would satisfy the gate and hurt the SEO it is
+ * meant to protect.
+ */
+function derivedDescription( html: string | undefined, site: string | undefined ): string | undefined {
+	const text = ( html ?? '' ).replace( /<[^>]+>/g, ' ' ).replace( /\s+/g, ' ' ).trim();
+	if ( ! text ) {
+		return site;
+	}
+	return text.length > 155 ? `${ text.slice( 0, 152 ).replace( /\s+\S*$/, '' ) }…` : text;
+}
+
+const seoDescription =
+	page.data.seoDescription ??
+	page.data.excerpt ??
+	derivedDescription( body, manifest.seoDescription );
+const jsonLd = buildGraph(
+	Astro.site,
+	jsonLdFor('WebPage', {
+		url: pageUrl,
+		title: seoTitle,
+		description: seoDescription,
+	}),
+	[ ...homeCrumb(Astro.site), ...(pageUrl ? [ { name: seoTitle, url: pageUrl } ] : []) ]
+);
+---
+
+<Base title={seoTitle} description={seoDescription} canonical={pageUrl} seo={page.data.seo} markdownHref={`/${page.data.slug}/index.md`}>
+	{DesignedPage ? (
+		<DesignedPage />
+	) : isLegal ? (
+		<LegalPage title={page.data.title} updatedAt={page.data.modified ?? page.data.date}>
+			{body ? <DesignRenderer html={body} bandThemes={pageBands[page.data.slug]} /> : <Content />}
+		</LegalPage>
+	) : (
+		<article class="post">
+			{showTitle && <h1 class="page-head-title">{page.data.title}</h1>}
+			{srTitle && <h1 class="visually-hidden">{page.data.title}</h1>}
+			{body ? (
+				<DesignRenderer html={body} bandThemes={pageBands[page.data.slug]} />
+			) : (
+				<div class="post-body">
+					<Content />
+				</div>
+			)}
+		</article>
+	)}
+	<script type="application/ld+json" set:html={renderJsonLd(jsonLd)} />
+</Base>
