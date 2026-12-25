@@ -72,7 +72,7 @@ final class RemoteSitesApiTest extends TestCase
 
         $items = $this->getJson('/api/v1/pro/remote-sites/types')->assertOk()->json('items');
 
-        $this->assertSame(['wordpress', 'mcp_server', 'mailjet_mcp', 'whatsapp'], array_column($items, 'id'));
+        $this->assertSame(['wordpress', 'mcp_server', 'mailjet_mcp', 'whatsapp', 'brevo', 'notify_lk'], array_column($items, 'id'));
 
         $passwordField = collect($items[0]['fields'])->firstWhere('key', 'password');
         $this->assertTrue($passwordField['secret']);

@@ -264,6 +264,12 @@ class RemoteSitesController
             // halves are sealed credentials.
             'mailjet_mcp' => '' !== trim((string) ($credentials['api_key'] ?? '')) ? 'basic_auth' : 'none',
             'whatsapp' => '' !== trim((string) ($credentials['access_token'] ?? '')) ? 'bearer' : 'none',
+            // Brevo authenticates with an `api-key` header, not a bearer or
+            // basic pair, so it is represented as a custom header.
+            'brevo' => '' !== trim((string) ($credentials['api_key'] ?? '')) ? 'custom_header' : 'none',
+            // notify.lk carries its user ID and API key in the request body/query,
+            // not in a header, so there is no header auth to describe.
+            'notify_lk' => 'none',
             default => 'none',
         };
     }
