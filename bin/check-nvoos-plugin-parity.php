@@ -21,7 +21,7 @@
  *   2 - cannot verify (a template or plugin file is missing)
  *
  * @package WP_MCP_AI
- * @since   1.x
+ * @since   1.2.42
  */
 
 declare(strict_types=1);

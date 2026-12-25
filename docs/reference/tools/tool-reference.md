@@ -1,8 +1,8 @@
 # Built-in tool reference
 
-**Status:** ✅ UPDATED - December 2026 (v1.2.34)
-**Tool Count:** ~413 base tools + ~1,424 Pro tools = ~1,837 total (live count via `WP_MCP_AI_Tool_Registry::get_tools()` is authoritative; **+4 Pro in v1.2.34** — `manage_crm_dnd`, `manage_crm_association`, `export_workspace_snapshot` and `import_workspace_snapshot`. The v1.2.33 delta remains the reference point: **+5 Pro** (`get_contact_timeline`, `get_crm_attribution`, `manage_crm_segment`, `manage_crm_campaign`, `get_crm_campaign_performance`). `lib/core/resources/toolkit-parity-decisions.json` remains the authority for slugs intentionally not served (**declined** subtracted, **deferred** blocked on a named prerequisite); `bin/toolkit-parity.php` fails only when a served slug disappears.
-**Last Updated:** December 12, 2026 (v1.2.34 — **+4 Pro**: the DND, association and workspace snapshot tools; ~413 base + ~1,424 Pro, ~1,837 total)
+**Status:** ✅ UPDATED - December 2026 (v1.2.42)
+**Tool Count:** ~413 base tools + ~1,486 Pro tools = ~1,899 total (live count via `WP_MCP_AI_Tool_Registry::get_tools()` is authoritative; **+15 Pro in v1.2.42** — the 8 `arch_*` (Proposal 233 Track A) and 7 `video_*` (Track B) tools. `lib/core/resources/toolkit-parity-decisions.json` remains the authority for slugs intentionally not served (**declined** subtracted, **deferred** blocked on a named prerequisite); `bin/toolkit-parity.php` fails only when a served slug disappears.
+**Last Updated:** December 25, 2026 (v1.2.42 — **+15 Pro**: the Architectural Design 3D/BIM `arch_*` and Video Production `video_*` toolkit tools; ~413 base + ~1,486 Pro, ~1,899 total)
 
 ## CRM DND, association and workspace snapshot tools (v1.2.34, +4 Pro)
 
