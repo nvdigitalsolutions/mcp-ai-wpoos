@@ -9196,11 +9196,22 @@ h3.legacy-heading {
 	align-items: center;
 	justify-content: space-between;
 	gap: 20px;
+	flex-wrap: wrap;
+	row-gap: 10px;
 	border-top: 1px solid var( --forge-line, #d9ddd3 );
 	padding: 20px 0;
 	color: var( --forge-muted, #6c7168 );
 	font-size: 10px;
 	line-height: 1.6;
+}
+/* The design’s company addresses line (the class-set diff’s `footer-addresses`):
+ * the full-width row under the legal row, order 5 — last in the flex order. */
+.nugl-footer .footer-addresses {
+	color: var( --forge-muted, #6c7168 );
+	flex-basis: 100%;
+	font-size: 10px;
+	line-height: 1.6;
+	order: 5;
 }
 .nugl-footer .footer-legal {
 	display: inline-flex;

@@ -1610,3 +1610,28 @@ scroll; `max-width:680px` show-only-2 until expanded) + the label modifiers
 
 **Verified:** `npm run typecheck`; non-e2e suite 210 files / 3160 passed;
 designed-home e2e passed (147s).
+
+
+### 8.40 Thirty-fifth increment — the footer addresses + the class-set ignore list (2026-12-25)
+
+After #9147 the live class-set diff left 25 tokens: 20 rebuilt equivalents and
+5 candidates. Triage found ONE real missing element:
+
+- **`footer-addresses`** — the source’s `.footer-bottom` carries a full-width
+  company-addresses line: `NUGL, Inc. (USA), 13771 Roswell Ave Suite F, Chino,
+  CA 91701 · NUGL Inc. (Caribbean), 82 Lady Musgrave Road, Kingston 6, Jamaica`
+  (10px muted, `flex-basis: 100%`, `order: 5`). The built footer had copyright /
+  age / legal but no addresses.
+- The other four are naming equivalents: `digest-head` ↔ `.digest__head`,
+  `fin-note` ↔ `.mini-fin-note`, `topic` ↔ `.wire-mini-topic`,
+  `wire-thumb-wide` ↔ the built wire card’s single image (different card shape).
+
+Fix: `NuglFooter.astro` renders the `.footer-addresses` span between the age
+note and the legal links; `global.css` adds `.nugl-footer .footer-addresses`
+(muted, 10px/1.6, `flex-basis: 100%`, `order: 5`) and `flex-wrap: wrap;
+row-gap: 10px` on `.nugl-footer .footer-bottom` (the source wraps the address
+row underneath). `sites/nugl.json` `review.classDiffIgnore` now records the 25
+known equivalents so `forge review --class-diff` reports only NEW candidates.
+
+**Verified:** `npm run typecheck`; non-e2e suite 210 files / 3160 passed;
+designed-home e2e passed (112s).
