@@ -1912,7 +1912,9 @@ describe( 'forge e2e — flat post routes (staging.nugl.com shape)', () => {
 			const latest = await readFile( path.join( flatDir, 'dist', 'latest', 'index.html' ), 'utf8' );
 			expect( latest ).toContain( 'All original stories.' );
 			expect( latest ).toContain( 'page-toolbar' );
-			expect( latest ).toMatch( /page-toolbar">\d+ stories · page 1 of \d+/ );
+			// The design page-toolbar markup: a div carrying the count line in a
+			// <span data-testid="list-count"> plus the sort select (Proposal 229 §8.23).
+			expect( latest ).toMatch( /<div class="page-toolbar">[\s\S]*?\d+ stories · page 1 of \d+[\s\S]*?data-archive-sort/ );
 			expect( latest ).toContain( '/fjord-merino-sweater/' );
 			expect( sitemap ).toContain( `${ flatOrigin }/latest/` );
 			expect( sitemap ).not.toContain( `${ flatOrigin }/posts/` );
