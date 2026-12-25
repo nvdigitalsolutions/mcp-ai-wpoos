@@ -1086,3 +1086,49 @@ topic pill is the other class: source `.wire-mini-topic` is `12px / 18px`
 re-measure with `forge review --loop` — the contract is the arbiter, not a
 screenshot eyeball. The remaining off-scale warnings (43/47/58/57px) are real
 source values; leave them.
+
+
+## Per-page parity contracts `parity.pages[slug]` measure each route at every viewport (2026-12-25)
+
+The Proposal 230 contract used to measure the front page only, so `/news/`, `/shop/`,
+`/section/*`, `/category/*`, `/latest/` and `/contributors/` were unmeasured. Now
+`ParityContract.pages` is a `Record<slug, ParityPage { path, sourcePath?, targets }>`
+and `runParityGate` loops them: each page is measured against its own
+`sourcePath ?? path` on the source origin and `new URL(path, served.url)` on the
+build, at every viewport, and the gate returns `pageFindings[slug]`
+(`findings` includes on of them). A page-only contract (no front `targets`) still
+enables the gate. `forge verify --parity-pages a,b` narrows; `forge review --loop`
+writes `parity-pages.json` and prints `parity pages: N page(s), X fail, Y warn`
+with up to 5 `✗ [slug] note` lines per failing page. Verify the page scope before
+adding targets: a page that is not in `parity.pages` is NOT measured, silence is
+not a pass.
+
+## The triage step is deterministic and advisory — the math gate is the verdict (2026-12-25)
+
+`lib/parity-triage.ts` exports `rankFindings` (fails first, weight 1000 + |delta|,
+ties by target then property, 1-based rank, each with a templated `fix` from
+`suggestFix`), `nextFix` (the #1 fix string), `triageWithModel` (POSTs an
+OpenAI-compatible `/v1/chat/completions` at temperature 0 asking for ONE sentence
+rationale as JSON — any failure returns `undefined`, never throws) and
+`buildTriage(findings, model?)` → `{ findings, next?, rationale? }` (note: `next`
+is a STRING, not an object — `triage.next?.fix` is a silent undefined).
+`scripts/forge.mjs` `onTriage` writes `parity-triage-pass-N.json` + a `## Triage`
+block in `parity-pass-N.md`, and the loop prints `next fix: [1] …` from a
+`lastTriageNext` variable captured inside `onTriage` (not from `result` — the loop
+result does not carry findings). `--llm` opts into the local-model rationale
+(Ollama :11434, LM Studio :1234) and is ignored silently when neither answers.
+The model may name a fix; it never decides pass/fail — `SSIM_PASS` + the contract
+deltas are the verdict.
+
+## A designed-site variant needs the manifest guard, not a global swap (2026-12-25)
+
+The archive `Pagination.astro` had generic `← Previous` / `Next →` links while the
+design renders `outline-button Previous` + `Page X of Y` + `black-button Next +`.
+The fix was a manifest-guarded variant: when `manifest.home.layout ===
+"nugl-wire"` the component renders the designed markup (same shape as
+`components/shop/ShopGridPage.astro`), otherwise the old markup stays byte-for-
+byte. Same pattern as the `.site--designed-masthead` CSS block: every design-only
+rule hangs off a class/flag only the designed site has, so non-designed scaffolds
+are untouched. This was also the reason `.page-toolbar` read 14px vs 16px and
+`.page-header` had 0 bottom margin vs 28px — the page contract found them; fix
+the CSS and re-measure, do not eyeball.

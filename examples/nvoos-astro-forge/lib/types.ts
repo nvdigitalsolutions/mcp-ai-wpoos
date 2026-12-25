@@ -756,10 +756,21 @@ export interface ParityTarget {
 	tolerance?: number;
 }
 
+/** One per-page contract (Proposal 230 §2): the path on the built site + targets. */
+export interface ParityPage {
+	/** The built path, e.g. `/section/business/` (source path is the same when not given). */
+	path: string;
+	/** Optional source path when the design and the build differ (default: `path`). */
+	sourcePath?: string;
+	targets: ParityTarget[];
+}
+
 /** The profile block (`parity`) — the visual contract. */
 export interface ParityContract {
 	viewports?: string[];
 	targets: ParityTarget[];
+	/** Per-page contracts, keyed by slug (`news`, `shop`, `section/business`, `post/...`). */
+	pages?: Record< string, ParityPage >;
 }
 
 /**

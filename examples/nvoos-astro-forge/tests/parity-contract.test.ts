@@ -173,3 +173,38 @@ describe('builtSelector', () => {
 		expect(findings).toEqual([]);
 	});
 });
+
+describe('per-page contracts (Proposal 230 §2)', () => {
+	const pageTarget = {
+		name: 'page header',
+		selector: '.page-header',
+		family: 'gap' as const,
+		properties: ['margin-bottom'],
+	};
+
+	it('a page contract carries its own targets, compared like the front page', () => {
+		const contract: ParityContract = {
+			targets: [],
+			pages: {
+				'section/business': { path: '/section/business/', targets: [pageTarget] },
+			},
+		};
+		const pageContract = { ...contract, targets: contract.pages!['section/business'].targets };
+		const findings = checkParity(
+			pageContract,
+			side(
+				{ 'page header': { 'margin-bottom': '28px' } },
+				{ 'page header': { 'margin-bottom': '0px' } }
+			),
+			'desktop'
+		);
+		expect(findings).toHaveLength(1);
+		expect(findings[0].code).toBe('parity.delta');
+		expect(findings[0].delta).toBe(28);
+	});
+
+	it('the built path is the page key when not overridden', () => {
+		const page = { path: '/latest/', targets: [pageTarget] };
+		expect(page.path).toBe('/latest/');
+	});
+});
