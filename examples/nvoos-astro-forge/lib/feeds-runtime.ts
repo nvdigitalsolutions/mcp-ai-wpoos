@@ -31,6 +31,7 @@ export function renderFeedRouteTs( feed: ResolvedFeed ): string {
 	const fieldsLiteral = feed.fields ? JSON.stringify( feed.fields ) : 'null';
 	const topicsLiteral = feed.topics ? JSON.stringify( feed.topics ) : 'null';
 	const imageHostsLiteral = feed.imageHosts ? JSON.stringify( feed.imageHosts ) : 'null';
+	const metaLiteral = feed.meta ? JSON.stringify( feed.meta ) : 'null';
 	const ttl = feed.ttl;
 	const maxItems = feed.maxItems;
 	const shape = feed.shape;
@@ -59,6 +60,7 @@ export function renderFeedRouteTs( feed: ResolvedFeed ): string {
 		`const FIELDS = ${ fieldsLiteral } as string[] | null;`,
 		`const TOPICS = ${ topicsLiteral } as string[] | null;`,
 		`const IMAGE_HOSTS = ${ imageHostsLiteral } as string[] | null;`,
+		`const META = ${ metaLiteral } as string[] | null;`,
 		'',
 		...( feed.snapshot === true
 			? [
@@ -72,6 +74,7 @@ export function renderFeedRouteTs( feed: ResolvedFeed ): string {
 		'/** One cached copy: the projected items + when it was retrieved. */',
 		'interface FeedCacheEntry {',
 		'\titems: unknown[];',
+		'\tmeta: Record< string, unknown > | null;',
 		'\tretrievedAt: string;',
 		'}',
 		'',
@@ -132,6 +135,21 @@ export function renderFeedRouteTs( feed: ResolvedFeed ): string {
 		'\treturn out.slice( 0, MAX_ITEMS );',
 		'}',
 		'',
+		'/** Project the declared envelope keys into a meta block (null -> no block). */',
+		'function metaOf( payload: unknown ): Record< string, unknown > | null {',
+		'\tif ( ! Array.isArray( META ) || META.length === 0 || payload === null || typeof payload !== "object" || Array.isArray( payload ) ) {',
+		'\t\treturn null;',
+		'\t}',
+		'\tconst source = payload as Record< string, unknown >;',
+		'\tconst meta: Record< string, unknown > = {};',
+		'\tfor ( const key of META ) {',
+		'\t\tif ( key in source ) {',
+		'\t\t\tmeta[ key ] = source[ key ];',
+		'\t\t}',
+		'\t}',
+		'\treturn Object.keys( meta ).length > 0 ? meta : null;',
+		'}',
+		'',
 		'function upstreamItems( payload: unknown ): unknown[] {',
 		'\tif ( Array.isArray( payload ) ) {',
 		'\t\treturn payload;',
@@ -187,6 +205,7 @@ export function renderFeedRouteTs( feed: ResolvedFeed ): string {
 		'\tconst parsed = JSON.parse( body ) as unknown;',
 		'\treturn {',
 		'\t\titems: project( upstreamItems( parsed ) ),',
+		'\t\tmeta: metaOf( parsed ),',
 		'\t\tretrievedAt: new Date().toISOString(),',
 		'\t};',
 		'}',
@@ -201,11 +220,11 @@ export function renderFeedRouteTs( feed: ResolvedFeed ): string {
 		...( feed.snapshot === true
 			? [
 					'\tif ( Array.isArray( snapshot ) && snapshot.length > 0 ) {',
-					'\t\treturn { items: snapshot as unknown[], retrievedAt: new Date().toISOString() };',
+					'\t\treturn { items: snapshot as unknown[], meta: null, retrievedAt: new Date().toISOString() };',
 					'\t}',
 			  ]
 			: [] ),
-		'\treturn { items: [], retrievedAt: new Date().toISOString() };',
+		'\treturn { items: [], meta: null, retrievedAt: new Date().toISOString() };',
 		'}',
 		'',
 		'async function getEntry(): Promise< { entry: FeedCacheEntry; stale: boolean } > {',
@@ -252,6 +271,7 @@ export function renderFeedRouteTs( feed: ResolvedFeed ): string {
 		'\t\ttotal: entry.items.length,',
 		'\t\tretrieved_at: entry.retrievedAt,',
 		'\t\tstale,',
+		'\t\t...( entry.meta ? { meta: entry.meta } : {} ),',
 		'\t};',
 		'\treturn Response.json( body, { status: 200, headers } );',
 		'};',

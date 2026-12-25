@@ -40,6 +40,12 @@ export interface ResolvedFeed {
 	imageHosts?: string[];
 	topics?: string[];
 	title?: string;
+	/**
+	 * Envelope keys copied from the upstream body into the route's `meta` block
+	 * (the keys the viewer needs that are NOT per-item — the front-pages
+	 * `countries`/total). Absent → no `meta` block; the envelope is unchanged.
+	 */
+	meta?: string[];
 	/** `island` (default) or `ssr` (a generated /feeds/<name>/ page). */
 	render: 'island' | 'ssr';
 	snapshot?: boolean;
@@ -147,6 +153,14 @@ export function resolveFeed(
 		}
 	}
 
+	const meta = ( feed?.meta ?? [] ).map( ( key ) => String( key ).trim() ).filter( ( key ) => key !== '' );
+	for ( const key of meta ) {
+		// Envelope keys are a projection allowlist: a plain identifier, never a path.
+		if ( ! /^[a-z_][a-z0-9_]*$/i.test( key ) ) {
+			throw new Error( `${ where }.meta entry "${ key }" must be a top-level envelope key (letters, digits, underscore).` );
+		}
+	}
+
 	return {
 		name,
 		url: rawUrl,
@@ -157,6 +171,7 @@ export function resolveFeed(
 		imageHosts: imageHosts.length > 0 ? imageHosts : undefined,
 		topics: feed?.topics && feed.topics.length > 0 ? feed.topics.map( String ) : undefined,
 		title: feed?.title ? String( feed.title ) : undefined,
+		meta: meta.length > 0 ? meta : undefined,
 		render: resolveRender( feed?.render ),
 		snapshot: feed?.snapshot === true ? true : undefined,
 	};

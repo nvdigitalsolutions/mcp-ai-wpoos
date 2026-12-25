@@ -1719,6 +1719,15 @@ describe( 'forge e2e — tracking capture (Proposal 130)', () => {
 							fields: ['id', 'title', 'category', 'publisher_name', 'image_url'],
 							imageHosts: ['cdn.example.com'],
 						},
+						{
+							name: 'frontpages',
+							url: `${feedOrigin}/feed/front-pages?scope=world`,
+							ttl: 900,
+							maxItems: 500,
+							fields: ['publication', 'country', 'image_url', 'detail_url', 'freshness'],
+							meta: ['countries', 'country_count', 'rights_url', 'scope', 'state'],
+							imageHosts: ['cdn.example.com'],
+						},
 					],
 				} as SiteProfile,
 				targetDir: feedDir,
@@ -1728,6 +1737,8 @@ describe( 'forge e2e — tracking capture (Proposal 130)', () => {
 
 			// The route module is emitted at the declared path.
 			await expect(stat(path.join(feedDir, 'src', 'pages', 'api', 'feed', 'wire.ts'))).resolves.toBeTruthy();
+			// Proposal 229 §8.22 — the front-pages feed route is emitted too.
+			await expect(stat(path.join(feedDir, 'src', 'pages', 'api', 'feed', 'frontpages.ts'))).resolves.toBeTruthy();
 
 			const install = run(feedDir, 'npm', ['install', '--no-audit', '--no-fund']);
 			expect(install.status, `npm install failed:\n${install.stderr}`).toBe(0);
@@ -1768,6 +1779,19 @@ describe( 'forge e2e — tracking capture (Proposal 130)', () => {
 			// The projection dropped unlisted upstream keys.
 			expect(body.items[0]).toHaveProperty('id');
 			expect(body.items[0]).toHaveProperty('title');
+
+			// Proposal 229 §8.22 — the front-pages route projects the envelope meta
+			// (countries/country_count/rights_url) so the viewer can render its
+			// country pills and total — never the raw upstream body.
+			const fpRes = await fetch(`http://127.0.0.1:${port}/api/feed/frontpages`);
+			expect(fpRes.status).toBe(200);
+			const fpBody = (await fpRes.json()) as { items: Array<Record<string, unknown>>; meta?: Record<string, unknown> };
+			expect(Array.isArray(fpBody.items)).toBe(true);
+			expect(fpBody.meta).toBeTruthy();
+			expect(Array.isArray((fpBody.meta as { countries?: unknown }).countries)).toBe(true);
+			expect(typeof (fpBody.meta as { country_count?: unknown }).country_count).toBe('number');
+			expect(fpBody.items[0]).toHaveProperty('publication');
+			expect(fpBody.items[0]).toHaveProperty('detail_url');
 
 			// The upstream origin must not leak into any built HTML page.
 			const html = await readFile(path.join(feedDir, 'dist', 'client', 'index.html'), 'utf8').catch(() => '');

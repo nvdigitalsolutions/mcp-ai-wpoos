@@ -21,6 +21,16 @@ interface FeedLike {
 }
 const feeds = ((manifest as { feeds?: FeedLike[] }).feeds ?? []) as FeedLike[];
 const feed = feeds[0];
+// Proposal 229 §8.22 — the world pills (frontpages / business) read a SEPARATE
+// feed from the wire. They only render when their feed is declared, so every
+// visible pill works (a missing feed never renders a dead pill).
+const frontpagesFeed = feeds.find((f) => f.name === 'frontpages');
+const businessFeed = feeds.find((f) => f.name === 'frontpages-business');
+const worldPills = [
+  ...(frontpagesFeed ? [{ value: 'frontpages', label: 'World Front Pages', world: true }] : []),
+  ...(businessFeed ? [{ value: 'business', label: 'World Business', world: true }] : []),
+];
+const worldImageHosts = Array.from(new Set([...(frontpagesFeed?.imageHosts ?? []), ...(businessFeed?.imageHosts ?? [])]));
 const title = 'The NUGL news wire.';
 const description = 'Follow the stories moving emerging industries. Fresh headlines, original publishers and a clearer view.';
 const pageUrl = Astro.site ? new URL('/news/', Astro.site).href : undefined;
@@ -36,6 +46,10 @@ const pageUrl = Astro.site ? new URL('/news/', Astro.site).href : undefined;
 			imageHosts={feed.imageHosts ?? []}
 			digestFeed={feed.name}
 			showNewsletter
+			extraPills={worldPills}
+			frontpagesFeed={frontpagesFeed?.name}
+			businessFeed={businessFeed?.name}
+			frontpagesImageHosts={worldImageHosts}
 		/>
 	) : (
 		<article class="news-page">
@@ -55,6 +69,10 @@ const pageUrl = Astro.site ? new URL('/news/', Astro.site).href : undefined;
 		// page is static); an unknown topic leaves the whole list visible.
 		const topic = new URLSearchParams(location.search).get('topic');
 		if (!topic) return;
+		// Proposal 229 §8.22 — a world topic (`frontpages` / `business`) opens the
+		// front-pages viewer, not a wire filter: click the matching world pill.
+		const worldPill = document.querySelector(`[data-wire-world="${CSS.escape(topic.toLowerCase())}"]`);
+		if (worldPill) { worldPill.click(); return; }
 		const list = document.querySelector('.news-page .feed-island');
 		if (!list) return;
 		const itemsEl = list.querySelector('[data-feed-items]');

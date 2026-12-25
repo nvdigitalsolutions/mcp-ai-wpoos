@@ -132,6 +132,19 @@ describe( 'feeds — normalizeForgeFeeds (Phase 1)', () => {
 		expect( feedRoutePath( 'wire' ) ).toBe( '/api/feed/wire' );
 	} );
 
+	it( 'resolves a meta allowlist (the envelope keys a viewer needs)', () => {
+		const feed = resolveFeed( { ...validFeed, meta: [ 'countries', 'rights_url' ] } );
+		expect( feed.meta ).toEqual( [ 'countries', 'rights_url' ] );
+	} );
+
+	it( 'meta is absent by default', () => {
+		expect( resolveFeed( { ...validFeed } ).meta ).toBeUndefined();
+	} );
+
+	it( 'rejects a meta key that is not an envelope identifier', () => {
+		expect( () => resolveFeed( { ...validFeed, meta: [ 'countries/../x' ] } ) ).toThrow( /meta entry/ );
+	} );
+
 	it( 'defaults render to island and accepts ssr', () => {
 		expect( resolveFeed( { ...validFeed } ).render ).toBe( 'island' );
 		expect( resolveFeed( { ...validFeed, render: 'ssr' } ).render ).toBe( 'ssr' );

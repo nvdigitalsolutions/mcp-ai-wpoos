@@ -20,8 +20,8 @@ interface Props {
 	title?: string;
 	/** Max items to render. */
 	maxItems?: number;
-	/** Extra topic pills beyond the five categories (the /news page's world pills). */
-	extraPills?: Array<{ value: string; label: string }>;
+	/** Extra pills: a wire topic, or a WORLD pill that opens a separate feed viewer. */
+	extraPills?: Array<{ value: string; label: string; world?: boolean }>;
 }
 
 const { name, imageHosts = [], title = 'The world, in motion.', maxItems = 12, extraPills = [] } = Astro.props;
@@ -51,7 +51,11 @@ const titleRest = titleParts.length > 1 ? titleParts.slice( 1 ).join( ' ' ) : ti
 			<button class="filter-pill" type="button" aria-pressed="false" data-wire-filter="ai">AI &amp; tech</button>
 			<button class="filter-pill" type="button" aria-pressed="false" data-wire-filter="psychedelics">Psychedelics</button>
 			{ extraPills.map( ( pill ) => (
-				<button class="filter-pill" type="button" aria-pressed="false" data-wire-filter={ pill.value }>{ pill.label }</button>
+				pill.world ? (
+					<button class="filter-pill" type="button" aria-pressed="false" data-wire-world={ pill.value }>{ pill.label }</button>
+				) : (
+					<button class="filter-pill" type="button" aria-pressed="false" data-wire-filter={ pill.value }>{ pill.label }</button>
+				)
 			) ) }
 		</div>
 		<div class="live-refresh">
@@ -112,6 +116,50 @@ const titleRest = titleParts.length > 1 ? titleParts.slice( 1 ).join( ' ' ) : ti
 				const pill = event.target.closest( '[data-wire-filter]' );
 				if ( pill ) apply( pill.getAttribute( 'data-wire-filter' ) );
 			} );
+
+			// Proposal 229 §8.22 — the world pills switch the band to a SEPARATE
+			// feed viewer (the front-pages track), not a wire filter. Choosing a wire
+			// topic pill again closes the viewer.
+			const viewers = [...document.querySelectorAll( '.frontpages-viewer' )];
+			const feedList = band.querySelector( '.feed-island' );
+			const liveState = band.querySelector( '.live-state' );
+			const wireFoot = band.querySelector( '.wire-foot' );
+			const setWorld = ( which ) => {
+				const worldPills = [...band.querySelectorAll( '[data-wire-world]' )];
+				for ( const wp of worldPills ) {
+					const on = wp.getAttribute( 'data-wire-world' ) === which;
+					wp.classList.toggle( 'active', on );
+					wp.setAttribute( 'aria-pressed', on ? 'true' : 'false' );
+				}
+				for ( const v of viewers ) v.hidden = which ? v.getAttribute( 'data-frontpages' ) !== which : true;
+				if ( feedList ) feedList.hidden = !! which;
+				if ( liveState ) liveState.hidden = !! which;
+				if ( wireFoot ) wireFoot.hidden = !! which;
+				const empty = band.querySelector( '[data-wire-filter-empty]' );
+				if ( empty ) empty.hidden = true;
+			};
+			band.addEventListener( 'click', ( event ) => {
+				const wp = event.target.closest( '[data-wire-world]' );
+				if ( ! wp ) return;
+				const which = wp.getAttribute( 'data-wire-world' );
+				const isOn = wp.classList.contains( 'active' );
+				setWorld( isOn ? '' : which );
+				if ( isOn ) apply( 'all' );
+			} );
+			// A wire topic pill leaves world mode so the filtered list is visible.
+			band.addEventListener( 'click', ( event ) => {
+				if ( event.target.closest( '[data-wire-filter]' ) ) {
+					for ( const wp of band.querySelectorAll( '[data-wire-world]' ) ) {
+						wp.classList.remove( 'active' );
+						wp.setAttribute( 'aria-pressed', 'false' );
+					}
+					for ( const v of viewers ) v.hidden = true;
+					if ( feedList ) feedList.hidden = false;
+					if ( liveState ) liveState.hidden = false;
+					if ( wireFoot ) wireFoot.hidden = false;
+				}
+			} );
+
 
 			// Proposal 229 §8.22 — the wire status ("Connected" / "Saved edition" /
 			// "Unavailable" / "Updating") + the manual refresh button. The island
