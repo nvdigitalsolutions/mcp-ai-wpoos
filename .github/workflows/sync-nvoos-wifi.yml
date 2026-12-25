@@ -28,6 +28,7 @@ on:
     branches: [main, alpha-working]
     paths:
       - 'addons/nvoos-wifi/**'
+      - '.github/workflows/sync-nvoos-wifi.yml'
 
 concurrency:
   group: sync-nvoos-wifi

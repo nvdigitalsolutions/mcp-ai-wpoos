@@ -29,6 +29,7 @@ on:
     branches: [main, alpha-working]
     paths:
       - 'addons/pro/lib/database/**'
+      - '.github/workflows/sync-nvoos-database-kernel.yml'
 
 concurrency:
   group: sync-nvoos-database-kernel
