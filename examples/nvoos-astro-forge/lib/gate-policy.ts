@@ -68,6 +68,7 @@ export const FORGE_ADDRESSABLE_GATES = [
 	'animated effects',
 	'page structure',
 	'feeds',
+	'parity contract',
 ] as const;
 
 /** One addressable gate name. */
@@ -161,6 +162,9 @@ const AUTO_DEFAULTS: Partial< Record< ForgeGateName, ForgeGatePolicy > > = {
 	// another site's deploy red on the day it lands teaches people to bypass it.
 	// Advisory is the floor; a site opts in once it is clean.
 	'page structure': 'advisory',
+	// The visual contract (Proposal 230) is advisory first: a site opts in to
+	// blocking once its measured padding/gap/radius/overlay facts are clean.
+	'parity contract': 'advisory',
 };
 
 /** Resolve `auto` from the site's own evidence. */

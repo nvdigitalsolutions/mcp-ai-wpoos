@@ -58,7 +58,7 @@
       },
       {
         "name": "shop",
-        "selector": ".shop-band"
+        "selector": ".shop-section"
       },
       {
         "name": "recipes",
@@ -760,4 +760,100 @@
       "avatar": "https://secure.gravatar.com/avatar/c9f0a23d8dcd94b25b5f2c238e67ee7b58df4c519edc9777a6e217c269455da5?s=70&d=mm&r=r"
     }
   ]
+,
+  "parity": {
+    "viewports": [
+      "desktop",
+      "mobile"
+    ],
+    "targets": [
+      {
+        "name": "cover band padding",
+        "selector": ".cover",
+        "family": "padding",
+        "properties": [
+          "padding-top",
+          "padding-bottom"
+        ]
+      },
+      {
+        "name": "cover band radius",
+        "selector": ".cover",
+        "family": "radius",
+        "properties": [
+          "border-radius"
+        ],
+        "tolerance": 0
+      },
+      {
+        "name": "wire band padding",
+        "selector": "#wire",
+        "family": "padding",
+        "properties": [
+          "padding-top",
+          "padding-bottom"
+        ]
+      },
+      {
+        "name": "topic pill",
+        "selector": ".wire-mini-topic",
+        "family": "overlay",
+        "properties": [
+          "background-color",
+          "color",
+          "border-radius",
+          "font-size"
+        ]
+      },
+      {
+        "name": "newsletter band",
+        "selector": "section.newsletter",
+        "builtSelector": ".newsletter-band",
+        "family": "padding",
+        "properties": [
+          "padding-top",
+          "padding-bottom",
+          "padding-left",
+          "padding-right"
+        ]
+      },
+      {
+        "name": "newsletter surface",
+        "selector": "section.newsletter",
+        "builtSelector": ".newsletter-band",
+        "family": "overlay",
+        "properties": [
+          "background-color"
+        ]
+      },
+      {
+        "name": "archive band gap",
+        "selector": "#edit",
+        "builtSelector": ".home-archive",
+        "family": "gap",
+        "properties": [
+          "margin-top",
+          "padding-top"
+        ]
+      },
+      {
+        "name": "shop band gap",
+        "selector": ".shop-section",
+        "builtSelector": ".shop-section",
+        "family": "gap",
+        "properties": [
+          "margin-top"
+        ]
+      },
+      {
+        "name": "site nav z-index",
+        "selector": ".primary-nav",
+        "family": "zIndex",
+        "properties": [
+          "position",
+          "z-index"
+        ]
+      }
+    ]
+  }
 }

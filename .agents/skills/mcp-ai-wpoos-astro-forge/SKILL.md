@@ -325,6 +325,38 @@ The `review` block on the profile (`bands[]` with `selector` + `media`,
 `viewports`, `motion`) is the hand-designed page's inventory — after
 designing the home, list its bands or nothing gets coverage-checked.
 
+### `forge review --loop` + the parity contract (Proposal 230, shipped 2026-12-25)
+
+A systematic, recursive parity cycle: the profile's `parity` block catalogs the
+design's measurable presentation facts (padding, gap, radius, overlay, z-index)
+as DATA, and the loop measures both sides, scores each band with SSIM, and
+narrows to failing bands:
+
+```bash
+node scripts/forge.mjs review sites/<name>.json --target <proj> --loop \
+  [--max-passes 5] [--viewports desktop,mobile] [--strict]
+```
+
+- **`lib/parity-contract.ts`** — `parity: { viewports?, targets: [{ name,
+  selector, builtSelector?, family, properties[], tolerance? }] }`.
+  `builtSelector` lets one target compare across different class names (source
+  `section.newsletter` vs built `.newsletter-band`). `checkParity` findings:
+  `parity.missing` (selector absent from the build, fail), `parity.delta`
+  (px beyond tolerance, fail, with ΔNpx), `parity.off-scale` (padding/gap off
+  the 4px half-step, warn). `measureParity` / `runParityGate` measure both
+  sides with the deterministic capture recipe (a client-rendered band only
+  appears after the settle scroll).
+- **`lib/ssim.ts`** — dependency-free PNG decode (`node:zlib`) + 8×8-window
+  SSIM; `SSIM_PASS = 0.85`; compares the overlap; unsupported PNG ⇒ undefined.
+- **`lib/parity-loop.ts`** — MEASURE → DIFF → TRIAGE → NARROW → SCORE; pass 2+
+  re-measures only failing bands; stops at `converged` / `max-passes` /
+  `no-delta`; `passScore` = 0.6·SSIM + 0.4·contract rate; writes
+  `parity-pass-N.json` + `.md` per pass. `onTriage` is advisory (the AI editor
+  step is not wired; the math is the verdict).
+- **`verify` gate `parity contract`** — runs when the profile has `parity`
+  (skipped under `--minimal` or without Playwright); ADVISORY by default
+  (`AUTO_DEFAULTS`), opt in with `verify.gates['parity contract'] = 'gate'`.
+
 ## Template contract (FORGE markers)
 
 `templates/blog/src/content.config.ts` carries line-anchored markers:

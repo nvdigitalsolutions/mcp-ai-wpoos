@@ -1019,3 +1019,55 @@ notice and emits `ProfilePage` + a `Person` node per person. Do NOT build
 `/contributors/<slug>/` archives: the design's author URLs point at
 `nugl.com/author/<slug>/` which the SPA does not serve (404) — link to the
 source archive the design links to, not a dead route.
+
+## The parity contract compares a design fact across two different selectors (2026-12-25)
+
+The visual contract (Proposal 230, `lib/parity-contract.ts`) catalogs padding /
+gap / radius / overlay / z-index facts as profile data
+(`SiteProfile.parity.targets`). The rebuilt markup often uses a DIFFERENT
+class name than the source — the source newsletter is `section.newsletter`, the
+built band `.newsletter-band`; the source archive `#edit`, the built
+`.home-archive`; the built shop is `.shop-section` (the old `.shop-band` was a
+stale selector). So a target takes `selector` (source) and an optional
+`builtSelector`; `readTargets(page, targets, side)` resolves the right one per
+side. Measure both sides with the deterministic capture recipe (animations off,
+fonts ready, every viewport scrolled through — a client-rendered band like
+`.wire-mini-topic` is only present AFTER the settle scroll, so a bare
+`waitForTimeout` reads it as missing). The `parity contract` gate is ADVISORY
+by default (`AUTO_DEFAULTS`), like `page structure`; a site opts into blocking
+via `verify.gates['parity contract'] = 'gate'`. `onScale` is advisory too: the
+design's 43/47/58/57px paddings are real and off the 4px half-step, which is
+why the warnings must not fail the gate.
+
+## Vendored libs cannot import a non-vendored module — put shared types in lib/types.ts (2026-12-25)
+
+`lib/types.ts` is copied into EVERY generated project (`FORGE_LIB_FILES`), so
+a new `import type { ParityContract } from './parity-contract.ts'` broke
+`tests/forge-libs.test.ts` ("types.ts imports ./parity-contract.ts") — and would
+break `astro check` ts(2307) in every scaffold that does not vendor the new
+module. The fix: define the contract types in `lib/types.ts` and have
+`lib/parity-contract.ts` import/`export type` them from there (the direction
+`types.ts` → self-contained, `parity-contract.ts` → types). The same rule
+applies to any new type a vendored lib needs.
+
+## SSIM needs a PNG decoder with no dependency — Node zlib is enough (2026-12-25)
+
+`lib/ssim.ts` decodes the browser's screenshot PNG itself (IHDR + IDAT chunks,
+`node:zlib` inflate, filter types 0–4 incl. Paeth) to 8-bit grayscale and runs
+the Wang-2004 8×8-window SSIM. Only bit-depth-8, non-interlaced, colour types
+0/2/4/6 are supported; anything else returns `undefined` (never a fabricated
+score). Compare the OVERLAP (min width/height) so a band 2px taller does not
+fail on size — the box delta is the geometry gate's job. `SSIM_PASS = 0.85`.
+Test it with a small in-test RGB PNG encoder (zlib.deflateSync + a CRC32) rather
+than a binary fixture.
+
+## `forge review --loop` narrows to the failing bands and stops on no-delta (2026-12-25)
+
+`lib/parity-loop.ts` runs MEASURE → DIFF → TRIAGE → NARROW → SCORE: pass 1
+measures every band, pass 2+ only the ones that failed. It stops at
+`converged`, `max-passes`, or `no-delta` (a pass whose score did not improve —
+a fix that did not move the math; do not loop forever). `passScore` is
+0.6·mean band SSIM + 0.4·contract pass rate. `onTriage` is the advisory hook
+(the AI editor step is not wired; the math is the verdict). Each pass writes
+`parity-pass-N.json` + `.md` into the out dir. A missing crop is `pass: false`,
+never a pass.
