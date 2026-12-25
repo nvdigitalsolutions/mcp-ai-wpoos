@@ -53,6 +53,18 @@ final class RemoteSiteVerifier
             return $this->verifyWhatsapp($credentials);
         }
 
+        // Brevo has no operator-supplied URL — the endpoint is fixed — so it
+        // must not be short-circuited by the "no URL" guard below.
+        if ('brevo' === $type) {
+            return $this->verifyBrevo($credentials);
+        }
+
+        // notify.lk has no operator-supplied URL either: the status endpoint is
+        // fixed, and credentials travel in the query string.
+        if ('notify_lk' === $type) {
+            return $this->verifyNotifyLk($credentials);
+        }
+
         if ('' === trim($url)) {
             return ['success' => false, 'message' => 'This connection has no URL to test.'];
         }
@@ -137,6 +149,109 @@ final class RemoteSiteVerifier
                 'message' => sprintf('Unexpected response from the WhatsApp API (HTTP %d).', $response->statusCode),
             ],
         };
+    }
+
+    /**
+     * Verify a Brevo connection against its account endpoint.
+     *
+     * Brevo authenticates with an `api-key` header (not bearer/basic), and the
+     * endpoint is fixed, so the type has no operator-supplied URL.
+     *
+     * @param array<string, string> $credentials Config merged with opened credentials.
+     *
+     * @return array{success: bool, message: string}
+     */
+    private function verifyBrevo(array $credentials): array
+    {
+        $apiKey = trim((string) ($credentials['api_key'] ?? ''));
+
+        if ('' === $apiKey) {
+            return [
+                'success' => false,
+                'message' => 'A Brevo API key is required to test this connection.',
+            ];
+        }
+
+        try {
+            $response = $this->http->send('GET', 'https://api.brevo.com/v3/account', [
+                'Accept' => 'application/json',
+                'api-key' => $apiKey,
+            ]);
+        } catch (Throwable $e) {
+            return ['success' => false, 'message' => 'Could not reach the Brevo API: '.$e->getMessage()];
+        }
+
+        return match (true) {
+            200 === $response->statusCode => [
+                'success' => true,
+                'message' => 'Brevo accepted the API key.',
+            ],
+            401 === $response->statusCode, 403 === $response->statusCode => [
+                'success' => false,
+                'message' => sprintf('Brevo rejected the API key (HTTP %d).', $response->statusCode),
+            ],
+            default => [
+                'success' => false,
+                'message' => sprintf('Unexpected response from the Brevo API (HTTP %d).', $response->statusCode),
+            ],
+        };
+    }
+
+    /**
+     * Verify a notify.lk connection against its status endpoint.
+     *
+     * notify.lk reports account validity in the response body (`status:
+     * "success"`) rather than the HTTP status code, so this check decodes the
+     * body. The user ID and API key travel in the query string — that is
+     * notify.lk's API design, not a choice made here.
+     *
+     * @param array<string, string> $credentials Config merged with opened credentials.
+     *
+     * @return array{success: bool, message: string}
+     */
+    private function verifyNotifyLk(array $credentials): array
+    {
+        $userId = trim((string) ($credentials['user_id'] ?? ''));
+        $apiKey = trim((string) ($credentials['api_key'] ?? ''));
+
+        if ('' === $userId || '' === $apiKey) {
+            return [
+                'success' => false,
+                'message' => 'A notify.lk user ID and API key are required to test this connection.',
+            ];
+        }
+
+        $endpoint = 'https://app.notify.lk/api/v1/status?'.http_build_query([
+            'user_id' => $userId,
+            'api_key' => $apiKey,
+        ]);
+
+        try {
+            $response = $this->http->send('GET', $endpoint, ['Accept' => 'application/json']);
+        } catch (Throwable $e) {
+            return ['success' => false, 'message' => 'Could not reach the notify.lk API: '.$e->getMessage()];
+        }
+
+        if (200 !== $response->statusCode) {
+            return [
+                'success' => false,
+                'message' => sprintf('Unexpected response from the notify.lk API (HTTP %d).', $response->statusCode),
+            ];
+        }
+
+        $decoded = json_decode($response->body, true);
+
+        if (is_array($decoded) && 'success' === strtolower((string) ($decoded['status'] ?? ''))) {
+            return [
+                'success' => true,
+                'message' => 'notify.lk accepted the credentials.',
+            ];
+        }
+
+        return [
+            'success' => false,
+            'message' => 'notify.lk rejected these credentials.',
+        ];
     }
 
     /**

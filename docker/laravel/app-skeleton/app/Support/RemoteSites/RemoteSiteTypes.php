@@ -186,6 +186,59 @@ final class RemoteSiteTypes
                 ],
             ],
         ],
+        'brevo' => [
+            'id' => 'brevo',
+            'label' => 'Brevo',
+            'category' => 'Email',
+            'help' => 'Send transactional email through the Brevo (formerly Sendinblue) API.',
+            'fields' => [
+                [
+                    'key' => 'api_key',
+                    'label' => 'API key',
+                    'secret' => true,
+                    'required' => true,
+                    'help' => 'Brevo → SMTP & API → API Keys. Sent as the api-key header.',
+                ],
+                [
+                    'key' => 'from_email',
+                    'label' => 'Default from address',
+                    'placeholder' => 'game@example.com',
+                    'help' => 'Optional. Fallback sender when a message does not specify one.',
+                ],
+                [
+                    'key' => 'from_name',
+                    'label' => 'Default from name',
+                    'help' => 'Optional. Display name for the fallback sender.',
+                ],
+            ],
+        ],
+        'notify_lk' => [
+            'id' => 'notify_lk',
+            'label' => 'notify.lk',
+            'category' => 'SMS',
+            'help' => 'Send SMS through the notify.lk gateway (Sri Lanka).',
+            'fields' => [
+                [
+                    'key' => 'user_id',
+                    'label' => 'User ID',
+                    'required' => true,
+                    'help' => 'Your notify.lk user ID from the settings page.',
+                ],
+                [
+                    'key' => 'api_key',
+                    'label' => 'API key',
+                    'secret' => true,
+                    'required' => true,
+                    'help' => 'Your notify.lk API key from the settings page.',
+                ],
+                [
+                    'key' => 'sender_id',
+                    'label' => 'Sender ID',
+                    'required' => true,
+                    'help' => 'Your approved sender ID (case-sensitive). NotifyDEMO works for testing.',
+                ],
+            ],
+        ],
     ];
 
     /**
