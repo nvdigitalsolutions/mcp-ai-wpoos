@@ -16,9 +16,16 @@ namespace App\Support\Messaging;
  *  - Email (Brevo): `to` (address), `subject`, `body` (text) and/or
  *    `htmlBody`, plus the optional `fromEmail` / `fromName` overrides that
  *    fall back to the connection's configured sender.
+ *  - WhatsApp template: `template` (name + language + optional components)
+ *    sends a Meta-approved template instead of free-form text. Required when
+ *    the business opens the conversation outside the 24-hour customer-service
+ *    window (Meta error 131047 otherwise).
  */
 final class OutboundMessage
 {
+    /**
+     * @param array{name: string, language: string, components?: list<array<string, mixed>>}|null $template
+     */
     public function __construct(
         public readonly string $to,
         public readonly string $body,
@@ -26,6 +33,7 @@ final class OutboundMessage
         public readonly ?string $htmlBody = null,
         public readonly ?string $fromEmail = null,
         public readonly ?string $fromName = null,
+        public readonly ?array $template = null,
     ) {
     }
 }

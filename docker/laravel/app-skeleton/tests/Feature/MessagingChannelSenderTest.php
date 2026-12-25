@@ -75,6 +75,59 @@ final class MessagingChannelSenderTest extends TestCase
         $this->assertSame([], $http->requests);
     }
 
+    public function test_whatsapp_sends_a_template_payload_with_components(): void
+    {
+        $http = (new FakeHttpClient())->queue(200, ['messages' => [['id' => 'wamid.tpl']]]);
+
+        $result = (new ChannelSender($http))->send('whatsapp', new OutboundMessage(
+            to: '+94 77 123 4567',
+            body: '',
+            template: [
+                'name' => 'courtmatch_invite',
+                'language' => 'en_US',
+                'components' => [
+                    [
+                        'type' => 'body',
+                        'parameters' => [
+                            ['type' => 'text', 'text' => 'Wednesday 7pm'],
+                            ['type' => 'text', 'text' => 'https://courtmatch.test/g/01JABC'],
+                        ],
+                    ],
+                ],
+            ],
+        ), [
+            'access_token' => 'wa-token',
+            'phone_number_id' => '123456789012345',
+        ]);
+
+        $this->assertTrue($result['success']);
+        $this->assertSame('wamid.tpl', $result['provider_message_id']);
+
+        $payload = $http->bodyAt(0);
+        $this->assertSame('template', $payload['type']);
+        $this->assertSame('94771234567', $payload['to']);
+        $this->assertSame('courtmatch_invite', $payload['template']['name']);
+        $this->assertSame('en_US', $payload['template']['language']['code']);
+        $this->assertSame('text', $payload['template']['components'][0]['parameters'][0]['type']);
+    }
+
+    public function test_whatsapp_template_requires_a_name(): void
+    {
+        $http = new FakeHttpClient();
+
+        $result = (new ChannelSender($http))->send('whatsapp', new OutboundMessage(
+            to: '94771234567',
+            body: '',
+            template: ['language' => 'en_US'],
+        ), [
+            'access_token' => 'wa-token',
+            'phone_number_id' => '123456789012345',
+        ]);
+
+        $this->assertFalse($result['success']);
+        $this->assertSame([], $http->requests);
+    }
+
     public function test_brevo_sends_the_api_key_header_and_parses_the_message_id(): void
     {
         $http = (new FakeHttpClient())->queue(201, ['messageId' => '<abc@brevo>']);
