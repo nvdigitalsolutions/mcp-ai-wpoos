@@ -8527,6 +8527,20 @@ h3.legacy-heading {
 	top: 0;
 	z-index: 30;
 }
+/* The mobile nav toggle (Proposal 230 §10) — the source shows a hamburger
+   button at ≤680px and hides it on desktop. */
+.menu-button {
+	display: none;
+}
+.menu-button svg {
+	width: 20px;
+	height: 20px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.7;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
 .nav-inner {
 	display: flex;
 	align-items: center;
@@ -8652,16 +8666,89 @@ h3.legacy-heading {
 	.masthead-actions {
 		margin-inline-start: 0;
 	}
+	/* The source keeps the horizontal nav until 680px (gap 18, 13px links);
+	   the old template collapsed it to a scroller at 1024px and hid the
+	   NUGL.ai link — the 390px contract read that as a nav mismatch. */
 	.primary-nav {
-		gap: 16px;
-		overflow-x: auto;
-		scrollbar-width: none;
+		gap: 18px;
 	}
-	.primary-nav::-webkit-scrollbar {
-		display: none;
+	.primary-nav > a,
+	.primary-nav .news-menu-toggle {
+		font-size: 0.8125rem;
 	}
-	.nav-end {
+}
+@media ( max-width: 680px ) {
+	.nav-inner {
+		min-height: 47px;
+		height: auto;
+		position: relative;
+	}
+	.menu-button {
+		display: flex;
+		padding: 8px 0;
+		border: 0;
+		background: transparent;
+		color: #171916;
+		cursor: pointer;
+		align-items: center;
+		justify-content: center;
+	}
+	.primary-nav {
+		background: #fcfcf9;
+		border-bottom: 1px solid #171916;
+		box-shadow: 0 20px 25px rgba( 0, 0, 0, 0.067 );
 		display: none;
+		gap: 0 20px;
+		grid-template-columns: 1fr 1fr;
+		left: -18px;
+		right: -18px;
+		padding: 15px 24px 22px;
+		position: absolute;
+		top: 48px;
+		height: auto;
+		z-index: 31;
+	}
+	.primary-nav.is-open {
+		display: grid;
+	}
+	.primary-nav > a,
+	.primary-nav .news-menu-toggle {
+		font-size: 15px;
+		padding: 14px 0;
+		justify-content: flex-start;
+	}
+	.primary-nav > a.active::after {
+		bottom: 7px;
+		right: auto;
+		width: 26px;
+	}
+	.news-menu {
+		flex-direction: column;
+		grid-column: 1 / -1;
+	}
+	.news-menu-panel {
+		border: 0;
+		border-left: 2px solid var(--forge-accent, #c2ff36);
+		box-shadow: none;
+		grid-template-columns: 1fr 1fr;
+		min-width: 0;
+		padding: 0 0 8px 12px;
+		position: static;
+	}
+	.news-menu-panel:not( [hidden] ) {
+		display: grid;
+	}
+	.primary-nav .news-menu-panel a {
+		font-size: 14px;
+		padding: 10px 8px;
+	}
+	.intelligence-link {
+		font-size: 18px;
+	}
+	.intelligence-link .wire-nav-label {
+		display: block;
+		margin-left: 12px;
+		font-size: 0.5625rem;
 	}
 }
 
@@ -9886,7 +9973,7 @@ h3.legacy-heading {
 		font-size: 49px;
 		margin: 13px 0;
 	}
-	.site--designed-masthead .page-header p {
+	.site--designed-masthead .page-header p:not( .page-toolbar ) {
 		font-size: 14px;
 	}
 	.site--designed-masthead .page-header .eyebrow {
@@ -9915,5 +10002,12 @@ h3.legacy-heading {
 	.site--designed-masthead .live-section.band--wire {
 		padding-block: 32px;
 		margin-top: 37px;
+	}
+	.site--designed-masthead .home-archive {
+		padding-block-start: 37px;
+	}
+	.site--designed-masthead .shop-section.band--full {
+		margin-top: 30px;
+		padding-block: 30px;
 	}
 }

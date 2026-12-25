@@ -1149,3 +1149,23 @@ under `.site--designed-masthead`. Also watch cascade order: `.shop-grid-page
 .page-header` (0,2,0, later) silently beat `.site--designed-masthead .page-header`
 (0,2,0) — a stale 22px shop value overrode the designed 28px. Fix the shop rule or
 out-specify it, then re-measure; do not eyeball.
+
+
+## At ≤680px the source collapses the nav into an absolute panel — probe the header at 390 BEFORE styling it (2026-12-25)
+
+The NUGL source's responsive header is not a scroller: at ≤680px `.primary-nav`
+becomes `position: absolute; z-index: 31; left: -18px; right: -18px; top: 48px;
+display: none` (`.is-open` → `display: grid`) inside `.nav-inner { position: relative;
+min-height: 47px }`, with a `button.menu-button` hamburger (`display: none` above
+680, `display: flex; padding: 8px 0` at 680) and `.nav-end` stays visible. Between
+681 and 1150 the horizontal nav is gap 18px / links 13px (the template's old
+63.99rem rule swapped it for an `overflow-x: auto` scroller and `display:none` on
+`.nav-end`, which the 390 contract read as `position: static / z-index: auto` vs
+source `absolute / 31`). Add the toggle to the masthead component + an inline
+script toggling `.is-open`/`aria-expanded` (close the sub-menu on close, Escape),
+mirror the panel CSS at 680, and keep `.nav-end`. One more trap: a mobile
+`.page-header p { font-size: 14px }` rule also catches a `<p class="page-toolbar">`
+rendered INSIDE the `<header>` on the category page (0,2,1 beats .page-toolbar's
+0,2,0) — use `p:not( .page-toolbar )`. The other two 680 rules: `.home-archive`
+padding-block-start 37px and `.shop-section.band--full` margin-top 30 /
+padding-block 30.

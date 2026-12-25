@@ -1542,3 +1542,38 @@ under `.site--designed-masthead` mirroring the table above for `.page-header`,
 **Verified:** `npm run typecheck`; non-e2e suite 209 files / 3153 passed. The live
 contract re-run after the deploy is the arbiter (expected: mobile fails clear;
 desktop unchanged).
+
+
+### 8.38 Thirty-third increment — the mobile nav panel and the rest of the 680px rules (2026-12-25)
+
+After #9143 deployed, the live mobile contract (390px) closed the pagination /
+shop-header / newsletter / toolbar / page-header fails and left 5:
+
+| Target | 390px source | Built before |
+|---|---|---|
+| archive band `padding-top` (`.home-archive` ↔ `#edit`) | 37px | 58px |
+| shop band `margin-top` (`.shop-section`) | 30px (padding 30px 0) | 57px (46/38) |
+| site nav `position` / `z-index` (`.primary-nav`) | `absolute` / `31` (mobile panel) | `static` / `auto` |
+| category `/category/business/` `.page-toolbar` font-size | 16px | 14px |
+
+The source collapses the nav at 680px into an absolute panel (`display: none` →
+`display: grid` with `.is-open`) behind a hamburger `button.menu-button` in
+`.nav-inner { position: relative }`. The template had no toggle at all and kept a
+horizontal scroller (and hid `.nav-end`). Also the source keeps the horizontal nav
+until 680px — the 681–1150 range is gap 18px / links 13px — while the template
+switched to a scroller at 1024px. And the new 680px `.page-header p` rule was
+catching the `<p class="page-toolbar">` (rendered inside the `<header` on the
+category page), pulling the toolbar to 14px.
+
+Fix: `NuglMasthead.astro` gains the `menu-button` toggle + `id="primary-nav"` + an
+inline script (toggle `.is-open`, `aria-expanded`, close the sub-menu on close,
+Escape). `global.css`: `.menu-button { display:none }` + svg sizing base; the
+63.99rem block becomes the source range rules (gap 18 / 13px links, `.nav-end`
+kept); a 680px block for `.nav-inner`/`.menu-button`/the absolute `.primary-nav`
+panel + `.news-menu` column/`.news-menu-panel` two-column/`.intelligence-link` 18px
++ wire label 9px; the `.page-header p` rule is now `p:not( .page-toolbar )`;
+`.home-archive` padding-block-start 37px and `.shop-section.band--full` margin-top
+30 / padding-block 30 at 680px.
+
+**Verified:** `npm run typecheck`; non-e2e suite 209 files / 3153 passed; designed-home
+e2e passed (117s).
