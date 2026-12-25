@@ -1,7 +1,7 @@
 ---
 type: Skill
 name: design-stitch-design-framework
-description: "Generates an initial design framework (tokens, typography, spacing, component inventory) with Google Stitch instead of hand-building one. Covers the DESIGN.md-first workflow, Stitch MCP tool sequence, prompt patterns, and handoff to the design-system and Figma/Elementor skills. Use when starting a design system from a prompt, asked to use Stitch, or a project needs a first-pass UI framework generated."
+description: "Generates a first-pass design framework (tokens, typography, spacing, component inventory) with Google Stitch instead of hand-building one. Covers the DESIGN.md-first workflow, Stitch MCP sequence, prompt patterns, and handoff to the design-system and Figma/Elementor skills."
 license: Proprietary. See LICENSE.txt
 metadata:
   type: Skill

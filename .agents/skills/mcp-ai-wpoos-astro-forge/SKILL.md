@@ -330,32 +330,44 @@ designing the home, list its bands or nothing gets coverage-checked.
 A systematic, recursive parity cycle: the profile's `parity` block catalogs the
 design's measurable presentation facts (padding, gap, radius, overlay, z-index)
 as DATA, and the loop measures both sides, scores each band with SSIM, and
-narrows to failing bands:
+narrows to failing bands. **Full procedure, the triage routine and the class-set
+diff: [`reference/parity-loop.md`](reference/parity-loop.md) — read it before
+running the loop on a site.**
 
 ```bash
 node scripts/forge.mjs review sites/<name>.json --target <proj> --loop \
-  [--max-passes 5] [--viewports desktop,mobile] [--strict]
+  [--max-passes 5] [--viewports desktop,mobile] [--parity-pages a,b] [--llm] [--strict]
+node scripts/forge.mjs review sites/<name>.json --target <proj> --class-diff [--source <url>]
 ```
 
-- **`lib/parity-contract.ts`** — `parity: { viewports?, targets: [{ name,
-  selector, builtSelector?, family, properties[], tolerance? }] }`.
-  `builtSelector` lets one target compare across different class names (source
-  `section.newsletter` vs built `.newsletter-band`). `checkParity` findings:
-  `parity.missing` (selector absent from the build, fail), `parity.delta`
-  (px beyond tolerance, fail, with ΔNpx), `parity.off-scale` (padding/gap off
-  the 4px half-step, warn). `measureParity` / `runParityGate` measure both
-  sides with the deterministic capture recipe (a client-rendered band only
-  appears after the settle scroll).
-- **`lib/ssim.ts`** — dependency-free PNG decode (`node:zlib`) + 8×8-window
-  SSIM; `SSIM_PASS = 0.85`; compares the overlap; unsupported PNG ⇒ undefined.
+- **`lib/parity-contract.ts`** — `parity: { viewports?, targets[], pages? }`; a
+  target is `{ name, selector, builtSelector?, family, properties[], tolerance? }`;
+  `pages[slug] = { path, sourcePath?, targets[] }` are PER-PAGE contracts measured at
+  every viewport (`pageFindings[slug]`). Findings: `parity.missing` (fail),
+  `parity.delta` (px beyond tolerance, fail, `ΔNpx`), `parity.off-scale` (warn).
+  `builtSelector` bridges a renamed class (source `section.newsletter` → built
+  `.newsletter-band`). `measureParity` / `runParityGate` use the deterministic
+  settle recipe (a client-rendered band only exists after the scroll).
+- **`lib/ssim.ts`** — dependency-free PNG decode (`node:zlib`) + 8×8-window SSIM;
+  `SSIM_PASS = 0.85`; overlap compare; unsupported PNG ⇒ undefined.
 - **`lib/parity-loop.ts`** — MEASURE → DIFF → TRIAGE → NARROW → SCORE; pass 2+
-  re-measures only failing bands; stops at `converged` / `max-passes` /
-  `no-delta`; `passScore` = 0.6·SSIM + 0.4·contract rate; writes
-  `parity-pass-N.json` + `.md` per pass. `onTriage` is advisory (the AI editor
-  step is not wired; the math is the verdict).
-- **`verify` gate `parity contract`** — runs when the profile has `parity`
-  (skipped under `--minimal` or without Playwright); ADVISORY by default
-  (`AUTO_DEFAULTS`), opt in with `verify.gates['parity contract'] = 'gate'`.
+  re-measures only failing bands; stops at `converged` / `max-passes` / `no-delta`;
+  `passScore` = 0.6·SSIM + 0.4·contract rate; writes `parity-pass-N.json` + `.md`,
+  `parity-triage-pass-N.json`, `parity-pages.json`; prints `next fix: [1] …` and
+  `parity pages: N page(s), X fail, Y warn`.
+- **`lib/parity-triage.ts`** — deterministic `rankFindings` / `suggestFix` /
+  `nextFix` / `buildTriage`; `triageWithModel` is an optional OpenAI-compatible
+  rationale (`--llm`). ADVISORY — the math gate is the verdict; `triage.next` is
+  a STRING, not an object.
+- **`lib/class-set-diff.ts`** — `forge review --class-diff`: diffs the RENDERED
+  source class set against the build (the source is a client-rendered SPA — raw
+  SSR carries ~28 tokens, rendered ~139). One advisory `class-set-missing` finding;
+  `review.classDiffIgnore` holds the rebuilt-equivalent names. A candidate is a
+  rebuilt equivalent, a badge variant (labelKind), or a real state class — triage
+  it, do not crack it blind.
+- **`verify` gate `parity contract`** — runs when the profile has `parity` (skipped
+  under `--minimal` or without Playwright); ADVISORY by default (`AUTO_DEFAULTS`),
+  opt in with `verify.gates['parity contract'] = 'gate'`.
 
 ## Template contract (FORGE markers)
 
@@ -1193,6 +1205,10 @@ contracts, standards checklist, tests and rollout — is
   — the design's `Sa()` / `pi()` band composition, the filtered-list traps
   (filter the full list then slice; never a `features >= 1` guard), the
   `--cols` CSS contract and the number-based verification.
+- **The parity loop** (Proposal 230): [`reference/parity-loop.md`](reference/parity-loop.md)
+  — the measured contract (`parity` targets + per-page `pages`), the loop, the
+  triage step, the class-set diff and its three candidate kinds, and the NUGL
+  lessons (viewports, specificity, designed-site guards, off-scale warnings).
 - Chrome + banded scales (Proposal 120):
   [`reference/proposal-120-chrome-banded-scales.md`](reference/proposal-120-chrome-banded-scales.md)
   — site-chrome extraction, banded type/space ladders, full-bleed layering,
