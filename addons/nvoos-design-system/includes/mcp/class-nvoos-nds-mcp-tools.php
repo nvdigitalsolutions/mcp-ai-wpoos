@@ -53,8 +53,8 @@ class NV_oOS_Design_System_MCP_Tools {
 				'title'       => __( 'List design tokens', 'nvoos-design-system' ),
 				'description' => __( 'List the Design System tokens, optionally filtered by group (e.g. colors, typography, spacing).', 'nvoos-design-system' ),
 				'inputSchema' => array(
-					'type'       => 'object',
-					'properties' => array(
+					'type'                 => 'object',
+					'properties'           => array(
 						'group' => array(
 							'type'        => 'string',
 							'description' => __( 'Optional token group filter.', 'nvoos-design-system' ),
@@ -69,14 +69,14 @@ class NV_oOS_Design_System_MCP_Tools {
 				'title'       => __( 'Get a design token', 'nvoos-design-system' ),
 				'description' => __( 'Return a single design token by its id.', 'nvoos-design-system' ),
 				'inputSchema' => array(
-					'type'       => 'object',
-					'properties' => array(
+					'type'                 => 'object',
+					'properties'           => array(
 						'id' => array(
 							'type'        => 'string',
 							'description' => __( 'Token id.', 'nvoos-design-system' ),
 						),
 					),
-					'required'   => array( 'id' ),
+					'required'             => array( 'id' ),
 					'additionalProperties' => false,
 				),
 				'annotations' => $read_only,
@@ -214,9 +214,14 @@ class NV_oOS_Design_System_MCP_Tools {
 
 		$result = array(
 			'pairs'   => count( $pairs ),
-			'failing' => is_array( $audit ) ? array_values( array_filter( $audit, static function ( $row ) {
-				return isset( $row['pass'] ) && ! $row['pass'];
-			} ) ) : array(),
+			'failing' => is_array( $audit ) ? array_values(
+				array_filter(
+					$audit,
+					static function ( $row ) {
+						return isset( $row['pass'] ) && ! $row['pass'];
+					}
+				)
+			) : array(),
 		);
 		return self::text_result( $result, (string) wp_json_encode( $result, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) );
 	}

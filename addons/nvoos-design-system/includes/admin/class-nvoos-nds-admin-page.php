@@ -791,9 +791,9 @@ class NV_oOS_Design_System_Admin_Page {
 
 		// MCP endpoint toggle (stored in the main settings option).
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in maybe_handle_post.
-		$mcp = isset( $_POST['nvoos_nds_mcp_enabled'] ) ? 1 : 0;
-		$settings = get_option( NV_oOS_Design_System_Plugin::OPTION_KEY, array() );
-		$settings = is_array( $settings ) ? $settings : array();
+		$mcp                     = isset( $_POST['nvoos_nds_mcp_enabled'] ) ? 1 : 0;
+		$settings                = get_option( NV_oOS_Design_System_Plugin::OPTION_KEY, array() );
+		$settings                = is_array( $settings ) ? $settings : array();
 		$settings['mcp_enabled'] = $mcp;
 		update_option( NV_oOS_Design_System_Plugin::OPTION_KEY, $settings, false );
 

@@ -75,13 +75,21 @@ class Test_Media_Studio_MCP extends WP_UnitTestCase {
 		);
 	}
 
-	/** @test */
+	/**
+	 * Protocol version is 2026 07 28.
+	 *
+	 * @test
+	 */
 	public function protocol_version_is_2026_07_28() {
 		$this->assertSame( '2026-07-28', NV_oOS_Media_Studio_MCP::PROTOCOL_VERSION );
 		$this->assertContains( '2026-07-28', NV_oOS_Media_Studio_MCP::SUPPORTED_VERSIONS );
 	}
 
-	/** @test */
+	/**
+	 * Initialize legacy handshake returns capabilities.
+	 *
+	 * @test
+	 */
 	public function initialize_legacy_handshake_returns_capabilities() {
 		$response = NV_oOS_Media_Studio_MCP::handle_request( $this->body( 'initialize', array( 'protocolVersion' => '2025-06-18' ) ) );
 		$decoded  = $this->decode( $response );
@@ -92,7 +100,11 @@ class Test_Media_Studio_MCP extends WP_UnitTestCase {
 		$this->assertArrayHasKey( 'tools', $decoded['result']['capabilities'] );
 	}
 
-	/** @test */
+	/**
+	 * Server discover modern returns supported versions.
+	 *
+	 * @test
+	 */
 	public function server_discover_modern_returns_supported_versions() {
 		$decoded = $this->decode( NV_oOS_Media_Studio_MCP::handle_request( $this->body( 'server/discover' ) ) );
 
@@ -101,7 +113,11 @@ class Test_Media_Studio_MCP extends WP_UnitTestCase {
 		$this->assertSame( 'complete', $decoded['result']['resultType'] );
 	}
 
-	/** @test */
+	/**
+	 * Tools list returns definitions with ttl.
+	 *
+	 * @test
+	 */
 	public function tools_list_returns_definitions_with_ttl() {
 		$decoded = $this->decode( NV_oOS_Media_Studio_MCP::handle_request( $this->body( 'tools/list' ) ) );
 		$names   = wp_list_pluck( $decoded['result']['tools'], 'name' );
@@ -115,16 +131,29 @@ class Test_Media_Studio_MCP extends WP_UnitTestCase {
 		$this->assertSame( 'public', $decoded['result']['cacheScope'] );
 	}
 
-	/** @test */
+	/**
+	 * Notifications get a 202 with no body.
+	 *
+	 * @test
+	 */
 	public function notifications_get_a_202_with_no_body() {
-		$raw      = (string) wp_json_encode( array( 'jsonrpc' => '2.0', 'method' => 'notifications/initialized' ) );
+		$raw      = (string) wp_json_encode(
+			array(
+				'jsonrpc' => '2.0',
+				'method'  => 'notifications/initialized',
+			)
+		);
 		$response = NV_oOS_Media_Studio_MCP::handle_request( $raw );
 
 		$this->assertSame( 202, $response['status'] );
 		$this->assertSame( '', $response['body'] );
 	}
 
-	/** @test */
+	/**
+	 * Unknown tool is 32602 on http 200.
+	 *
+	 * @test
+	 */
 	public function unknown_tool_is_32602_on_http_200() {
 		$response = NV_oOS_Media_Studio_MCP::handle_request( $this->body( 'tools/call', array( 'name' => 'no_such_tool' ) ) );
 		$decoded  = $this->decode( $response );
@@ -133,10 +162,20 @@ class Test_Media_Studio_MCP extends WP_UnitTestCase {
 		$this->assertSame( -32602, $decoded['error']['code'] );
 	}
 
-	/** @test */
+	/**
+	 * Tools call health returns text content.
+	 *
+	 * @test
+	 */
 	public function tools_call_health_returns_text_content() {
 		$response = NV_oOS_Media_Studio_MCP::handle_request(
-			$this->body( 'tools/call', array( 'name' => 'health', 'arguments' => array() ) )
+			$this->body(
+				'tools/call',
+				array(
+					'name'      => 'health',
+					'arguments' => array(),
+				)
+			)
 		);
 		$decoded  = $this->decode( $response );
 
@@ -144,20 +183,32 @@ class Test_Media_Studio_MCP extends WP_UnitTestCase {
 		$this->assertSame( 'text', $decoded['result']['content'][0]['type'] );
 	}
 
-	/** @test */
+	/**
+	 * Invalid json is a parse error.
+	 *
+	 * @test
+	 */
 	public function invalid_json_is_a_parse_error() {
 		$decoded = $this->decode( NV_oOS_Media_Studio_MCP::handle_request( '{not json' ) );
 		$this->assertSame( -32700, $decoded['error']['code'] );
 	}
 
-	/** @test */
+	/**
+	 * Oversized body is 413.
+	 *
+	 * @test
+	 */
 	public function oversized_body_is_413() {
 		$raw      = str_repeat( 'a', NV_oOS_Media_Studio_MCP::MAX_BODY_BYTES + 1 );
 		$response = NV_oOS_Media_Studio_MCP::handle_request( $raw );
 		$this->assertSame( 413, $response['status'] );
 	}
 
-	/** @test */
+	/**
+	 * Mcp endpoint defaults to enabled.
+	 *
+	 * @test
+	 */
 	public function mcp_endpoint_defaults_to_enabled() {
 		delete_option( 'nvoos_media_studio_settings' );
 		$this->assertTrue( NV_oOS_Media_Studio_MCP::is_enabled() );
@@ -166,21 +217,33 @@ class Test_Media_Studio_MCP extends WP_UnitTestCase {
 		$this->assertFalse( NV_oOS_Media_Studio_MCP::is_enabled() );
 	}
 
-	/** @test */
+	/**
+	 * Disabled mcp returns 404.
+	 *
+	 * @test
+	 */
 	public function disabled_mcp_returns_404() {
 		update_option( 'nvoos_media_studio_settings', array( 'mcp_enabled' => false ) );
 		$response = NV_oOS_Media_Studio_MCP::handle_request( $this->body( 'initialize' ) );
 		$this->assertSame( 404, $response['status'] );
 	}
 
-	/** @test */
+	/**
+	 * Method not allowed is 405 with allow post.
+	 *
+	 * @test
+	 */
 	public function method_not_allowed_is_405_with_allow_post() {
 		$response = NV_oOS_Media_Studio_MCP::method_not_allowed();
 		$this->assertSame( 405, $response['status'] );
 		$this->assertSame( 'POST', $response['headers']['Allow'] );
 	}
 
-	/** @test */
+	/**
+	 * Bad origin is rejected with 403.
+	 *
+	 * @test
+	 */
 	public function bad_origin_is_rejected_with_403() {
 		$_SERVER['HTTP_ORIGIN'] = 'https://evil.example';
 		$response               = NV_oOS_Media_Studio_MCP::check_origin();
@@ -189,7 +252,11 @@ class Test_Media_Studio_MCP extends WP_UnitTestCase {
 		$this->assertSame( 403, $response['status'] );
 	}
 
-	/** @test */
+	/**
+	 * Discovery card serves etag and 304 on re match.
+	 *
+	 * @test
+	 */
 	public function discovery_card_serves_etag_and_304_on_re_match() {
 		$first = NV_oOS_Media_Studio_MCP_Discovery::build_response( 'server-card.json' );
 
@@ -202,7 +269,11 @@ class Test_Media_Studio_MCP extends WP_UnitTestCase {
 		$this->assertSame( 304, $second['status'] );
 	}
 
-	/** @test */
+	/**
+	 * Read only tools are marked read only.
+	 *
+	 * @test
+	 */
 	public function read_only_tools_are_marked_read_only() {
 		foreach ( NV_oOS_Media_Studio_MCP_Tools::definitions() as $tool ) {
 			$this->assertTrue( ! empty( $tool['annotations']['readOnlyHint'] ), $tool['name'] . ' should be read-only by default.' );

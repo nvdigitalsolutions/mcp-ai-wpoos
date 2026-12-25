@@ -64,19 +64,31 @@ class Test_Media_Studio_Checkout extends WP_UnitTestCase {
 		parent::tearDown();
 	}
 
-	/** @test */
+	/**
+	 * Price label is set.
+	 *
+	 * @test
+	 */
 	public function price_label_is_set() {
 		$this->assertNotSame( '', NV_oOS_Media_Studio_Checkout::price_label() );
 		$this->assertGreaterThan( 0, NV_oOS_Media_Studio_Checkout::price_cents() );
 	}
 
-	/** @test */
+	/**
+	 * Vendor api url is the nvoos checkout endpoint.
+	 *
+	 * @test
+	 */
 	public function vendor_api_url_is_the_nvoos_checkout_endpoint() {
 		$this->assertStringContainsString( 'nvoos-checkout/v1', NV_oOS_Media_Studio_Checkout::vendor_api_url() );
 		$this->assertTrue( NV_oOS_Media_Studio_Checkout::is_configured() );
 	}
 
-	/** @test */
+	/**
+	 * License store round trips a record.
+	 *
+	 * @test
+	 */
 	public function license_store_round_trips_a_record() {
 		$this->assertFalse( NV_oOS_Media_Studio_Checkout_License::is_licensed() );
 
@@ -91,7 +103,11 @@ class Test_Media_Studio_Checkout extends WP_UnitTestCase {
 		$this->assertSame( 'lic_test_123', NV_oOS_Media_Studio_Checkout_License::license_key() );
 	}
 
-	/** @test */
+	/**
+	 * Create session returns already licensed with zero http when licensed and active.
+	 *
+	 * @test
+	 */
 	public function create_session_returns_already_licensed_with_zero_http_when_licensed_and_active() {
 		NV_oOS_Media_Studio_Checkout_License::save( array( 'license_key' => 'lic_test_123' ) );
 
@@ -108,7 +124,10 @@ class Test_Media_Studio_Checkout extends WP_UnitTestCase {
 			'pre_http_request',
 			static function () use ( &$http_calls ) {
 				$http_calls++;
-				return array( 'response' => array( 'code' => 500 ), 'body' => '' );
+				return array(
+					'response' => array( 'code' => 500 ),
+					'body'     => '',
+				);
 			}
 		);
 
@@ -120,7 +139,11 @@ class Test_Media_Studio_Checkout extends WP_UnitTestCase {
 		$this->assertSame( 0, $http_calls, 'Already-licensed short-circuits before any vendor HTTP.' );
 	}
 
-	/** @test */
+	/**
+	 * Create session is throttled after five attempts with zero http.
+	 *
+	 * @test
+	 */
 	public function create_session_is_throttled_after_five_attempts_with_zero_http() {
 		// passes_throttle('session', 5) denies once the stored count reaches 5.
 		set_transient( 'nvoos_media_studio_checkout_session_throttle_' . $this->admin_id, 5, 600 );
@@ -130,7 +153,10 @@ class Test_Media_Studio_Checkout extends WP_UnitTestCase {
 			'pre_http_request',
 			static function () use ( &$http_calls ) {
 				$http_calls++;
-				return array( 'response' => array( 'code' => 500 ), 'body' => '' );
+				return array(
+					'response' => array( 'code' => 500 ),
+					'body'     => '',
+				);
 			}
 		);
 
@@ -141,7 +167,11 @@ class Test_Media_Studio_Checkout extends WP_UnitTestCase {
 		$this->assertSame( 0, $http_calls, 'Throttled request makes no vendor HTTP.' );
 	}
 
-	/** @test */
+	/**
+	 * Check permission requires manage options.
+	 *
+	 * @test
+	 */
 	public function check_permission_requires_manage_options() {
 		$this->assertTrue( NV_oOS_Media_Studio_Checkout_REST::check_permission() );
 
@@ -149,7 +179,11 @@ class Test_Media_Studio_Checkout extends WP_UnitTestCase {
 		$this->assertInstanceOf( 'WP_Error', NV_oOS_Media_Studio_Checkout_REST::check_permission() );
 	}
 
-	/** @test */
+	/**
+	 * Installer guard refuses when a base plugin copy exists.
+	 *
+	 * @test
+	 */
 	public function installer_guard_refuses_when_a_base_plugin_copy_exists() {
 		add_filter( 'nvoos_media_studio_checkout_skip_base_plugin_detection', static fn() => false );
 
@@ -165,7 +199,11 @@ class Test_Media_Studio_Checkout extends WP_UnitTestCase {
 		}
 	}
 
-	/** @test */
+	/**
+	 * Installer guard can be skipped via filter.
+	 *
+	 * @test
+	 */
 	public function installer_guard_can_be_skipped_via_filter() {
 		add_filter( 'nvoos_media_studio_checkout_skip_base_plugin_detection', static fn() => true );
 		$this->assertSame( '', NV_oOS_Media_Studio_Checkout_Installer::detect_existing_base_plugin() );

@@ -237,7 +237,7 @@ class NV_oOS_Design_System_MCP {
 	private static function decode_header_name( $value ) {
 		if ( 0 === strpos( $value, '=?base64?' ) && '?=' === substr( $value, -2 ) ) {
 			$b64 = substr( $value, 9, -2 );
-			$raw = base64_decode( $b64, true );
+			$raw = base64_decode( $b64, true ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- benign: decodes the `=?base64?` header-name sentinel clients use for non-ASCII MCP header names.
 			return false === $raw ? '' : (string) $raw;
 		}
 		return $value;
@@ -281,16 +281,16 @@ class NV_oOS_Design_System_MCP {
 					'jsonrpc' => '2.0',
 					'id'      => $id,
 					'result'  => array(
-						'protocolVersion'  => self::PROTOCOL_VERSION,
+						'protocolVersion'   => self::PROTOCOL_VERSION,
 						'supportedVersions' => self::SUPPORTED_VERSIONS,
-						'resultType'       => 'complete',
-						'capabilities'     => array(
+						'resultType'        => 'complete',
+						'capabilities'      => array(
 							'tools'     => new stdClass(),
 							'resources' => new stdClass(),
 						),
-						'serverInfo'       => self::server_info(),
-						'ttlMs'            => self::LIST_TTL_MS,
-						'cacheScope'       => 'public',
+						'serverInfo'        => self::server_info(),
+						'ttlMs'             => self::LIST_TTL_MS,
+						'cacheScope'        => 'public',
 					),
 				);
 
@@ -399,8 +399,17 @@ class NV_oOS_Design_System_MCP {
 
 		set_transient( $key, $count + 1, $window );
 
-		$filtered = apply_filters( 'nvoos_nds_mcp_rate_limit', array( 'allowed' => true, 'retry_after' => 0 ) );
-		return is_array( $filtered ) ? $filtered : array( 'allowed' => true, 'retry_after' => 0 );
+		$filtered = apply_filters(
+			'nvoos_nds_mcp_rate_limit',
+			array(
+				'allowed'     => true,
+				'retry_after' => 0,
+			)
+		);
+		return is_array( $filtered ) ? $filtered : array(
+			'allowed'     => true,
+			'retry_after' => 0,
+		);
 	}
 
 	/**
@@ -420,9 +429,9 @@ class NV_oOS_Design_System_MCP {
 			return null;
 		}
 
-		$host = wp_parse_url( home_url(), PHP_URL_HOST );
-		$o    = wp_parse_url( $origin, PHP_URL_HOST );
-		$allowed = '' !== $host && '' !== $o && ( $host === $o || preg_match( '/(^|\.)' . preg_quote( $host, '/' ) . '$/', (string) $o ) );
+		$host     = wp_parse_url( home_url(), PHP_URL_HOST );
+		$o        = wp_parse_url( $origin, PHP_URL_HOST );
+		$allowed  = '' !== $host && '' !== $o && ( $host === $o || preg_match( '/(^|\.)' . preg_quote( $host, '/' ) . '$/', (string) $o ) );
 		$filtered = (bool) apply_filters( 'nvoos_nds_mcp_origin_allowed', $allowed, $origin );
 
 		if ( ! $filtered ) {
@@ -509,7 +518,7 @@ class NV_oOS_Design_System_MCP {
 	 * @return array{status:int, headers:array<string,string>, body:string}
 	 */
 	public static function method_not_allowed() {
-		$response           = self::json_response(
+		$response                     = self::json_response(
 			self::error_payload( null, -32601, __( 'Method not found: the MCP endpoint accepts POST only.', 'nvoos-design-system' ) ),
 			405
 		);
