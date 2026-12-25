@@ -2035,6 +2035,15 @@ describe( 'forge e2e — designed home (Proposal 226 §1.2)', () => {
 			// §8.27): the grow-category post lands in the wellness section rather
 			// than falling back to the raw hyphenated slug.
 			const articleHtml = await readFile( path.join( homeDir, 'dist', 'client', 'fjord-merino-sweater', 'index.html' ), 'utf8' );
+
+			// Proposal 229 §8.30 — the article Open Graph / Twitter meta the design emits:
+			// og:type=article, an og:image + twitter:image that are absolute and point at
+			// the public origin (never the source /wp-content), and summary_large_image.
+			expect( articleHtml ).toContain( 'property="og:type" content="article"' );
+			expect( articleHtml ).toMatch( /property="og:image" content="https?:\/\/[^"]*\/media\// );
+			expect( articleHtml ).toContain( 'name="twitter:card" content="summary_large_image"' );
+			expect( articleHtml ).toMatch( /name="twitter:image" content="https?:\/\/[^"]*\/media\// );
+			expect( articleHtml ).toContain( 'property="article:published_time"' );
 			expect( articleHtml ).toContain( 'data-testid="article-eyebrow"' );
 			expect( articleHtml ).toContain( 'Wellness / ' );
 			expect( articleHtml ).toContain( 'href="/section/wellness/"' );

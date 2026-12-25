@@ -21,6 +21,7 @@ import { buildGraph, homeCrumb } from '../lib/seo-graph.ts';
 import manifest from '../../nvoos.json';
 import { postMarkdownPath, postPath, type PostRouteShape } from '../lib/post-routes.ts';
 import { doseHref } from '../lib/dose-link.ts';
+import { resolveArticleSection } from '../lib/article-section.ts';
 
 interface Props {
 	post: any;
@@ -77,14 +78,28 @@ if ( designed ) {
 		.sort( ( a: any, b: any ) => String( b.data.date ?? '' ).localeCompare( String( a.data.date ?? '' ) ) )
 		.slice( 0, 3 );
 }
-// og:image points at the build-time card when the ogImages surface is on.
+// Proposal 229 §8.30 — the article's Open Graph / Twitter card, as the design emits
+// it: `og:type=article` with the article facts, and an `og:image` that is the
+// article's own featured image (the build-time /og card when that surface is on).
+// The localizer re-points a source-host image at the public origin's /media/
+// path (it rewrites og:image / twitter:image to an absolute URL).
 const ogImage =
 	manifest.surfaces?.ogImages && Astro.site
 		? new URL(`/og/${post.data.slug}.png`, Astro.site).href
-		: undefined;
+		: ( post.data.featuredImage || undefined );
+const articleSection = resolveArticleSection(
+	( post.data.categories ?? [] ) as string[],
+	( ( manifest as { sections?: Array<{ slug: string; category: string; categories?: string[]; title?: string }> } ).sections ?? [] )
+).title;
+const articleFacts = {
+	published: post.data.date || undefined,
+	modified: post.data.modified || undefined,
+	author: post.data.author || undefined,
+	section: articleSection,
+};
 ---
 
-<Base title={seoTitle} description={seoDescription} canonical={pageUrl} ogImage={ogImage} seo={post.data.seo} markdownHref={postMarkdownPath(post, postShape)}>
+<Base title={seoTitle} description={seoDescription} canonical={pageUrl} ogImage={ogImage} ogType="article" article={articleFacts} seo={post.data.seo} markdownHref={postMarkdownPath(post, postShape)}>
 	{ designed ? (
 		<NuglArticle post={ post } body={ body } path={ postPath( post, postShape ) } related={ related } />
 	) : (
