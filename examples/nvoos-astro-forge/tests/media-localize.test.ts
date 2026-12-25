@@ -15,6 +15,7 @@ import {
 	addImageDimensions,
 	collectAssetUrls,
 	collectCssAssetUrls,
+	collectJsonLdAssetUrls,
 	collectDocumentUrls,
 	collectStylesheetUrls,
 	classesForFontFamily,
@@ -756,5 +757,43 @@ describe( 'rewriteHtml — JSON-LD assets', () => {
 	it( 'does not touch a JSON-LD payload that references no localized asset', () => {
 		const html = doc( { '@type': 'WebSite', name: 'Monica & Rajiv' } );
 		expect( rewriteHtml( html, map, { siteOrigin: 'https://new.example.com' } ) ).toBe( html );
+	} );
+} );
+
+describe( 'collectJsonLdAssetUrls — JSON-LD-only image URLs (Proposal 139)', () => {
+	it( 'collects a WordPress asset URL that lives only inside a JSON-LD payload', () => {
+		const html = '<script type="application/ld+json">' + JSON.stringify( {
+			'@context': 'https://schema.org',
+			'@type': 'BlogPosting',
+			image: 'https://staging.nugl.com/wp-content/uploads/2020/02/IMG.jpg',
+			url: 'https://staging.nugl.com/zen-in-the-city/',
+		} ) + '</script>';
+		expect( [ ...collectJsonLdAssetUrls( html ) ] ).toEqual( [
+			'https://staging.nugl.com/wp-content/uploads/2020/02/IMG.jpg',
+		] );
+	} );
+	it( 'leaves a non-asset JSON-LD url alone', () => {
+		const html = '<script type="application/ld+json">' + JSON.stringify( {
+			'@id': 'https://staging.nugl.com/#organization',
+			url: 'https://staging.nugl.com/zen-in-the-city/',
+		} ) + '</script>';
+		expect( [ ...collectJsonLdAssetUrls( html ) ] ).toEqual( [] );
+	} );
+	it( 'moves the escaped-slash form a serializer emits', () => {
+		const html = '<script type="application/ld+json">{"image":"https:\/\/staging.nugl.com\/wp-content\/uploads\/a.jpg"}</script>';
+		expect( [ ...collectJsonLdAssetUrls( html ) ] ).toEqual( [
+			'https://staging.nugl.com/wp-content/uploads/a.jpg',
+		] );
+	} );
+	it( 'is part of collectAssetUrls, so a JSON-LD-only image enters the localize map', () => {
+		const html = '<script type="application/ld+json">{"image":"https://staging.nugl.com/wp-content/uploads/a.jpg"}</script>';
+		expect( [ ...collectAssetUrls( html ) ] ).toContain( 'https://staging.nugl.com/wp-content/uploads/a.jpg' );
+	} );
+	it( 'rewriteHtml re-points the collected JSON-LD image at the public origin', () => {
+		const html = '<script type="application/ld+json">{"image":"https://staging.nugl.com/wp-content/uploads/a.jpg"}</script>';
+		const map = new Map( [ [ 'https://staging.nugl.com/wp-content/uploads/a.jpg', '/media/a.jpg' ] ] );
+		const out = rewriteHtml( html, map, { siteOrigin: 'https://nugl.example' } );
+		expect( out ).toContain( 'https://nugl.example/media/a.jpg' );
+		expect( out ).not.toContain( 'staging.nugl.com' );
 	} );
 } );

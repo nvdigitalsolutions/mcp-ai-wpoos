@@ -2039,6 +2039,12 @@ describe( 'forge e2e — designed home (Proposal 226 §1.2)', () => {
 			expect( articleHtml ).toContain( 'Wellness / ' );
 			expect( articleHtml ).toContain( 'href="/section/wellness/"' );
 
+			// The JSON-LD BlogPosting `image` must not point at the source's
+			// /wp-content path (Proposal 139 — the localizer collects a JSON-LD-only
+			// image and re-points it at the public origin's /media/ path).
+			expect( articleHtml ).not.toMatch( /"image":"[^"]*\/wp-content\// );
+			expect( articleHtml ).toMatch( /"image":"[^"]*\/media\// );
+
 			// The feed route serves the wire (the seam the home reads).
 			const port = await freePort();
 			homeServer = spawn( process.execPath, [ path.join( homeDir, 'server.js' ) ], {
