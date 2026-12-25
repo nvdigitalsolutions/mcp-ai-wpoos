@@ -6461,6 +6461,13 @@ async function scaffoldProject(
 					},
 			  }
 			: {} ),
+		// Proposal 226 §1.3 / §8.33 — the contributors page list. Emitted only when
+		// the profile declares one (byte-identical otherwise): the design's own
+		// contributors page body carries the people, while the source blocks the
+		// users endpoint so post authors are empty.
+		...( profile.contributors && profile.contributors.length > 0
+			? { contributors: profile.contributors }
+			: {} ),
 		// Issue #7549 — a theme-injected contact band cannot come from content;
 		// the profile declares its copy so the front page can render `#contact`.
 		// An ECA profile keeps its people in ONE place (`eca.contacts`, shared with

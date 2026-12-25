@@ -1297,6 +1297,13 @@ export interface SiteProfile {
 	 * form pointed at a dead endpoint.
 	 */
 	contact?: ForgeContact;
+	/**
+	 * The contributors page list (Proposal 226 §1.3 / §8.33). When declared the
+	 * /contributors/ route renders these people (name, profile URL, avatar, role)
+	 * and `Person` JSON-LD; absent it derives from post authors, else the notice.
+	 * Emitted to the manifest only when declared (byte-identical otherwise).
+	 */
+	contributors?: ForgeContributor[];
 	/** Collections to wire into the generated project. */
 	collections: WpCollection[];
 	/**
@@ -2207,6 +2214,27 @@ export interface ForgeBandFacts {
 	 * and centring it moved the copy 151px down.
 	 */
 	centeredContent?: boolean;
+}
+
+/**
+ * A person listed on the contributors page (Proposal 226 §1.3 / §8.33).
+ *
+ * The source WordPress installs block the REST users endpoint
+ * (`rest_user_enum_blocked` 401), so a post's embedded author is empty and the
+ * page cannot enumerate authors from content. The design's own contributors
+ * page body carries the people (name, /author/<slug>/ URL, avatar, website),
+ * so a profile may declare them here — the honest source-of-truth seed that
+ * replaces the empty "No contributors yet." notice without fabricating names.
+ */
+export interface ForgeContributor {
+	/** Display name ("Angry Grower"). */
+	name: string;
+	/** The source's contributor profile URL (its /author/<slug>/ archive). */
+	url?: string;
+	/** Avatar image URL (a gravatar, or a local /media path). */
+	avatar?: string;
+	/** Role / description line. */
+	role?: string;
 }
 
 /** The contact band copy (see `SiteProfile.contact`, issue #7549). */

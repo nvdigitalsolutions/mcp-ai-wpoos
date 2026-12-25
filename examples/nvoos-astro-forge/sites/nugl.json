@@ -501,21 +501,21 @@
     },
     "sections": [
       {
-        "id": "046ffb4"
+        "id": "4c60c7c"
       },
       {
         "id": "81c7c3f",
         "anchor": "wire"
       },
       {
-        "id": "046ffb6"
+        "id": "4d64103"
       }
     ],
     "bandSource": "outline",
     "bandParity": false,
     "outline": [
       {
-        "id": "046ffb4",
+        "id": "4c60c7c",
         "via": "semantic"
       },
       {
@@ -524,7 +524,7 @@
         "anchor": "wire"
       },
       {
-        "id": "046ffb6",
+        "id": "4d64103",
         "via": "semantic"
       }
     ],
@@ -677,4 +677,87 @@
   "fetch": {
     "timeoutMs": 45000
   }
+,
+  "contributors": [
+    {
+      "name": "Angry Grower",
+      "url": "https://nugl.com/author/angrygrower/",
+      "avatar": "https://secure.gravatar.com/avatar/424f329558f5053f54d95c7b853df1d1bec7ed450bdc047f966c0ce3390d2995?s=70&d=mm&r=r"
+    },
+    {
+      "name": "Anthony Franciosi",
+      "url": "https://nugl.com/author/anthonyfranciosi/",
+      "avatar": "https://secure.gravatar.com/avatar/6d8bae4d6aed08da1da355c537a6e577aec713627b8d5f7e938802058dc21ce0?s=70&d=mm&r=r"
+    },
+    {
+      "name": "Braelee Conticchio",
+      "url": "https://nugl.com/author/braelee/",
+      "avatar": "https://secure.gravatar.com/avatar/a41f62f82f199bebd47bd453dd4d446feb42c99c96eb4c2e8cabc91b0cace142?s=70&d=mm&r=r"
+    },
+    {
+      "name": "Bri Vivanco",
+      "url": "https://nugl.com/author/bri/",
+      "avatar": "https://secure.gravatar.com/avatar/deaf67d47cc4d8fd129294f185acf2b9f51714f79b45ae603525e3e1130e2e69?s=70&d=mm&r=r"
+    },
+    {
+      "name": "Carl Jones",
+      "url": "https://nugl.com/author/carl/",
+      "avatar": "https://secure.gravatar.com/avatar/0adbbe5869623638eb10e736b9ddf9411f56234216be47460d6aaa86acdf3ada?s=70&d=mm&r=r"
+    },
+    {
+      "name": "Chef Matt",
+      "url": "https://nugl.com/author/chefmatt/",
+      "avatar": "https://secure.gravatar.com/avatar/99372e4b5cec410272e3709eae21e1573b1c1d7fffa802e2414bd780cd7f6cd6?s=70&d=mm&r=r"
+    },
+    {
+      "name": "Ellcee Love",
+      "url": "https://nugl.com/author/ellceelove/",
+      "avatar": "https://secure.gravatar.com/avatar/6bca13d99f7858988ece1406beb0701453a4931df0b69346ae1d5c63cffad1ee?s=70&d=mm&r=r"
+    },
+    {
+      "name": "Jessica Serrano",
+      "url": "https://nugl.com/author/jessicaserrano/",
+      "avatar": "https://secure.gravatar.com/avatar/e72758f7db15b2ff71879d252072bfd2f859fcd63c85331d6caac4b5b46b7fdf?s=70&d=mm&r=r"
+    },
+    {
+      "name": "Joseph Chicas",
+      "url": "https://nugl.com/author/jchicas/",
+      "avatar": "https://secure.gravatar.com/avatar/71a5dbde2b6131656e9a66a2e0a0f83de685655e1f4d38e9d79f955e34a7289e?s=70&d=mm&r=r"
+    },
+    {
+      "name": "Julie Farha",
+      "url": "https://nugl.com/author/jfarha/",
+      "avatar": "https://secure.gravatar.com/avatar/688b000efd448c93fd414ab822ca7bd0ba748a8b20d402ab1ad7fe5c7791e5db?s=70&d=mm&r=r"
+    },
+    {
+      "name": "Marc Wasserman",
+      "url": "https://nugl.com/author/marcwasserman/",
+      "avatar": "https://secure.gravatar.com/avatar/8ac1601ced7d20dff46c79839703cf8b1696a703b74af3b738b485009e05f248?s=70&d=mm&r=r"
+    },
+    {
+      "name": "Michael Ashworth",
+      "url": "https://nugl.com/author/michaelashworth22/",
+      "avatar": "https://secure.gravatar.com/avatar/7c2c0c95358e11e2c5cad1c1736b83adf4f4a815338e91de6cce87d227ed2a62?s=70&d=mm&r=r"
+    },
+    {
+      "name": "Nicole",
+      "url": "https://nugl.com/author/nicole/",
+      "avatar": "https://secure.gravatar.com/avatar/bdafb12f5ec4bb51be64760f6d512fcf05dceae9d90c058e6065f3c73c9b8ca4?s=70&d=mm&r=r"
+    },
+    {
+      "name": "Rebecca S",
+      "url": "https://nugl.com/author/rebecca/",
+      "avatar": "https://secure.gravatar.com/avatar/93dcd56298bf1efcbeda15803d3f90e85a3d0663dfe089f6586ca83571e151af?s=70&d=mm&r=r"
+    },
+    {
+      "name": "Serge Chistov",
+      "url": "https://nugl.com/author/serge/",
+      "avatar": "https://secure.gravatar.com/avatar/bdcc7b428028f27fe043a1eac531958fc581f819d3ce6e95345574f4e4e92502?s=70&d=mm&r=r"
+    },
+    {
+      "name": "Vanessa Macias",
+      "url": "https://nugl.com/author/vanessa-macias/",
+      "avatar": "https://secure.gravatar.com/avatar/c9f0a23d8dcd94b25b5f2c238e67ee7b58df4c519edc9777a6e217c269455da5?s=70&d=mm&r=r"
+    }
+  ]
 }

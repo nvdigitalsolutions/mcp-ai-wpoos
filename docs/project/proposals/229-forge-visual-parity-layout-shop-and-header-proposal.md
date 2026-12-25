@@ -1392,3 +1392,72 @@ in the page while the `srcset` candidate (a CMS path) was already `/media/…`.
   failing contrast samples. The warning text now reads "compose reported
   composition/render errors (render.contrast, dead assets, etc.)".
 - Proposal 229 §8.32 + gotcha.
+
+### 8.33 Twenty-eighth increment — the design-section cleanup: semantic bands past
+SPA wrappers (2026-12-25)
+
+The `sites/nugl.json` design block carried **three bare band entries**
+(`{ id }` — no anchor, no surface; `bandSource: "outline"`) and its
+`design.outline` repeated them. They were the output of `semanticBands()` on
+nugl.com's React `<main>`, whose direct children are
+`<div class="wrap"><section class="cover …>`, `<section id="wire">`,
+`<div class="wrap"><section class="section">…`. The semantic layer took the
+**direct children** of `<main>` as the band list, so the two wrapper divs
+became fact-less "bands" and the real `<section>` landmarks inside them lost
+their identity (the third, the wire, kept its `id` as the anchor).
+
+**Root cause fix (`lib/bands.ts`, `semanticBands`):** when the wrapper divs
+hide section-level landmarks and the inner landmarks **out-number** the direct
+landmark children, prefer the inner ones. A direct landmark child list is still
+used when the direct children ARE landmarks (the existing two-section fallback
+fixture). This is the generic SPA shape (React/Vue/Next) — nothing NUGL-specific.
+
+- `lib/bands.ts`: `landmarksOf()` + `innerLandmarks()` helpers; the fallback
+  condition in `semanticBands`.
+- `tests/bands.test.ts` +2: the SPA-wrapped main descends to the 3 sections
+  (one keeps `anchor: wire`); a direct landmark list is preserved.
+- `sites/nugl.json`: `design.sections` / `design.outline` re-derived with the
+  fixed walk — the three real sections (`4c60c7c` cover, `81c7c3f` wire,
+  `4d64103` archive). Still `bandParity: false` (the designed home deliberately
+  replaces the source outline; `review.bands` names the built bands).
+
+**Verified:** `npm run typecheck`; `tests/bands.test.ts` 33 passed; the
+band/design suites 175 passed; non-e2e suite 204 files / 3114 passed; designed-
+home e2e passed (86s, hermetic — its scaffold + `astro check` + build still
+green with the changed band walk).
+
+### 8.34 Twenty-ninth increment — the contributors page lists the design's people
+(Proposal 227 C3 decision, 2026-12-25)
+
+`/contributors/` rendered "No contributors yet.". The staging WordPress source
+blocks its users endpoint (`rest_user_enum_blocked`, 401) `_embedded.author`,
+so `post.data.author` is always undefined. The **design** (nugl.com) has the
+real list: its `/contributors/` page body (served by
+`https://nugl.com/api/v1/resolve?path=/contributors/`) carries 16 people with
+name, `/author/<slug>/` profile URL and avatar. The staging `contributors` page
+body is an empty `<p></p>`.
+
+**Decision (the C3 options):** declare the list in the profile
+(`contributors`: `{ name, url?, avatar?, role? }` — a new `ForgeContributor`
+type, emitted to the manifest only when declared so every other scaffold's
+manifest stays byte-identical). The route reads it first, falls back to post
+authors (a source that does embed them), then the notice. Emits schema.org
+`ProfilePage` + one `Person` JSON-LD node per contributor.
+
+- `lib/types.ts`: `ForgeContributor` + `SiteProfile.contributors`.
+- `lib/scaffold.ts`: emit `contributors` to the manifest when declared.
+- `templates/blog/src/pages/contributors/index.astro`: manifest list → post
+  authors → notice; `Person`/ProfilePage JSON-LD.
+- `sites/nugl.json`: the 16 people from the design's contributors page body.
+- `tests/contributors-scaffold.test.ts` (3: manifest emits the list; absent →
+  no manifest key; the route reads the manifest + emits `Person`).
+
+**Not built:** `/contributors/<slug>/` — the design's author URLs point at the
+old `nugl.com/author/<slug>/` archives, which the SPA does not serve today
+(404); linking to a dead route would be worse than linking to the source
+archive the design itself links to. Revisit only when the staging source
+exposes author profiles.
+
+**Verified:** `npm run typecheck`; `tests/contributors-scaffold.test.ts` 3
+passed; non-e2e suite 204 files / 3114 passed; designed-home e2e passed (86s —
+`astro check` accepts the rewritten route).
