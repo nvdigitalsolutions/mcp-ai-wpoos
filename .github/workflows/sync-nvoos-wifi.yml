@@ -1,0 +1,74 @@
+name: Sync nvoos-wifi
+
+# One-way mirror of addons/nvoos-wifi to nvdigitalsolutions/nvoos-wifi.
+#
+# The addon is PROPRIETARY (LicenseRef-Proprietary): the mirror is
+# source-visible commercial code, not open source, and it is not published on
+# Packagist.
+#
+# Each sync snapshots HEAD's subtree as ONE root commit and force-pushes it:
+# the mirror history is intentionally flat (one commit per sync). Depth 1 is
+# enough; the monorepo pack is tens of GiB, so fetch-depth: 0 (git subtree
+# split) makes Checkout stall.
+#
+# A Composer VCS repository resolves the package constraint only from a
+# version tag, never from a branch, so this also force-pushes tag 0.1.0
+# (matching the addon's Version header; proposal 003 §B.2).
+#
+# Activation (owner steps, one-time):
+#   1. Create the repo nvdigitalsolutions/nvoos-wifi.
+#   2. Add a repo-scoped deploy token as the repository secret
+#      NVOOS_WIFI_REPO_TOKEN.
+#   3. Run once via workflow_dispatch (backfills main + the tag).
+#   4. Verify: git ls-remote --tags git@github.com:nvdigitalsolutions/nvoos-wifi.git
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, alpha-working]
+    paths:
+      - 'addons/nvoos-wifi/**'
+
+concurrency:
+  group: sync-nvoos-wifi
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Check mirror token
+        id: gate
+        run: |
+          if [ -z "${{ secrets.NVOOS_WIFI_REPO_TOKEN }}" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Mirror sync skipped::NVOOS_WIFI_REPO_TOKEN is not configured (proposal 003 §B.4)."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Mirror the subtree with a flat snapshot commit + version tag
+        if: steps.gate.outputs.configured == 'true'
+        env:
+          TOKEN: ${{ secrets.NVOOS_WIFI_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          git config --local --unset-all http.https://github.com/.extraheader || true
+          git config --local user.name 'github-actions[bot]'
+          git config --local user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
+          MIRROR_URL="https://x-access-token:${TOKEN}@github.com/nvdigitalsolutions/nvoos-wifi.git"
+          MSG="$(git log -1 --format='%s%n%n%b' -- addons/nvoos-wifi)"
+          MSG="${MSG:-Sync nvoos-wifi from mcp-ai-wpoos@${GITHUB_SHA}}"
+          TREE="$(git rev-parse HEAD:addons/nvoos-wifi)"
+
+          SYNC_COMMIT="$(printf '%s\n' "$MSG" | git commit-tree "$TREE")"
+          git push --quiet --force "$MIRROR_URL" "$SYNC_COMMIT:refs/heads/main"
+          git push --quiet --force "$MIRROR_URL" "$SYNC_COMMIT:refs/tags/0.1.0"
+          echo "Pushed ${SYNC_COMMIT} to nvoos-wifi:main + tag 0.1.0"

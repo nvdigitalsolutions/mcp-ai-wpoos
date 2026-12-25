@@ -9,8 +9,19 @@ name: Sync nvoos-laravel-adapter
 #
 # Each sync snapshots HEAD's subtree as ONE root commit and force-pushes it:
 # the mirror history is intentionally flat (one commit per sync). Depth 1 is
-# enough; the monorepo pack is tens of GiB, so fetch-depth: 0 makes Checkout
-# stall.
+# enough; the monorepo pack is tens of GiB, so fetch-depth: 0 (git subtree
+# split) makes Checkout stall.
+#
+# A Composer VCS repository resolves the package constraint only from a
+# version tag, never from a branch, so this also force-pushes tag 1.0.0
+# (proposal 003 §B.2).
+#
+# Activation (owner steps, one-time):
+#   1. Create the repo nvdigitalsolutions/nvoos-laravel-adapter.
+#   2. Add a repo-scoped deploy token as the repository secret
+#      NVOOS_LARAVEL_ADAPTER_REPO_TOKEN.
+#   3. Run once via workflow_dispatch (backfills main + the tag).
+#   4. Verify: git ls-remote --tags git@github.com:nvdigitalsolutions/nvoos-laravel-adapter.git
 
 on:
   workflow_dispatch:
@@ -19,8 +30,6 @@ on:
     paths:
       - 'lib/laravel-adapter/**'
 
-# Newest run wins: a sync snapshots the full subtree at HEAD, so an older
-# in-flight sync can never contain anything the newer one lacks.
 concurrency:
   group: sync-nvoos-laravel-adapter
   cancel-in-progress: true
@@ -34,18 +43,24 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Mirror the subtree with a flat snapshot commit
+      - name: Check mirror token
+        id: gate
+        run: |
+          if [ -z "${{ secrets.NVOOS_LARAVEL_ADAPTER_REPO_TOKEN }}" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Mirror sync skipped::NVOOS_LARAVEL_ADAPTER_REPO_TOKEN is not configured (proposal 003 §B.4)."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Mirror the subtree with a flat snapshot commit + version tag
+        if: steps.gate.outputs.configured == 'true'
         env:
           TOKEN: ${{ secrets.NVOOS_LARAVEL_ADAPTER_REPO_TOKEN }}
         run: |
           set -euo pipefail
 
-          # The ambient GITHUB_TOKEN extraheader would override the token URL
-          # auth below — drop it for the rest of the job.
           git config --local --unset-all http.https://github.com/.extraheader || true
-
-          # commit-tree needs an author/committer; actions/checkout does not
-          # configure one on the runner ("empty ident name" failure).
           git config --local user.name 'github-actions[bot]'
           git config --local user.email '41898282+github-actions[bot]@users.noreply.github.com'
 
@@ -54,9 +69,7 @@ jobs:
           MSG="${MSG:-Sync nvoos-laravel-adapter from mcp-ai-wpoos@${GITHUB_SHA}}"
           TREE="$(git rev-parse HEAD:lib/laravel-adapter)"
 
-          # Root commit (no parent): the mirror stays flat, one commit per
-          # sync, force-pushed. The fully-qualified dst also creates the branch
-          # on the first backfill into an empty mirror.
           SYNC_COMMIT="$(printf '%s\n' "$MSG" | git commit-tree "$TREE")"
           git push --quiet --force "$MIRROR_URL" "$SYNC_COMMIT:refs/heads/main"
-          echo "Pushed ${SYNC_COMMIT} to nvoos-laravel-adapter:main"
+          git push --quiet --force "$MIRROR_URL" "$SYNC_COMMIT:refs/tags/1.0.0"
+          echo "Pushed ${SYNC_COMMIT} to nvoos-laravel-adapter:main + tag 1.0.0"
