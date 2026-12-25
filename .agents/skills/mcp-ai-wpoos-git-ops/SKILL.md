@@ -945,6 +945,31 @@ locally" — instead of implying the PR checks cover it.
    island's `client="…"` directive, against a local build. Restarting clears
    caches; it does not delete files.
 
+### A workflow's own `git pull --rebase` conflict resolver can be the post-merge failure (2026-12-25)
+
+`build-assets.yml` commits freshly built `build/*.zip` back to `alpha-working`,
+pulling/rebase-ing first when the branch moved while it built. That merge
+commit failed with a binary conflict in `build/toolkit-addons/*.zip`, and the
+resolver itself then died:
+
+- `git rebase --continue` → `Terminal is dumb, but EDITOR unset`. Set
+  `GIT_EDITOR=true git rebase --continue` (the commit message already exists —
+  no editor needed).
+- During a rebase, `--ours` is the **upstream** commit and `--theirs` is the
+  local (freshly built) commit being replayed. The step used
+  `git checkout --ours build/*.zip`, which keeps upstream and *drops* the new
+  artifact; resolve per conflicted path instead
+  (`git diff --name-only --diff-filter=U`) — keep `--theirs` for
+  `build/*.zip`, `assets/*.min.*`; take `--ours` for everything else.
+- Shellcheck (via actionlint) flags overlapping `case` globs — `build/*.zip`
+  in a `case` already matches nested paths (`build/toolkit-addons/x.zip`), so
+  a following `build/toolkit-addons/*.zip` arm triggers SC2221/SC2222. Use one
+  pattern.
+- When a release's build workflow fails this way, the new `build/<slug>-v<ver>.zip`
+  never lands — check `git ls-tree origin/alpha-working build/ | grep <slug>`
+  after merge and add the ZIP (plus `.sha256`) by hand if missing (see
+  `mcp-ai-wpoos-wporg-submission` → `reference/svn-release-runbook.md`).
+
 ### `eslint` `indent` + `SwitchCase: 0` (the 87-error shape)
 
 This repo's ESLint (via `@wordpress/eslint-plugin`) sets `SwitchCase: 0`.
