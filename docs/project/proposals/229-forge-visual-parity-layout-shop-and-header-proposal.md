@@ -1461,3 +1461,26 @@ exposes author profiles.
 **Verified:** `npm run typecheck`; `tests/contributors-scaffold.test.ts` 3
 passed; non-e2e suite 204 files / 3114 passed; designed-home e2e passed (86s —
 `astro check` accepts the rewritten route).
+
+### 8.35 Thirtieth increment — the parity contract's first two findings fixed (2026-12-25)
+
+The Proposal 230 visual contract (shipped in the same window, §9) measured the
+live source vs the deployed forge site and named two real defects — the first
+"looks off" values turned into numbers:
+
+- **cover band padding** — source `.cover` has `padding: 0` all sides (990×744),
+  the built `.cover.cover-wire` set `padding-block: var(--forge-space-lg, 2rem)`
+  (32px top/bottom, card 990×697). The copy overlays the photo, so the padding
+  inset the 1400/1000 card. Fix: `.cover.cover-wire { padding-block: 0 }` (the
+  `.cover--carousel` rule already zeroed it, but `.cover.cover-wire` has the
+  higher specificity and won).
+- **topic pill font-size** — source `.wire-mini-topic` is 12px / 18px, the
+  template had 0.625rem (10px) / 1.6 → `font-size: 0.75rem; line-height: 1.5`.
+
+Both are CSS-only (templates/blog/src/styles/global.css). The contract's other
+findings are advisory off-scale warnings (wire 43/47, archive 58, shop 57 —
+real source values, intentionally left).
+
+**Verified:** `npm run typecheck`; non-e2e suite 207 files / 3141 passed;
+designed-home e2e passed (88s). Re-running `verify`/`review --loop` on a fresh
+NUGL build confirms the two `parity.delta` fails clear.

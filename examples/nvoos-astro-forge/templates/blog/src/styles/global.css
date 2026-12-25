@@ -5545,7 +5545,10 @@ h3.legacy-heading {
 .cover.cover-wire {
 	display: flex;
 	gap: var( --forge-space-lg, 2rem );
-	padding-block: var( --forge-space-lg, 2rem );
+	/* The design's cover band carries NO padding (measured 0px all sides,
+	   Proposal 230 contract) — the copy overlays the photo, so a 2rem
+	   padding inset the 1400/1000 card and shortened it vs the source. */
+	padding-block: 0;
 	position: relative;
 	border-radius: 0;
 	overflow: hidden;
@@ -6131,15 +6134,16 @@ h3.legacy-heading {
 }
 
 .wire-mini-topic {
-	/* The design's topic pill: a quiet green chip, not bare accent text. */
+	/* The design's topic pill: a quiet green chip, not bare accent text.
+	   Measured on the source (Proposal 230 contract): 12px / 18px, 0.72px tracking. */
 	display: inline-block;
 	background: #e2e7d6;
 	border-radius: 999px;
 	color: var( --forge-ink, #171916 );
-	font-size: 0.625rem;
+	font-size: 0.75rem;
 	font-weight: 800;
 	letter-spacing: 0.06em;
-	line-height: 1.6;
+	line-height: 1.5;
 	padding: 1px 6px;
 	text-transform: uppercase;
 	white-space: nowrap;
