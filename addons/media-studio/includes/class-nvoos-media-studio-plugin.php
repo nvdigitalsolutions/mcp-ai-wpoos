@@ -46,6 +46,24 @@ class NV_oOS_Media_Studio_Plugin {
 		add_action( 'admin_notices', array( __CLASS__, 'maybe_render_missing_bundle_notice' ) );
 		add_action( 'admin_init', array( __CLASS__, 'maybe_provision_embed_page' ) );
 
+		// NV oOS Complete purchase flow + settings screen.
+		add_action(
+			'rest_api_init',
+			static function () {
+				if ( class_exists( 'NV_oOS_Media_Studio_Checkout_REST' ) ) {
+					NV_oOS_Media_Studio_Checkout_REST::register_routes();
+				}
+			}
+		);
+		// Standalone MCP endpoint (/mcp + /.well-known/mcp).
+		if ( class_exists( 'NV_oOS_Media_Studio_MCP_Routes' ) ) {
+			NV_oOS_Media_Studio_MCP_Routes::register();
+		}
+		if ( is_admin() ) {
+			add_action( 'admin_menu', array( __CLASS__, 'register_settings_page' ) );
+			add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_admin_assets' ) );
+		}
+
 		if ( did_action( 'wp_mcp_ai_register_tools' ) && class_exists( 'WP_MCP_AI_Tool_Registry' ) && method_exists( 'WP_MCP_AI_Tool_Registry', 'get_instance' ) ) {
 			self::register_tools( WP_MCP_AI_Tool_Registry::get_instance() );
 		}
@@ -221,6 +239,124 @@ class NV_oOS_Media_Studio_Plugin {
 			'<div class="notice notice-error"><p><strong>%s</strong> %s <code>cd addons/media-studio && npm ci && npm run build</code></p></div>',
 			esc_html__( 'NV oOS Media Studio:', 'nvoos-media-studio' ),
 			esc_html__( 'pre-built SPA bundle is missing. Build it with:', 'nvoos-media-studio' )
+		);
+	}
+
+	/**
+	 * Register the Media Studio settings screen (under Settings).
+	 *
+	 * @return void
+	 */
+	public static function register_settings_page() {
+		add_options_page(
+			__( 'NV oOS Media Studio', 'nvoos-media-studio' ),
+			__( 'NV oOS Media Studio', 'nvoos-media-studio' ),
+			'manage_options',
+			'nvoos-media-studio',
+			array( __CLASS__, 'render_settings_page' )
+		);
+	}
+
+	/**
+	 * Render the Media Studio settings screen (the NV oOS Complete upsell).
+	 *
+	 * @return void
+	 */
+	public static function render_settings_page() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		?>
+		<div class="wrap nvoos-media-studio-wrap">
+			<h1><?php esc_html_e( 'NV oOS Media Studio', 'nvoos-media-studio' ); ?></h1>
+			<p class="description">
+				<?php esc_html_e( 'Layer-based image editor with brand-lock tokens, WCAG contrast checks, and provenance-stamped export to the Media Library. Use the [nvoos_media_studio] shortcode or the block to embed the editor.', 'nvoos-media-studio' ); ?>
+			</p>
+			<?php self::render_checkout_upsell(); ?>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render the NV oOS Complete upsell card.
+	 *
+	 * @return void
+	 */
+	private static function render_checkout_upsell() {
+		if ( ! class_exists( 'NV_oOS_Media_Studio_Checkout_Installer' ) ) {
+			return;
+		}
+		if ( NV_oOS_Media_Studio_Checkout_Installer::is_bundle_active() ) {
+			return;
+		}
+		?>
+		<div class="nvoos-media-studio-upsell-card" style="background:#f0f6fc;border:1px solid #c5d9ed;border-left:4px solid #0073aa;padding:12px 16px;margin-top:16px;max-width:700px;">
+			<p style="margin:0 0 8px;"><strong><?php esc_html_e( 'Unlock AI-powered features', 'nvoos-media-studio' ); ?></strong></p>
+			<p style="margin:0 0 8px;">
+				<?php esc_html_e( 'Install the NV oOS Complete bundle to enable semantic extraction, AI chat, embeddings, and agent memory alongside your media workflows.', 'nvoos-media-studio' ); ?>
+			</p>
+			<p style="margin:0;">
+				<button type="button" class="button button-primary nvoos-media-studio-buy-complete"><?php esc_html_e( 'Get NV oOS Complete', 'nvoos-media-studio' ); ?></button>
+				<a href="https://github.com/nvdigitalsolutions/mcp-ai-wpoos" class="button button-link" target="_blank" rel="noopener"><?php esc_html_e( 'Learn more', 'nvoos-media-studio' ); ?></a>
+			</p>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Enqueue the checkout modal assets on the Media Studio settings screen.
+	 *
+	 * @param string $hook_suffix Current admin page hook.
+	 * @return void
+	 */
+	public static function enqueue_admin_assets( $hook_suffix ) {
+		if ( false === strpos( (string) $hook_suffix, 'nvoos-media-studio' ) ) {
+			return;
+		}
+		if ( ! class_exists( 'NV_oOS_Media_Studio_Checkout' ) ) {
+			return;
+		}
+
+		wp_enqueue_script( 'nvoos-media-studio-checkout', NVOOS_MEDIA_STUDIO_URL . 'assets/admin/nvoos-media-studio-checkout.js', array(), NVOOS_MEDIA_STUDIO_VERSION, true );
+		wp_enqueue_style( 'nvoos-media-studio-checkout', NVOOS_MEDIA_STUDIO_URL . 'assets/admin/nvoos-media-studio-checkout.css', array(), NVOOS_MEDIA_STUDIO_VERSION );
+
+		wp_localize_script(
+			'nvoos-media-studio-checkout',
+			'NVOOS_MEDIA_STUDIO_CHECKOUT',
+			array(
+				'rest_url'          => esc_url_raw( rest_url( 'nvoos-media-studio/v1' ) ),
+				'nonce'             => wp_create_nonce( 'wp_rest' ),
+				'price_label'       => NV_oOS_Media_Studio_Checkout::price_label(),
+				'fallback_url'      => esc_url_raw( NV_oOS_Media_Studio_Checkout::fallback_product_url() ),
+				'terms_url'         => esc_url_raw( NV_oOS_Media_Studio_Checkout::terms_url() ),
+				'refund_policy_url' => esc_url_raw( NV_oOS_Media_Studio_Checkout::refund_policy_url() ),
+				'roadmap_url'       => esc_url_raw( NV_oOS_Media_Studio_Checkout::roadmap_url() ),
+				'changelog_url'     => esc_url_raw( NV_oOS_Media_Studio_Checkout::changelog_url() ),
+				'base_version_url'  => esc_url_raw( NV_oOS_Media_Studio_Checkout::base_version_url() ),
+				'buyer_email'       => sanitize_email( (string) wp_get_current_user()->user_email ),
+				'eu_countries'      => NV_oOS_Media_Studio_Checkout::eu_country_codes(),
+				'i18n'              => array(
+					'title'              => __( 'Get NV oOS Complete', 'nvoos-media-studio' ),
+					'pay'                => __( 'Pay', 'nvoos-media-studio' ),
+					'cancel'             => __( 'Cancel', 'nvoos-media-studio' ),
+					'close'              => __( 'Close', 'nvoos-media-studio' ),
+					'secure_note'        => __( 'Payments are processed securely by Stripe. Your card never touches this server.', 'nvoos-media-studio' ),
+					'generic_error'      => __( 'Something went wrong. Please try again.', 'nvoos-media-studio' ),
+					'installing'         => __( 'Recording your license and installing NV oOS Complete…', 'nvoos-media-studio' ),
+					'success_title'      => __( 'You’re all set!', 'nvoos-media-studio' ),
+					'refresh'            => __( 'Reload page', 'nvoos-media-studio' ),
+					'license_label'      => __( 'License key', 'nvoos-media-studio' ),
+					'test_mode'          => __( 'Test mode — no real payment will be taken.', 'nvoos-media-studio' ),
+					'terms_consent'      => __( 'I have read and agree to the Terms of Service and the Refund Policy, including the 30-day money-back guarantee.', 'nvoos-media-studio' ),
+					'terms_required'     => __( 'Please agree to the Terms of Service and Refund Policy to continue.', 'nvoos-media-studio' ),
+					'email_label'        => __( 'Email for receipt and refunds', 'nvoos-media-studio' ),
+					'email_invalid'      => __( 'Please enter a valid email address for your receipt.', 'nvoos-media-studio' ),
+					'payment_loading'    => __( 'Loading secure payment form…', 'nvoos-media-studio' ),
+					'payment_processing' => __( 'Payment is still processing. Click Verify once it completes.', 'nvoos-media-studio' ),
+					'verify'             => __( 'Verify', 'nvoos-media-studio' ),
+					'download_zip'       => __( 'Download ZIP manually', 'nvoos-media-studio' ),
+				),
+			)
 		);
 	}
 }

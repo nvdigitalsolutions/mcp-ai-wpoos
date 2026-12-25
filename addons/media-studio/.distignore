@@ -15,6 +15,7 @@ vitest.config.ts
 .gitignore
 .distignore
 README.md
+WPORG-REVIEW-*.md
 *.map
 *.gitkeep
 docs/

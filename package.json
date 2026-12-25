@@ -16,6 +16,7 @@
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage || exit 0",
     "test:verbose": "jest --verbose",
+    "parity:plugins": "php bin/check-nvoos-plugin-parity.php",
     "credits:check": "node bin/verify-credits.mjs",
     "credits:check:versions": "node bin/verify-credits.mjs --versions",
     "credits:draft": "node bin/generate-credits.mjs",

@@ -4,7 +4,7 @@ Tags: headless, rebuild, webhook, forms, redirects
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.8.0
+Stable tag: 0.9.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -83,6 +83,8 @@ Optionally, when phone verification is configured for the listing-claim flow (a 
 
 Optionally, when a listing claim is verified by DNS or website token, the claim check fetches `https://<claimed-domain>/.well-known/nvoos-verify.txt` server-side to look for the verification token (and falls back to a `_nvoos-verify.<domain>` DNS TXT lookup). This request goes to the domain the claimant supplies for the listing; no data is sent to NV Digital Solutions.
 
+**NV oOS Complete purchase (optional, user-initiated).** An optional "Get NV oOS Complete" card is shown on the plugin's own settings page while the Complete bundle is not active. This flow runs only after an explicit click: the vendor checkout API (`https://nvdigitalsolutions.com/wp-json/nvoos-checkout/v1`) receives the product id, site URL and addon version, and — after payment — the Stripe payment-intent id, buyer email/country and Terms-of-Service consent timestamp; `https://js.stripe.com/v3/` loads in the browser on demand when the purchase modal opens; after a successful purchase the NV oOS Complete ZIP is downloaded from the signed vendor URL (falling back to `github.com` releases). The free plugin is complete without any purchase. Terms: https://nvdigitalsolutions.com/terms-of-service — Refund policy: https://nvdigitalsolutions.com/refund-policy.
+
 == Source Code ==
 
 The uncompiled source of this plugin lives in the public repository at https://github.com/nvdigitalsolutions/mcp-ai-wpoos under `plugins/nvoos-forge-bridge/`. The plugin ships no compiled assets; everything in the package is the readable source.
@@ -93,8 +95,13 @@ The uncompiled source of this plugin lives in the public repository at https://g
 2. Settings page after configuring the GitHub dispatches URL, token, and HMAC secret — credentials are write-only, shown masked.
 3. Stored redirects section — opt-in export of the rules already stored by Redirection / Rank Math (the provider is detected automatically) with an optional export token.
 4. Optional revalidation for managed frontends — a revalidate endpoint and its write-only bearer token; the hop is disabled until both are saved.
+5. The "Get NV oOS Complete" upsell card on the settings screen — the vendor checkout is optional; the plugin is complete without it.
 
 == Changelog ==
+
+= 0.9.0 =
+* New: optional NV oOS Complete purchase card on the Forge Bridge settings page (vendor checkout API; no Stripe keys ship in the plugin).
+* New: standalone MCP endpoint (`/mcp`) exposing a read-only `health_status` status tool, plus `/.well-known/mcp` discovery documents.
 
 = 0.8.0 =
 * New: Cannabis licence verification. Owners submit their state-issued cannabis licence number, type, state and expiry on `/listings/{key}/licence`; a moderator review sets the status, the public licence line renders only for verified records, and the hourly sweep retires a lapsed licence. (This records a business licence; it is not plugin licensing.)

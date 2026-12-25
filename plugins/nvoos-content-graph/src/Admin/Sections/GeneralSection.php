@@ -52,6 +52,11 @@ class GeneralSection extends Section {
 				'label'       => __( 'Enable Content Graph', 'nvoos-content-graph' ),
 				'description' => __( 'Enable the Knowledge Graph addon.', 'nvoos-content-graph' ),
 			),
+			'mcp_enabled' => array(
+				'type'        => 'checkbox',
+				'label'       => __( 'Publish MCP endpoint', 'nvoos-content-graph' ),
+				'description' => __( 'Publish the read-only Content Graph MCP endpoint (/mcp) and its discovery documents (/.well-known/mcp).', 'nvoos-content-graph' ),
+			),
 		);
 	}
 }

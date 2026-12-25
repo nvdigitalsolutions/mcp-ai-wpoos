@@ -1,0 +1,1148 @@
+# Copyright (C) 2026 NV Digital Solutions
+# This file is distributed under the GPLv3 or later.
+msgid ""
+msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"POT-Creation-Date: 2026-12-25T09:10:31+00:00\n"
+"Project-Id-Version: NV oOS Media Studio 1.0.3\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nvoos-media-studio\n"
+"X-Domain: nvoos-media-studio\n"
+"X-Generator: WP-CLI 3.0.1\n"
+
+#. Plugin Name of the plugin
+#: nvoos-media-studio.php:3
+#: includes/ai/class-nvoos-media-studio-provenance.php:78
+#: includes/ai/class-nvoos-media-studio-provenance.php:409
+#: includes/class-nvoos-media-studio-plugin.php:167
+#: includes/class-nvoos-media-studio-plugin.php:252
+#: includes/class-nvoos-media-studio-plugin.php:253
+#: includes/class-nvoos-media-studio-plugin.php:271
+#: includes/shortcode/class-nvoos-media-studio-shortcode.php:85
+msgid "NV oOS Media Studio"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: nvoos-media-studio.php:4
+msgid "https://nvdigitalsolutions.com/wpoos"
+msgstr ""
+
+#. Description of the plugin
+#: nvoos-media-studio.php:5
+msgid "Layer-based image editor with brand-lock tokens, WCAG contrast checks, and provenance-stamped export to the Media Library."
+msgstr ""
+
+#. Author of the plugin
+#: nvoos-media-studio.php:9
+msgid "NV Digital Solutions"
+msgstr ""
+
+#. Author URI of the plugin
+#: nvoos-media-studio.php:10
+msgid "https://nvdigitalsolutions.com"
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-ai-service.php:249
+msgid "PDP — pure white"
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-ai-service.php:255
+msgid "PDP — lifestyle"
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-ai-service.php:261
+msgid "Editorial"
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-ai-service.php:413
+msgid "This identity has not granted consent for face transforms."
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-ai-service.php:423
+msgid "AI face transforms require a one-time acknowledgment of disclosure obligations."
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-ai-service.php:630
+#: includes/ai/class-nvoos-media-studio-ai-service.php:818
+msgid "Estimated cost exceeds the configured hard cap."
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-ai-service.php:635
+#: includes/ai/class-nvoos-media-studio-ai-service.php:823
+msgid "This generation requires review before running."
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-ai-service.php:679
+msgid "The video provider returned no usable clip."
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-ai-service.php:724
+msgid "The media-worker sidecar is not configured."
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-ai-service.php:746
+msgid "Could not reach the media-worker video service."
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-ai-service.php:753
+msgid "The video service rejected the request."
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-ai-service.php:777
+msgid "Unknown transform."
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-ai-service.php:783
+#: includes/ai/class-nvoos-media-studio-ai-service.php:1118
+#: includes/ai/class-nvoos-media-studio-core-ai-provider.php:106
+#: includes/ai/class-nvoos-media-studio-output-pipeline.php:398
+msgid "Source image not found."
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-ai-service.php:786
+msgid "Source attachment is not an image."
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-ai-service.php:868
+msgid "The core tool registry is not available."
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-ai-service.php:878
+msgid "The provider returned no usable image."
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-ai-service.php:992
+msgid "AI-generated"
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-ai-service.php:1054
+#: includes/ai/class-nvoos-media-studio-output-pipeline.php:255
+msgid "GD image library is not available."
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-ai-service.php:1058
+#: includes/ai/class-nvoos-media-studio-output-pipeline.php:154
+#: includes/ai/class-nvoos-media-studio-xmp-writer.php:143
+msgid "Image file not found."
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-ai-service.php:1071
+#: includes/ai/class-nvoos-media-studio-output-pipeline.php:159
+#: includes/ai/class-nvoos-media-studio-output-pipeline.php:269
+msgid "Unsupported image format."
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-ai-service.php:1149
+#: includes/ai/class-nvoos-media-studio-ai-service.php:1155
+msgid "Invalid image payload."
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-ai-service.php:1159
+msgid "The image is larger than the 25 MB export limit."
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-ai-service.php:1180
+msgid "Could not create the attachment."
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-core-ai-provider.php:90
+msgid "No image-capable AI provider is configured. Add one under Settings → Connectors, or connect the NV oOS plugin for advanced operations."
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-core-ai-provider.php:112
+msgid "This operation needs an instruction before it can run."
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-core-ai-provider.php:268
+msgid "The AI provider returned no usable image."
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-core-ai-provider.php:509
+msgid "Canvas edit"
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-output-pipeline.php:149
+#: includes/ai/class-nvoos-media-studio-output-pipeline.php:392
+msgid "Unknown output profile."
+msgstr ""
+
+#. translators: 1: profile label, 2: required pixels, 3: current pixels
+#: includes/ai/class-nvoos-media-studio-output-pipeline.php:204
+#, php-format
+msgid "Source resolution is too low for the %1$s profile (needs %2$dpx, has %3$dpx)."
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-output-pipeline.php:289
+msgid "The resized image could not be written."
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-output-pipeline.php:348
+msgid "No supported encoder for the target format."
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-output-pipeline.php:418
+msgid "Could not create the upload directory."
+msgstr ""
+
+#. translators: 1: source title, 2: profile label
+#: includes/ai/class-nvoos-media-studio-output-pipeline.php:438
+#, php-format
+msgid "%1$s — %2$s"
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-output-pipeline.php:448
+msgid "Could not create the derived attachment."
+msgstr ""
+
+#. translators: %s: provider slug
+#: includes/ai/class-nvoos-media-studio-provenance.php:87
+#, php-format
+msgid "Generated with %s via NV oOS Media Studio"
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-provenance.php:127
+msgid "Processed with NV oOS Media Studio"
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-provenance.php:334
+msgid "Generated or edited with AI. Provider watermarking may not survive compositing; this manifest is the durable disclosure."
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-provenance.php:365
+msgid "Composited with NV oOS Canvas Studio"
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-xmp-writer.php:156
+msgid "XMP embedding is not supported for this image format."
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-xmp-writer.php:163
+msgid "Could not write XMP metadata into the image file."
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-xmp-writer.php:187
+msgid "Invalid JPEG file."
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-xmp-writer.php:210
+msgid "Corrupt JPEG segment table."
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-xmp-writer.php:246
+msgid "Invalid PNG file."
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-xmp-writer.php:268
+msgid "PNG IHDR chunk not found."
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-xmp-writer.php:293
+msgid "Invalid WebP file."
+msgstr ""
+
+#: includes/ai/class-nvoos-media-studio-xmp-writer.php:382
+msgid "Could not parse WebP canvas dimensions."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-document.php:55
+msgid "Canvas Documents"
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-document.php:56
+msgid "Canvas Document"
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-document.php:79
+msgid "Untitled canvas"
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-document.php:122
+#: includes/canvas/class-nvoos-media-studio-canvas-document.php:160
+#: includes/canvas/class-nvoos-media-studio-canvas-document.php:217
+msgid "Canvas document not found."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-document.php:126
+msgid "You do not have permission to read this canvas."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-document.php:164
+msgid "You do not have permission to save this canvas."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-document.php:170
+msgid "This canvas was updated elsewhere. Reload before saving."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-document.php:221
+msgid "You do not have permission to delete this canvas."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-document.php:226
+msgid "The canvas could not be deleted."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-document.php:281
+msgid "The document schema must be nvoos-canvas-doc/v1."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-document.php:289
+msgid "Canvas dimensions must be between 64 and 8192 px."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-document.php:295
+msgid "A canvas may contain at most 60 layers."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-document.php:309
+msgid "A canvas may reference at most 14 images."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-document.php:316
+msgid "Every reference needs a valid attachment_id."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-document.php:324
+#: includes/canvas/class-nvoos-media-studio-canvas-rest.php:275
+#: includes/tools/class-nvoos-media-studio-tool-canvas-apply-recipe.php:133
+msgid "A canvas may contain at most 200 operations."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-document.php:329
+msgid "Every operation needs an id and a type."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-document.php:344
+msgid "Every layer needs an id."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-document.php:350
+msgid "Layer type must be raster, text, or group."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-document.php:358
+msgid "A raster layer needs a valid attachment_id."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-document.php:362
+msgid "Layers must reference attachments, not external URLs."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-document.php:371
+msgid "A text layer may contain at most 5000 characters."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-document.php:375
+msgid "Text colours must be hex values."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-document.php:379
+msgid "Text backgrounds must be hex values."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-document.php:384
+msgid "Layer opacity must be between 0 and 1."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-export.php:38
+msgid "The GD extension is required for canvas export."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-export.php:52
+msgid "The canvas has no dimensions."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-export.php:86
+msgid "This canvas is too large for the available PHP memory. Raise memory_limit or export a smaller canvas."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-export.php:98
+msgid "One or more text layers fail WCAG AA contrast. Adjust the colour or record an override reason."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-export.php:107
+msgid "An override reason is required when exporting text that fails contrast."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-export.php:116
+msgid "Canvas export"
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-export.php:184
+msgid "The C2PA signer declined the export; IPTC disclosure was still written."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-export.php:185
+msgid "C2PA signing is not configured in this build; IPTC disclosure and the composite manifest were recorded."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-export.php:189
+msgid "The export was stored but the canvas document could not be updated with its provenance."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-export.php:217
+msgid "The canvas has no usable dimensions."
+msgstr ""
+
+#. translators: 1: width, 2: height, 3: maximum pixels
+#: includes/canvas/class-nvoos-media-studio-canvas-export.php:234
+#, php-format
+msgid "A %1$d×%2$d canvas exceeds the export limit of %3$s pixels. Reduce the canvas size or raise the limit with the nvoos_media_studio_max_pixels filter."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-export.php:246
+msgid "The canvas could not be allocated."
+msgstr ""
+
+#. translators: %s: layer name
+#: includes/canvas/class-nvoos-media-studio-canvas-export.php:274
+#, php-format
+msgid "The SVG layer \"%s\" is skipped by the raster compositor; export the SVG separately for editable text."
+msgstr ""
+
+#. translators: 1: blend mode, 2: layer name
+#: includes/canvas/class-nvoos-media-studio-canvas-export.php:324
+#, php-format
+msgid "Blend mode \"%1$s\" on layer \"%2$s\" is not supported by the GD compositor and was rendered normal."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-export.php:351
+msgid "The canvas could not be rendered."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-operations.php:155
+#: includes/canvas/class-nvoos-media-studio-canvas-operations.php:203
+#: includes/canvas/class-nvoos-media-studio-canvas-operations.php:331
+#: includes/canvas/class-nvoos-media-studio-canvas-rest.php:346
+msgid "Operation not found."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-operations.php:163
+#: includes/canvas/class-nvoos-media-studio-canvas-operations.php:478
+#: includes/canvas/class-nvoos-media-studio-canvas-recipes.php:356
+#: includes/canvas/class-nvoos-media-studio-canvas-rest.php:257
+#: includes/tools/class-nvoos-media-studio-tool-canvas-apply-recipe.php:106
+msgid "Unknown canvas recipe."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-operations.php:215
+msgid "This operation needs an AI provider. Configure one under Settings → Connectors, or connect the NV oOS plugin for advanced recipes."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-operations.php:248
+msgid "The required AI backend is not available."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-operations.php:262
+msgid "Operation not found after execution."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-operations.php:303
+msgid "The operation failed."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-operations.php:360
+msgid "The operation needs an attachment or a raster layer."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-operations.php:402
+msgid "Remove-object needs a mask of the area to reconstruct."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-operations.php:495
+msgid "Edit"
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-operations.php:514
+msgid "Perception map"
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-operations.php:521
+msgid "Editable SVG"
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-operations.php:528
+msgid "SVG preview"
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-operations.php:543
+msgid "Layer"
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-recipes.php:233
+msgid "Precise edit"
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-recipes.php:234
+msgid "Cut-out"
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-recipes.php:235
+msgid "Recolour"
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-recipes.php:236
+msgid "Remove object"
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-recipes.php:237
+msgid "Decompose layers"
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-recipes.php:238
+msgid "Layered SVG"
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-recipes.php:239
+msgid "Upscale master"
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-recipes.php:240
+msgid "Segment objects"
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-recipes.php:241
+msgid "Depth / normals"
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-recipes.php:242
+msgid "Improved visual quality"
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-recipes.php:243
+msgid "Live text (SVG)"
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-recipes.php:244
+msgid "Adaptive lighting"
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-recipes.php:245
+msgid "Reflections & refraction"
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-recipes.php:246
+msgid "Wrapping graphics"
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-recipes.php:247
+msgid "Adaptive shadows"
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-recipes.php:248
+msgid "Subject consistency"
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-recipes.php:249
+msgid "Text rendering"
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-recipes.php:250
+msgid "Translate & localise"
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-recipes.php:251
+msgid "Architectural preview"
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-recipes.php:252
+msgid "Game kit"
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-recipes.php:253
+msgid "Painted map to 3D"
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-recipes.php:254
+msgid "Custom sticker"
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-recipes.php:255
+msgid "Sketch to render"
+msgstr ""
+
+#. translators: %s: field name
+#: includes/canvas/class-nvoos-media-studio-canvas-recipes.php:373
+#, php-format
+msgid "The \"%s\" field is required for this recipe."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-rest.php:214
+msgid "A document object is required."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-rest.php:360
+msgid "The mask must be a PNG data URL."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-rest.php:366
+msgid "The mask data is not a valid PNG."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-rest.php:370
+msgid "The mask file is too large."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-rest.php:386
+#: includes/tools/class-nvoos-media-studio-tool-canvas-create-mask.php:190
+msgid "Canvas mask"
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-rest.php:467
+#: includes/canvas/class-nvoos-media-studio-mask-validator.php:78
+msgid "The base image could not be read for mask validation."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-rest.php:602
+msgid "SVG attachment not found."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-rest.php:606
+msgid "You do not have permission to read this file."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-rest.php:610
+msgid "This attachment is not an SVG."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-rest.php:618
+msgid "SVG layers are not available on this site because no SVG sanitiser is installed."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-canvas-rest.php:627
+msgid "The SVG file could not be read."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-mask-validator.php:56
+msgid "The mask is not a readable PNG."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-mask-validator.php:63
+msgid "The mask has no usable dimensions."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-mask-validator.php:70
+msgid "The mask is too narrow to be a useful edit region."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-mask-validator.php:82
+msgid "The mask dimensions must match the base image."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-mask-validator.php:97
+msgid "The mask could not be decoded."
+msgstr ""
+
+#: includes/canvas/class-nvoos-media-studio-mask-validator.php:124
+msgid "The mask is empty — draw at least one edit region before saving."
+msgstr ""
+
+#. translators: %s: error message.
+#: includes/checkout/class-nvoos-media-studio-checkout-client.php:88
+#: includes/checkout/class-nvoos-media-studio-checkout-client.php:168
+#, php-format
+msgid "Could not reach the checkout service: %s"
+msgstr ""
+
+#. translators: %d: HTTP status code.
+#: includes/checkout/class-nvoos-media-studio-checkout-client.php:103
+#: includes/checkout/class-nvoos-media-studio-checkout-client.php:183
+#, php-format
+msgid "The checkout service returned an error (HTTP %d)."
+msgstr ""
+
+#: includes/checkout/class-nvoos-media-studio-checkout-installer.php:144
+msgid "NV oOS Complete is already installed and active."
+msgstr ""
+
+#. translators: %s: existing plugin folder.
+#: includes/checkout/class-nvoos-media-studio-checkout-installer.php:154
+#, php-format
+msgid "You already have the NV oOS plugin installed (%s). Installing the Complete bundle alongside it would create a second copy and break both plugins. Update your existing plugin from the Plugins screen instead — your purchase is recorded."
+msgstr ""
+
+#. translators: %s: error message.
+#: includes/checkout/class-nvoos-media-studio-checkout-installer.php:178
+#, php-format
+msgid "Could not download the NV oOS Complete package: %s"
+msgstr ""
+
+#. translators: %s: error message.
+#: includes/checkout/class-nvoos-media-studio-checkout-installer.php:201
+#, php-format
+msgid "Could not install the NV oOS Complete package: %s"
+msgstr ""
+
+#: includes/checkout/class-nvoos-media-studio-checkout-installer.php:215
+msgid "The WordPress upgrader could not install the NV oOS Complete package."
+msgstr ""
+
+#: includes/checkout/class-nvoos-media-studio-checkout-installer.php:227
+msgid "The package was installed but its main plugin file is missing. The package may be incomplete."
+msgstr ""
+
+#. translators: %s: error message.
+#: includes/checkout/class-nvoos-media-studio-checkout-installer.php:246
+#, php-format
+msgid "NV oOS Complete was installed but could not be activated automatically: %s Activate it on the Plugins screen."
+msgstr ""
+
+#: includes/checkout/class-nvoos-media-studio-checkout-installer.php:255
+msgid "NV oOS Complete installed and activated."
+msgstr ""
+
+#: includes/checkout/class-nvoos-media-studio-checkout-rest.php:131
+msgid "Administrator access required."
+msgstr ""
+
+#: includes/checkout/class-nvoos-media-studio-checkout-rest.php:158
+#: includes/checkout/class-nvoos-media-studio-checkout-rest.php:299
+msgid "NV oOS Complete is already licensed and active on this site."
+msgstr ""
+
+#: includes/checkout/class-nvoos-media-studio-checkout-rest.php:166
+msgid "Too many checkout attempts. Please wait a few minutes and try again."
+msgstr ""
+
+#: includes/checkout/class-nvoos-media-studio-checkout-rest.php:174
+#: includes/checkout/class-nvoos-media-studio-checkout-rest.php:232
+#: includes/checkout/class-nvoos-media-studio-checkout-rest.php:307
+msgid "Checkout is not available on this build. Please contact the plugin vendor."
+msgstr ""
+
+#: includes/checkout/class-nvoos-media-studio-checkout-rest.php:189
+msgid "The checkout service did not return a payment session. Please try again."
+msgstr ""
+
+#: includes/checkout/class-nvoos-media-studio-checkout-rest.php:257
+msgid "The checkout service is reachable."
+msgstr ""
+
+#: includes/checkout/class-nvoos-media-studio-checkout-rest.php:281
+msgid "Too many attempts. Please wait a few minutes and try again."
+msgstr ""
+
+#: includes/checkout/class-nvoos-media-studio-checkout-rest.php:322
+msgid "The checkout service did not issue a license. Please contact support."
+msgstr ""
+
+#: includes/checkout/class-nvoos-media-studio-checkout-rest.php:372
+msgid "Your license is recorded — you can also download the NV oOS Complete ZIP manually and upload it on the Plugins screen."
+msgstr ""
+
+#. translators: %d: attachment ID
+#: includes/class-nvoos-media-studio-access.php:62
+#, php-format
+msgid "You do not have permission to use attachment %d."
+msgstr ""
+
+#: includes/class-nvoos-media-studio-plugin.php:240
+msgid "NV oOS Media Studio:"
+msgstr ""
+
+#: includes/class-nvoos-media-studio-plugin.php:241
+msgid "pre-built SPA bundle is missing. Build it with:"
+msgstr ""
+
+#: includes/class-nvoos-media-studio-plugin.php:273
+msgid "Layer-based image editor with brand-lock tokens, WCAG contrast checks, and provenance-stamped export to the Media Library. Use the [nvoos_media_studio] shortcode or the block to embed the editor."
+msgstr ""
+
+#: includes/class-nvoos-media-studio-plugin.php:294
+msgid "Unlock AI-powered features"
+msgstr ""
+
+#: includes/class-nvoos-media-studio-plugin.php:296
+msgid "Install the NV oOS Complete bundle to enable semantic extraction, AI chat, embeddings, and agent memory alongside your media workflows."
+msgstr ""
+
+#: includes/class-nvoos-media-studio-plugin.php:299
+#: includes/class-nvoos-media-studio-plugin.php:339
+msgid "Get NV oOS Complete"
+msgstr ""
+
+#: includes/class-nvoos-media-studio-plugin.php:300
+msgid "Learn more"
+msgstr ""
+
+#: includes/class-nvoos-media-studio-plugin.php:340
+msgid "Pay"
+msgstr ""
+
+#: includes/class-nvoos-media-studio-plugin.php:341
+msgid "Cancel"
+msgstr ""
+
+#: includes/class-nvoos-media-studio-plugin.php:342
+msgid "Close"
+msgstr ""
+
+#: includes/class-nvoos-media-studio-plugin.php:343
+msgid "Payments are processed securely by Stripe. Your card never touches this server."
+msgstr ""
+
+#: includes/class-nvoos-media-studio-plugin.php:344
+msgid "Something went wrong. Please try again."
+msgstr ""
+
+#: includes/class-nvoos-media-studio-plugin.php:345
+msgid "Recording your license and installing NV oOS Complete…"
+msgstr ""
+
+#: includes/class-nvoos-media-studio-plugin.php:346
+msgid "You’re all set!"
+msgstr ""
+
+#: includes/class-nvoos-media-studio-plugin.php:347
+msgid "Reload page"
+msgstr ""
+
+#: includes/class-nvoos-media-studio-plugin.php:348
+msgid "License key"
+msgstr ""
+
+#: includes/class-nvoos-media-studio-plugin.php:349
+msgid "Test mode — no real payment will be taken."
+msgstr ""
+
+#: includes/class-nvoos-media-studio-plugin.php:350
+msgid "I have read and agree to the Terms of Service and the Refund Policy, including the 30-day money-back guarantee."
+msgstr ""
+
+#: includes/class-nvoos-media-studio-plugin.php:351
+msgid "Please agree to the Terms of Service and Refund Policy to continue."
+msgstr ""
+
+#: includes/class-nvoos-media-studio-plugin.php:352
+msgid "Email for receipt and refunds"
+msgstr ""
+
+#: includes/class-nvoos-media-studio-plugin.php:353
+msgid "Please enter a valid email address for your receipt."
+msgstr ""
+
+#: includes/class-nvoos-media-studio-plugin.php:354
+msgid "Loading secure payment form…"
+msgstr ""
+
+#: includes/class-nvoos-media-studio-plugin.php:355
+msgid "Payment is still processing. Click Verify once it completes."
+msgstr ""
+
+#: includes/class-nvoos-media-studio-plugin.php:356
+msgid "Verify"
+msgstr ""
+
+#: includes/class-nvoos-media-studio-plugin.php:357
+msgid "Download ZIP manually"
+msgstr ""
+
+#: includes/mcp/class-nvoos-media-studio-mcp-discovery.php:92
+#: includes/mcp/class-nvoos-media-studio-mcp-discovery.php:97
+#: includes/mcp/class-nvoos-media-studio-mcp.php:75
+msgid "Not found."
+msgstr ""
+
+#: includes/mcp/class-nvoos-media-studio-mcp-tools.php:58
+msgid "Media Studio status"
+msgstr ""
+
+#: includes/mcp/class-nvoos-media-studio-mcp-tools.php:59
+msgid "Report the Media Studio plugin status and version."
+msgstr ""
+
+#: includes/mcp/class-nvoos-media-studio-mcp-tools.php:65
+msgid "AI capabilities"
+msgstr ""
+
+#: includes/mcp/class-nvoos-media-studio-mcp-tools.php:66
+msgid "List the AI capabilities the configured provider exposes for Media Studio."
+msgstr ""
+
+#: includes/mcp/class-nvoos-media-studio-mcp-tools.php:72
+msgid "AI presets"
+msgstr ""
+
+#: includes/mcp/class-nvoos-media-studio-mcp-tools.php:73
+msgid "List the built-in Media Studio AI presets."
+msgstr ""
+
+#: includes/mcp/class-nvoos-media-studio-mcp-tools.php:79
+msgid "Identity models"
+msgstr ""
+
+#: includes/mcp/class-nvoos-media-studio-mcp-tools.php:80
+msgid "List the identity models available to Media Studio (empty in base; Pro fills via the filter)."
+msgstr ""
+
+#: includes/mcp/class-nvoos-media-studio-mcp-tools.php:111
+#: includes/mcp/class-nvoos-media-studio-mcp-tools.php:118
+#: includes/rest/class-nvoos-media-studio-rest.php:382
+#: includes/rest/class-nvoos-media-studio-rest.php:394
+#: includes/rest/class-nvoos-media-studio-rest.php:422
+#: includes/rest/class-nvoos-media-studio-rest.php:468
+#: includes/rest/class-nvoos-media-studio-rest.php:519
+msgid "AI service is not available."
+msgstr ""
+
+#. translators: %s: tool name
+#: includes/mcp/class-nvoos-media-studio-mcp-tools.php:128
+#, php-format
+msgid "Unknown tool: %s"
+msgstr ""
+
+#: includes/mcp/class-nvoos-media-studio-mcp.php:80
+msgid "Request body is too large."
+msgstr ""
+
+#: includes/mcp/class-nvoos-media-studio-mcp.php:88
+msgid "Rate limit exceeded. Please try again later."
+msgstr ""
+
+#: includes/mcp/class-nvoos-media-studio-mcp.php:97
+msgid "Parse error: invalid JSON."
+msgstr ""
+
+#: includes/mcp/class-nvoos-media-studio-mcp.php:105
+msgid "Invalid Request: jsonrpc must be \"2.0\"."
+msgstr ""
+
+#: includes/mcp/class-nvoos-media-studio-mcp.php:108
+msgid "Invalid Request: method is required."
+msgstr ""
+
+#. translators: %s: protocol version
+#: includes/mcp/class-nvoos-media-studio-mcp.php:203
+#, php-format
+msgid "Unsupported protocol version: %s"
+msgstr ""
+
+#: includes/mcp/class-nvoos-media-studio-mcp.php:210
+msgid "Header mismatch: Mcp-Method does not match the body method."
+msgstr ""
+
+#: includes/mcp/class-nvoos-media-studio-mcp.php:220
+msgid "Header mismatch: Mcp-Name does not match the request."
+msgstr ""
+
+#: includes/mcp/class-nvoos-media-studio-mcp.php:321
+msgid "Invalid params: tool name is required."
+msgstr ""
+
+#. translators: %s: JSON-RPC method name
+#: includes/mcp/class-nvoos-media-studio-mcp.php:357
+#, php-format
+msgid "Method not found: %s"
+msgstr ""
+
+#: includes/mcp/class-nvoos-media-studio-mcp.php:430
+msgid "Invalid origin."
+msgstr ""
+
+#: includes/mcp/class-nvoos-media-studio-mcp.php:513
+msgid "Method not found: the MCP endpoint accepts POST only."
+msgstr ""
+
+#: includes/rest/class-nvoos-media-studio-rest.php:304
+#: includes/rest/class-nvoos-media-studio-rest.php:309
+#: includes/rest/class-nvoos-media-studio-rest.php:319
+#: includes/rest/class-nvoos-media-studio-rest.php:324
+msgid "You do not have permission to access this endpoint."
+msgstr ""
+
+#: includes/rest/class-nvoos-media-studio-rest.php:491
+msgid "The output pipeline is not available."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-apply-recipe.php:32
+msgid "Apply Canvas Recipe"
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-apply-recipe.php:39
+msgid "Propose a Canvas Studio recipe for a layer. With execute=false (default) it returns the prompt, parameters, and cost estimate without changing the document. With execute=true it appends the operation node and runs it (queued when long-running). Locked layers are rejected; the normal tool cost and model gates still apply."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-apply-recipe.php:58
+#: includes/tools/class-nvoos-media-studio-tool-canvas-create-mask.php:65
+#: includes/tools/class-nvoos-media-studio-tool-canvas-decompose.php:65
+#: includes/tools/class-nvoos-media-studio-tool-canvas-export.php:65
+msgid "Canvas document id."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-apply-recipe.php:63
+msgid "Recipe id from canvas_get_recipes (for example precise-edit, cutout, decompose, vectorize, upscale, relight, localize)."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-apply-recipe.php:67
+msgid "Layer id to edit. Required unless attachment_id is supplied."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-apply-recipe.php:71
+msgid "Alternative explicit source attachment id."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-apply-recipe.php:76
+msgid "Recipe parameters (change, keep, layers, objects, target, image_size, thinking_level, mask_attachment_id, …)."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-apply-recipe.php:80
+msgid "When false (default) the operation is only proposed. When true it is appended and executed."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-apply-recipe.php:166
+msgid "The proposal did not change the canvas. Call again with execute=true to apply it."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-apply-recipe.php:171
+msgid "Applying a recipe requires the upload_files capability."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-base.php:66
+msgid "A document_id is required."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-base.php:114
+msgid "Layer not found."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-base.php:118
+msgid "The layer is locked. Unlock it in the canvas before editing."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-base.php:132
+msgid "Select a raster layer or pass an attachment_id."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-create-mask.php:32
+msgid "Create Canvas Mask"
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-create-mask.php:39
+msgid "Create a binary PNG mask for a Canvas Studio document from a rectangle. White pixels are editable; black pixels are preserved. When base_attachment_id is supplied the mask is generated at the base image EXIF-oriented dimensions and validated against the Nano Banana mask rules."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-create-mask.php:70
+msgid "Rectangle left edge in pixels."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-create-mask.php:75
+msgid "Rectangle top edge in pixels."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-create-mask.php:80
+msgid "Rectangle width in pixels."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-create-mask.php:85
+msgid "Rectangle height in pixels."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-create-mask.php:90
+msgid "Optional base image attachment. When supplied the mask matches its EXIF-oriented dimensions and is validated."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-create-mask.php:95
+msgid "When true, the rectangle is preserved and the rest of the canvas is editable."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-create-mask.php:112
+msgid "Creating a mask requires the upload_files capability."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-create-mask.php:116
+msgid "The GD extension is required to create a mask."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-create-mask.php:140
+msgid "The base image could not be read."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-create-mask.php:164
+msgid "The mask canvas could not be allocated."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-create-mask.php:178
+msgid "The mask could not be encoded."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-decompose.php:32
+msgid "Decompose Canvas Image"
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-decompose.php:39
+msgid "Decompose a canvas raster layer into 3–6 registered layers (an inpainted background plus 2–5 named foreground layers) with Nano Banana 3. The operation is queued and returns an operation id to poll. Layer count must be 2–5; the model returns one background layer in addition."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-decompose.php:70
+msgid "Raster layer to decompose."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-decompose.php:74
+msgid "Alternative explicit attachment id."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-decompose.php:79
+msgid "Two to five foreground layer names, bottom to top (for example \"torii gate\", \"the cat\", \"KYOTO lettering\")."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-decompose.php:86
+msgid "Output tier: 2K (recommended) or 4K."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-decompose.php:109
+msgid "Decomposing a canvas requires the upload_files capability."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-decompose.php:122
+msgid "Provide between 2 and 5 foreground layers."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-export.php:32
+msgid "Export Canvas"
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-export.php:39
+msgid "Composite the visible raster layers of a Canvas Studio document into a PNG, store it in the Media Library, write IPTC 2025.1 AI disclosure, build the composite manifest, and sign the exact exported bytes when a C2PA signer is configured. Text layers that fail WCAG AA contrast block export unless an override reason is supplied."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-export.php:70
+msgid "Optional export title."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-export.php:74
+msgid "Override WCAG contrast failures. Requires override_reason."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-export.php:79
+msgid "Reason recorded on the operation when contrast is overridden."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-export.php:101
+msgid "Exporting a canvas requires the upload_files capability."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-get-state.php:32
+msgid "Get Canvas State"
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-get-state.php:39
+msgid "Read a Canvas Studio document: canvas dimensions, layers, the edit graph, masters, provenance, and the Brand Lock contrast audit. Use this before proposing an edit so layer ids, lock state, and the latest master are known. Read-only."
+msgstr ""
+
+#: includes/tools/class-nvoos-media-studio-tool-canvas-get-state.php:51
+msgid "Canvas document id (the nvoos_canvas post id)."
+msgstr ""
+
+#: includes/block/block.json
+msgctxt "block title"
+msgid "NV oOS Media Studio"
+msgstr ""
+
+#: includes/block/block.json
+msgctxt "block description"
+msgid "Embeds the NV oOS Media Studio SPA."
+msgstr ""
