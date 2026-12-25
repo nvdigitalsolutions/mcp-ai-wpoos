@@ -1071,3 +1071,18 @@ a fix that did not move the math; do not loop forever). `passScore` is
 (the AI editor step is not wired; the math is the verdict). Each pass writes
 `parity-pass-N.json` + `.md` into the out dir. A missing crop is `pass: false`,
 never a pass.
+
+## The parity contract "fails" are real CSS values — and specificity decides (2026-12-25)
+
+The first two findings the Proposal 230 contract raised on NUGL were plain CSS
+bugs, and one was a specificity trap: `.cover.cover-wire` (2 classes, 0,2,0)
+set `padding-block: 2rem` while `.cover--carousel` (1 class, 0,1,0) already
+zeroed it — so the higher-specificity wire rule won and the cover band gained
+32px top/bottom (source `.cover` is `padding: 0`, the copy overlays the photo,
+the card shrinks from 744 to 697). Grep the whole sheet for the selector pair
+before "fixing" a value; a later rule with lower specificity does nothing. The
+topic pill is the other class: source `.wire-mini-topic` is `12px / 18px`
+(0.75rem / line-height 1.5), the template had 0.625rem / 1.6. Fix CSS, then
+re-measure with `forge review --loop` — the contract is the arbiter, not a
+screenshot eyeball. The remaining off-scale warnings (43/47/58/57px) are real
+source values; leave them.
