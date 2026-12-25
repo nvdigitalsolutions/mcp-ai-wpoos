@@ -914,3 +914,30 @@ fallback title-cases hyphen/underscore-split words (`cannabis-industry` →
 "Cannabis Industry"). "Filed under" uses the same helper so a mapped category
 links to `/section/<slug>/` and any other to `/category/<slug>/`. When the
 article topic is `nugl-wire`, edit the resolver not the component.
+
+## A JSON-LD-only image URL is not collected unless you scan the script body (2026-12-25)
+
+`assets.dead-cms-path` flagged ~200 archive articles on the production build
+for a single `wp-content/uploads/…` URL in each page's `BlogPosting` JSON-LD
+`image`. Nothing was actually broken visually — Astro `<Image>` had rewritten
+the featured image to `/_astro/…webp` and body images to `/media/…` — but the
+**JSON-LD `image`** still carried the raw source URL.
+
+Why: `collectAssetUrls` scans `<img>/<source>/<video>/<link>/<meta>` and CSS
+`url()` — **never a JSON-LD `<script>` body**. When the only place the raw URL
+appears is JSON-LD (the `<img>` uses the optimized `_astro/` path), the URL
+never enters the localize map, so `rewriteHtml`'s JSON-LD pass (which re-points
+map keys at `${ASTRO_SITE}`) has nothing to match. Schema.org wants an
+**absolute** URL, so this is the exact cut-over dead image that pass exists to
+prevent.
+
+The fix is in `templates/blog/scripts/media-localize-lib.mjs`:
+`collectJsonLdAssetUrls(html)` walks each `application/ld+json` block for an
+absolute URL whose path is a WordPress asset path (`wp-content` / `wp-includes`
+or a Photon upload), handling the escaped-slash (`\/`) serializer form, and
+`collectAssetUrls` adds them. Non-asset JSON-LD strings (`@id`, `url`,
+`sameAs`) are not collected — scope by path, not by "any https URL in the
+script". This is generic: any template that emits JSON-LD `image`
+(BlogPosting, Article, Product, shop ItemList) gets the URL re-pointed to
+`${ASTRO_SITE}/media/…` for free. If you add a template that builds JSON-LD,
+keep emitting the source URL — don't special-case the localizer per component.

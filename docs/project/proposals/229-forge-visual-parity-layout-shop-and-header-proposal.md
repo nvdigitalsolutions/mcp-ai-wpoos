@@ -1248,3 +1248,41 @@ the profile declares it.
 **Verified:** `npm run typecheck`; `npx vitest run tests/article-section.test.ts`
 (10 passed); non-e2e suite 203 files / 3100 passed; designed-home e2e passed
 (183s, hermetic fixture).
+
+### 8.28 Twenty-third increment — the JSON-LD-only image URL is collected and re-pointed (2026-12-25)
+
+The production build's `forge compose` reports `assets.dead-cms-path` errors for
+~200 archive articles: a single `https://staging.nugl.com/wp-content/uploads/…`
+URL left in each page's `BlogPosting` JSON-LD `image`. Every visible image was
+already localized (Astro `<Image>` → `/_astro/…webp`; body images → `/media/…`),
+so the check was flagging a URL the localizer deliberately did not collect.
+
+**Root cause.** `collectAssetUrls` collects `<img>/<source>/<video>/<link>/<meta>`
+and CSS `url()` — never a JSON-LD `<script>` body. A post's featured image is
+rendered through Astro's `<Image>` to `/_astro/…` (so the raw `featuredImage`
+URL is not in the markup), which leaves the JSON-LD `image` as the only place
+the raw source URL appears → it never enters the localize map → the JSON-LD
+rewrite (which re-points map keys at `ASTRO_SITE`) has nothing to match → the
+source URL survives (schema.org needs an absolute URL, so this is exactly the
+cut-over dead image the rewrite block warns about).
+
+**Fix (generic — all templates that emit JSON-LD `image`: BlogPosting, Article,
+Product, shop ItemList).** `templates/blog/scripts/media-localize-lib.mjs`
+gains `collectJsonLdAssetUrls(html)` — walks each `application/ld+json` block
+for an absolute URL whose path is a WordPress asset path (`wp-content` /
+`wp-includes`, or a Photon upload) and hands it to `collectAssetUrls`; non-asset
+JSON-LD strings (`@id`, `url`, `sameAs`) are never collected. The existing
+`rewriteHtml` JSON-LD pass then re-points the URL at `${ASTRO_SITE}/media/…`
+(managed/proxy mode) or the localized path (localize mode).
+
+**Tests.** `tests/media-localize.test.ts` +5: collects a JSON-LD-only
+wp-content URL, ignores a non-asset JSON-LD url, handles the escaped-slash
+serializer form, confirms `collectAssetUrls` includes it, and that `rewriteHtml`
+re-points it at `siteOrigin`. The designed-home e2e asserts the built article's
+`"image":"…"` does not match `/wp-content/` and does match `/media/`.
+
+**Gotcha** (`.agents/skills/mcp-ai-wpoos-astro-forge/reference/gotchas.md`).
+
+**Verified:** `npm run typecheck`; `tests/media-localize.test.ts` 86 passed;
+non-e2e suite 203 files / 3105 passed; designed-home e2e passed (166s,
+hermetic fixture — the JSON-LD assertion held).
