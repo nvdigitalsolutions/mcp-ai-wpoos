@@ -1167,3 +1167,36 @@ persistence, class→CSS coverage); a hermetic `sites/nugl.json` scaffold →
 of the built server confirmed the default math (64.7 mg, Very strong), tab
 switching, guide profile change, CBD per-ml, the `aria-invalid` on an empty
 THC field and the label dialog opening.
+
+### 8.26 Twenty-first increment — the article press/sponsored label + medical note, derived from the source (2026-12-25)
+
+The designed article template (§8.23) always rendered the label "NUGL original"
+because the press/sponsored flags and the medical note are SPA-only fields the
+forge source was assumed not to carry. Checking the WordPress source
+(staging.nugl.com REST): it carries BOTH — a **`Press Release` category** (slug
+`press-release`) and a **`sponsored` tag** — and the design's label is derived
+from them (`Bn()`: `is_press_release` → "Press release", `is_sponsored` →
+"Sponsored", else "NUGL original").
+
+- **Loader** (`lib/wp-loader.ts`): `extractTagSlugs()` reads `post_tag` term
+  slugs from the same `_embedded['wp:term']` payload the categories come from;
+  the entry frontmatter gains `tags`, `isPressRelease` (the
+  `press-release` category), `isSponsored` (the `sponsored` tag) and
+  `medicalNote` (source meta `medical_note`, or a top-level field). All flags
+  stay `undefined` when the source has no `_embed` (no false positives).
+- **`NuglArticle.astro`**: the label is derived (`Press release` / `Sponsored`
+  / `NUGL original`), the label span carries `press-tag` / `sponsored-tag`, a
+  `medical-note` renders only when the post carries one, and reading time
+  prefers a source `readingMinutes` when present (else words ÷ 200).
+- **CSS** for `.press-tag` / `.sponsored-tag` / `.medical-note` already existed
+  (§8.23) — the label is visible text (not a CSS pseudo-element), matching the
+  disclosure guidance for sponsored content.
+- **Fixture + e2e**: the hermetic fixture gains a press-release post carrying a
+  `sponsored` tag + a `medical_note`; the designed-home e2e now asserts the
+  built article page renders "Press release" with `press-tag` and the
+  `medical-note`, while an ordinary post keeps "NUGL original".
+
+**Verified:** `tests/article-labels.test.ts` (4) + `tests/wp-loader.test.ts`
+(+4 derivation cases, 59 total); a hermetic build's `/acme-wellness-announcement/`
+article page carries the Press release label, `press-tag` and `medical-note`;
+the designed-home e2e passed; non-e2e suite 3090 passed.

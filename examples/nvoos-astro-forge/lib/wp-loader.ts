@@ -225,6 +225,14 @@ export function contentSchemaFor( passthrough: readonly string[] = [] ) {
 		isNew: z.boolean().optional(),
 		sku: z.string().optional(),
 		categories: z.array(z.string()).optional(),
+		/** Post tag term slugs from `_embedded['wp:term']` (taxonomy `post_tag`). */
+		tags: z.array(z.string()).optional(),
+		/** Derived from the source: the post carries the `press-release` category. */
+		isPressRelease: z.boolean().optional(),
+		/** Derived from the source: the post carries the `sponsored` tag. */
+		isSponsored: z.boolean().optional(),
+		/** Optional medical note (the design's `medical_note`; source meta `medical_note`). */
+		medicalNote: z.string().optional(),
 		images: z.array(z.string()).optional(),
 		/** True when the page cap stopped the fetch before the end (096: never silent truncation). */
 		truncated: z.boolean().optional(),
@@ -267,6 +275,10 @@ export function contentSchemaFor( passthrough: readonly string[] = [] ) {
 			isNew: raw.isNew,
 			sku: raw.sku,
 			categories: raw.categories,
+			tags: raw.tags,
+			isPressRelease: raw.isPressRelease,
+			isSponsored: raw.isSponsored,
+			medicalNote: raw.medicalNote,
 			images: raw.images,
 			truncated: raw.truncated,
 			// Carry the declared passthrough keys through the transform; the
@@ -546,6 +558,10 @@ export function createWpLoader(options: WpLoaderOptions): Loader {
 						stockStatus: raw.stockStatus,
 						sku: raw.sku,
 						categories: raw.categories,
+						tags: raw.tags,
+						isPressRelease: raw.isPressRelease,
+						isSponsored: raw.isSponsored,
+						medicalNote: raw.medicalNote,
 						images: raw.images,
 						truncated: truncated ? true : undefined,
 					},
@@ -987,6 +1003,10 @@ interface RawEntry {
 	productType?: string;
 	sku?: string;
 	categories?: string[];
+	tags?: string[];
+	isPressRelease?: boolean;
+	isSponsored?: boolean;
+	medicalNote?: string;
 	images?: string[];
 	/** Proposal 229 — the Shopify product URL (Buy / quick-view links leave the forge). */
 	shopUrl?: string;
@@ -1067,6 +1087,10 @@ export function extractRaw(entry: Record<string, unknown>): RawEntry {
 		productType: extractCommerce(entry, ['type']),
 		sku: extractCommerce(entry, ['sku']),
 		categories: wcCategories.length > 0 ? wcCategories : extractCategorySlugs(entry),
+		tags: extractTagSlugs(entry),
+		isPressRelease: isPressReleaseEntry(entry),
+		isSponsored: isSponsoredEntry(entry),
+		medicalNote: extractMedicalNote(entry),
 		images: wcImages.length > 0 ? wcImages : undefined,
 		shopUrl: typeof entry.permalink === 'string' ? entry.permalink : undefined,
 		vendor: typeof entry.vendor === 'string' ? entry.vendor : undefined,
@@ -1921,6 +1945,58 @@ function extractFeaturedImage(entry: Record<string, unknown>): string | undefine
  * `_embed` payload carries the term objects; only `taxonomy: 'category'` terms
  * are taken (tags are a different taxonomy). Absent `_embed` → undefined.
  */
+/**
+ * Post-tag term SLUGS from `_embedded['wp:term']` (taxonomy `post_tag`).
+ * Mirrors `extractCategorySlugs` — the tag set is what derives `isSponsored`
+ * (`sponsored`) and the design's press label rules.
+ */
+function extractTagSlugs(entry: Record<string, unknown>): string[] | undefined {
+	const termGroups = (entry._embedded as Record<string, unknown> | undefined)?.['wp:term'];
+	if (!Array.isArray(termGroups)) {
+		return undefined;
+	}
+	const slugs: string[] = [];
+	for (const group of termGroups) {
+		if (!Array.isArray(group)) continue;
+		for (const term of group) {
+			if (term && typeof term === 'object' && (term as { taxonomy?: unknown }).taxonomy === 'post_tag') {
+				const slug = (term as { slug?: unknown }).slug;
+				if (typeof slug === 'string' && slug.length > 0) slugs.push(slug);
+			}
+		}
+	}
+	return slugs.length > 0 ? slugs : undefined;
+}
+
+/** Whether the entry carries an `_embedded['wp:term']` term group (so a flag is decidable). */
+function hasEmbeddedTerms(entry: Record<string, unknown>): boolean {
+	const groups = (entry._embedded as Record<string, unknown> | undefined)?.['wp:term'];
+	return Array.isArray(groups) && groups.length > 0;
+}
+
+/** The `press-release` category slug marks a press release (the design's `is_press_release`). */
+function isPressReleaseEntry(entry: Record<string, unknown>): boolean | undefined {
+	if (!hasEmbeddedTerms(entry)) return undefined;
+	const cats = extractCategorySlugs(entry) ?? [];
+	return cats.includes('press-release');
+}
+
+/** The `sponsored` tag slug marks a sponsored story (the design's `is_sponsored`). */
+function isSponsoredEntry(entry: Record<string, unknown>): boolean | undefined {
+	if (!hasEmbeddedTerms(entry)) return undefined;
+	const tags = extractTagSlugs(entry) ?? [];
+	return tags.includes('sponsored');
+}
+
+/** Optional medical note — the design's `medical_note`, carried by a registered `meta` key or passthrough. */
+function extractMedicalNote(entry: Record<string, unknown>): string | undefined {
+	const meta = (entry.meta as Record<string, unknown> | undefined)?.medical_note;
+	const direct = entry.medical_note;
+	const raw = typeof meta === 'string' ? meta : typeof direct === 'string' ? direct : undefined;
+	const trimmed = raw ? raw.trim() : '';
+	return trimmed.length > 0 ? trimmed : undefined;
+}
+
 function extractCategorySlugs(entry: Record<string, unknown>): string[] | undefined {
 	const termGroups = (entry._embedded as Record<string, unknown> | undefined)?.['wp:term'];
 	if (!Array.isArray(termGroups)) {

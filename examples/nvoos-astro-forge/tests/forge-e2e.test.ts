@@ -2047,6 +2047,22 @@ describe( 'forge e2e — designed home (Proposal 226 §1.2)', () => {
 			expect( feedBody.items[ 0 ].source_url ).toContain( '/press/fixture/story-1' );
 
 			// The upstream origin must not leak into the built home page.
+
+			// Proposal 229 §8.26 — the designed article derives its label from the
+			// source (the `press-release` category + the `sponsored` tag) and renders
+			// a source medical note when carried. The fixture's press-release post
+			// (slug acme-wellness-announcement) proves all three.
+			const prHtml = await readFile( path.join( homeDir, 'dist', 'client', 'acme-wellness-announcement', 'index.html' ), 'utf8' );
+			expect( prHtml ).toContain( 'Press release' );
+			expect( prHtml ).toContain( 'press-tag' );
+			expect( prHtml ).toContain( 'medical-note' );
+			expect( prHtml ).toContain( 'article-medical-note' );
+
+			// The ordinary post keeps the site's own-story label (no press/sponsored).
+			const ownHtml = await readFile( path.join( homeDir, 'dist', 'client', 'fjord-merino-sweater', 'index.html' ), 'utf8' );
+			expect( ownHtml ).toContain( 'NUGL original' );
+			expect( ownHtml ).not.toContain( 'medical-note' );
+
 			expect( homeHtml ).not.toContain( `${ homeOrigin }/feed/wire` );
 		} finally {
 			homeServer?.kill();

@@ -37,9 +37,15 @@ const title = String( data.title ?? '' );
 const summary = String( data.excerpt ?? data.seoDescription ?? '' ).trim();
 const authorRaw = String( data.author ?? '' ).trim();
 const author = authorRaw || 'NUGL';
-// The design's label (press/sponsored are SPA-only flags → always original here).
-const label = 'NUGL original';
 const categories: string[] = Array.isArray( data.categories ) ? data.categories : [];
+// The design's label — derived from the source: a `press-release` category is a
+// press release, a `sponsored` tag is sponsored, else the site's own story
+// (the design's `Bn()`: is_press_release → is_sponsored → original).
+const isPressRelease = data.isPressRelease === true || categories.includes( 'press-release' );
+const isSponsored = data.isSponsored === true || ( Array.isArray( data.tags ) && data.tags.includes( 'sponsored' ) );
+const label = isPressRelease ? 'Press release' : isSponsored ? 'Sponsored' : 'NUGL original';
+const labelClass = isPressRelease ? 'press-tag' : isSponsored ? 'sponsored-tag' : '';
+const medicalNote = typeof data.medicalNote === 'string' && data.medicalNote.trim() ? data.medicalNote.trim() : '';
 
 const sections = ( manifestJson as { sections?: Array<{ slug: string; category: string; title?: string }> } ).sections ?? [];
 const sectionMatch = sections.find( ( section ) => categories.includes( section.category ) );
@@ -50,7 +56,9 @@ const sectionHref = sectionMatch ? `/section/${ sectionMatch.slug }/` : '/latest
 // source has no such field) — ~200 words per minute, at least 1.
 const text = String( body ?? '' ).replace( /<[^>]+>/g, ' ' ).replace( /\s+/g, ' ' ).trim();
 const words = text ? text.split( ' ' ).length : 0;
-const readingMinutes = Math.max( 1, Math.round( words / 200 ) );
+const readingMinutes = Number.isFinite( Number( data.readingMinutes ) ) && Number( data.readingMinutes ) > 0
+	? Math.round( Number( data.readingMinutes ) )
+	: Math.max( 1, Math.round( words / 200 ) );
 
 const dateLabel = ( () => {
 	const raw = String( data.date ?? '' );
@@ -86,7 +94,7 @@ const categoryLinks = categories.map( ( slug ) => {
 		</nav>
 		<article>
 			<div class="article-header">
-				<span class="eyebrow" data-testid="article-eyebrow">{ sectionTitle } / <span data-testid="article-label">{ label }</span></span>
+				<span class="eyebrow" data-testid="article-eyebrow">{ sectionTitle } / <span data-testid="article-label" class={ labelClass || undefined }>{ label }</span></span>
 				<h1 data-testid="article-title">{ title }</h1>
 				{ summary && <p class="article-summary">{ summary }</p> }
 				<div class="article-byline">
@@ -115,6 +123,9 @@ const categoryLinks = categories.map( ( slug ) => {
 			<div class="article-reading">
 				<div class="article-body">
 					<div class="article-content" data-testid="article-body" set:html={ body ?? '' } />
+					{ medicalNote && (
+						<p class="medical-note" data-testid="article-medical-note">{ medicalNote }</p>
+					) }
 					{ isRecipe && (
 						<a class="dose-link" data-testid="article-dose-link" href={ doseLinkUrl }>Check the dose →</a>
 					) }

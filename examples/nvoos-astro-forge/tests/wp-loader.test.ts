@@ -1261,3 +1261,49 @@ describe( 'extractRaw — product category labels', () => {
 		expect( raw.categories ).toEqual( [ 'Kaya', 'Hoodies' ] );
 	} );
 } );
+
+describe( 'extractRaw — press / sponsored / medical-note derivations (Proposal 229 §8.26)', () => {
+	const embed = ( cats: string[], tags: string[] = [] ) => ( {
+		_embedded: {
+			'wp:term': [
+				cats.map( ( slug ) => ( { taxonomy: 'category', slug } ) ),
+				tags.map( ( slug ) => ( { taxonomy: 'post_tag', slug } ) ),
+			],
+		},
+	} );
+
+	it( 'derives isPressRelease from the `press-release` category and isSponsored from the `sponsored` tag', () => {
+		const press = extractRaw( { id: 1, slug: 'pr', title: { rendered: 'PR' }, ...embed( [ 'business', 'press-release' ] ) } );
+		expect( press.categories ).toEqual( [ 'business', 'press-release' ] );
+		expect( press.isPressRelease ).toBe( true );
+		expect( press.isSponsored ).toBe( false );
+
+		const sponsored = extractRaw( { id: 2, slug: 'sp', title: { rendered: 'SP' }, ...embed( [ 'culture' ], [ 'sponsored', 'cannabis' ] ) } );
+		expect( sponsored.tags ).toEqual( [ 'sponsored', 'cannabis' ] );
+		expect( sponsored.isSponsored ).toBe( true );
+		expect( sponsored.isPressRelease ).toBe( false );
+
+		const original = extractRaw( { id: 3, slug: 'or', title: { rendered: 'OR' }, ...embed( [ 'wellness' ] ) } );
+		expect( original.isPressRelease ).toBe( false );
+		expect( original.isSponsored ).toBe( false );
+	} );
+
+	it( 'extracts tag slugs from _embedded wp:term (post_tag) separately from categories', () => {
+		const raw = extractRaw( { id: 4, slug: 'x', title: { rendered: 'X' }, ...embed( [ 'grow' ], [ 'tag-one', 'tag-two' ] ) } );
+		expect( raw.categories ).toEqual( [ 'grow' ] );
+		expect( raw.tags ).toEqual( [ 'tag-one', 'tag-two' ] );
+	} );
+
+	it( 'reads an optional medical note from meta.medical_note or a top-level field', () => {
+		expect( extractRaw( { id: 5, slug: 'm1', title: { rendered: 'M' }, meta: { medical_note: '  Not medical advice.  ' } } ).medicalNote ).toBe( 'Not medical advice.' );
+		expect( extractRaw( { id: 6, slug: 'm2', title: { rendered: 'M' }, medical_note: 'Talk to a clinician.' } ).medicalNote ).toBe( 'Talk to a clinician.' );
+		expect( extractRaw( { id: 7, slug: 'm3', title: { rendered: 'M' } } ).medicalNote ).toBeUndefined();
+	} );
+
+	it( 'leaves the flags undefined when the source has no _embed (no false positives)', () => {
+		const raw = extractRaw( { id: 8, slug: 'n', title: { rendered: 'N' } } );
+		expect( raw.isPressRelease ).toBeUndefined();
+		expect( raw.isSponsored ).toBeUndefined();
+		expect( raw.tags ).toBeUndefined();
+	} );
+} );

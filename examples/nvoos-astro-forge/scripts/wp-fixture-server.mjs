@@ -210,6 +210,27 @@ export function createWpFixtureData() {
 					].join( '' ),
 				},
 			},
+			{
+				// Proposal 229 §8.26 — a press-release post with a sponsored tag and a
+				// medical note: the designed article derives its label from the
+				// `press-release` category (isPressRelease), the `sponsored` tag
+				// (isSponsored) and renders the note when source meta carries it.
+				id: 13,
+				date_gmt: '2026-10-10T09:00:00',
+				modified_gmt: '2026-10-10T09:00:00',
+				title: { rendered: 'Acme Wellness announces a new distribution deal' },
+				slug: 'acme-wellness-announcement',
+				link: `${ORIGIN}/acme-wellness-announcement/`,
+				excerpt: { rendered: '<p>A press release from Acme Wellness.</p>' },
+				content: { rendered: '<p>Acme Wellness today announced a distribution deal.</p>' },
+				meta: { medical_note: 'This content is for informational purposes only and is not medical advice.' },
+				_embedded: {
+					'wp:term': [
+						[ { id: 9003, slug: 'press-release', name: 'Press Release', taxonomy: 'category' } ],
+						[ { id: 9013, slug: 'sponsored', name: 'sponsored', taxonomy: 'post_tag' } ],
+					],
+				},
+			},
 		],
 		pages: [
 			{
