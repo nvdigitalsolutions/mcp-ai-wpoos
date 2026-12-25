@@ -5,7 +5,17 @@
  *
  * Server-rendered links only (no client JS), so it works on the static tier.
  * The caller owns the page slice; this renders the navigation for it.
+ *
+ * A DESIGNED site (`home.layout: 'nugl-wire'`) renders the design's own
+ * Pagination component: an outline "Previous", a "Page N of M" status and a
+ * black "Next +" button, centred — the same markup the shop grid uses
+ * (Proposal 229 §8.29) and that the source's archive pages carry (measured
+ * 2026-12-25: gap 18px, margin-top 40px, 13px muted status). The class names
+ * (`outline-button` / `black-button`) are the design vocabulary; the styling
+ * is scoped under `.site--designed-masthead` so other sites are untouched.
  */
+import manifest from '../../nvoos.json';
+
 interface Props {
 	/** 1-based current page. */
 	page: number;
@@ -18,9 +28,26 @@ interface Props {
 const { page, totalPages, hrefFor } = Astro.props;
 const hasPrev = page > 1;
 const hasNext = page < totalPages;
+const designed = (manifest as { home?: { layout?: string } }).home?.layout === 'nugl-wire';
 ---
 
-{ totalPages > 1 && (
+{ totalPages > 1 && designed && (
+	<nav class="pagination pagination--designed" aria-label="Pagination" data-testid="pagination">
+		{ hasPrev ? (
+			<a class="outline-button" data-testid="pagination-prev" rel="prev" href={hrefFor( page - 1 )}>Previous</a>
+		) : (
+			<button class="outline-button" data-testid="pagination-prev" type="button" disabled>Previous</button>
+		) }
+		<span data-testid="pagination-status">Page { page } of { totalPages }</span>
+		{ hasNext ? (
+			<a class="black-button" data-testid="pagination-next" rel="next" href={hrefFor( page + 1 )}>Next <span class="plus">+</span></a>
+		) : (
+			<button class="black-button" data-testid="pagination-next" type="button" disabled>Next <span class="plus">+</span></button>
+		) }
+	</nav>
+) }
+
+{ totalPages > 1 && ! designed && (
 	<nav class="pagination" aria-label="Pagination">
 		{ hasPrev ? (
 			<a class="pagination__link" rel="prev" href={hrefFor( page - 1 )}>← Previous</a>

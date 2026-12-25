@@ -317,39 +317,75 @@ export async function runParityGate( options: {
 	sourceUrl: string;
 	targetDir: string;
 	viewports?: string[];
-} ): Promise< { ok: boolean; findings: ParityFinding[]; checked: number; viewports: string[]; error?: string } > {
+	/** Only measure these page slugs (default: every `contract.pages` key). */
+	pageSlugs?: string[];
+} ): Promise< {
+	ok: boolean;
+	findings: ParityFinding[];
+	checked: number;
+	viewports: string[];
+	/** Per-page findings keyed by slug (empty when no `pages` declared). */
+	pageFindings: Record< string, ParityFinding[] >;
+	error?: string;
+} > {
+	const baseOrigin = options.sourceUrl.replace( /[/]+$/, '' );
 	const served = await serveDir( await builtStaticRoot( `${ options.targetDir.replace( /[\/]+$/, '' ) }/dist` ) );
 	try {
-		const builtUrl = new URL( '/', served.url ).toString();
+		const builtBase = served.url;
+		const findings: ParityFinding[] = [];
+		const viewports: string[] = [];
+		const pageFindings: Record< string, ParityFinding[] > = {};
+		let checked = 0;
+
+		// The front page (the contract's own targets).
+		const frontBuiltUrl = new URL( '/', builtBase ).toString();
 		const measured = await measureParity( {
 			contract: options.contract,
 			sourceUrl: options.sourceUrl,
-			builtUrl,
+			builtUrl: frontBuiltUrl,
 			...( options.viewports && options.viewports.length > 0 ? { viewports: options.viewports } : {} ),
-		} ).catch( ( error: unknown ) => {
-			return { error: error instanceof Error ? error.message : String( error ) } as const;
-		} );
+		} ).catch( ( error: unknown ) => ( { error: error instanceof Error ? error.message : String( error ) } ) );
 		if ( ! Array.isArray( measured ) ) {
-			return {
-				ok: false,
-				findings: [],
-				checked: 0,
-				viewports: [],
-				error: measured.error,
-			};
+			return { ok: false, findings: [], checked: 0, viewports: [], pageFindings: {}, error: measured.error };
 		}
-		const findings: ParityFinding[] = [];
-		const viewports: string[] = [];
+		const frontViewports = measured.map( ( entry ) => entry.viewport );
+		viewports.push( ...frontViewports );
 		for ( const entry of measured ) {
-			viewports.push( entry.viewport );
 			findings.push( ...checkParity( options.contract, entry.side, entry.viewport ) );
 		}
-		return {
-			ok: reportOk( findings ),
-			findings,
-			checked: options.contract.targets.length * viewports.length,
-			viewports,
-		};
+		checked += options.contract.targets.length * frontViewports.length;
+
+		// Per-page contracts (Proposal 230 §2): each page is its own source URL +
+		// built path, measured with the same recipe and compared to its own targets.
+		const pageSlugs = options.pageSlugs && options.pageSlugs.length > 0
+			? options.pageSlugs
+			: Object.keys( options.contract.pages ?? {} );
+		for ( const slug of pageSlugs ) {
+			const page = options.contract.pages?.[ slug ];
+			if ( ! page ) {
+				continue;
+			}
+			const sourcePath = page.sourcePath ?? page.path;
+			const builtPath = page.path.startsWith( '/' ) ? page.path : `/${ page.path }`;
+			const sourceUrl = `${ baseOrigin }${ sourcePath.startsWith( '/' ) ? sourcePath : `/${ sourcePath }` }`;
+			const builtUrl = new URL( builtPath, builtBase ).toString();
+			const pageContract = { ...options.contract, targets: page.targets };
+			const pageMeasured = await measureParity( {
+				contract: pageContract,
+				sourceUrl,
+				builtUrl,
+				...( options.viewports && options.viewports.length > 0 ? { viewports: options.viewports } : {} ),
+			} ).catch( () => [] );
+			const pageFinds: ParityFinding[] = [];
+			for ( const entry of pageMeasured ) {
+				pageFinds.push( ...checkParity( pageContract, entry.side, entry.viewport ) );
+			}
+			pageFindings[ slug ] = pageFinds;
+			findings.push( ...pageFinds );
+			checked += page.targets.length * pageMeasured.length;
+		}
+
+		return { ok: reportOk( findings ), findings, checked, viewports, pageFindings };
 	} finally {
 		served.server.close();
 	}

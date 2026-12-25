@@ -375,3 +375,73 @@ off-scale warnings — all previously "looks off", now numbers.
   settled) — the same recipe `band-diff.ts` / `screenshot.ts` already use.
 - **AI as triage, never the verdict** — `onTriage` is advisory; the math gate
   (`SSIM_PASS`, contract deltas) is the verdict (Proposal 228's rule).
+
+## 10. Follow-up: per-page contracts + the triage step (2026-12-25)
+
+§9.6 named two follow-ups: the contract measured the front page only, and the
+`onTriage` hook ran no triage. Both are now shipped.
+
+### 10.1 Per-page contracts (`parity.pages[slug]`)
+
+- `lib/types.ts` gains `ParityPage { path: string; sourcePath?: string; targets: ParityTarget[] }`;
+  `ParityContract.pages?: Record<string, ParityPage>`.
+- `runParityGate` still measures the front page (and its `targets`), then iterates
+  `contract.pages` (or an explicit `options.pageSlugs`), each measured against
+  its own `sourcePath ?? path` and the served build, at every viewport. The gate
+  returns `{ ok, findings, checked, viewports, pageFindings }` — `findings`
+  includes the page findings, `pageFindings[slug]` is the per-page list.
+- `forge verify` enables the gate for page-only contracts too; `--parity-pages <list>`
+  narrows to a subset.
+- `forge review --loop` writes `parity-pages.json` and prints `parity pages: N page(s),
+  X fail, Y warn`, with up to 5 `✗ [slug] note` lines per failing page.
+- `sites/nugl.json` declares 7 page contracts (latest, section/business, section/culture,
+  category/business, news, shop, contributors) on `.page-header` margin-bottom
+  (gap), `.page-toolbar` font-size (box), and `.pagination` margin-top + gap (gap).
+
+Measured source vs deployed deltas, and the CSS fixes
+(`templates/blog/src/components/Pagination.astro`, `templates/blog/src/styles/global.css`):
+
+| Selector | Property | Source | Built before | Fix |
+|---|---|---|---|---|
+| `.page-header` | margin-bottom | `28px` | `0` | `.site--designed-masthead .page-header { margin: 0 auto 28px }` |
+| `.page-toolbar` | font-size | `16px` | `14px` | `.site--designed-masthead .page-toolbar { font-size: 1rem }` |
+| `.pagination` | margin-top, gap | `40px`, `18px` | `32px`, `16px` | designed `Pagination.astro` variant + `.pagination--designed` rules |
+
+The archive pages shared the generic `Pagination.astro` (plain `← Previous` / `Next →`
+links). When the manifest declares a designed home layout (`home.layout ===
+"nugl-wire"`) the component now renders the design markup — `outline-button Previous`,
+a `Page X of Y` status span, `black-button Next +`. Non-designed sites are unchanged.
+
+### 10.2 The triage step (`lib/parity-triage.ts`)
+
+The loop step is deterministic and ADVISORY — the math gate stays the verdict
+(§3.2 rule: the model names the fix, it never decides pass/fail).
+
+- `rankFindings(findings)` — fails first (weight 1000 + |delta|), ties by target then
+  property, 1-based `rank`, each with a `fix` from `suggestFix` (missing selector,
+  off-scale step, or "decrease/increase from X to source (ΔNpx)").
+- `nextFix(findings)` — the #1 ranked finding fix (a string).
+- `triageWithModel(findings, model, timeoutMs)` — POSTs an OpenAI-compatible
+  `/v1/chat/completions` (temperature 0) asking for ONE sentence rationale as JSON;
+  any error returns `undefined` (never throws).
+- `buildTriage(findings, model?)` — `{ findings, next?, rationale? }`.
+- `scripts/forge.mjs` `onTriage` writes `parity-triage-pass-N.json` + a `## Triage`
+  block in `parity-pass-N.md`, and prints `next fix: [1] …` in the loop summary.
+  `forge review --loop --llm` opts into the local-model rationale (Ollama :11434,
+  LM Studio :1234; skipped silently when neither answers).
+
+### 10.3 The four off-scale warnings are genuine
+
+The remaining `parity.off-scale` warnings (wire padding 43/47px, archive band
+gap margin-top 58px, shop band gap margin-top 57px) were measured on the live
+`nugl.com` source and are real values off the 4px half-step; they stay advisory.
+No suppression is added — a future real regression in these targets would still
+surface as a warning.
+
+### 10.4 Tests + validation
+
+- `tests/parity-contract.test.ts` (+2 page-contract cases); `tests/parity-triage.test.ts`
+  (8 cases); `tests/parity-scaffold.test.ts` (2 cases; the `parity` block reaches
+  the manifest and absent parity leaves no key).
+- Validated: `npm run typecheck`; `node --check scripts/forge.mjs`; non-e2e suite
+  209 files / 3153 passed; designed-home e2e passed (116s).

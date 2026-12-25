@@ -766,7 +766,168 @@
       "desktop",
       "mobile"
     ],
-    "targets": [
+          "pages": {
+        "latest": {
+          "path": "/latest/",
+          "targets": [
+            {
+              "name": "page header",
+              "selector": ".page-header",
+              "family": "gap",
+              "properties": [
+                "margin-bottom"
+              ]
+            },
+            {
+              "name": "page toolbar",
+              "selector": ".page-toolbar",
+              "family": "box",
+              "properties": [
+                "font-size"
+              ]
+            },
+            {
+              "name": "pagination",
+              "selector": ".pagination",
+              "family": "gap",
+              "properties": [
+                "margin-top",
+                "gap"
+              ]
+            }
+          ]
+        },
+        "news": {
+          "path": "/news/",
+          "targets": [
+            {
+              "name": "page header",
+              "selector": ".page-header",
+              "family": "gap",
+              "properties": [
+                "margin-bottom"
+              ]
+            }
+          ]
+        },
+        "section/business": {
+          "path": "/section/business/",
+          "targets": [
+            {
+              "name": "page header",
+              "selector": ".page-header",
+              "family": "gap",
+              "properties": [
+                "margin-bottom"
+              ]
+            },
+            {
+              "name": "page toolbar",
+              "selector": ".page-toolbar",
+              "family": "box",
+              "properties": [
+                "font-size"
+              ]
+            },
+            {
+              "name": "pagination",
+              "selector": ".pagination",
+              "family": "gap",
+              "properties": [
+                "margin-top",
+                "gap"
+              ]
+            }
+          ]
+        },
+        "section/culture": {
+          "path": "/section/culture/",
+          "targets": [
+            {
+              "name": "page header",
+              "selector": ".page-header",
+              "family": "gap",
+              "properties": [
+                "margin-bottom"
+              ]
+            },
+            {
+              "name": "page toolbar",
+              "selector": ".page-toolbar",
+              "family": "box",
+              "properties": [
+                "font-size"
+              ]
+            },
+            {
+              "name": "pagination",
+              "selector": ".pagination",
+              "family": "gap",
+              "properties": [
+                "margin-top",
+                "gap"
+              ]
+            }
+          ]
+        },
+        "category/business": {
+          "path": "/category/business/",
+          "targets": [
+            {
+              "name": "page header",
+              "selector": ".page-header",
+              "family": "gap",
+              "properties": [
+                "margin-bottom"
+              ]
+            },
+            {
+              "name": "page toolbar",
+              "selector": ".page-toolbar",
+              "family": "box",
+              "properties": [
+                "font-size"
+              ]
+            },
+            {
+              "name": "pagination",
+              "selector": ".pagination",
+              "family": "gap",
+              "properties": [
+                "margin-top",
+                "gap"
+              ]
+            }
+          ]
+        },
+        "shop": {
+          "path": "/shop/",
+          "targets": [
+            {
+              "name": "page header",
+              "selector": ".page-header",
+              "family": "gap",
+              "properties": [
+                "margin-bottom"
+              ]
+            }
+          ]
+        },
+        "contributors": {
+          "path": "/contributors/",
+          "targets": [
+            {
+              "name": "page header",
+              "selector": ".page-header",
+              "family": "gap",
+              "properties": [
+                "margin-bottom"
+              ]
+            }
+          ]
+        }
+      },
+      "targets": [
       {
         "name": "cover band padding",
         "selector": ".cover",

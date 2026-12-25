@@ -1484,3 +1484,27 @@ real source values, intentionally left).
 **Verified:** `npm run typecheck`; non-e2e suite 207 files / 3141 passed;
 designed-home e2e passed (88s). Re-running `verify`/`review --loop` on a fresh
 NUGL build confirms the two `parity.delta` fails clear.
+
+
+### 8.36 Thirty-first increment — archive pagination uses the design's markup (2026-12-25)
+
+The Proposal 230 per-page contract measured the NUGL archive pages
+(`/latest/`, `/section/*`, `/category/*`) against the live source and found the
+generic `Pagination.astro` (plain `← Previous` / `Next →` links, 32px margin-top,
+16px gap) where the design renders `outline-button Previous`, a `Page X of Y`
+status span, and `black-button Next +` at 40px margin-top / 18px gap. The same
+component was also the reason `.page-toolbar` read 14px vs the source 16px and
+`.page-header` had no bottom margin (0 vs 28px).
+
+Fix: `templates/blog/src/components/Pagination.astro` now renders the designed
+markup when the manifest declares a designed home layout (`home.layout ===
+"nugl-wire"`) — the exact shape `components/shop/ShopGridPage.astro` already
+uses — and `templates/blog/src/styles/global.css` gained the matching
+`.site--designed-masthead .pagination--designed` block (gap 18, margin-top 40,
+13px muted; `outline-button` / `black-button` 14px/700, min-height 44px; disabled
+opacity .35). `.site--designed-masthead .page-header` gets `margin: 0 auto 28px`;
+`.site--designed-masthead .page-toolbar` gets `font-size: 1rem`. Non-designed
+sites keep the old pagination markup byte-for-byte.
+
+**Verified:** `npm run typecheck`; targeted parity tests 83 passed; non-e2e suite
+209 files / 3153 passed; designed-home e2e passed (116s).

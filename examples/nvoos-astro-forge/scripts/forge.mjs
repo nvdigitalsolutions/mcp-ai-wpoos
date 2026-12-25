@@ -102,6 +102,7 @@ import { COMPARE_PROMPT, resolveVisionConfig, visionCompare } from '../lib/visio
 import { runReview } from '../lib/review-run.ts';
 import { runParityGate, checkParity, measureParity, reportOk } from '../lib/parity-contract.ts';
 import { runParityLoop, measureBandSsim, passScore } from '../lib/parity-loop.ts';
+import { buildTriage } from '../lib/parity-triage.ts';
 import { namedDefects, regressions } from '../lib/review.ts';
 import { extractWireframes } from '../lib/wireframes.ts';
 import { learnVocabulary } from '../lib/vocabulary.ts';
@@ -4009,7 +4010,8 @@ function readBuiltStyles( target ) {
 	// on the build. Advisory by default (see gate-policy): a site opts in to
 	// blocking once its measured facts are clean. Browser-gated like the other
 	// rendered gates.
-	if ( profile.parity && Array.isArray( profile.parity.targets ) && profile.parity.targets.length > 0 ) {
+	const parityPages = profile.parity?.pages ? Object.keys( profile.parity.pages ) : [];
+	if ( profile.parity && ( ( Array.isArray( profile.parity.targets ) && profile.parity.targets.length > 0 ) || parityPages.length > 0 ) ) {
 		if ( options.minimal ) {
 			record( 'parity contract', 'skip', 'browser gate (not in --minimal)' );
 		} else if ( ! ( await browserAvailable() ) ) {
@@ -4022,6 +4024,7 @@ function readBuiltStyles( target ) {
 				sourceUrl: profile.url,
 				targetDir: options.target,
 				...( options.parityViewports ? { viewports: String( options.parityViewports ).split( ',' ).map( ( v ) => v.trim() ).filter( Boolean ) } : {} ),
+				...( options.parityPages ? { pageSlugs: String( options.parityPages ).split( ',' ).map( ( v ) => v.trim() ).filter( Boolean ) } : {} ),
 			} );
 			if ( gate.error ) {
 				console.warn( `\u26a0 Parity contract: could not measure (${ gate.error }).` );
@@ -5353,7 +5356,8 @@ async function runParityLoopCommand( profileRef, options ) {
 	const profile = await loadProfile( profileRef );
 	const target = options.target;
 	const contract = profile.parity;
-	if ( ! contract || ! Array.isArray( contract.targets ) || contract.targets.length === 0 ) {
+	const contractPages = contract?.pages ? Object.keys( contract.pages ) : [];
+	if ( ! contract || ( ( ! Array.isArray( contract.targets ) || contract.targets.length === 0 ) && contractPages.length === 0 ) ) {
 		console.warn(
 			'\u26a0 No `parity` contract on the profile — add a `parity: { targets: [...] }` block (padding/gap/radius/overlay) to enable the loop. Falling back to the review.'
 		);
@@ -5381,10 +5385,13 @@ async function runParityLoopCommand( profileRef, options ) {
 
 	console.log( `\u25b6 Parity loop: ${ profile.name ?? profile.url } (${ target }) — max ${ options.maxPasses ?? 5 } pass(es)` );
 
+	let lastPageFindings = {};
+	let lastTriageNext;
 	const result = await runParityLoop( {
 		maxPasses: Number( options.maxPasses ?? 5 ),
 		measure: async ( narrowBands ) => {
 			const gate = await runParityGate( { contract, sourceUrl, targetDir: target, viewports: viewportNames } );
+			lastPageFindings = gate.pageFindings ?? {};
 			const bandList = narrowBands && narrowBands.length > 0
 				? bands.filter( ( band ) => narrowBands.includes( band.name ) )
 				: bands;
@@ -5396,6 +5403,7 @@ async function runParityLoopCommand( profileRef, options ) {
 			} ).catch( () => [] );
 			return {
 				contractFailures: gate.findings.filter( ( f ) => f.severity === 'fail' ).length,
+				findings: gate.findings,
 				bands: ssimScores,
 				failing: Array.from( new Set( ssimScores.filter( ( b ) => ! b.pass ).map( ( b ) => b.name ) ) ),
 				score: passScore( ssimScores, gate.findings.filter( ( f ) => f.severity === 'fail' ).length, contract.targets.length ),
@@ -5412,6 +5420,18 @@ async function runParityLoopCommand( profileRef, options ) {
 				const state = band.pass ? 'pass' : 'fail';
 				lines.push( `- ${ band.name } [${ band.viewport }] — ${ band.ssim === undefined ? 'n/a' : band.ssim.toFixed( 3 ) } (${ state })` );
 			}
+			// Proposal 230 §3.2 — the TRIAGE step: rank the findings and name the
+			// single next fix (deterministic; a local model adds an advisory rationale).
+			const triage = await buildTriage( outcome.findings ?? [], options.llm ? await detectLocalModel().catch( () => undefined ) : undefined );
+			if ( triage.findings.length > 0 ) {
+				lines.push( '', '## Triage', '' );
+				for ( const finding of triage.findings.slice( 0, 8 ) ) {
+					lines.push( `- [${ finding.severity }] ${ finding.fix }` );
+				}
+				if ( triage.rationale ) { lines.push( '', `> ${ triage.rationale }` ); }
+			lastTriageNext = triage.next;
+			}
+			await writeFile( join( outDir, 'parity-triage-pass-'+pass+'.json' ), JSON.stringify( triage, null, '\t' ) + '\n', 'utf8' );
 			await writeFile( join( outDir, `parity-pass-${ pass }.json` ), JSON.stringify( outcome, null, '\t' ) + '\n', 'utf8' );
 			await writeFile( join( outDir, `parity-pass-${ pass }.md` ), lines.join( '\n' ) + '\n', 'utf8' );
 		},
@@ -5425,6 +5445,23 @@ async function runParityLoopCommand( profileRef, options ) {
 		console.log( `  failing bands: ${ finalPass.failing.join( ', ' ) }` );
 	}
 	console.log( `  report: ${ join( outDir, `parity-pass-${ finalPass.pass }.json` ) }` );
+
+	const lastTriage = result.passes.length > 0 ? lastTriageNext : undefined;
+	if ( lastTriage ) { console.log( `  next fix: ${ lastTriage }` ); }
+
+	// Per-page contracts (Proposal 230 §2): write + print the page findings.
+	const pageSlugs = Object.keys( lastPageFindings );
+	if ( pageSlugs.length > 0 ) {
+		await writeFile( join( outDir, 'parity-pages.json' ), JSON.stringify( lastPageFindings, null, '\t' ) + '\n', 'utf8' );
+		const pageFails = Object.values( lastPageFindings ).flat().filter( ( f ) => f.severity === 'fail' );
+		const pageWarns = Object.values( lastPageFindings ).flat().filter( ( f ) => f.severity === 'warn' );
+		console.log( `  parity pages: ${ pageSlugs.length } page(s), ${ pageFails.length } fail, ${ pageWarns.length } warn — ${ join( outDir, 'parity-pages.json' ) }` );
+		for ( const slug of pageSlugs ) {
+			for ( const finding of lastPageFindings[ slug ].filter( ( f ) => f.severity === 'fail' ).slice( 0, 5 ) ) {
+				console.warn( `✗ [${ slug }] ${ finding.note }` );
+			}
+		}
+	}
 
 	if ( options.strict && ! result.converged ) {
 		process.exitCode = 1;
@@ -6490,6 +6527,7 @@ program
 	.option( '--geometry-limit <n>', 'how many geometry deviations to print (default 12)', '12' )
 	.option( '--parity-viewports <list>', 'with the parity contract gate: comma-separated viewport names to measure (default: the contract viewports)' )
 	.option( '--parity-limit <n>', 'how many parity-contract findings to print (default 15)', '15' )
+	.option( '--parity-pages <list>', 'with the parity contract gate: comma-separated page slugs to measure (default: every parity.pages key)' )
 	.option( '--interactions', 'verify the rebuilt controls keep the source\'s hover / focus / focus-visible / active states and show a keyboard focus ring (needs `analyze --geometry`; requires Playwright)' )
 	.option( '--interactions-limit <n>', 'how many interaction findings to print (default 12)', '12' )
 	.option( '--animations', 'verify the source CSS keyframe rebuilds appear on the built page (needs `analyze --animations`; requires Playwright)' )
@@ -6878,6 +6916,7 @@ program
 	.option( '--strict', 'fail (exit 1) when a structural check fails or the score is below --min-score' )
 	.option( '--loop', 'run the systematic parity loop (Proposal 230): visual contract + per-band SSIM, recursive narrowing, per-pass artifacts' )
 	.option( '--max-passes <n>', 'with --loop: the maximum number of passes (default 5)' )
+	.option( '--llm', 'with --loop: also ask a local model for an advisory triage rationale (Ollama :11434, LM Studio :1234); skipped silently when neither answers' )
 	.action( async ( profileRef, options ) => {
 		if ( options.loop ) {
 			await runParityLoopCommand( profileRef, options );

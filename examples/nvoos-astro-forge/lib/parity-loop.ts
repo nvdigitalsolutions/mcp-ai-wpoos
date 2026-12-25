@@ -44,6 +44,8 @@ export interface PassOutcome {
 	failing: string[];
 	/** The pass's aggregate score, 0-1. */
 	score: number;
+	/** The raw contract findings for this pass (for the triage step). */
+	findings?: import('./parity-contract.ts').ParityFinding[];
 }
 
 /** One written pass record (serialised to `parity-pass-N.json`). */
