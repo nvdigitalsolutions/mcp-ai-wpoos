@@ -46,6 +46,13 @@ final class RemoteSiteVerifier
             return $this->verifyMailjet($credentials);
         }
 
+        // WhatsApp has no operator-supplied URL — the endpoint is derived from
+        // the phone number ID, so it must not be short-circuited by the
+        // "no URL" guard below.
+        if ('whatsapp' === $type) {
+            return $this->verifyWhatsapp($credentials);
+        }
+
         if ('' === trim($url)) {
             return ['success' => false, 'message' => 'This connection has no URL to test.'];
         }
@@ -56,6 +63,78 @@ final class RemoteSiteVerifier
             default => [
                 'success' => false,
                 'message' => sprintf('Verification is not implemented for "%s" on this runtime.', $type),
+            ],
+        };
+    }
+
+    /**
+     * Verify a WhatsApp connection against the Meta Graph API.
+     *
+     * WhatsApp has no operator-supplied URL: the endpoint is derived from the
+     * phone number ID and the Graph API version. The access token must carry
+     * the whatsapp_business_messaging scope — an App Access Token
+     * ({app_id}|{hash}) cannot use the Cloud API, so it is rejected before the
+     * round trip.
+     *
+     * @param array<string, string> $credentials Config merged with opened credentials.
+     *
+     * @return array{success: bool, message: string}
+     */
+    private function verifyWhatsapp(array $credentials): array
+    {
+        $token = trim((string) ($credentials['access_token'] ?? ''));
+        $phoneNumberId = trim((string) ($credentials['phone_number_id'] ?? ''));
+
+        if ('' === $token || '' === $phoneNumberId) {
+            return [
+                'success' => false,
+                'message' => 'A WhatsApp access token and phone number ID are required to test this connection.',
+            ];
+        }
+
+        if (1 === preg_match('/^\\d+\\|/', $token)) {
+            return [
+                'success' => false,
+                'message' => 'This looks like a Meta App Access Token, which cannot use the WhatsApp Cloud API. Use a System User or User access token with the whatsapp_business_messaging scope.',
+            ];
+        }
+
+        $version = trim((string) ($credentials['graph_api_version'] ?? ''));
+
+        if ('' === $version || 1 !== preg_match('/^v\\d+\\.\\d+$/', $version)) {
+            $version = 'v21.0';
+        }
+
+        $endpoint = sprintf(
+            'https://graph.facebook.com/%s/%s?fields=display_phone_number,verified_name',
+            $version,
+            rawurlencode($phoneNumberId),
+        );
+
+        try {
+            $response = $this->http->send('GET', $endpoint, [
+                'Accept' => 'application/json',
+                'Authorization' => 'Bearer '.$token,
+            ]);
+        } catch (Throwable $e) {
+            return ['success' => false, 'message' => 'Could not reach the WhatsApp API: '.$e->getMessage()];
+        }
+
+        return match (true) {
+            200 === $response->statusCode => [
+                'success' => true,
+                'message' => sprintf('WhatsApp accepted the token for phone number ID %s.', $phoneNumberId),
+            ],
+            401 === $response->statusCode, 403 === $response->statusCode => [
+                'success' => false,
+                'message' => sprintf(
+                    'WhatsApp rejected these credentials (HTTP %d). Confirm the access token has the whatsapp_business_messaging scope.',
+                    $response->statusCode,
+                ),
+            ],
+            default => [
+                'success' => false,
+                'message' => sprintf('Unexpected response from the WhatsApp API (HTTP %d).', $response->statusCode),
             ],
         };
     }

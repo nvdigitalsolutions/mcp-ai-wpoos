@@ -263,6 +263,7 @@ class RemoteSitesController
             // Mailjet authenticates with HTTP Basic over the API key pair; both
             // halves are sealed credentials.
             'mailjet_mcp' => '' !== trim((string) ($credentials['api_key'] ?? '')) ? 'basic_auth' : 'none',
+            'whatsapp' => '' !== trim((string) ($credentials['access_token'] ?? '')) ? 'bearer' : 'none',
             default => 'none',
         };
     }
