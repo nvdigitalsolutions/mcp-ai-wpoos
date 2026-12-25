@@ -494,6 +494,19 @@ Read-only by default across PostgreSQL (reference engine), MySQL, MariaDB and SQ
 - **Test Connection** (`db_test_connection`) / **Audit Tail** (`db_audit_tail`) — connectivity probe and the audit ledger tail for this scope.
 - **Propose Write** (`db_propose_write`) / **Apply Write** (`db_apply_write`) — two-phase writes, loaded **only** when `enable_database_writes` is on *and* the scope's tiers allow a write; a site that never opted in has no write tool at all.
 
+### Architectural Design — 3D/BIM module (Pro, Proposal 233)
+
+Blender-bridge + pure-PHP glTF fallback 3D tools. The pure-PHP engine works with no Blender binary; the Blender worker sidecar (`addons/blender-worker`, Blender 5.2 LTS floor) is optional. The 8 tools are a default-OFF `blender_3d` MCP tool group on the `architectural-design` server.
+
+- **Create 3D Scene From Floor Plan** (`arch_create_scene_from_floor_plan`) — builds a `mcp_ai_arch_scene` from a normalized floor plan (spaces/walls/openings).
+- **Export 3D Scene to glTF** (`arch_export_gltf`) — writes glTF 2.0 via the deterministic pure-PHP engine (`write_minimal_gltf`).
+- **Render Architectural Still** (`arch_render_architectural_still`) — async render job (queued, idempotent).
+- **Render 360° Panorama** (`arch_render_panorama`) — async equirectangular render; resolution validated 2:1 (default 4096×2048, max 8192×4096).
+- **Render Walkthrough Frames** (`arch_render_walkthrough_frames`) — async frame-sequence render, chainable into a video.
+- **Extract 3D Scene Quantities** (`arch_extract_scene_quantities`) — deterministic wall count / wall area (m²) / floor area / room count.
+- **Check Render Job** (`arch_check_render_job`) — read a render job by id, or list jobs for a scene.
+- **Cancel Render Job** (`arch_cancel_render_job`) — cancel a queued/running job (terminal jobs are a no-op).
+
 ### Vision Analysis (Pro)
 
 - **Analyze Image Objects** (`analyze_image_objects`) detects and counts objects per category using dedicated detectors — HuggingFace OWLv2 (open-vocabulary), Roboflow RF-DETR (`provider=roboflow`, closed-vocabulary SOTA), or local Ollama vision — with an optional VLM pass for open-world counting and label normalization. Can return an annotated copy with boxes drawn on it. Detection providers own the count; the VLM only renames labels.【F:addons/pro/includes/tools/vision-analysis/class-wp-mcp-ai-tool-analyze-image-objects.php†L17-L400】

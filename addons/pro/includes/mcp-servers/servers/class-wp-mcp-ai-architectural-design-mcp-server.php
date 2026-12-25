@@ -110,6 +110,60 @@ class WP_MCP_AI_Architectural_Design_MCP_Server extends WP_MCP_AI_Toolkit_Server
 	}
 
 	/**
+	 * Named tool groups and their member slugs (Proposal 233, Track A, A2-01).
+	 *
+	 * Every group defaults to OFF; a group is exposed only when the server's
+	 * stored config lists it in `tool_groups.enabled` (array of group names).
+	 * This keeps the Blender 3D tool surface dark until an operator opts in.
+	 *
+	 * @return array<string,string[]>
+	 */
+	public function tool_groups() {
+		return array(
+			'blender_3d' => array(
+				'arch_create_scene_from_floor_plan',
+				'arch_export_gltf',
+				'arch_render_architectural_still',
+				'arch_render_panorama',
+				'arch_render_walkthrough_frames',
+				'arch_extract_scene_quantities',
+				'arch_check_render_job',
+				'arch_cancel_render_job',
+			),
+		);
+	}
+
+	/**
+	 * Enabled tool groups for this server (default: none).
+	 *
+	 * @return string[]
+	 */
+	public function enabled_tool_groups() {
+		$config = $this->get_configuration();
+		$groups = isset( $config['tool_groups']['enabled'] ) && is_array( $config['tool_groups']['enabled'] )
+			? $config['tool_groups']['enabled']
+			: array();
+		$known  = array_keys( $this->tool_groups() );
+		return array_values( array_intersect( $known, array_map( 'sanitize_key', $groups ) ) );
+	}
+
+	/**
+	 * Member slugs for the enabled tool groups only.
+	 *
+	 * @return string[]
+	 */
+	private function enabled_group_slugs() {
+		$groups = $this->tool_groups();
+		$slugs  = array();
+		foreach ( $this->enabled_tool_groups() as $group ) {
+			if ( isset( $groups[ $group ] ) ) {
+				$slugs = array_merge( $slugs, $groups[ $group ] );
+			}
+		}
+		return $slugs;
+	}
+
+	/**
 	 * Get the candidate tool slugs for this server.
 	 *
 	 * @return string[]
@@ -122,7 +176,7 @@ class WP_MCP_AI_Architectural_Design_MCP_Server extends WP_MCP_AI_Toolkit_Server
 		 *
 		 * @param string[] $slugs Default candidate slugs.
 		 */
-		return apply_filters(
+		$base = apply_filters(
 			'wp_mcp_ai_toolkit_mcp_server_architectural_design_candidate_tools',
 			array(
 				'architectural_create_project',
@@ -130,5 +184,7 @@ class WP_MCP_AI_Architectural_Design_MCP_Server extends WP_MCP_AI_Toolkit_Server
 				'architectural_create_specification',
 			)
 		);
+
+		return array_values( array_unique( array_merge( $base, $this->enabled_group_slugs() ) ) );
 	}
 }
