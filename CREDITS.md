@@ -113,10 +113,10 @@ GPL-compatible. License files live alongside each package under `vendor/<name>/`
 
 | Package | Version | License | Upstream |
 |---------|---------|---------|----------|
-| `composer/installers` | v2.3.0 | MIT | <https://github.com/composer/installers> |
-| `guzzlehttp/guzzle` | 7.15.2 | MIT | <https://github.com/guzzle/guzzle> |
-| `guzzlehttp/promises` | 2.5.1 | MIT | <https://github.com/guzzle/promises> |
-| `guzzlehttp/psr7` | 2.13.0 | MIT | <https://github.com/guzzle/psr7> |
+| `composer/installers` | v2.4.0 | MIT | <https://github.com/composer/installers> |
+| `guzzlehttp/guzzle` | 7.19.2 | MIT | <https://github.com/guzzle/guzzle> |
+| `guzzlehttp/promises` | 2.6.5 | MIT | <https://github.com/guzzle/promises> |
+| `guzzlehttp/psr7` | 2.13.9 | MIT | <https://github.com/guzzle/psr7> |
 | `league/oauth2-client` | 2.9.0 | MIT | <https://github.com/thephpleague/oauth2-client> |
 | `nyholm/psr7` | 1.8.2 | MIT | <https://github.com/Nyholm/psr7> |
 | `psr/cache` | 1.0.1 | MIT | <https://github.com/php-fig/cache> |
@@ -127,21 +127,21 @@ GPL-compatible. License files live alongside each package under `vendor/<name>/`
 | `psr/http-message` | 2.0 | MIT | <https://github.com/php-fig/http-message> |
 | `psr/log` | 1.1.4 | MIT | <https://github.com/php-fig/log> |
 | `ralouphie/getallheaders` | 3.0.3 | MIT | <https://github.com/ralouphie/getallheaders> |
-| `symfony/cache` | v5.4.53 | MIT | <https://github.com/symfony/cache> |
+| `symfony/cache` | v5.4.59 | MIT | <https://github.com/symfony/cache> |
 | `symfony/cache-contracts` | v2.5.4 | MIT | <https://github.com/symfony/cache-contracts> |
 | `symfony/deprecation-contracts` | v2.5.4 | MIT | <https://github.com/symfony/deprecation-contracts> |
 | `symfony/filesystem` | v5.4.56 | MIT | <https://github.com/symfony/filesystem> |
-| `symfony/http-client` | v5.4.57 | MIT | <https://github.com/symfony/http-client> |
+| `symfony/http-client` | v5.4.59 | MIT | <https://github.com/symfony/http-client> |
 | `symfony/http-client-contracts` | v2.5.5 | MIT | <https://github.com/symfony/http-client-contracts> |
 | `symfony/polyfill-ctype` | v1.37.0 | MIT | <https://github.com/symfony/polyfill-ctype> |
-| `symfony/polyfill-mbstring` | v1.38.2 | MIT | <https://github.com/symfony/polyfill-mbstring> |
+| `symfony/polyfill-mbstring` | v1.44.1 | MIT | <https://github.com/symfony/polyfill-mbstring> |
 | `symfony/polyfill-php73` | v1.37.0 | MIT | <https://github.com/symfony/polyfill-php73> |
-| `symfony/polyfill-php80` | v1.37.0 | MIT | <https://github.com/symfony/polyfill-php80> |
+| `symfony/polyfill-php80` | v1.43.0 | MIT | <https://github.com/symfony/polyfill-php80> |
 | `symfony/polyfill-php81` | v1.38.1 | MIT | <https://github.com/symfony/polyfill-php81> |
 | `symfony/process` | v5.4.51 | MIT | <https://github.com/symfony/process> |
 | `symfony/service-contracts` | v2.5.4 | MIT | <https://github.com/symfony/service-contracts> |
 | `symfony/translation-contracts` | v2.5.4 | MIT | <https://github.com/symfony/translation-contracts> |
-| `symfony/validator` | v5.4.57 | MIT | <https://github.com/symfony/validator> |
+| `symfony/validator` | v5.4.59 | MIT | <https://github.com/symfony/validator> |
 | `symfony/var-exporter` | v5.4.45 | MIT | <https://github.com/symfony/var-exporter> |
 
 PSR packages are © PHP-FIG contributors. Symfony components are
