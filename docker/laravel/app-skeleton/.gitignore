@@ -19,6 +19,7 @@
 /public/hot
 /public/js/filament
 /public/storage
+/public/frankenphp-worker.php
 /storage/*.key
 /storage/pail
 /vendor
