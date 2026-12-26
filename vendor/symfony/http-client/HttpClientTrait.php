@@ -13,6 +13,7 @@ namespace Symfony\Component\HttpClient;
 
 use Symfony\Component\HttpClient\Exception\InvalidArgumentException;
 use Symfony\Component\HttpClient\Exception\TransportException;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * Provides the common logic from writing HttpClientInterface implementations.
@@ -139,7 +140,7 @@ trait HttpClientTrait
                 throw new InvalidArgumentException(sprintf('Option "auth_bearer" must be a string, "%s" given.', get_debug_type($options['auth_bearer'])));
             }
             if (preg_match('{[^\x21-\x7E]}', $options['auth_bearer'])) {
-                throw new InvalidArgumentException('Invalid character found in option "auth_bearer": '.json_encode($options['auth_bearer']).'.');
+                throw new InvalidArgumentException('Invalid character found in option "auth_bearer".');
             }
         }
 
@@ -167,6 +168,16 @@ trait HttpClientTrait
             // Validate and resolve URL
             $url = self::parseUrl($url, $options['query']);
             $url = self::resolveUrl($url, $options['base_uri'], $defaultOptions['query'] ?? []);
+
+            // Send the user info of the URL as an Authorization header, so that it never ends up in reported URLs
+            if (false !== $i = strrpos($url['authority'], '@')) {
+                if (!isset($options['normalized_headers']['authorization']) && !isset($options['auth_ntlm'])) {
+                    $userinfo = explode(':', substr($url['authority'], 2, $i - 2), 2);
+                    $options['normalized_headers']['authorization'] = ['Authorization: Basic '.base64_encode(rawurldecode($userinfo[0]).':'.rawurldecode($userinfo[1] ?? ''))];
+                }
+
+                $url['authority'] = '//'.substr($url['authority'], 1 + $i);
+            }
         }
 
         // Finalize normalization of options
@@ -186,7 +197,14 @@ trait HttpClientTrait
      */
     private static function mergeDefaultOptions(array $options, array $defaultOptions, bool $allowExtraOptions = false): array
     {
-        $options['normalized_headers'] = self::normalizeHeaders($options['headers'] ?? []);
+        // Headers removed before a decorator forwarded the options must not get their default value back
+        $options['normalized_headers'] = self::normalizeHeaders($options['headers'] ?? []) + array_filter($options['normalized_headers'] ?? [], static function ($h) { return [] === $h; });
+
+        if ($options['extra']['skip_default_credentials'] ?? false) {
+            // Set by NoPrivateNetworkHttpClient on redirects to other origins, for the decorated client and the ones it decorates
+            $options['normalized_headers'] += ['authorization' => [], 'cookie' => []];
+            $options += ['auth_basic' => null, 'auth_bearer' => null, 'auth_ntlm' => null];
+        }
 
         if ($defaultOptions['headers'] ?? false) {
             $options['normalized_headers'] += self::normalizeHeaders($defaultOptions['headers']);
@@ -209,6 +227,11 @@ trait HttpClientTrait
 
         // Option "query" is never inherited from defaults
         $options['query'] = $options['query'] ?? [];
+
+        if (isset($options['extra']['on_default_max_redirects'], $defaultOptions['max_redirects']) && HttpClientInterface::OPTIONS_DEFAULTS['max_redirects'] !== $defaultOptions['max_redirects']) {
+            // Set by NoPrivateNetworkHttpClient, which follows redirects itself, to apply the limit that the client it decorates sets by default
+            $options['extra']['on_default_max_redirects']((int) $defaultOptions['max_redirects']);
+        }
 
         $options += $defaultOptions;
 
@@ -247,6 +270,11 @@ trait HttpClientTrait
             }
 
             if ('auth_ntlm' === $name) {
+                if (null === $v) {
+                    // Decorators can unset NTLM credentials without knowing if the decorated client supports NTLM
+                    continue;
+                }
+
                 if (!\extension_loaded('curl')) {
                     $msg = 'try installing the "curl" extension to use "%s" instead.';
                 } else {
@@ -305,7 +333,7 @@ trait HttpClientTrait
                 $normalizedHeaders[$lcName][] = $value = $name.': '.$value;
 
                 if (\strlen($value) !== strcspn($value, "\r\n\0")) {
-                    throw new InvalidArgumentException(sprintf('Invalid header: CR/LF/NUL found in "%s".', $value));
+                    throw new InvalidArgumentException(\strlen($name) !== strcspn($name, "\r\n\0") ? 'Invalid header name: CR/LF/NUL found.' : sprintf('Invalid value for header "%s": CR/LF/NUL found.', $name));
                 }
             }
         }
@@ -460,11 +488,11 @@ trait HttpClientTrait
         $givenUrl = $url;
 
         if (null !== $base && '' === ($base['scheme'] ?? '').($base['authority'] ?? '')) {
-            throw new InvalidArgumentException(sprintf('Invalid "base_uri" option: host or scheme is missing in "%s".', implode('', $base)));
+            throw new InvalidArgumentException(sprintf('Invalid "base_uri" option: host or scheme is missing%s.', self::quoteUrlForMessage(implode('', $base), ' in ')));
         }
 
         if (null === $url['scheme'] && (null === $base || null === $base['scheme'])) {
-            throw new InvalidArgumentException(sprintf('Invalid URL: scheme is missing in "%s". Did you forget to add "http(s)://"?', implode('', $base ?? $url)));
+            throw new InvalidArgumentException(sprintf('Invalid URL: scheme is missing%s. Did you forget to add "http(s)://"?', self::quoteUrlForMessage(implode('', $base ?? $url), ' in ')));
         }
 
         if (null === $base && '' === $url['scheme'].$url['authority']) {
@@ -513,7 +541,7 @@ trait HttpClientTrait
         }
 
         if (null !== $url['scheme'] && null === $url['authority']) {
-            throw new InvalidArgumentException(\sprintf('Invalid URL: host is missing in "%s".', implode('', $givenUrl)));
+            throw new InvalidArgumentException(\sprintf('Invalid URL: host is missing%s.', self::quoteUrlForMessage(implode('', $givenUrl), ' in ')));
         }
 
         return $url;
@@ -529,7 +557,7 @@ trait HttpClientTrait
         $tail = '';
 
         if (false === $parts = parse_url(\strlen($url) !== strcspn($url, '?#') ? $url : $url.$tail = '#')) {
-            throw new InvalidArgumentException(sprintf('Malformed URL "%s".', $url));
+            throw new InvalidArgumentException(sprintf('Malformed URL%s.', self::quoteUrlForMessage($url)));
         }
 
         if ($query) {
@@ -549,7 +577,7 @@ trait HttpClientTrait
 
         if (null !== $scheme) {
             if (!isset($allowedSchemes[$scheme = strtolower($scheme)])) {
-                throw new InvalidArgumentException(sprintf('Unsupported scheme in "%s": "%s" expected.', $url, implode('" or "', array_keys($allowedSchemes))));
+                throw new InvalidArgumentException(sprintf('Unsupported scheme%s: "%s" expected.', self::quoteUrlForMessage($url, ' in '), implode('" or "', array_keys($allowedSchemes))));
             }
 
             $port = $allowedSchemes[$scheme] === $port ? 0 : $port;
@@ -562,6 +590,12 @@ trait HttpClientTrait
             }
 
             $host = \defined('INTL_IDNA_VARIANT_UTS46') ? idn_to_ascii($host, \IDNA_DEFAULT | \IDNA_USE_STD3_RULES | \IDNA_CHECK_BIDI | \IDNA_CHECK_CONTEXTJ | \IDNA_NONTRANSITIONAL_TO_ASCII, \INTL_IDNA_VARIANT_UTS46) ?: strtolower($host) : strtolower($host);
+
+            // Transports percent-decode or IDN-convert such hosts on their own, to another name than the one that decorators check and pin
+            if (!(str_starts_with($host, '[') && str_ends_with($host, ']')) && preg_match('/[%\x80-\xFF]/', $host)) {
+                throw new InvalidArgumentException(\sprintf('Malformed URL "%s": percent-encoded and invalid IDN hosts are not allowed.', $url));
+            }
+
             $host .= $port ? ':'.$port : '';
         }
 
@@ -572,7 +606,8 @@ trait HttpClientTrait
 
             if (str_contains($parts[$part], '%')) {
                 // https://tools.ietf.org/html/rfc3986#section-2.3
-                $parts[$part] = preg_replace_callback('/%(?:2[DE]|3[0-9]|[46][1-9A-F]|5F|[57][0-9A]|7E)++/i', function ($m) { return rawurldecode($m[0]); }, $parts[$part]);
+                // A triplet that follows a "%" or a "%" and one hex digit is kept: decoded, it would complete a new triplet
+                $parts[$part] = preg_replace_callback('/(?<!%)(?<!%[0-9A-F])%(?:2[DE]|3[0-9]|[46][1-9A-F]|5F|[57][0-9A]|7E)++/i', function ($m) { return rawurldecode($m[0]); }, $parts[$part]);
             }
 
             // https://tools.ietf.org/html/rfc3986#section-3.3
@@ -595,25 +630,30 @@ trait HttpClientTrait
      */
     private static function removeDotSegments(string $path)
     {
-        $result = '';
+        if (str_ends_with($path, '/.') || str_ends_with($path, '/..')) {
+            $path .= '/';
+        }
 
-        while (!\in_array($path, ['', '.', '..'], true)) {
-            if ('.' === $path[0] && (str_starts_with($path, $p = '../') || str_starts_with($path, $p = './'))) {
-                $path = substr($path, \strlen($p));
-            } elseif ('/.' === $path || str_starts_with($path, '/./')) {
-                $path = substr_replace($path, '/', 0, 3);
-            } elseif ('/..' === $path || str_starts_with($path, '/../')) {
-                $i = strrpos($result, '/');
-                $result = $i ? substr($result, 0, $i) : '';
-                $path = substr_replace($path, '/', 0, 4);
+        // Read the path at an offset and collect the result as a list of segments, to keep the cost linear
+        $segments = [];
+        $i = 0;
+
+        while (!\in_array($p = substr($path, $i, 4), ['', '.', '..'], true)) {
+            if ('.' === $p[0] && (str_starts_with($p, $s = '../') || str_starts_with($p, $s = './'))) {
+                $i += \strlen($s);
+            } elseif (str_starts_with($p, '/./')) {
+                $i += 2;
+            } elseif ('/../' === $p) {
+                array_pop($segments);
+                $i += 3;
             } else {
-                $i = strpos($path, '/', 1) ?: \strlen($path);
-                $result .= substr($path, 0, $i);
-                $path = substr($path, $i);
+                $j = strpos($path, '/', 1 + $i) ?: \strlen($path);
+                $segments[] = substr($path, $i, $j - $i);
+                $i = $j;
             }
         }
 
-        return $result;
+        return implode('', $segments);
     }
 
     /**
@@ -714,8 +754,10 @@ trait HttpClientTrait
             return $proxy;
         }
 
-        // Ignore HTTP_PROXY except on the CLI to work around httpoxy set of vulnerabilities
-        $proxy = $_SERVER['http_proxy'] ?? (\in_array(\PHP_SAPI, ['cli', 'phpdbg'], true) ? $_SERVER['HTTP_PROXY'] ?? null : null) ?? $_SERVER['all_proxy'] ?? $_SERVER['ALL_PROXY'] ?? null;
+        // Ignore HTTP_PROXY except on the CLI to work around httpoxy set of vulnerabilities, and read it from
+        // the environment there, since HTTP workers that run on the CLI put request headers in $_SERVER
+        $httpProxy = \in_array(\PHP_SAPI, ['cli', 'phpdbg'], true) ? $_ENV['HTTP_PROXY'] ?? getenv('HTTP_PROXY', true) : false;
+        $proxy = $_SERVER['http_proxy'] ?? (false !== $httpProxy ? $httpProxy : null) ?? $_SERVER['all_proxy'] ?? $_SERVER['ALL_PROXY'] ?? null;
 
         if ('https:' === $url['scheme']) {
             $proxy = $_SERVER['https_proxy'] ?? $_SERVER['HTTPS_PROXY'] ?? $proxy;
@@ -735,5 +777,13 @@ trait HttpClientTrait
         }
 
         return $contentType && preg_match('#^(?:text/|application/(?:.+\+)?(?:json|xml)$)#i', $contentType);
+    }
+
+    /**
+     * Quotes a URL for an exception message, or returns an empty string when the URL might contain credentials.
+     */
+    private static function quoteUrlForMessage(string $url, string $prefix = ' '): string
+    {
+        return str_contains($url, '@') ? '' : $prefix.'"'.$url.'"';
     }
 }
