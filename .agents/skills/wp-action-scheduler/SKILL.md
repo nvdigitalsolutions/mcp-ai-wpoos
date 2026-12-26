@@ -1,7 +1,7 @@
 ---
 type: Skill
 name: wp-action-scheduler
-description: "Design and review Action Scheduler jobs in WordPress plugins with the 3.9.x APIs: async, single, recurring, cron-expression actions; action_scheduler_init load timing; hook/args/group naming; unique/priority; idempotent callbacks; chunked workloads; activation/deactivation cleanup; WooCommerce or standalone; WP-CLI debugging. Use when scheduling jobs with as_enqueue_async_action, as_schedule_single_action, as_schedule_recurring_action, as_schedule_cron_action, or as_get_scheduled_actions."
+description: "Design and review Action Scheduler jobs (WordPress 3.9.x APIs): async, single, recurring, cron-expression actions; action_scheduler_init load timing; hook/args/group naming; unique/priority; idempotent callbacks; chunked workloads; activation/deactivation cleanup; WooCommerce or standalone; WP-CLI debugging. Use when scheduling jobs with as_enqueue_async_action, as_schedule_single_action, as_schedule_recurring_action, as_schedule_cron_action, or as_get_scheduled_actions."
 license: MIT
 metadata:
   type: Skill
