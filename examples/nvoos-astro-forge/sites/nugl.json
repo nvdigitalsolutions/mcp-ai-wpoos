@@ -696,6 +696,15 @@
   "media": {
     "hosts": [
       "cdn.shopify.com"
+    ],
+    "endpoints": [
+      {
+        "path": "/api/v1/shop/cutout",
+        "upstream": "https://nugl.com/api/v1/shop/cutout",
+        "hosts": [
+          "cdn.shopify.com"
+        ]
+      }
     ]
   },
   "fetch": {

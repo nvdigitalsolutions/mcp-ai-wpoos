@@ -4,6 +4,50 @@ Split out of `SKILL.md` (2026-11-11) to keep that file under Zed's ~100 KB
 skill-load limit. Every entry here is a real defect that shipped once; the
 short digest of the highest-traffic ones stays in `SKILL.md`.
 
+- **A design BFF image-transform path (`/api/v1/shop/cutout`) is a 404 on the forged site — declare `media.endpoints` (2026-12-26).**
+  The NUGL rail API hands the 48 `flat_photo` products to the design's own
+  cut-out BFF: `front` arrives as `/api/v1/shop/cutout?src=<encoded shopify photo>`.
+  On the managed runtime that path fell through the `/api/*` commerce proxy to
+  the CMS and answered WP `rest_no_route` 404 — EVERY `/shop/` grid card was a
+  broken image. Three facts worth keeping: (a) the design's `/shop/` GRID does
+  NOT use the cut-out — it shows the plain `cdn.shopify.com` photo; only the
+  hanger RAIL and the quick view use the cut-out. `unwrapCutoutUrl()`
+  (`lib/wp-loader.ts`) sets `images[0]` to the plain `src`, `front` keeps the
+  cut-out. (b) `media.endpoints[]` (Proposal 229 §8.45) emits a generated
+  route (`src/pages/<path>.ts`) that forwards the allowlisted `src` to the
+  declared upstream, requires `image/*`, caches in-process (7 d) and FALLS BACK
+  to the original photo when the transform fails — never 404. (c) Non-managed
+  profiles fail closed (no process to answer it). Probe before assuming: the
+  live `/api/...` proxy forwarding to WP REST turns every unknown path into a
+  404 JSON `rest_no_route`, so a same-origin BFF path is invisible until you
+  curl it.
+
+- **A component-scoped `.source-link svg` with no width/height stretches to the column width — a 420px black block in every card (2026-12-26).**
+  The home band lives under `.live-section`, which has `.live-section
+  .source-link svg { width: 13px; height: 13px; … }`. The SECTION page is
+  `.section-wire-page` — a different wrapper, so the svg had NO size rule and
+  became a 420px filled block that pushed every `/section/<slug>/` card to
+  ~650px tall. Also: `.section-wire-page .feed-card__media { display: none }`
+  hid the has-img card's 16:9 thumb (the design shows it, 420×236, bg
+  `#f0f2ec`), and the section band KIND was the home wire's six-item mixed
+  window — the design's section feed CHUNKS by `cols` (lead first, then the
+  rest): wellness `text[3] img[1] text[2]`, business `text[3] text[1] img[2]`,
+  grow `text[2] text[3] text[1]`, recipes `img[3] img[3]`
+  (`composeSectionBands` in `lib/feed-band-model.ts` + the inline mirror in
+  `FeedIsland.astro`). The home wire band keeps `Sa()` (mixed) — check WHICH
+  composer a page uses before touching the other.
+
+- **The newsletter band is `section.newsletter.wrap` on the source — a BOXED panel, not a band (2026-12-26).**
+  Measured on nugl.com: 1320 measure, 60px auto margins, 44px inner padding,
+  grid `619.141px 562.859px` at a 50px gap (the 1.1fr/1fr split of the 1232
+  content box). Ours was full-bleed 1440 with no inline padding in a section
+  page (the `.section-wire-page > .newsletter-band { padding-inline: 0 }`
+  override). Base `.newsletter-band` now carries `max-width:
+  var(--forge-measure)` + `margin-inline: auto`, and the section override no
+  longer covers the band. The digest's links rendered as `#` because the wire
+  feed's article URL rides on **`publisher_url`** (the design's wire shape has
+  no `source_url`/`url`) — the digest script now falls back to it.
+
 - **A `var(--forge-*)` alias is dropped from `tokens.dtcg.json` unless resolved (2026-12-26).**
   `DEFAULT_TOKENS` defaults `cta` to `var(--forge-accent)` and `cta-ink` to
   `var(--forge-accent-ink)` — so any site that does not state a distinct CTA

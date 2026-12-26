@@ -204,11 +204,45 @@ export function composeBands< T extends FeedItem >( items: T[], cols: number, ha
 }
 
 /**
- * The full composition for a feed slice: SELECT then COMPOSE, with the section
- * lead band (`pi`) when `leadCount > 0`.
+ * The SECTION composition — the design's `pi(items, leadCount, hasImg, cols)`.
  *
- * The lead band is the first `leadCount` items, one per column, kind from that
- * subset; the rest goes through `composeBands`.
+ * A section page's feed bands are NOT the home wire's mixed band: the design
+ * chunks the list by the column count, the first `leadCount` items forming the
+ * lead, and every chunk is ONE band whose kind comes from its own contents
+ * (`img` = every card has a thumb, `text` = none do, `mixed` = some), one card
+ * per column. Measured on the source (2026-12-26): wellness
+ * `text[3] · img[1] · text[2]`, business `text[3] · text[1] · img[2]`, grow
+ * `text[2] · text[3] · text[1]`, recipes `img[3] · img[3]`.
+ */
+export function composeSectionBands< T extends FeedItem >(
+	items: T[],
+	cols: number,
+	hasImg: ( item: T ) => boolean = itemHasImage,
+	leadCount = 0
+): ComposedBand[] {
+	if ( cols <= 1 ) {
+		return [ { kind: 'flat', cols: items.map( ( item ) => [ item ] ) } ];
+	}
+	const chunk = ( list: T[] ): T[][] => {
+		const out: T[][] = [];
+		for ( let i = 0; i < list.length; i += cols ) {
+			out.push( list.slice( i, i + cols ) );
+		}
+		return out;
+	};
+	const kindOf = ( group: T[] ): BandKind => {
+		const imgs = group.filter( hasImg ).length;
+		return imgs === 0 ? 'text' : imgs === group.length ? 'img' : 'mixed';
+	};
+	const groups =
+		leadCount > 0 ? [ ...chunk( items.slice( 0, leadCount ) ), ...chunk( items.slice( leadCount ) ) ] : chunk( items );
+	return groups.map( ( group ) => ( { kind: kindOf( group ), cols: group.map( ( item ) => [ item ] ) } ) );
+}
+
+/**
+ * The full composition for a feed slice: SELECT then COMPOSE. A section page
+ * (`leadCount > 0`) uses the section chunking (`composeSectionBands`); every
+ * other band uses the home wire's six-item window (`composeBands`).
  */
 export function composeFeed< T extends FeedItem >( options: {
 	items: T[];
@@ -221,13 +255,7 @@ export function composeFeed< T extends FeedItem >( options: {
 	const { items, cols, selection = 'latest', excludeCover = false, leadCount = 0, hasImg = itemHasImage } = options;
 	const selected = selectWireItems( items, selection, excludeCover );
 	if ( leadCount > 0 ) {
-		const lead = selected.slice( 0, leadCount );
-		const leadImg = lead.filter( hasImg ).length;
-		const leadKind: BandKind = leadImg ? ( leadImg === lead.length ? 'img' : 'mixed' ) : 'text';
-		return [
-			{ kind: leadKind, cols: lead.map( ( item ) => [ item ] ) },
-			...composeBands( selected.slice( leadCount ), cols, hasImg ),
-		];
+		return composeSectionBands( selected, cols, hasImg, leadCount );
 	}
 	return composeBands( selected, cols, hasImg );
 }

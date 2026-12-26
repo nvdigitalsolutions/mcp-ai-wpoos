@@ -82,15 +82,21 @@ const qvPayload = ( product: Product, index: number ) => ( {
 	blurb: product.blurb ?? '',
 } );
 
-// The hanger illusion needs a CUT-OUT product photo (a transparent PNG). The
-// design's rail is the transparent-PNG collection only: a JPG with a white
-// studio background is a rectangle and cannot hang on a pole. Filter the rail
-// to PNGs so every piece reads as a garment on a hanger; when a source has no
-// PNGs the rail falls back to all products (never an empty band).
-const isPng = ( product: Product ): boolean =>
-	/(?:^|\/)[^/?]+\.png(?:\?|$)/i.test( product.image ?? '' );
-const pngProducts = products.filter( isPng );
-const railProducts = pngProducts.length > 0 ? pngProducts : products;
+// The hanger illusion needs a CUT-OUT product photo. Two shapes qualify: a
+// transparent PNG (the source's older products) and the design's own cut-out
+// transform for a flat product photo — `/api/v1/shop/cutout?src=…`, answered on
+// the forged runtime by the generated media endpoint (Proposal 229 §8.45).
+// The design's rail carries EVERY product (135 on nugl.com: 87 PNGs + 48
+// flat-photo cut-outs), so the rail does too: `front` is the cut-out where the
+// feed has one, `image` the plain photo otherwise.
+const isPng = ( url: string ): boolean => /(?:^|\/)[^/?]+\.png(?:\?|$)/i.test( url );
+const isCutoutSrc = ( url: string ): boolean => /\/cutout\?(?:.*&)?src=/i.test( url );
+const garmentImage = ( product: Product ): string => product.front ?? product.image ?? '';
+const isCutout = ( product: Product ): boolean => {
+	const url = garmentImage( product );
+	return isPng( url ) || isCutoutSrc( url );
+};
+const railProducts = products;
 
 // Derive the collection (tag) and type facets the design exposes, with counts.
 const norm = (value: string) => value.trim().toLowerCase();
@@ -227,7 +233,7 @@ const itemLabel = (product: Product): string => {
 									data-product-price={product.price ?? ''}
 									data-product-image={product.image ?? ''}
 									data-product-href={href}
-									data-product-copy={product.type ?? ''}
+									data-product-copy={product.blurb ?? product.type ?? ''}
 									data-product-vendor={product.vendor ?? ''}
 									data-product-compare={product.comparePrice ?? ''}
 									data-product-front={product.front ?? product.image ?? ''}
@@ -237,7 +243,7 @@ const itemLabel = (product: Product): string => {
 									data-rail-new-item={product.isNew ? '1' : undefined}
 									style={`animation-delay:${index * 50}ms`}
 								>
-									<div class:list={['garment', /(?:^|\/)[^/?]+\.png(?:\?|$)/i.test( product.image ?? '' ) && 'is-cutout']}>
+									<div class:list={['garment', isCutout( product ) && 'is-cutout', isCutoutSrc( garmentImage( product ) ) && 'is-flat']}>
 										<svg class="garment-ph" viewBox="0 0 100 100" aria-hidden="true">
 											<path d="M30 20 42 14q8 6 16 0l12 6 15 14-10 10-5-4v48H30V40l-5 4-10-10z" />
 										</svg>
@@ -253,9 +259,9 @@ const itemLabel = (product: Product): string => {
 												</span>
 											</span>
 										)}
-										{product.image && (
+										{garmentImage( product ) && (
 											<img
-												src={product.image}
+												src={garmentImage( product )}
 												alt={product.title}
 												loading="lazy"
 												decoding="async"
@@ -289,8 +295,8 @@ const itemLabel = (product: Product): string => {
 						<span class="rail-progress__fill" data-rail-progress></span>
 					</div>
 					<div class="rail-foot__cta">
-						<p class="rail-foot__copy" data-rail-focus-copy>{railProducts[0]?.type ?? 'Shop the collection on the NUGL store.'}</p>
-						<a class="rail-shop-link" href="/shop/">Shop the Collection</a>
+						<p class="rail-foot__copy" data-rail-focus-copy>{railProducts[0]?.blurb ?? railProducts[0]?.type ?? 'Shop the collection on the NUGL store.'}</p>
+						<a class="rail-shop-link" href="/shop/">Shop the Collection<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15M14 7l5 5-5 5" /></svg></a>
 					</div>
 				</div>
 			</div>
@@ -464,7 +470,12 @@ const itemLabel = (product: Product): string => {
 				if (focusCopy) focusCopy.textContent = best.getAttribute('data-product-copy') || 'Shop the collection on the NUGL store.';
 			}
 			if (progress) {
-				progress.style.width = `${Math.round(((bestIndex + 1) / visible.length) * 100)}%`;
+				// The design's thumb is 25% of the track and TRAVELS: translateX runs
+				// 0 → 300% (its own width × 3 fills the track) across the items
+				// (300 × index / (count - 1); measured 6.716% at index 3 of 135 on
+				// the source).
+				const ratio = visible.length > 1 ? bestIndex / (visible.length - 1) : 0;
+				progress.style.transform = `translateX(${(ratio * 300).toFixed(4)}%)`;
 			}
 		};
 		const queueFocus = () => {
