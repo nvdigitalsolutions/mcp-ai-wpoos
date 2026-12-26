@@ -258,6 +258,15 @@ export interface ScaffoldOptions {
 	 * degrades to an empty rail. Absent + no file = the rail’s empty state.
 	 */
 	productsSnapshotDir?: string;
+	/**
+	 * A committed PIXEL-SEAM directory (Proposal 230 §9.6, §8.44 follow-up) —
+	 * `source-<viewport>[-<mode>].png` parity references copied into
+	 * `<target>/verify-artifacts/`. The target's verify-artifacts/ is gitignored
+	 * and CI rebuilds into an ephemeral target, so the source seam must live in
+	 * the repository beside the profile (`sites/<name>.verify/`) or the pixel
+	 * parity gate has nothing to diff against and skips.
+	 */
+	pixelSeamDir?: string;
 	/** Built-in template name ('blog') or a path to a template directory. */
 	template?: string;
 	/**
@@ -5513,6 +5522,23 @@ async function scaffoldProject(
 		const to = path.join( targetDir, 'public', asset.to );
 		await mkdir( path.dirname( to ), { recursive: true } );
 		await cp( from, to );
+	}
+
+	// Proposal 230 §9.6 — the committed PIXEL SEAM (`source-<viewport>.png`) becomes
+	// verify-artifacts/ so `verify --pixel` has a parity reference in a fresh
+	// target (CI rebuilds an ephemeral target; verify-artifacts/ is gitignored).
+	if ( options.pixelSeamDir ) {
+		const seamRoot = path.resolve( options.pixelSeamDir );
+		if ( existsSync( seamRoot ) ) {
+			const artifactsDir = path.join( targetDir, 'verify-artifacts' );
+			await mkdir( artifactsDir, { recursive: true } );
+			for ( const file of await readdir( seamRoot ) ) {
+				if ( ! /^(?:source|baseline)-.+\.png$/.test( file ) ) {
+					continue;
+				}
+				await cp( path.join( seamRoot, file ), path.join( artifactsDir, file ) );
+			}
+		}
 	}
 
 	// 2. Vendor the forge libs so the customer repo builds standalone.

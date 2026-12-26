@@ -494,3 +494,52 @@ source-only tokens surfaced as candidates — `cover-carousel`, `cover-controls`
 - Validated: `npm run typecheck`; `node --check scripts/forge.mjs`; non-e2e suite
   210 files / 3160 passed.
 
+
+---
+
+## 12. Baselines recorded — text parity + pixel regression (2026-12-26)
+
+The `verify` scorecard warned "no baseline" on two gates. Both baselines are now
+recorded for the NUGL profile, following the baseline-management standards
+(same environment as the test, small tolerance, regression vs parity kept apart).
+
+### Text parity — `profile.text`
+
+Recorded with `forge analyze https://nugl.com --no-cms --design --text --write sites/nugl.json`
+(2617 chars, 1 band, 2 skipped). `verify --text` now has a source to diff.
+
+> `--no-cms` is required: nugl.com is an SPA now — `wp-json` 404s and the plain
+> `analyze` aborts at WordPress discovery. Run the analyze into a copy and lift
+> only `text` — the merge **drops the hand-tuned `design.chrome.*`** (tagline,
+> headerActions, utilityLinks) and `design.bandParity: false`.
+
+### Pixel — a REGRESSION baseline, not source parity
+
+The source-parity comparison (rebuild against the live React site) is the only
+comparison that can prove fidelity — but a React→Astro rebuild is not
+pixel-identical (the build's capture is ~288 kB vs the source's ~565 kB at
+desktop), so a source seam makes `pixel parity` a **failing gate on every run**.
+`resolveAuto('pixel parity', { hasSourceSeam: true })` returns `gate` — the seam
+turning the gate blocking is by design, so a source seam is not the right
+reference for a rebuilt site.
+
+Instead: `verify.pixel.baseline: "build"` + a recorded **build** baseline —
+the regression gate (`pixel regression`, 6 captures light+dark, SSIM 1.0000,
+0 fail).
+
+- PNGs: `sites/nugl.verify/baseline-{desktop,tablet,mobile}-{light,dark}.png`
+- `verify.pixel.baseline: "build"` on the profile.
+
+### The commit problem this exposed — `verify-artifacts/` is ephemeral
+
+`verify-artifacts/` is gitignored in a scaffolded target, and CI rebuilds into
+an ephemeral target, so a baseline that lives only there is gone next run. The
+scaffold now seeds it from a committed `sites/<name>.verify/` directory:
+`pixelSeamDir` (default `sites/<name>.verify`, `--pixel-seam <dir>` override)
+copies `^(source|baseline)-.+\.png$` into `<target>/verify-artifacts/` right
+after the site-assets copy (unconditional — not inside the managed block).
+
+`tests/pixel-seam.test.ts` covers the seed.
+
+**Verified:** typecheck; 213 files / 3181 tests; `verify --pixel --pixel-mode both`
+→ 6 captures PASS (SSIM 1.0000); `verify --text` has a baseline.

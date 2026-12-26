@@ -1798,6 +1798,16 @@ async function runScaffold( profileRef, options ) {
 		const profilePath = profilePathOf( profileRef );
 		return profilePath ? profilePath.replace( /\.json$/, '.products' ) : undefined;
 	};
+	// Proposal 230 §9.6 / §8.44 follow-up — the committed PIXEL SEAM (`sites/<name>.verify/`)
+	// is `source-<viewport>[-<mode>].png` parity references; scaffold copies them into
+	// verify-artifacts/ so `verify --pixel` has a source to diff in a fresh target.
+	const pixelSeamDirFor = () => {
+		if ( options.pixelSeam ) {
+			return options.pixelSeam;
+		}
+		const profilePath = profilePathOf( profileRef );
+		return profilePath ? profilePath.replace( /\.json$/, '.verify' ) : undefined;
+	};
 	// Proposal 165 — resolve the CMS's publication state into the artifact.
 	// Offline unless the profile opted in (`gatePublish`) or `--gate` was given;
 	// a bridge failure publishes the real site rather than blocking a build.
@@ -1833,6 +1843,7 @@ async function runScaffold( profileRef, options ) {
 		mediaDir: mediaDirFor(),
 		feedSnapshotDir: feedSnapshotDirFor(),
 		productsSnapshotDir: productsSnapshotDirFor(),
+		pixelSeamDir: pixelSeamDirFor(),
 		siteSlug,
 		gate,
 	} );
@@ -6915,6 +6926,7 @@ function scaffoldOptions( cmd ) {
 		.option( '--media-snapshot <dir>', 'committed media snapshot copied into media-snapshot/ (default: sites/<name>.media when media.snapshot is true)' )
 		.option( '--feed-snapshot <dir>', 'committed feed snapshot copied into src/content/<feed>.snapshot.json as the route zero-state (default: sites/<name>.feeds when a feed has snapshot: true)' )
 		.option( '--products-snapshot <dir>', 'committed product snapshot copied into src/content/<slug>.snapshot.json as the shopify source fallback (default: sites/<name>.products)' )
+		.option( '--pixel-seam <dir>', 'committed pixel seam (source-<viewport>.png) copied into verify-artifacts/ as the pixel parity reference (default: sites/<name>.verify)' )
 		.option( '--unlock', 're-forge a target that is LOCKED for hand-editing (destroys custom work)' )
 		.option( '--check', 'verify collection sizes against the page caps (no scaffold)' )
 		.option( '--gate <mode>', 'publication gate: auto | off | maintenance | coming_soon (default: auto when the profile has gatePublish)' )
