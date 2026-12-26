@@ -1318,3 +1318,12 @@ to `sites/<name>.verify/` — `verify-artifacts/` is gitignored and CI's target 
 ephemeral, so the scaffold now copies `sites/<name>.verify/*.png` (pixelSeamDir,
 `--pixel-seam`) into `<target>/verify-artifacts/` (unconditional — after the
 assets copy, NOT inside `if (managed)`). `tests/pixel-seam.test.ts` pins it.
+
+## The parity contract is the one blocking browser gate — opt in per profile (2026-12-26)
+
+It runs in the deploy scorecard (browser, against the live source) and blocks
+the mirror push when `verify.gates["parity contract"] = "gate"` AND the
+scorecard prints `  ✗ parity contract` — `forge-sites.yml` greps for that line
+after the `tee` and exits the site's subshell (never the whole loop). Other
+scorecard gates stay advisory (`|| echo`). Don't make every gate blocking: a
+missing Chromium or a stale screenshot baseline must not stall a real deploy.
