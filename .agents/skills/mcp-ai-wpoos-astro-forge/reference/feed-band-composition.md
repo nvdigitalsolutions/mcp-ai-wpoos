@@ -60,3 +60,26 @@ Measure both sides with Playwright, same viewport: band count + kinds
 design's 420px), the card count, and the count line ("6 of 27 headlines").
 The section feed's `lead_count` and band kinds matching the design's output is
 the proof the algorithm is right, not "looks similar".
+
+## The SELECTION before the composition: `ln` / `on` / `cn` (the home wire band)
+
+The home band does not compose the raw first 12 — the design interleaves topics
+first (from the bundle, `main.a400f807.js`):
+
+- `ln(list)` — round-robin interleave by `category` (`Map<category, items>`, push
+  the n-th of each group per round).
+- `on(list)` — the first item per category (the "radar").
+- `cn(list, excludeCover)` — when `excludeCover`: drop the `on()` items'
+  `publisher_url`s; `radar = ln(rest).slice(0, 13)`; `news = list.filter(not in
+  radar ∪ on publisher_urls)`.
+- home band (`Ca`, `excludeCover: fresh_cover.mode === "wire"`):
+  `k = ln(cn(w, excludeCover).news)`; `N = k.slice(0, 12)` → `Sa(N, …)`.
+- /news page (`full: true`): `w.slice(0, 12)` — the raw first 12 (all AI & tech).
+
+A wire sorted newest-first is often 12 AI items in a row (no `image_url`) — so a
+naive `slice(0, 12)` makes the home band all-text. That is the symptom ("images not
+pulling in"), not an image-host allowlist problem. The radar panel uses the same
+`on()` → `ln()` → first 13 → `limit` selection. Section cards: topic = the
+publisher (`label`), absolute date, muted 10px meta, `#4d6b1d` 800 topic, border-TOP,
+22/18 padding (18/16 is-text), 153px min-height.
+

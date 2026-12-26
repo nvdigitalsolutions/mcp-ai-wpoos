@@ -22,9 +22,11 @@ interface Props {
 	maxItems?: number;
 	/** Extra pills: a wire topic, or a WORLD pill that opens a separate feed viewer. */
 	extraPills?: Array<{ value: string; label: string; world?: boolean }>;
+	/** The home cover uses the same wire → exclude the first-per-topic publishers. */
+	excludeCover?: boolean;
 }
 
-const { name, imageHosts = [], title = 'The world, in motion.', maxItems = 12, extraPills = [] } = Astro.props;
+const { name, imageHosts = [], title = 'The world, in motion.', maxItems = 12, extraPills = [], excludeCover = false } = Astro.props;
 // The design's heading is "The world, <span>in motion.</span>" — keep the
 // split so the second clause can carry its own style.
 const titleParts = title.split(' ');
@@ -65,7 +67,7 @@ const titleRest = titleParts.length > 1 ? titleParts.slice( 1 ).join( ' ' ) : ti
 			</button>
 		</div>
 	</div>
-	<FeedIsland name={name} imageHosts={imageHosts} maxItems={maxItems} tag="div" />
+	<FeedIsland name={name} imageHosts={imageHosts} maxItems={maxItems} tag="div" wireMix excludeCover={excludeCover} />
 	<p class="wire-filter-empty" data-wire-filter-empty hidden>No headlines in this topic right now. <button type="button" class="text-button" data-wire-filter="all">Show all topics</button></p>
 		<div class="wire-foot">
 			<span><span data-wire-status-note>Connecting to NUGL.ai…</span><br>Headlines link directly to their original publishers. Dates are supplied by the feed. Market and digital-asset headlines are third-party news, not investment advice.</span>

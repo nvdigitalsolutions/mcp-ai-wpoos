@@ -181,6 +181,7 @@ const storeOrigin = ( ( manifest as { collections?: Array< { slug?: string; rest
 	<WireBand
 		name={wireFeed.name}
 		imageHosts={wireFeed.imageHosts ?? []}
+		excludeCover={coverFeed?.name === wireFeed.name}
 		title="The world, in motion."
 		maxItems={9}
 	/>
