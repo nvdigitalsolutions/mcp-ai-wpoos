@@ -44,9 +44,6 @@ if ( $is_enabled && ( ! $is_base || $is_pro_active ) ) {
 		'class-wp-mcp-ai-crm-identity.php',
 		// Since 3.4.0: three-state suppression (Proposal 191).
 		'class-wp-mcp-ai-crm-suppression.php',
-		// Since 3.5.0: do-not-disturb v2 and typed associations (Proposal 194).
-		'compliance/class-wp-mcp-ai-crm-dnd.php',
-		'associations/class-wp-mcp-ai-crm-association-registry.php',
 		// Since 3.3.0: outreach admissibility layer (Proposal 129).
 		'class-wp-mcp-ai-crm-pre-send-gate.php',
 		'class-wp-mcp-ai-crm-deliverability.php',
@@ -64,6 +61,24 @@ if ( $is_enabled && ( ! $is_base || $is_pro_active ) ) {
 		$_path = $crm_engine_dir . $_file;
 		if ( file_exists( $_path ) ) {
 			require_once $_path;
+		}
+	}
+
+	// Since 3.5.0: do-not-disturb v2 and typed associations (Proposal 194).
+	// Both classes implement `Nvoos\Core` contracts that ship only in the
+	// complete build (lib/core, PHP 8.2+). Require them only when the
+	// interfaces exist so a base+pro install degrades to absent instead of
+	// fataling during boot.
+	if ( interface_exists( '\\Nvoos\\Core\\Domain\\Contract\\DndStoreInterface' ) ) {
+		$_dnd_path = $crm_engine_dir . 'compliance/class-wp-mcp-ai-crm-dnd.php';
+		if ( file_exists( $_dnd_path ) ) {
+			require_once $_dnd_path;
+		}
+	}
+	if ( interface_exists( '\\Nvoos\\Core\\Domain\\Contract\\AssociationRegistryInterface' ) ) {
+		$_assoc_path = $crm_engine_dir . 'associations/class-wp-mcp-ai-crm-association-registry.php';
+		if ( file_exists( $_assoc_path ) ) {
+			require_once $_assoc_path;
 		}
 	}
 

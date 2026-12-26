@@ -21,6 +21,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+// The contract only exists in the complete build (lib/core, PHP 8.2+). On a
+// base+pro install, declare nothing so the CRM loader can require this file
+// without fataling the whole plugin.
+if ( ! interface_exists( '\Nvoos\Core\Domain\Contract\AssociationRegistryInterface' ) ) {
+	return;
+}
+
 // phpcs:disable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- AssociationType is a shared MIT value object with camelCase properties.
 
 /**
