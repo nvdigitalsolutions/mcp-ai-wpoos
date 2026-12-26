@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	composeBands,
 	composeFeed,
+	composeSectionBands,
 	columnsForWidth,
 	firstPerTopic,
 	interleaveByTopic,
@@ -101,11 +102,53 @@ describe( 'feed band model — composition (Sa / pi)', () => {
 		expect( bands[ 0 ].cols.some( ( c ) => c.length === 2 ) ).toBe( true );
 	} );
 
-	it( 'a section lead band is first, then composeBands on the rest', () => {
-		const bands = composeFeed( { items: wire(), cols: 3, selection: 'latest', leadCount: 4 } );
-		expect( bands[ 0 ].cols.length ).toBe( 4 );
-		expect( bands[ 0 ].cols.every( ( c ) => c.length === 1 ) ).toBe( true );
-		expect( bands.length ).toBeGreaterThan( 1 );
+	it( 'a section page chunks the list by cols: the lead first, then the rest', () => {
+		// Measured on the source (2026-12-26): wellness is text[3] img[1] text[2],
+		// business text[3] text[1] img[2], grow text[2] text[3] text[1], recipes
+		// img[3] img[3] — NOT the home wire's six-item mixed window.
+		const shape = ( bands: ReturnType< typeof composeSectionBands > ) =>
+			bands.map( ( band ) => `${ band.kind }[${ band.cols.length }]` ).join( ' ' );
+
+		const wellness = [
+			item( { publisher_url: 'w/0' } ),
+			item( { publisher_url: 'w/1' } ),
+			item( { publisher_url: 'w/2' } ),
+			item( { publisher_url: 'w/3', image_url: 'https://img/w3.jpg' } ),
+			item( { publisher_url: 'w/4' } ),
+			item( { publisher_url: 'w/5' } ),
+		];
+		expect( shape( composeSectionBands( wellness, 3, undefined, 4 ) ) ).toBe( 'text[3] img[1] text[2]' );
+
+		const business = [
+			item( { publisher_url: 'b/0' } ),
+			item( { publisher_url: 'b/1' } ),
+			item( { publisher_url: 'b/2' } ),
+			item( { publisher_url: 'b/3' } ),
+			item( { publisher_url: 'b/4', image_url: 'https://img/b4.jpg' } ),
+			item( { publisher_url: 'b/5', image_url: 'https://img/b5.jpg' } ),
+		];
+		expect( shape( composeSectionBands( business, 3, undefined, 4 ) ) ).toBe( 'text[3] text[1] img[2]' );
+
+		const grow = Array.from( { length: 6 }, ( _, i ) => item( { publisher_url: `g/${ i }` } ) );
+		expect( shape( composeSectionBands( grow, 3, undefined, 2 ) ) ).toBe( 'text[2] text[3] text[1]' );
+
+		const recipes = Array.from( { length: 6 }, ( _, i ) => item( { publisher_url: `r/${ i }`, image_url: `https://img/r${ i }.jpg` } ) );
+		expect( shape( composeSectionBands( recipes, 3 ) ) ).toBe( 'img[3] img[3]' );
+	} );
+
+	it( 'composeFeed routes a leadCount through the section chunking', () => {
+		const bands = composeFeed( { items: wire().slice( 0, 6 ), cols: 3, selection: 'latest', leadCount: 4 } );
+		expect( bands.every( ( band ) => band.cols.every( ( column ) => column.length === 1 ) ) ).toBe( true );
+		expect( bands[ 0 ].cols.length ).toBe( 3 );
+	} );
+
+	it( 'a section band with both kinds in one chunk is mixed', () => {
+		const mixed = [
+			item( { publisher_url: 'm/0' } ),
+			item( { publisher_url: 'm/1', image_url: 'https://img/m1.jpg' } ),
+			item( { publisher_url: 'm/2' } ),
+		];
+		expect( composeSectionBands( mixed, 3 )[ 0 ].kind ).toBe( 'mixed' );
 	} );
 
 	it( 'the responsive columns are 3 / 2 / 1 (<=680 / <=900)', () => {

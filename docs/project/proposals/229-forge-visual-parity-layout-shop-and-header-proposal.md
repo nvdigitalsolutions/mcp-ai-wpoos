@@ -1828,6 +1828,135 @@ passes; a full `forge.mjs sites/nugl.json` scaffold pulls the rail products.
 
 ---
 
+## 8.45 — The live /shop/, section cards, rail foot and boxed newsletter fixes (2026-12-26, after §8.44)
+
+Four defects were reported against the deployed build (`d848b3a832`) after
+§8.44. Each was measured against the source (`nugl.com`) with Playwright +
+computed styles before a line changed.
+
+### 1. `/shop/` had NO product images — the cut-out transform had no route
+
+Every one of the 24 `<img>` on the live `/shop/` was
+`/api/v1/shop/cutout?src=<shopify photo>` (the rail API's `front` field for the
+48 `flat_photo: true` items, a same-origin call to the design's own cut-out
+BFF). On the forged runtime that path fell through the `/api/*` commerce proxy
+to the CMS and answered WP `rest_no_route` **404** — so every grid card was
+broken. The source's `/shop/` does NOT use the cut-out at all: its grid shows
+the plain `cdn.shopify.com` photo (measured: `product-card img` =
+`…jpg?v=…&width=540`); only the hanger RAIL and the quick view use the cut-out.
+
+- **`lib/media-endpoints.ts`** (new) — `media.endpoints[]` on the profile:
+  `{ path, upstream, param? = src, hosts? = media.hosts, ttl? = 604800,
+  fallback? = true }`. `normalizeForgeMediaEndpoints` fails closed: managed
+  tier only, `/api/<segments>` path, not a forge-owned route (`/api/health`,
+  `/api/revalidate`, `/api/forms/submit`, `/api/preview`, `/api/manage/*`), not
+  a declared feed path, https upstream (loopback only via
+  `NVOOS_FORGE_ALLOW_LOOPBACK`), bare hostnames, ttl 60 s–30 d.
+  `renderMediaEndpointTs` emits `src/pages/<path>.ts`: the route validates
+  `src` against the https + host allowlist (loopback http for fixtures),
+  forwards it to the upstream transform, requires `image/*` (an HTML holding
+  page is rejected), keeps an in-process LRU (96 entries) for the ttl and
+  answers `public, max-age=<ttl>, s-maxage=<ttl×30>, stale-while-revalidate=86400`.
+  **Fail-soft:** when the transform fails (rate limit, 5xx, timeout, HTML) it
+  serves the ORIGINAL photo (a 10-minute cache) so an image never 404s because
+  the cut-out service is busy; `x-media-endpoint: transform|fallback` marks it.
+- `lib/scaffold.ts` writes the route on the managed tier, includes it in
+  `nvoos.generated.json`, and records `{path, hosts, ttl}` in `nvoos.json`
+  (the upstream stays out of the public manifest).
+- `sites/nugl.json`: `media.endpoints = [{ path: "/api/v1/shop/cutout",
+  upstream: "https://nugl.com/api/v1/shop/cutout", hosts: ["cdn.shopify.com"] }]`.
+- `lib/wp-loader.ts`: **`unwrapCutoutUrl()`** — `images[0]` is the plain photo
+  (`src` inside the transform) so the `/shop/` GRID matches the source, while
+  `front` keeps the cut-out for the hanger rail + quick view.
+- `ShopRail.astro`: the rail now carries EVERY product (source: 135 — 87 PNGs
+  + 48 flat-photo cut-outs) using `front ?? image`, with `is-cutout` for both
+  PNGs and cut-out URLs (the PNG-only filter is gone — it existed because the
+  cut-out path 404'd).
+- `scripts/wp-fixture-server.mjs`: `/cutout` fixture (`WP_FIXTURE_MEDIA_ENDPOINT`
+  `on`/`html`/`off`), used by the extended feed e2e test.
+- Verified live against the real upstream on a local scaffold: 200 `image/png`
+  127,721 B, `cache-control: public, max-age=604800, s-maxage=18144000,
+  stale-while-revalidate=86400`, `x-media-endpoint: transform`; an off-list
+  `src` answers 400.
+
+### 2. Section wire cards — the unsized `source-link` svg and the hidden thumb
+
+Live `/section/<slug>/` cards were ~650px tall with a 420px black diagonal
+block: `.section-wire-page .source-link svg` had NO size rule (only the home
+band's `.live-section` scope did), so the 24×24 icon stretched to the column
+width. `.section-wire-page .feed-card__media { display: none }` also hid the
+has-img card's photo (the source shows a 16:9 thumb). And the section band KIND
+was wrong: the section page ran the home wire's six-item mixed window instead
+of the source's section chunking.
+
+| Property | Source (measured) | Fixed |
+|---|---|---|
+| source-link | flex, gap 7, 12px, `rgb(85,90,80)`, svg 13×13 | flex + gap 7 + 0.75rem + svg 13px (stroke 1.7) |
+| card thumb | `.wire-thumb` 420×236 (16:9), bg `#f0f2ec`, margin 2/14 | `feed-card__media` block, 16/9, bg, margin 2 0 14; image cover |
+| section bands | wellness `text[3] img[1] text[2]`, business `text[3] text[1] img[2]`, grow `text[2] text[3] text[1]`, recipes `img[3] img[3]` | `composeSectionBands()` (chunk by cols, lead first, kind per chunk) + `FeedIsland` inline mirror |
+
+The home wire band keeps its six-item mixed window (`Sa()`), unchanged.
+`tests/feed-band-model.test.ts` now pins the four measured section shapes; the
+`composeFeed` lead path routes through the section chunking.
+Also fixed a latent control-character bug in `FeedIsland.astro`: the dose-link
+regex carried two `\x08` bytes for `\b` (`/oils?\b|gumm…/`).
+
+### 3. The rail foot — a grid, a travelling thumb, the blurb, the arrow
+
+Live `.rail-foot` was a shrink-wrapped flex row (472px wide, centred): the
+progress track collapsed to 0px, the CTA printed the garment TYPE ("Tees")
+instead of the product blurb, the link had no arrow and the progress fill was a
+width bar (`1%`). The source (measured): `display:grid; grid-template-columns:
+560px 140px 560px; gap:30px; align-items:end`; focus = name (20px) over price
+(14px, `margin-top:5px`); progress = 140×2 track `#cfd3c8` with a 25%-wide
+thumb that TRAVELS `translateX(0 → 300%)` (`300 × index / (n − 1)` — 6.716% at
+index 3 of 135 on the source); CTA `max-width:330px; justify-self:end;
+text-align:right` = blurb (13px) over the underlined link (12px, arrow 16px).
+
+- CSS: the whole `.rail-foot*` block rewritten to those values.
+- `ShopRail.astro`: `data-product-copy` + the SSR copy use `blurb ?? type`;
+  `rail-shop-link` gains the arrow svg; the script sets
+  `progress.style.transform = translateX(ratio × 300%)`.
+
+Local scaffold measurements after the fix: grid `560px 140px 560px`, gap 30,
+end, 1320 measure, margin 60; focus 20px/14px; thumb 35px; CTA 330px.
+
+### 4. The newsletter band is boxed — and the digest links were `#`
+
+`.newsletter-band` rendered full-bleed (1440px) on the home page. The source's
+is `<section class="newsletter wrap">`: 1320 measure, 60px auto margins, 44px
+inner padding, 619/563 columns at a 50px gap. Fixed in `global.css` (base
+`max-width: var(--forge-measure)` + `margin-inline: auto`; the section-page
+override no longer zeroes the band's inline padding). Local measurements now
+equal the source to the pixel: 1320, columns 619.141 / 562.859, gap 50,
+padding 44, margin 60.
+
+The digest items linked to `#` even after hydration: the wire feed's article
+link rides on **`publisher_url`** (the design's wire shape has no
+`source_url`/`url`), which the digest script did not read.
+`NewsletterBand.astro` now falls back `source_url || url || publisher_url`.
+
+### Verification
+
+- `npm run typecheck` clean.
+- Non-e2e suite: 216 files / 3,232 tests pass (incl. new
+  `tests/media-endpoints.test.ts` 17 tests and `tests/media-endpoint-behaviour.test.ts`
+  6 tests — executed route: transform 200, off-list 400, 404/HTML fallback,
+  502, fallback:false; `wp-loader` gains `unwrapCutoutUrl`; feed-band-model
+  gains the measured section shapes).
+- `forge-e2e` live-feed test extended with the media endpoint: route emitted at
+  `src/pages/api/v1/cutout.ts`, `astro check` 0 errors, the route answers 200
+  `image/png` with the long cache + `x-media-endpoint: transform`, 400 off-list.
+- Full `forge.mjs sites/nugl.json` scaffold → `astro check` 0 errors → build →
+  local server: `/api/v1/shop/cutout` 200 image/png (127,721 B) from the real
+  nugl.com transform; `/shop/` renders 24 plain `cdn.shopify.com` photos (0
+  cutout refs); home rail has 135 items (136 `is-cutout`, 48 `is-flat`) and the
+  new foot; `/section/wellness/` bands = `text[3] img[1] text[2]`, source-link
+  svg 13×13; newsletter band = 1320/60/44 boxed; digest links resolve to the
+  publishers after hydration.
+
+---
+
 ## 9. Status — where the parity plan stands (2026-12-26, after §8.44)
 
 **Live contract (source nugl.com vs built nodejs-1695560-6832307): 0 fails.**

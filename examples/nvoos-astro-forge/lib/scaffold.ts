@@ -47,6 +47,7 @@ import { resolveManageBundle, type ManageBundle } from './manage-bundle.ts';
 import { normalizeSiteMcp, siteMcpEnvNotes } from './site-mcp-config.ts';
 import { normalizeForgeFeeds } from './feeds.ts';
 import { renderFeedRouteTs, renderFeedPageRoute } from './feeds-runtime.ts';
+import { mediaEndpointRouteFile, normalizeForgeMediaEndpoints, renderMediaEndpointTs } from './media-endpoints.ts';
 import { canonicalFontFamily } from '../templates/blog/src/lib/fonts.ts';
 import { providerFonts } from '../templates/blog/src/lib/font-providers.ts';
 import { renderSiteMcpBuildIntegration, renderSiteMcpBuildLib, renderSiteMcpBuildScript } from './site-mcp-runtime.ts';
@@ -901,7 +902,7 @@ function collectionRestBase( collection: WpCollection ): string {
  * rewrites `src/lib/managed.generated.ts` late in the sequence, and a
  * manifest hashed before that reports a phantom drift on every managed site.
  */
-async function writeGeneratedManifest( targetDir: string, feedNames: string[] = [] ): Promise< void > {
+async function writeGeneratedManifest( targetDir: string, feedNames: string[] = [], mediaEndpointFiles: string[] = [] ): Promise< void > {
 	const generatedFiles = [
 		'src/styles/global.css',
 		'src/lib/design.generated.ts',
@@ -931,6 +932,8 @@ async function writeGeneratedManifest( targetDir: string, feedNames: string[] = 
 		'gate.generated.json',
 		// Proposal 223 — one generated route per live feed (only when declared).
 		...( feedNames.length > 0 ? feedNames.map( ( name ) => `src/pages/api/feed/${ name }.ts` ) : [] ),
+		// Proposal 229 §8.45 — one generated route per declared media endpoint.
+		...( mediaEndpointFiles.length > 0 ? mediaEndpointFiles : [] ),
 	];
 	const files: Record<string, string> = {};
 	for ( const file of generatedFiles ) {
@@ -5389,6 +5392,13 @@ async function scaffoldProject(
 	const feeds = normalizeForgeFeeds( profile, managed, {
 		allowLoopback: process.env.NVOOS_FORGE_ALLOW_LOOPBACK === '1',
 	} );
+	// Proposal 229 §8.45 — same-origin media endpoints (the design's own image
+	// transform paths, e.g. /api/v1/shop/cutout). Validated before any write for
+	// the same reason as feeds: an unchecked path/upstream would become an open
+	// image proxy, and a static tier has no process to answer one.
+	const mediaEndpoints = normalizeForgeMediaEndpoints( profile, managed, {
+		allowLoopback: process.env.NVOOS_FORGE_ALLOW_LOOPBACK === '1',
+	} );
 	const commerceSupport = profile.commerce?.supportUrl;
 	if ( commerceSupport !== undefined && ( ! commerceSupport.startsWith( '/' ) || commerceSupport.startsWith( '//' ) ) ) {
 		throw new Error( 'commerce.supportUrl must be a site-relative path starting with "/" (e.g. /contact/).' );
@@ -6237,6 +6247,14 @@ async function scaffoldProject(
 				}
 			}
 		}
+		// Proposal 229 §8.45 — one runtime route per declared media endpoint. The
+		// design's own BFF path (e.g. /api/v1/shop/cutout) would otherwise fall
+		// through the /api/* commerce proxy to the CMS and answer rest_no_route.
+		for ( const endpoint of mediaEndpoints ) {
+			const routeFile = path.join( targetDir, ...mediaEndpointRouteFile( endpoint ).split( '/' ) );
+			await mkdir( path.dirname( routeFile ), { recursive: true } );
+			await writeFile( routeFile, renderMediaEndpointTs( endpoint ), 'utf8' );
+		}
 		// Proposal 223 — the committed snapshot (a `<feed>.json` per snapshot feed)
 		// becomes the route's zero-state at `src/content/<name>.snapshot.json`.
 		// The build never fetches the upstream; the operator commits the copy.
@@ -6381,7 +6399,11 @@ async function scaffoldProject(
 	//     scripts/check-generated.mjs re-hashes on `npm run check` and fails on
 	//     hand-edits or stale scaffolds.
 	try {
-		await writeGeneratedManifest(targetDir, feeds.map( ( feed ) => feed.name ));
+		await writeGeneratedManifest(
+			targetDir,
+			feeds.map( ( feed ) => feed.name ),
+			mediaEndpoints.map( ( endpoint ) => mediaEndpointRouteFile( endpoint ) )
+		);
 	} catch {
 		// No design module in the template — nothing to manifest.
 	}
@@ -6504,6 +6526,18 @@ async function scaffoldProject(
 									feedHosts: Array.from(
 										new Set( feeds.flatMap( ( feed ) => feed.imageHosts ?? [] ) )
 									),
+							  }
+							: {} ),
+						// Proposal 229 §8.45 — the declared same-origin media endpoints
+						// (path + source hosts only; the upstream URL stays out of the
+						// public manifest, the generated route holds it).
+						...( mediaEndpoints.length > 0
+							? {
+									endpoints: mediaEndpoints.map( ( endpoint ) => ( {
+										path: endpoint.path,
+										hosts: endpoint.hosts,
+										ttl: endpoint.ttl,
+									} ) ),
 							  }
 							: {} ),
 					},

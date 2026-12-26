@@ -225,7 +225,7 @@ const Wrapper = tag;
 					// server-side doseHref builds).
 					const dose = doseLink && item.title
 						? (() => {
-							const oil = /oils?|gumm|tincture|coconut|olive|mct/i.test(item.title) && !/butter/i.test(item.title);
+							const oil = /\boils?\b|gumm|tincture|coconut|olive|mct/i.test(item.title) && !/butter/i.test(item.title);
 							const q = new URLSearchParams({ tab: 'thc', ft: oil ? 'oil' : 'butter', fat: '1', fatu: 'cup', from: String(item.title).slice(0, 140), fromUrl: String(item.url || item.source_url || item.publisher_url || '') });
 							return `<a class="dose-link" data-testid="recipe-dose-link" href="/tools/edible-dosage-calculator?${esc(q.toString())}">Check the dose →</a>`;
 						})()
@@ -288,17 +288,30 @@ const Wrapper = tag;
 						}
 						return bands;
 					};
-					// Section mode: a lead band of `leadCount` items (one per column) +
-					// `Sa()` for the rest (the design's `pi()`).
+					// Section mode (`pi`): the design chunks the list by the column
+					// count — the first `leadCount` items are the lead — and each chunk
+					// is ONE band whose kind comes from its own contents (`img` / `text`
+					// / `mixed`), one card per column. NOT the home wire's six-item mixed
+					// window: measured on the source (2026-12-26), wellness is
+					// text[3] img[1] text[2], business text[3] text[1] img[2], grow
+					// text[2] text[3] text[1], recipes img[3] img[3].
 					let bands;
-					if (inSection && leadCount > 0) {
-						const lead = cards.slice(0, leadCount);
-						const leadImg = lead.filter(hasImg).length;
-						const leadKind = leadImg ? (leadImg === lead.length ? 'img' : 'mixed') : 'text';
-						bands = [
-							{ kind: leadKind, cols: lead.map((c) => [c]) },
-							...toBands(cards.slice(leadCount)),
-						];
+					if (inSection && cols > 1) {
+						const chunk = (list) => {
+							const out = [];
+							for (let i = 0; i < list.length; i += cols) out.push(list.slice(i, i + cols));
+							return out;
+						};
+						const kindOf = (group) => {
+							const imgs = group.filter(hasImg).length;
+							return imgs === 0 ? 'text' : imgs === group.length ? 'img' : 'mixed';
+						};
+						const groups = leadCount > 0
+							? [...chunk(cards.slice(0, leadCount)), ...chunk(cards.slice(leadCount))]
+							: chunk(cards);
+						bands = groups.map((group) => ({ kind: kindOf(group), cols: group.map((c) => [c]) }));
+					} else if (inSection) {
+						bands = [{ kind: 'flat', cols: cards.map((c) => [c]) }];
 					} else {
 						bands = toBands(cards);
 					}

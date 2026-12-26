@@ -20,6 +20,7 @@ import {
 	extractPayloadRaw,
 	extractRaw,
 	railQuickViewFields,
+	unwrapCutoutUrl,
 	localEntryId,
 	payloadRestBase,
 	shopifyProductRow,
@@ -1333,5 +1334,28 @@ describe( 'railQuickViewFields — the rail endpoint quick-view data (Proposal 2
 	it( 'returns an empty object for the lean products feed', () => {
 		const out = railQuickViewFields( { title: 'Tee', price_min: 45, image: 'x.jpg' } );
 		expect( out ).toEqual( {} );
+	} );
+} );
+
+describe( 'unwrapCutoutUrl — the shop grid shows the plain photo (Proposal 229 §8.45)', () => {
+	const shopify = 'https://cdn.shopify.com/s/files/1/0279/9088/4446/files/tee-white-front.jpg?v=1798292826';
+
+	it( 'unwraps the design cut-out transform back to its source photo', () => {
+		const wrapped = `/api/v1/shop/cutout?src=${ encodeURIComponent( shopify ) }`;
+		expect( unwrapCutoutUrl( wrapped ) ).toBe( shopify );
+		// an absolute transform URL on the design host unwraps too
+		expect( unwrapCutoutUrl( `https://nugl.com/api/v1/shop/cutout?src=${ encodeURIComponent( shopify ) }` ) ).toBe( shopify );
+	} );
+
+	it( 'leaves a plain CDN photo, an upload and a non-URL untouched', () => {
+		expect( unwrapCutoutUrl( shopify ) ).toBe( shopify );
+		expect( unwrapCutoutUrl( 'https://cms.example.com/wp-content/uploads/a.png' ) ).toBe( 'https://cms.example.com/wp-content/uploads/a.png' );
+		expect( unwrapCutoutUrl( '/wp-content/uploads/a.png' ) ).toBe( '/wp-content/uploads/a.png' );
+		expect( unwrapCutoutUrl( '' ) ).toBe( '' );
+	} );
+
+	it( 'passes through a cut-out URL whose src is not an http(s) URL', () => {
+		const wrapped = `/api/v1/shop/cutout?src=${ encodeURIComponent( 'javascript:alert(1)' ) }`;
+		expect( unwrapCutoutUrl( wrapped ) ).toBe( wrapped );
 	} );
 } );

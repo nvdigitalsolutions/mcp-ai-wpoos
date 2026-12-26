@@ -1518,7 +1518,12 @@ async function loadProductsApiEntries(
 			categories: tags,
 			// `extractRaw` reads wc/v3-shaped images (`{ src }` objects) — pass the
 			// feed's URL in that shape so the product card gets its image.
-			images: (item.image ? [item.image] : item.front ? [item.front] : item.images ?? []).map((src) => ({ src })),
+			// A FLAT product photo rides through the design's cut-out transform
+			// (`/api/v1/shop/cutout?src=<shopify photo>`); the /shop/ GRID shows the
+			// plain photo (as the design does), while `front` keeps the cut-out for
+			// the hanger rail + quick view. Without unwrapping, every grid card
+			// requested the cut-out path — a 404 on a forged site (2026-12-26).
+			images: (item.image ? [item.image] : item.front ? [unwrapCutoutUrl(item.front)] : item.images ?? []).map((src) => ({ src })),
 			vendor: item.vendor,
 			collection: item.collection,
 		};
@@ -1626,6 +1631,35 @@ interface ProductsApiItem {
 		compare_at_price?: number | null;
 	}>;
 	blurb?: string;
+}
+
+/**
+ * Unwrap the design's image-transform URL back to its source photo.
+ *
+ * The rail endpoint hands FLAT product photos to the design's cut-out service
+ * (`/api/v1/shop/cutout?src=<encoded shopify URL>`). The design's `/shop/` GRID
+ * shows the plain photo; the hanger rail and the quick view use the cut-out.
+ * Keeping the transform URL in `images[0]` made every grid card request the
+ * cut-out path, which has no route on a forged site (404 rest_no_route — the
+ * 2026-12-26 /shop/ report). A URL that is not a cut-out transform (a plain
+ * CDN photo, a WooCommerce upload) comes back untouched.
+ */
+export function unwrapCutoutUrl( url: string ): string {
+	if ( ! url ) {
+		return url;
+	}
+	try {
+		const parsed = new URL( url, 'https://placeholder.invalid' );
+		if ( /\/cutout$/i.test( parsed.pathname ) ) {
+			const src = parsed.searchParams.get( 'src' );
+			if ( src && /^https?:\/\//i.test( src ) ) {
+				return src;
+			}
+		}
+	} catch {
+		// Not a URL — pass through.
+	}
+	return url;
 }
 
 /**
