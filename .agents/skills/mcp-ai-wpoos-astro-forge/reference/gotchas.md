@@ -1305,3 +1305,16 @@ is ONLY on `nugl.com/api/v1/shop/rail` — the `/api/v1/products` feed is lean
 loader reads both shapes and carries `railQuickViewFields(item)` through
 (tests/wp-loader.test.ts). The buy-now link is `<store>/cart/<variant_id>:1`
 (the source's `pn()`); the add-to-cart writes `localStorage['nvoos-storefront-cart-v1']`.
+
+## Baselines are ephemeral — seed them from `sites/<name>.verify/`; and use a BUILD pixel baseline for a rebuild (2026-12-26)
+
+`verify-next` warns "no baseline" on text + pixel. Text: `analyze --no-cms --design
+--text --write …` into a COPY, lift only `text` (the merge drops `design.chrome.*`
+and `bandParity`). Pixel: do NOT ship a source seam for a rebuilt site — with a
+source seam `pixel parity` resolves to a BLOCKING gate and fails forever (React
+vs Astro is never pixel-identical). Set `verify.pixel.baseline: "build"` and
+record a build baseline (`verify --pixel --pixel-baseline`), then commit the PNGs
+to `sites/<name>.verify/` — `verify-artifacts/` is gitignored and CI's target is
+ephemeral, so the scaffold now copies `sites/<name>.verify/*.png` (pixelSeamDir,
+`--pixel-seam`) into `<target>/verify-artifacts/` (unconditional — after the
+assets copy, NOT inside `if (managed)`). `tests/pixel-seam.test.ts` pins it.
