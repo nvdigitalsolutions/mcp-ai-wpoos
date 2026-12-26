@@ -683,6 +683,9 @@
   "tokens": {
     "muted": "#4b5146",
     "line-strong": "#6c7168",
+    "accent-hover": "#b6ff0d",
+    "cta": "#c2ff36",
+    "cta-ink": "#111111",
     "measure": "82.5rem",
     "scale-h1": "3.25rem",
     "scale-h2": "2.5rem",
