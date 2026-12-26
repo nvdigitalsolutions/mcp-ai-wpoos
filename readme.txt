@@ -15,7 +15,7 @@ AI Assistant framework with 19 AI providers (OpenAI, Gemini, Anthropic, DeepSeek
 
 This WordPress.org submission contains **only the base plugin** — every file in this ZIP lives outside the `addons/` directory of the upstream GitHub repository. The following addons are developed in the same repository but are **NOT** part of this submission and are distributed only via GitHub Releases (`-full.zip` artifact) or via separate sales channels:
 
-* `addons/pro` — NV oOS Pro (PHP 8.1+ extension; sold separately)
+* `addons/pro` — NV oOS Pro (PHP 8.2+ extension; sold separately)
 * `addons/embedded` — Embedded device runtime
 * `addons/fantasy-football` — Fantasy Sports tooling
 * `addons/algorave`, `addons/canvas`, `addons/cornerstone3d`, `addons/graphify` — domain-specific add-ons
@@ -36,7 +36,7 @@ The plugin works standalone with vanilla WordPress and can be extended with opti
 
 **Base Plugin (PHP 8.1+):** Works out of the box on any PHP 8.1+ installation. Includes all tools shipped in `includes/tools/` — currently 300+ tools covering content management, media generation, research, site operations, analytics, MCP server, and more. Tools that integrate with optional third-party plugins (WooCommerce, JetEngine, Elementor, etc.) are also included and activate automatically when those plugins are detected; no Pro addon is required to use them. **All base plugin features are fully available without any license key or paid upgrade.**
 
-**Pro Addon (PHP 8.1+):** A completely separate plugin that **adds brand-new tools** not present in the base plugin. It is a genuine extension — not an upgrade that unlocks hidden base-plugin capabilities. Pro-only tools share the same PHP 8.1+ baseline (enums, readonly properties, named arguments, fibers) and include entirely new toolsets: advanced multi-agent orchestration, autonomous research pipelines, project management, vault/secret management, real-time collaboration, Shopify catalog, medical imaging, CRM integrations, and more. Installing the Pro addon does not change how any existing base plugin tool works.
+**Pro Addon (PHP 8.2+):** A completely separate plugin that **adds brand-new tools** not present in the base plugin. It is a genuine extension — not an upgrade that unlocks hidden base-plugin capabilities. Pro-only tools share the same PHP 8.2+ baseline (enums, readonly properties, named arguments, fibers) and include entirely new toolsets: advanced multi-agent orchestration, autonomous research pipelines, project management, vault/secret management, real-time collaboration, Shopify catalog, medical imaging, CRM integrations, and more. Installing the Pro addon does not change how any existing base plugin tool works.
 
 **How they relate:** The base plugin is complete and fully functional on its own. The Pro addon sits alongside it to add more tools — the same way a second plugin would. No tool in `includes/tools/` is hidden, locked, or limited without the Pro addon.
 

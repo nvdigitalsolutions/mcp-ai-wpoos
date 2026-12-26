@@ -23,8 +23,8 @@ NV oOS is a **WordPress plugin** providing an AI Assistant framework with ~1,730
 
 | Distribution | Minimum PHP | Location |
 |-------------|-------------|----------|
-| **Base plugin** (`includes/`, root `*.php`) | **PHP 8.1+** | WordPress.org compatible; single floor shared with Pro |
-| **Pro addon** (`addons/pro/`) | **PHP 8.1+** | Enums, fibers, readonly, named args OK |
+| **Base plugin** (`includes/`, root `*.php`) | **PHP 8.1+** | WordPress.org compatible; Pro addon requires 8.2 |
+| **Pro addon** (`addons/pro/`) | **PHP 8.2+** | Enums, fibers, readonly, named args OK |
 
 **Base plugin:** No enums, no `readonly`, no union types, no named arguments, no match expressions.
 
