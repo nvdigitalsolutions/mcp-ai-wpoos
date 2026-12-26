@@ -4,6 +4,16 @@ Split out of `SKILL.md` (2026-11-11) to keep that file under Zed's ~100 KB
 skill-load limit. Every entry here is a real defect that shipped once; the
 short digest of the highest-traffic ones stays in `SKILL.md`.
 
+- **The editor step is advisory — it never applies an edit (Proposal 230 §14).**
+  `lib/parity-editor.ts` `proposeEdits` derives `selector/property/current/suggested`
+  from the finding and `suggested` is only ever the measured SOURCE value (or the
+  measured value for an off-scale warn) — it never invents a value. `refineWithModel`
+  is the optional local-model rationale (`temperature: 0`, JSON only, `undefined`
+  on any failure). The rule stays: the math gate (`checkParity` + SSIM) is the
+  verdict; the editor only names the next edit. Wired in `runParityLoopCommand`
+  `onTriage` → `parity-edits-pass-N.json` + an `## Edits (advisory)` block +
+  `next edit: …` in the summary. `--llm` covers triage AND edits (one flag).
+
 - **Directory/content-layer hardening (2026-12-11)** — numeric WP category IDs,
   root `/<slug>/` collisions, relation meta, place featured/timezone/rating,
   `dist`-cleared media, chrome/fonts/breadcrumbs, dialog centering:

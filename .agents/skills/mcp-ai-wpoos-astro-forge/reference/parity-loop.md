@@ -78,6 +78,32 @@ Deterministic and ADVISORY — the math gate stays the verdict:
   `undefined` (never throws).
 - `buildTriage(findings, model?)` → `{ findings, next?, rationale? }`.
 
+## Editor (`lib/parity-editor.ts`) — the advisory CSS-edit proposer
+
+Proposal 230 §14. The last step of the loop: turn the ranked findings into the
+SINGLE next CSS edit. It is ADVISORY — it never applies the edit and never
+votes pass/fail; the math gate re-measures after a human applies one.
+
+- `proposeEdits(findings)` → `EditSuggestion[]`:
+  `{ rank, finding, selector, property, current?, suggested?, reason, kind:
+  'css' | 'markup', advisory: true }`. `suggested` is ALWAYS the source's
+  measured value (or the measured value itself for an off-scale warning) — an
+  edit never invents a value. Order = `rankFindings` order.
+- `formatEdit(edit)` renders the next line:
+
+  ```
+  [1] `cover band padding` { padding-top: 32px → 0px } — decrease from 32px to 0px (Δ32px).
+  [2] render `.newsletter-band` (marked display) — `.newsletter-band` is absent from the built page.
+  ```
+- `refineWithModel(edits, model, timeoutMs)` — POSTs
+  `/v1/chat/completions` at `temperature: 0`, asks for `{"rationale":"…"}`,
+  and returns `undefined` on ANY failure (never throws, same shape as
+  `triageWithModel`).
+- `buildEditorProposal(findings, model?)` → `{ findings, edits, next?, rationale? }`.
+- `forge review --loop` writes `parity-edits-pass-N.json`, appends
+  `## Edits (advisory)` to `parity-pass-N.md`, and prints `next edit: …`.
+  `--llm` opts into the model rationale for BOTH triage and edits.
+
 ## The class-set diff (`lib/class-set-diff.ts`, Proposal 230 §11)
 
 `forge review --class-diff [--source <url>]` diffs the class tokens the SOURCE
