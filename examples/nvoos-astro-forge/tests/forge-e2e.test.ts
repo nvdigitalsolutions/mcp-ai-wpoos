@@ -2028,6 +2028,9 @@ describe( 'forge e2e — designed home (Proposal 226 §1.2)', () => {
 			expect( homeHtml ).toContain( 'The world, in motion.' );
 			// Proposal 229 §8.43 — the wire band ships a view switcher (the selection variant).
 			expect( homeHtml ).toContain( 'data-wire-view-switch' );
+			// Proposal 229 §8.44 — the shop rail's product quick-view popup markup.
+			expect( homeHtml ).toContain( 'quick-view-dialog' );
+			expect( homeHtml ).toContain( 'data-quick-view-add' );
 			expect( homeHtml ).toContain( 'data-wire-view="latest"' );
 			expect( homeHtml ).toContain( 'From the NUGL Archive' );
 			// The archive band links posts at the flat URL, never the default shape.

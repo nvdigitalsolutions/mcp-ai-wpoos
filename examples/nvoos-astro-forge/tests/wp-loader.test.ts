@@ -19,6 +19,7 @@ import {
 	createWpLoader,
 	extractPayloadRaw,
 	extractRaw,
+	railQuickViewFields,
 	localEntryId,
 	payloadRestBase,
 	shopifyProductRow,
@@ -1305,5 +1306,32 @@ describe( 'extractRaw — press / sponsored / medical-note derivations (Proposal
 		expect( raw.isPressRelease ).toBeUndefined();
 		expect( raw.isSponsored ).toBeUndefined();
 		expect( raw.tags ).toBeUndefined();
+	} );
+} );
+
+describe( 'railQuickViewFields — the rail endpoint quick-view data (Proposal 229 §8.44)', () => {
+	it( 'maps variants/colors/sizes/front/back/compare/blurb', () => {
+		const out = railQuickViewFields( {
+			title: 'Tee',
+			compare_at_price: 55,
+			front: 'f.png',
+			back: 'b.png',
+			colors: [ { name: 'Black', front: 'f.png', back: 'b.png' } ],
+			sizes: [ 'S', 'M' ],
+			variants: [ { id: 1, color: 'Black', size: 'S', available: true, price: 45 } ],
+			blurb: 'Soft tee.',
+		} );
+		expect( out.compareAtPrice ).toBe( '55.00' );
+		expect( out.front ).toBe( 'f.png' );
+		expect( out.back ).toBe( 'b.png' );
+		expect( out.colors ).toHaveLength( 1 );
+		expect( out.sizes ).toEqual( [ 'S', 'M' ] );
+		expect( out.variants ).toHaveLength( 1 );
+		expect( out.blurb ).toBe( 'Soft tee.' );
+	} );
+
+	it( 'returns an empty object for the lean products feed', () => {
+		const out = railQuickViewFields( { title: 'Tee', price_min: 45, image: 'x.jpg' } );
+		expect( out ).toEqual( {} );
 	} );
 } );

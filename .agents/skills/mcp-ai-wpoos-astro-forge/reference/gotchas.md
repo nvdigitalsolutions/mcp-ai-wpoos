@@ -1294,3 +1294,14 @@ calls the island's `__feedVariant(sel)` (re-selects from `__feedRaw`, re-renders
 republishes `__feedAll`). Default from `home.wire.selection` (optional; NUGL home
 = interleaved). `FeedIsland` now decouples selection from `wireMix`:
 `selection = wireMix ? 'interleaved' : 'latest'`.
+
+## The Shopify product POPUP is the rail endpoint's data, not `/api/v1/products` (2026-12-26)
+
+The rail item opens a full quick-view dialog (`.quick-view-dialog` + `.qv`):
+stage with prev/next + garment front/back, colour/size radiogroups, add-to-cart,
+buy-now permalink. Its data (variants/colors/sizes/front/back/compare_at_price)
+is ONLY on `nugl.com/api/v1/shop/rail` — the `/api/v1/products` feed is lean
+(price_min/image). Point the `products` collection at the rail endpoint; the
+loader reads both shapes and carries `railQuickViewFields(item)` through
+(tests/wp-loader.test.ts). The buy-now link is `<store>/cart/<variant_id>:1`
+(the source's `pn()`); the add-to-cart writes `localStorage['nvoos-storefront-cart-v1']`.
