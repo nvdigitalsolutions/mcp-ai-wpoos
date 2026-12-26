@@ -33,6 +33,13 @@ interface Product {
 	isNew?: boolean;
 	/** The product's collection label (e.g. Kaya); the Collection facet reads this. */
 	collection?: string;
+	/** Proposal 229 §8.44 — the quick-view popup's variant data. */
+	front?: string;
+	back?: string;
+	colors?: Array<{ name: string; front?: string; back?: string }>;
+	sizes?: string[];
+	variants?: Array<{ id: number; color?: string | null; size?: string | null; available?: boolean; price?: number | null; compare_at_price?: number | null }>;
+	blurb?: string;
 }
 
 interface Props {
@@ -49,6 +56,31 @@ const {
 	eyebrow = 'The NUGL store',
 	storeOrigin = '',
 } = Astro.props;
+
+/** Proposal 229 §8.44 — the quick-view payload the dialog renders (the source's `dr` shape). */
+const qvPayload = ( product: Product, index: number ) => ( {
+	index,
+	title: product.title ?? '',
+	vendor: product.vendor ?? '',
+	price: product.price ?? '',
+	compare: product.comparePrice ?? '',
+	url: product.shopUrl ?? product.href ?? '',
+	front: product.front ?? product.image ?? '',
+	back: product.back ?? '',
+	collection: product.collection ?? '',
+	type: product.type ?? '',
+	colors: ( product.colors ?? [] ).map( ( c ) => ( { name: c.name, front: c.front ?? '', back: c.back ?? '' } ) ),
+	sizes: product.sizes ?? [],
+	variants: ( product.variants ?? [] ).map( ( v ) => ( {
+		id: v.id,
+		color: v.color ?? null,
+		size: v.size ?? null,
+		available: v.available !== false,
+		price: v.price ?? null,
+		compare: v.compare_at_price ?? null,
+	} ) ),
+	blurb: product.blurb ?? '',
+} );
 
 // The hanger illusion needs a CUT-OUT product photo (a transparent PNG). The
 // design's rail is the transparent-PNG collection only: a JPG with a white
@@ -110,7 +142,7 @@ const itemLabel = (product: Product): string => {
 	</div>
 
 	{railProducts.length > 0 ? (
-		<div class="shop-rail" data-testid="shop-rail" data-shop-rail>
+		<div class="shop-rail" data-testid="shop-rail" data-shop-rail data-cart-base={storeOrigin ? storeOrigin.replace(/\/$/, '') + '/cart/' : 'https://shop.nugl.com/cart/'}>
 			<div class="wrap rail-filters" data-testid="shop-rail-filters">
 					<button class="rail-chip new-chip" type="button" aria-pressed="false" data-rail-new>
 						New<span class="rail-chip-count">{railProducts.filter((product) => product.isNew).length}</span>
@@ -196,6 +228,11 @@ const itemLabel = (product: Product): string => {
 									data-product-image={product.image ?? ''}
 									data-product-href={href}
 									data-product-copy={product.type ?? ''}
+									data-product-vendor={product.vendor ?? ''}
+									data-product-compare={product.comparePrice ?? ''}
+									data-product-front={product.front ?? product.image ?? ''}
+									data-product-back={product.back ?? ''}
+									data-product-qv={JSON.stringify(qvPayload(product, index))}
 									data-search={search}
 									data-rail-new-item={product.isNew ? '1' : undefined}
 									style={`animation-delay:${index * 50}ms`}
@@ -265,16 +302,37 @@ const itemLabel = (product: Product): string => {
 		)}
 </section>
 
-<dialog class="quick-view" data-rail-quick-view aria-label="Product quick view">
-	<div class="quick-view__inner">
-		<button class="quick-view__close" type="button" aria-label="Close quick view" data-quick-view-close>×</button>
-		<img class="quick-view__image" src="" alt="" data-quick-view-image />
-		<div class="quick-view__copy">
-			<h3 class="quick-view__title" data-quick-view-title></h3>
-			<p class="quick-view__price" data-quick-view-price></p>
-			<a class="lime-button quick-view__link" href="/shop/" data-quick-view-link target="_blank" rel="noopener">
-				View on the store
-			</a>
+<dialog class="quick-view-dialog" data-rail-quick-view aria-labelledby="quick-view-title" data-testid="quick-view">
+	<div class="dialog-top">
+		<h2 id="quick-view-title">Quick view</h2>
+		<button class="icon-button" type="button" aria-label="Close dialog" data-quick-view-close>
+			<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+		</button>
+	</div>
+	<div class="qv" data-testid="quick-view-body">
+		<div class="qv-stage">
+			<button class="qv-nav prev" type="button" aria-label="Previous item" data-quick-view-prev><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 5-7 7 7 7"></path></svg></button>
+			<div class="qv-garment side-front" data-quick-view-stage>
+				<div class="garment is-cutout" data-quick-view-garment>
+					<span class="garment-wire" aria-hidden="true"></span>
+					<img data-quick-view-image src="" alt="" loading="lazy" decoding="async" draggable="false" />
+				</div>
+			</div>
+			<button class="qv-nav next" type="button" aria-label="Next item" data-quick-view-next><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 5 7 7-7 7"></path></svg></button>
+		</div>
+		<div class="qv-info">
+			<span class="qv-count" data-quick-view-count></span>
+			<span class="qv-vendor" data-quick-view-vendor></span>
+			<h3 data-quick-view-title></h3>
+			<span class="qv-price" data-quick-view-price></span>
+			<div class="qv-sides" role="tablist" aria-label="Garment view" data-quick-view-sides></div>
+			<div class="qv-group" role="radiogroup" aria-label="Colour" data-quick-view-colors hidden></div>
+			<div class="qv-group" role="radiogroup" aria-label="Size" data-quick-view-sizes hidden></div>
+			<button class="qv-add" type="button" data-quick-view-add>Add to cart</button>
+			<a class="qv-buy" href="#" target="_blank" rel="noopener noreferrer" data-quick-view-buy>Buy now on shop.nugl.com</a>
+			<button class="qv-bag-link" type="button" data-quick-view-bag>View bag</button>
+			<div class="qv-foot"><span data-quick-view-foot-title></span>
+				<a href="#" target="_blank" rel="noopener noreferrer" data-quick-view-product>View product page</a></div>
 		</div>
 	</div>
 </dialog>
@@ -423,37 +481,118 @@ const itemLabel = (product: Product): string => {
 		});
 		updateFocus();
 
-		// Quick view — one shared <dialog>, populated from the button's data attrs.
+		// Proposal 229 §8.44 — the Shopify product POPUP (quick view), rebuilt to
+		// the source's `dr` shape: a stage with prev/next + garment front/back, a
+		// size/colour radiogroup, add-to-cart, and a buy-now permalink.
 		const dialog = section?.querySelector('[data-rail-quick-view]') || document.querySelector('[data-rail-quick-view]');
-		const show = (item) => {
-			if (!dialog) return;
-			const title = item.getAttribute('data-product-title') || '';
-			const price = item.getAttribute('data-product-price') || '';
-			const image = item.getAttribute('data-product-image') || '';
-			const href = item.getAttribute('data-product-href') || '/shop/';
-			const img = dialog.querySelector('[data-quick-view-image]');
-			if (img) {
-				img.src = image;
-				img.alt = title;
-				img.hidden = !image;
-			}
-			const titleEl = dialog.querySelector('[data-quick-view-title]');
-			if (titleEl) titleEl.textContent = title;
-			const priceEl = dialog.querySelector('[data-quick-view-price]');
-			if (priceEl) priceEl.textContent = price ? `$${Number(price).toFixed(price.includes('.') ? 2 : 0)}` : '';
-			const link = dialog.querySelector('[data-quick-view-link]');
-			if (link) link.href = href;
-			dialog.showModal();
+		const CART_KEY = 'nvoos-storefront-cart-v1';
+		const railItems = [...root.querySelectorAll('.rail-item')];
+		const payloads = railItems.map((it) => { try { return JSON.parse(it.getAttribute('data-product-qv') || 'null'); } catch { return null; } });
+		const cartBase = root.getAttribute('data-cart-base') || 'https://shop.nugl.com/cart/';
+		let current = -1;
+		let side = 'front';
+		let color = null;
+		let size = null;
+		const money = (n) => (n === null || n === undefined || n === '' ? '' : '$' + Number(n).toFixed(2));
+		const pad = (n) => String(n).padStart(2, '0');
+		const escq = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+		const variantFor = (p) => (p.variants || []).find((v) => v.size === size && (!color || v.color === color)) || null;
+		const defaultSize = (p, c) => (p.variants || []).find((v) => v.available && (!c || v.color === c))?.size ?? (p.sizes || [])[0] ?? null;
+		const stageImage = (p, sd) => {
+			const c = (p.colors || []).find((x) => x.name === color);
+			const obj = c || p;
+			return sd === 'back' ? (obj.back || p.back || p.front || '') : (obj.front || p.front || '');
 		};
-		root.addEventListener('click', (event) => {
-			const item = event.target.closest('.rail-item');
-			if (item && !event.target.closest('[data-rail-collection], [data-rail-type], [data-rail-new]')) {
-				show(item);
+		const railCart = () => { try { return JSON.parse(localStorage.getItem(CART_KEY) || '[]'); } catch { return []; } };
+		const buyHref = (v) => cartBase.replace(/\/?$/, '/') + v.id + ':1';
+		const setText = (sel, text) => { const el = dialog?.querySelector(sel); if (el) el.textContent = text || ''; };
+		const paint = () => {
+			if (!dialog || current < 0) return;
+			const p = payloads[current];
+			if (!p) return;
+			const v = variantFor(p);
+			const img = dialog.querySelector('[data-quick-view-image]');
+			const src = stageImage(p, side);
+			if (img) { img.src = src; img.alt = p.title || ''; img.hidden = !src; }
+			const stage = dialog.querySelector('[data-quick-view-stage]');
+			if (stage) stage.className = 'qv-garment side-' + side;
+			setText('[data-quick-view-count]', pad(current + 1) + ' / ' + pad(payloads.length));
+			setText('[data-quick-view-vendor]', p.vendor);
+			setText('[data-quick-view-title]', p.title);
+			setText('[data-quick-view-foot-title]', p.title);
+			const priceEl = dialog.querySelector('[data-quick-view-price]');
+			if (priceEl) {
+				const now = v && v.price !== null ? v.price : p.price;
+				const was = v && v.compare !== null ? v.compare : p.compare;
+				const sale = was && Number(was) > Number(now);
+				priceEl.innerHTML = (sale ? '<em class="sale-word">Sale</em><s>' + escq(money(was)) + '</s>' : '') + escq(money(now));
 			}
+			const sides = dialog.querySelector('[data-quick-view-sides]');
+			if (sides) {
+				const hasBack = !!(p.back || (p.colors || []).some((c) => c.back));
+				sides.innerHTML = hasBack ? ['front', 'back'].map((sd) => '<button type="button" role="tab" aria-selected="' + (side === sd) + '" class="' + (side === sd ? 'on' : '') + '" data-quick-view-side="' + sd + '">' + (sd === 'front' ? 'Front' : 'Back') + '</button>').join('') : '';
+			}
+			const colorsEl = dialog.querySelector('[data-quick-view-colors]');
+			if (colorsEl) {
+				const cols = p.colors || [];
+				colorsEl.hidden = cols.length <= 1;
+				colorsEl.innerHTML = cols.length > 1 ? '<span class="qv-label">Colour · ' + escq(color || '') + '</span><div class="qv-chips">' + cols.map((c) => '<button type="button" role="radio" aria-checked="' + (c.name === color) + '" class="qv-chip ' + (c.name === color ? 'on' : '') + '" data-quick-view-color="' + escq(c.name) + '">' + escq(c.name) + '</button>').join('') + '</div>' : '';
+			}
+			const sizesEl = dialog.querySelector('[data-quick-view-sizes]');
+			if (sizesEl) {
+				const sizes = p.sizes || [];
+				sizesEl.hidden = sizes.length === 0;
+				const can = (sz) => (p.variants || []).some((vv) => vv.size === sz && vv.available && (!color || vv.color === color));
+				sizesEl.innerHTML = sizes.length ? '<span class="qv-label">Size</span><div class="qv-sizes">' + sizes.map((sz) => '<button type="button" role="radio" aria-checked="' + (sz === size) + '" class="qv-size ' + (sz === size ? 'on' : '') + '" ' + (can(sz) ? '' : 'disabled ') + 'data-quick-view-size="' + escq(sz) + '">' + escq(sz) + '</button>').join('') + '</div>' : '';
+			}
+			const addBtn = dialog.querySelector('[data-quick-view-add]');
+			if (addBtn) { addBtn.disabled = !v; addBtn.textContent = v ? 'Add to cart' : 'Sold out'; }
+			const buy = dialog.querySelector('[data-quick-view-buy]');
+			if (buy) { buy.href = v ? buyHref(v) : '#'; buy.hidden = !v; }
+			const prod = dialog.querySelector('[data-quick-view-product]');
+			if (prod) prod.href = p.url || '#';
+		};
+		const openAt = (index) => {
+			if (!dialog || index < 0 || index >= payloads.length) return;
+			current = index;
+			const p = payloads[index];
+			color = (p.colors || [])[0]?.name ?? null;
+			size = defaultSize(p, color);
+			side = 'front';
+			paint();
+			if (!dialog.open) dialog.showModal();
+		};
+		const railClick = (event) => {
+			const it = event.target.closest('.rail-item');
+			if (!it || event.target.closest('[data-rail-collection], [data-rail-type], [data-rail-new]')) return;
+			openAt(railItems.indexOf(it));
+		};
+		root.addEventListener('click', railClick);
+		dialog?.addEventListener('click', (event) => {
+			const t = event.target;
+			if (t === dialog) { dialog.close(); return; }
+			const sideBtn = t.closest('[data-quick-view-side]');
+			if (sideBtn) { side = sideBtn.getAttribute('data-quick-view-side'); paint(); return; }
+			const colBtn = t.closest('[data-quick-view-color]');
+			if (colBtn) { color = colBtn.getAttribute('data-quick-view-color'); size = defaultSize(payloads[current], color); paint(); return; }
+			const sizeBtn = t.closest('[data-quick-view-size]');
+			if (sizeBtn) { size = sizeBtn.getAttribute('data-quick-view-size'); paint(); return; }
+			if (t.closest('[data-quick-view-prev]')) { openAt((current - 1 + payloads.length) % payloads.length); return; }
+			if (t.closest('[data-quick-view-next]')) { openAt((current + 1) % payloads.length); return; }
+			if (t.closest('[data-quick-view-add]')) {
+				const p = payloads[current];
+				const v = variantFor(p);
+				if (!v) return;
+				const lines = railCart();
+				lines.push({ variantId: v.id, title: p.title, color, size, price: v.price, image: stageImage(p, 'front'), qty: 1, url: p.url });
+				try { localStorage.setItem(CART_KEY, JSON.stringify(lines)); } catch {}
+				t.textContent = 'Added';
+				setTimeout(() => { if (dialog.open) paint(); }, 900);
+				document.dispatchEvent(new CustomEvent('nvoos-cart-changed', { bubbles: true }));
+				return;
+			}
+			if (t.closest('[data-quick-view-bag]')) { dialog.close(); const bag = document.querySelector('[data-dialog="cart"]'); if (bag && bag.showModal) bag.showModal(); return; }
 		});
 		dialog?.querySelector('[data-quick-view-close]')?.addEventListener('click', () => dialog.close());
-		dialog?.addEventListener('click', (event) => {
-			if (event.target === dialog) dialog.close();
-		});
 	})();
 </script>

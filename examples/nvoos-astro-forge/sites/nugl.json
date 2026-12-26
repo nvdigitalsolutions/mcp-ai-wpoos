@@ -187,7 +187,7 @@
     },
     {
       "slug": "products",
-      "restBase": "https://nugl.com/api/v1/products",
+      "restBase": "https://nugl.com/api/v1/shop/rail",
       "source": "products-api",
       "kind": "product",
       "fields": [],

@@ -1772,3 +1772,56 @@ re-renders. The default selection is the profile's `home.wire.selection`
 **Verified:** `npm run typecheck`; non-e2e 211 files / 3175 passed; the
 designed-home e2e asserts the built home carries `data-wire-view-switch` +
 `data-wire-view="latest"` and passes.
+
+---
+
+## 8.44 — The Shopify product POPUP (quick view)
+
+The rail item opened a thin modal (image / title / price / link). The design
+opens a full **product quick-view dialog** — the source's `dr` component (read
+from `main.*.js`: `.quick-view-dialog` + `.qv`).
+
+### The source popup (measured live + from the bundle)
+
+- `.quick-view-dialog` (1080px, `#f6f6f3`, padding 22/28) with **`.dialog-top`**
+  (h2 "Quick view" + close icon button).
+- `.qv` grid `1.25fr / 1fr`, gap 36.
+- **`.qv-stage`** (min-height 520): `.qv-nav.prev`/`.next` round nav arrows,
+  `.qv-garment.side-front|back` with the hanger `.garment` + `.garment-wire`.
+- **`.qv-info`**: `.qv-count` ("01 / 132"), `.qv-vendor` (#59712a, 10px 800),
+  title 28px 800, `.qv-price` (sale word + `<s>` was-price), `.qv-sides`
+  Front/Back tabs, `.qv-group` Colour + Size radiogroups (`.qv-chip` 20px pill,
+  `.qv-size` 44px round, disabled = unavailable variant), **`.qv-add`**
+  (Add to cart, 52px pill), **`.qv-buy`** (Buy now on shop.nugl.com), the
+  `.qv-bag-link` View bag, `.qv-foot` (title + View product page).
+
+### Data
+
+The popup needs **variants / colours / sizes / front / back / compare_at_price**
+— the forge's `products` feed (`/api/v1/products`) is lean (price_min, image,
+handle). The full data lives on the **rail endpoint** `nugl.com/api/v1/shop/rail`
+(132 items, 100 with `back`, 70 with `colors`, all with `sizes` + `variants`).
+
+- `sites/nugl.json`: `products` `restBase` → `https://nugl.com/api/v1/shop/rail`.
+- `lib/wp-loader.ts` `loadProductsApiEntries` reads BOTH shapes (`price_min` OR
+  `price`, `garment_type` OR `type`, `image` OR `front`) and carries the rail's
+  quick-view fields via the pure `railQuickViewFields(item)` (compareAtPrice,
+  front, back, colors, sizes, variants, blurb) — `tests/wp-loader.test.ts`
+  covers it.
+- `NuglWireHome` / `ShopRail` `Product` carry the fields; each `.rail-item`
+  gets `data-product-qv` (a JSON payload) + vendor/compare/front/back attrs.
+
+### The rebuilt dialog
+
+`ShopRail.astro` `<dialog class="quick-view-dialog">` mirrors the source DOM;
+the inline script paints from `data-product-qv`: prev/next (modular), front/back
+tabs, colour + size radiogroups (default = first available variant), price with
+sale, add-to-cart (`localStorage['nvoos-storefront-cart-v1']` + a
+`nvoos-cart-changed` event), buy-now permalink
+(`<cartBase><variant_id>:1`, the source's `pn()`), View bag → the header cart
+dialog, View product page. `.quick-view-dialog` / `.qv*` CSS reproduces the
+source values (1080px, 1.25fr/1fr, 520px stage, 44px round sizes, 52px add).
+
+**Verified:** `npm run typecheck`; non-e2e 212 files / 3180 passed; the
+designed-home e2e asserts `quick-view-dialog` + `data-quick-view-add` and
+passes; a full `forge.mjs sites/nugl.json` scaffold pulls the rail products.

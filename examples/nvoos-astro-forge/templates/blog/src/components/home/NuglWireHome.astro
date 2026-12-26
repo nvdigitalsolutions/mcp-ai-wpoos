@@ -120,6 +120,13 @@ interface ShopProduct {
 	vendor?: string;
 	isNew?: boolean;
 	collection?: string;
+	compareAtPrice?: string;
+	front?: string;
+	back?: string;
+	colors?: Array<{ name: string; front?: string; back?: string }>;
+	sizes?: string[];
+	variants?: Array<{ id: number; color?: string | null; size?: string | null; available?: boolean; price?: number | null; compare_at_price?: number | null }>;
+	blurb?: string;
 }
 const hasProductsCollection = ( manifest as { collections?: Array< { slug?: string } > } ).collections?.some(
 	( collection ) => collection.slug === 'products'
@@ -142,7 +149,6 @@ const railProducts = shopProducts
 		title: p.title as string,
 		slug: p.slug,
 		price: p.price,
-		comparePrice: p.salePrice ? p.regularPrice : undefined,
 		image: p.images?.[ 0 ],
 		shopUrl: p.shopUrl,
 		type: p.productType,
@@ -150,6 +156,13 @@ const railProducts = shopProducts
 		vendor: p.vendor,
 		collection: p.collection,
 		isNew: (p as { isNew?: boolean }).isNew === true,
+		comparePrice: p.compareAtPrice ?? ( p.salePrice ? p.regularPrice : undefined ),
+		front: p.front,
+		back: p.back,
+		colors: p.colors,
+		sizes: p.sizes,
+		variants: p.variants,
+		blurb: p.blurb,
 	} ) );
 const storeOrigin = ( ( manifest as { collections?: Array< { slug?: string; restBase?: string; source?: string } > } ).collections ?? [] ).find(
 	( collection ) => collection.slug === 'products' && collection.source === 'shopify'

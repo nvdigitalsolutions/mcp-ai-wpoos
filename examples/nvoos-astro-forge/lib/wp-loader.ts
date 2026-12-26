@@ -1498,8 +1498,12 @@ async function loadProductsApiEntries(
 		if (!slug || collection.exclude?.includes(slug)) {
 			continue;
 		}
-		const price = typeof item.price_min === 'number' ? item.price_min.toFixed(2) : '';
-		const tags = [item.collection, item.garment_type].filter(
+		// The products feed is `price_min`; the rail endpoint is `price`.
+		const priceValue = typeof item.price_min === 'number' ? item.price_min : typeof item.price === 'number' ? item.price : null;
+		const price = priceValue !== null ? priceValue.toFixed(2) : '';
+		// The rail endpoint names the garment type `type`; the products feed `garment_type`.
+		const garmentType = item.garment_type ?? item.type ?? '';
+		const tags = [item.collection, garmentType].filter(
 			(value): value is string => typeof value === 'string' && value.length > 0
 		);
 		const row: Record<string, unknown> = {
@@ -1510,11 +1514,11 @@ async function loadProductsApiEntries(
 			price,
 			regular_price: price,
 			stock_status: item.available === false ? 'outofstock' : 'instock',
-			type: item.garment_type,
+			type: garmentType,
 			categories: tags,
 			// `extractRaw` reads wc/v3-shaped images (`{ src }` objects) — pass the
 			// feed's URL in that shape so the product card gets its image.
-			images: (item.image ? [item.image] : item.images ?? []).map((src) => ({ src })),
+			images: (item.image ? [item.image] : item.front ? [item.front] : item.images ?? []).map((src) => ({ src })),
 			vendor: item.vendor,
 			collection: item.collection,
 		};
@@ -1543,6 +1547,8 @@ async function loadProductsApiEntries(
 				shopUrl: item.url,
 				vendor: item.vendor,
 				collection: item.collection,
+				// Proposal 229 §8.44 — the rail endpoint's quick-view data (variants, colours, photos).
+				...railQuickViewFields(item),
 				isNew: item.is_new === true ? true : undefined,
 				truncated: truncated ? true : undefined,
 			},
@@ -1602,6 +1608,57 @@ interface ProductsApiItem {
 	available?: boolean;
 	is_new?: boolean;
 	currency?: string;
+	/** Proposal 229 §8.44 — the rail endpoint's richer shape (`/api/v1/shop/rail`). */
+	type?: string;
+	full_title?: string;
+	price?: number;
+	compare_at_price?: number | null;
+	front?: string;
+	back?: string | null;
+	colors?: Array<{ name: string; front?: string; back?: string }>;
+	sizes?: string[];
+	variants?: Array<{
+		id: number;
+		color?: string | null;
+		size?: string | null;
+		available?: boolean;
+		price?: number | null;
+		compare_at_price?: number | null;
+	}>;
+	blurb?: string;
+}
+
+/**
+ * Proposal 229 §8.44 — the rail endpoint's quick-view fields, as a pure helper
+ * (the loader's mapping is otherwise network-bound and untestable). The rail
+ * shape (`/api/v1/shop/rail`) adds variants / colours / sizes / front-back
+ * photos / compare price / blurb; the lean products feed has none, so the
+ * helper returns `{}` for it.
+ */
+export function railQuickViewFields( item: ProductsApiItem ): Record< string, unknown > {
+	const out: Record< string, unknown > = {};
+	if ( item.compare_at_price ) {
+		out.compareAtPrice = Number( item.compare_at_price ).toFixed( 2 );
+	}
+	if ( item.front ) {
+		out.front = item.front;
+	}
+	if ( item.back ) {
+		out.back = item.back;
+	}
+	if ( Array.isArray( item.colors ) && item.colors.length > 0 ) {
+		out.colors = item.colors;
+	}
+	if ( Array.isArray( item.sizes ) && item.sizes.length > 0 ) {
+		out.sizes = item.sizes;
+	}
+	if ( Array.isArray( item.variants ) && item.variants.length > 0 ) {
+		out.variants = item.variants;
+	}
+	if ( item.blurb ) {
+		out.blurb = item.blurb;
+	}
+	return out;
 }
 
 interface ProductsApiPage {
