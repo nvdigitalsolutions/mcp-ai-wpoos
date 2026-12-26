@@ -392,7 +392,9 @@ short digest of the highest-traffic ones stays in `SKILL.md`.
   per-test timeout with 3–4 failures that pass in isolation, and a fresh Windows
   checkout can also throw `EPERM: operation not permitted, rename
   …\TEMP\forge-scaffold-*\x.forge-tmp-*` from `swapStagedProject`'s rename-in.
-  Both are environmental. Re-run `npx vitest run --exclude
+  Both are environmental. `feeds-route-behaviour.test.ts`'s slow-upstream timeout
+  case can also fail under load (`capture endpoint request failed: down`) and
+  passes alone. Re-run `npx vitest run --exclude
   tests/forge-e2e.test.ts --no-file-parallelism` (~90 s) before believing a
   failure belongs to your diff, and say which run the numbers came from in the
   PR body.

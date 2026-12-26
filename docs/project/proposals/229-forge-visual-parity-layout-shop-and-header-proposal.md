@@ -1957,6 +1957,41 @@ link rides on **`publisher_url`** (the design's wire shape has no
 
 ---
 
+## 8.46 — The same-origin API asset gate (`assets.unknown-api-asset`) and the loader warning (2026-12-26, after §8.45)
+
+§8.45 fixed the NUGL cut-out path with `media.endpoints`. This closes the
+CLASS: a forged site has no BFF, so any root-relative `/api/...` value in an
+ASSET context that no generated route answers falls through the `/api/*`
+commerce proxy to the CMS and 404s — silently, until a visitor reports a
+broken image.
+
+- `lib/composition.ts`: **`checkSameOriginApiAssets()`** →
+  `assets.unknown-api-asset` (error). Scoped to ASSET contexts like
+  `checkAssetIntegrity` (img/source/video/link-icon/meta-image/CSS `url()`/
+  `srcset`; `<script>` bodies dropped because the `url()` regex is
+  case-insensitive and read `new URL('/api/…')` as an asset, `<a href>` skipped,
+  template literals and percent-encoded paths skipped). Allowed: declared
+  `media.endpoints[].path`, declared feeds (`/api/feed/<name>`), forge-owned
+  routes (`/api/health`, `/api/revalidate`, `/api/forms/submit`, `/api/preview`,
+  `/api/manage/*`, `/api/gate`) and the managed `nvoos-commerce/v1` proxy
+  contract (`/api/products`, `/api/auth/…`, `/api/globals/…`, …); prefixes match
+  on segment boundaries. Wired into `composeReport` (reads
+  `profile.media.endpoints`, `profile.feeds`, `deploy.runtime`).
+- `lib/wp-loader.ts`: **`undeclaredApiImagePaths()`** + a build-time warning in
+  `loadProductsApiEntries` when the products feed hands back `/api/...`
+  `front`/`back`/colour images with no declared endpoint.
+- `lib/scaffold.ts`: `renderContentConfig` passes the declared endpoint paths to
+  `createWpLoader` as `mediaEndpoints` (absent → byte-identical).
+- Skill: `SKILL.md` compose check list + a `gotchas.md` entry.
+- Verified against the deployed build (pre-§8.45): `/shop/` flagged exactly
+  `/api/v1/shop/cutout`; `/`, `/section/wellness/`, `/news/` clean.
+  `tests/composition.test.ts` +10 cases (both directions), `tests/wp-loader.test.ts`
+  `undeclaredApiImagePaths`, `tests/scaffold.test.ts` `mediaEndpoints`.
+  Typecheck clean; unit suite 214 files / 3,219 tests; CI `Astro Forge` green
+  (typecheck, unit, e2e exit gate, secret-scan).
+
+---
+
 ## 9. Status — where the parity plan stands (2026-12-26, after §8.44)
 
 **Live contract (source nugl.com vs built nodejs-1695560-6832307): 0 fails.**
