@@ -1680,3 +1680,47 @@ first-per-topic publishers, interleave, first 13, then `limit`).
 
 **Verified:** `npm run typecheck`; non-e2e suite 210 files / 3160 passed;
 designed-home e2e passed (111s).
+
+---
+
+## 8.42 — The wire feed URL: use the design's own API (`nugl.com/api/v1/wire`)
+
+After #9160 merged, the live home band rendered **0 cards** on the forged site.
+Root cause chain (verified against the live endpoints):
+
+1. The profile's `wire` feed pointed at `https://nugl.ai/api/news` — a *different*
+   feed. That endpoint now serves `{ai: 12, international: 29, jamaica: 9}` with
+   only `ichef.bbci.co.uk` images, none of the declared `topics`
+   (`cannabis,crypto,ai,market,psychedelics`) or `imageHosts`.
+2. The emitted `/api/feed/wire` route applies its `topics` allowlist, which
+   dropped `international`/`jamaica` → **only the 12 `ai` items survived**.
+3. `wireMixList(excludeCover=true)` then computed `firstPerTopic` = 1 pin, `rest`
+   = 11, `radar = interleave(rest).slice(0,13)` = 11, **`news` = 0** → empty band.
+
+The design's own home band reads **`https://nugl.com/api/v1/wire`** (found in the
+source bundle's resource timing + `main.*.js`: `cn(w,a).news` → `ln(j)` → `slice(0,12)`).
+That feed serves 109 items with the five balanced topics and four image hosts:
+
+```
+cats  { ai: 21, crypto: 23, cannabis: 24, market: 19, psychedelics: 22 }
+hosts { images.mktw.net 18, s3-images.ctmedia.io 10, cdn.decrypt.co 6, www.psymposia.com 5 }
+```
+
+With `excludeCover=true` the same selection now yields a topic-balanced band:
+`excludeCover=true → out=91, slice12 cats=ai,crypto,market,cannabis,psychedelics,ai,...,
+imgs=5` — images pull in again.
+
+**Shape difference:** `/api/v1/wire` has no `source_url`/`url`/`content` — the
+article link IS `publisher_url`. The island's href chain was `url || source_url ||
+'#'` → the card linked to `#`. Now `url || source_url || publisher_url || '#'`
+(island + `FeedCard.astro`), and `sourceName()` also derives from `publisher_url`.
+
+**Changes:**
+- `sites/nugl.json` `feeds[wire]`: `url → https://nugl.com/api/v1/wire`,
+  `fields → id,source_type,title,category,publisher_name,publisher_url,image_url,published_at`,
+  `imageHosts → s3-images.ctmedia.io,cdn.decrypt.co,images.mktw.net,www.psymposia.com`.
+- `FeedIsland.astro` / `FeedCard.astro`: `publisher_url` added to the link + source-name fallbacks.
+
+**Lesson:** a "feed renders empty / no images" symptom can be the wrong FEED URL,
+not the selection or the island. Verify the endpoint the design actually reads
+before tuning the selection.

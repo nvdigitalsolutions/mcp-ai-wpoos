@@ -199,18 +199,17 @@
   "feeds": [
     {
       "name": "wire",
-      "url": "https://nugl.ai/api/news",
+      "url": "https://nugl.com/api/v1/wire",
       "ttl": 300,
       "maxItems": 120,
       "shape": "envelope",
       "fields": [
         "id",
-        "content",
+        "source_type",
         "title",
         "category",
         "publisher_name",
         "publisher_url",
-        "source_url",
         "image_url",
         "published_at"
       ],
@@ -222,12 +221,10 @@
         "psychedelics"
       ],
       "imageHosts": [
+        "s3-images.ctmedia.io",
+        "cdn.decrypt.co",
         "images.mktw.net",
-        "cdn.cointelegraph.com",
-        "images.coindesk.com",
-        "ichef.bbci.co.uk",
-        "www.jamaicaobserver.com",
-        "s3-images.ctmedia.io"
+        "www.psymposia.com"
       ]
     },
     {
