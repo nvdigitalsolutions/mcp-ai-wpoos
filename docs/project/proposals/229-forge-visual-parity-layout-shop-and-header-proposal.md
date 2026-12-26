@@ -1825,3 +1825,55 @@ source values (1080px, 1.25fr/1fr, 520px stage, 44px round sizes, 52px add).
 **Verified:** `npm run typecheck`; non-e2e 212 files / 3180 passed; the
 designed-home e2e asserts `quick-view-dialog` + `data-quick-view-add` and
 passes; a full `forge.mjs sites/nugl.json` scaffold pulls the rail products.
+
+---
+
+## 9. Status — where the parity plan stands (2026-12-26, after §8.44)
+
+**Live contract (source nugl.com vs built nodejs-1695560-6832307): 0 fails.**
+18 front targets + 30 per-page targets (7 pages) checked at desktop + mobile —
+0 fails, 16 advisory `parity.off-scale` warns (genuine source values, left
+advisory by design). CI verify: `✓ Parity contract: every catalogued fact
+matches (48 checked)`.
+
+### The §7 order — all five are shipped
+
+| # | Item | State |
+|---|---|---|
+| 1 | Layout system (measure token, `.band--full`, wire/shop backgrounds) | done (§8.1–§8.5) |
+| 2 | Header (brand mark, two-line tagline, actions, topic nav) | done (§8.6–§8.9, §8.38) |
+| 3 | Shopify adapter + product snapshot | done — and now the rail endpoint (§8.44) |
+| 4 | Shop rail + quick view | done (§8.4, §8.44) |
+| 5 | Story card actions, search/saved panels, `/shop`, `/news?topic=` | done (§8.17–§8.21) |
+
+### Everything through §8.44
+
+Designed home + cover carousel (§8.12), wire band (§8.11, §8.41, §8.42, §8.43),
+section pages + filters (§8.22, §8.24), article template (§8.23), archive sort +
+pagination (§8.23, §8.36), contributors (§8.34), footer (§8.40), 680px breakpoint
++ mobile nav (§8.37, §8.38), class-set diff + ignore list (§8.39, §8.40),
+product quick-view popup (§8.44), feed band model + switcher (§8.43).
+
+### What is NOT done yet (proposal 230 follow-ups, not parity gaps)
+
+These are **loop/tooling** items, not visual parity — the NUGL contract is clean:
+
+1. **Text-parity baseline** — `verify` warns "no baseline on the profile". Record
+   with `analyze <url> --design --text --write <profile>`.
+2. **Pixel-parity baseline** — `verify` warns "no baseline under
+   verify-artifacts". Record with `--pixel-baseline`.
+3. **Band parity skipped** — `design.bandParity` is false (the front page is
+   hand-designed) — expected, not a gap.
+4. **CI wiring of the parity contract** as a blocking step — it runs and reports
+   (✓ 48 checks) but the scorecard is advisory (`::warning`, never failing).
+5. **The AI editor step** (proposal §3.2) — `triageWithModel` + `--llm` exists,
+   advisory only by design; no auto-proposer that applies the CSS edit.
+6. Scorecard: 14/24 applicable gates pass — the missing ones are the two
+   baselines above + expected skips (band parity).
+
+### Next parity increment (if continuing)
+
+Nothing failing. The natural next steps are **tooling**: record the text + pixel
+baselines so `verify` stops warning, and make the parity contract a blocking CI
+gate (it is green today). Any new visual gap should come from the
+`review --loop` / `--class-diff` output, not a manual list.
