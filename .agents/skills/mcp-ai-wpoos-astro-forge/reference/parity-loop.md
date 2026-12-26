@@ -174,5 +174,11 @@ the source’s `rail-skeleton*` has no state to show.
   11px. Detect the section variant with `root.closest('.section-wire-page')`.
 - Filtered lists must stay COMPOSED: filter the WHOLE feed then slice (the
   design's order), never slice-then-hide. Keep `__feedAll` + `__feedRender`.
+- A feed that renders 0 cards / no images can be the wrong FEED URL. The design's
+  own band reads its API (NUGL: `https://nugl.com/api/v1/wire`, 109 items, 5 balanced
+  topics), not a brand subdomain (`nugl.ai/api/news` serves only ai/international/
+  jamaica). Check `performance.getEntriesByType('resource')` in the source; the
+  route's `topics` allowlist will silently drop the aliases. `/api/v1/wire` has no
+  `source_url` — the article link IS `publisher_url`.
 
 
