@@ -2026,6 +2026,9 @@ describe( 'forge e2e — designed home (Proposal 226 §1.2)', () => {
 			expect( homeHtml ).toContain( 'cover cover-wire' );
 			expect( homeHtml ).toContain( 'id="wire"' );
 			expect( homeHtml ).toContain( 'The world, in motion.' );
+			// Proposal 229 §8.43 — the wire band ships a view switcher (the selection variant).
+			expect( homeHtml ).toContain( 'data-wire-view-switch' );
+			expect( homeHtml ).toContain( 'data-wire-view="latest"' );
 			expect( homeHtml ).toContain( 'From the NUGL Archive' );
 			// The archive band links posts at the flat URL, never the default shape.
 			expect( homeHtml ).toContain( '/fjord-merino-sweater/' );

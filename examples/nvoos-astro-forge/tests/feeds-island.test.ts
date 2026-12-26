@@ -109,7 +109,7 @@ describe( 'feeds — components (Phase 3)', () => {
 		expect( src ).toContain( 'wireMix' );
 		expect( src ).toContain( 'excludeCover' );
 		// The selection runs BEFORE the slice (wireMix wraps the full list).
-		expect( src ).toContain( 'wireMix ? wireMixList(rawAll, excludeCover)' );
+		expect( src ).toContain( 'wireMixList(rawAll, excludeCover)' );
 
 		const band = await readFile( path.join( components, 'WireBand.astro' ), 'utf8' );
 		expect( band ).toContain( 'wireMix' );
@@ -117,6 +117,33 @@ describe( 'feeds — components (Phase 3)', () => {
 
 		const home = await readFile( path.join( components, 'home', 'NuglWireHome.astro' ), 'utf8' );
 		expect( home ).toContain( 'excludeCover=' );
+	} );
+
+	it( 'the wire band has a view switcher (Proposal 229 §8.43)', async () => {
+		const band = await readFile( path.join( components, 'WireBand.astro' ), 'utf8' );
+		// A segmented control flips the SELECTION variant; aria-pressed + active.
+		expect( band ).toContain( 'view-switch' );
+		expect( band ).toContain( 'data-wire-view-switch' );
+		expect( band ).toContain( 'data-wire-view' );
+		expect( band ).toContain( 'aria-pressed' );
+		expect( band ).toContain( 'SELECTION_LABELS' );
+		// It persists the chosen view and calls the island's variant hook.
+		expect( band ).toContain( 'localStorage' );
+		expect( band ).toContain( '__feedVariant' );
+		expect( band ).toContain( 'selection={selection}' );
+
+		const island = await readFile( path.join( components, 'FeedIsland.astro' ), 'utf8' );
+		expect( island ).toContain( 'selection?:' );
+		expect( island ).toContain( '__feedRaw' );
+		expect( island ).toContain( '__feedVariant' );
+		expect( island ).toMatch( /const pick = / );
+
+		const css = await readFile(
+			path.join( here, '..', 'templates', 'blog', 'src', 'styles', 'global.css' ),
+			'utf8'
+		);
+		expect( css ).toContain( '.view-switch' );
+		expect( css ).toContain( '.view-switch__btn' );
 	} );
 
 	it( 'the section feed card is its own shape — publisher topic, absolute date', async () => {

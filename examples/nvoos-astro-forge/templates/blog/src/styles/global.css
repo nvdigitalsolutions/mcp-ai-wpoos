@@ -6530,6 +6530,68 @@ h3.legacy-heading {
 	border-color: var( --forge-ink, #171916 );
 	color: #fff;
 }
+
+/* Proposal 229 §8.43 — the wire VIEW switcher: a segmented control that flips
+   the band's selection variant (topic mix / latest / one per topic). Uses
+   aria-pressed on each button (the segmented-control pattern) and a shared
+   hairline track; on the dark wire band it inherits the band ink like the
+   topic pills. */
+.view-switch {
+	display: inline-flex;
+	align-items: center;
+	border: 1px solid var( --forge-line, #d9ddd3 );
+	border-radius: 999px;
+	padding: 2px;
+	gap: 2px;
+}
+.view-switch__btn {
+	display: inline-flex;
+	align-items: center;
+	min-height: 30px;
+	padding: 4px 12px;
+	border: 0;
+	border-radius: 999px;
+	background: transparent;
+	color: var( --forge-ink, currentColor );
+	font: inherit;
+	font-size: 0.75rem;
+	font-weight: 700;
+	line-height: 1.2;
+	cursor: pointer;
+	white-space: nowrap;
+}
+.view-switch__btn:hover {
+	background: color-mix( in srgb, var( --forge-ink, #171916 ) 8%, transparent );
+}
+.view-switch__btn.active,
+.view-switch__btn[aria-pressed='true'] {
+	background: var( --forge-ink, #171916 );
+	color: #fff;
+}
+.band--wire .view-switch {
+	border-color: #4b5146;
+}
+.band--wire .view-switch__btn {
+	color: #d0d7c6;
+}
+.band--wire .view-switch__btn:hover {
+	background: color-mix( in srgb, #ffffff 12%, transparent );
+}
+.band--wire .view-switch__btn.active,
+.band--wire .view-switch__btn[aria-pressed='true'] {
+	background: var( --forge-accent, #c2ff36 );
+	color: var( --forge-accent-ink, #171916 );
+}
+@media ( max-width: 39.99rem ) {
+	.view-switch {
+		width: 100%;
+		justify-content: space-between;
+	}
+	.view-switch__btn {
+		flex: 1 1 0;
+		justify-content: center;
+	}
+}
 /* A topic pill with no current headlines: say so instead of an empty band. */
 .wire-filter-empty {
 	margin: 0.5rem 0 0;

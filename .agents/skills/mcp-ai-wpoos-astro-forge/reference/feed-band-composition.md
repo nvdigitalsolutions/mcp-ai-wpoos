@@ -83,3 +83,33 @@ pulling in"), not an image-host allowlist problem. The radar panel uses the same
 publisher (`label`), absolute date, muted 10px meta, `#4d6b1d` 800 topic, border-TOP,
 22/18 padding (18/16 is-text), 153px min-height.
 
+
+## The model is now first-class: `lib/feed-band-model.ts` (§8.43)
+
+The composer is no longer only an inline script. `lib/feed-band-model.ts` is a
+pure, documented mirror of the design's `Sa`/`pi`/`ln`/`on`/`cn`, in 3 layers:
+
+- **SELECTION** `selectWireItems(list, selection, excludeCover)`:
+  `interleaved` = `ln(cn().news)` (home), `latest` = raw newest-first (/news),
+  `radar` = `on()` (one per topic).
+- **COMPOSITION** `composeBands(items, cols, hasImg)`: walk 6 at a time; kind
+  `img`/`text`/`mixed`; **`cols=1` → one `flat` band** (the source returns
+  `[{kind:"flat", cols}]` at 1 column — the island's `toBands` must NOT pair at
+  1 col); mixed leads with an image and pairs 2 text items.
+- **FULL** `composeFeed({items, cols, selection, excludeCover, leadCount, hasImg})`:
+  select → compose, with the lead band when `leadCount > 0`.
+
+`tests/feed-band-model.test.ts` pins it (12 tests: interleave order, radar split,
+kind inference, flat at cols=1, lead band, responsive cols 3/2/1, visible count
+12 / 4-on-1-col).
+
+### Variations + switcher
+
+`WireBand.astro` carries a segmented **view switcher** (`data-wire-view-switch`,
+buttons `data-wire-view` interleaved|latest|radar, `aria-pressed`). It persists to
+`localStorage["nvoos-forge-wire-view"]` and calls `itemsEl.__feedVariant(sel)`
+on the island, which re-selects from `__feedRaw` and re-renders (and republishes
+`__feedAll` so the topic filter still filters the whole list). The default comes
+from the profile `home.wire.selection` (optional; `interleaved` on NUGL home).
+`FeedIsland` decouples selection from `wireMix`: `selection = wireMix ?
+'interleaved' : 'latest'`.

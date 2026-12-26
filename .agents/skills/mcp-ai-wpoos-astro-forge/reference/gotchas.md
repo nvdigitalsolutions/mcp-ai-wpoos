@@ -1281,3 +1281,16 @@ consumes it all as radar → 0 cards. Verify the endpoint the source bundle fetc
 (resource timing: `performance.getEntriesByType('resource')`) before tuning the
 selection. The `/api/v1/wire` shape has no `source_url`/`url` — the article link IS
 `publisher_url`; the island's href chain must fall back to it.
+
+## The feed band model is `lib/feed-band-model.ts` — and it has a view switcher (2026-12-26)
+
+The composer is a pure, tested module now (not only the inline script):
+`selectWireItems` (interleaved/latest/radar) → `composeBands` (img/text/mixed,
+`cols=1` → ONE `flat` band) → `composeFeed` (adds the section lead band
+`leadCount`). `tests/feed-band-model.test.ts` pins it. The wire band ships a
+segmented **view switcher** (`data-wire-view-switch`, buttons `interleaved`/
+`latest`/`radar`, `aria-pressed`, `localStorage['nvoos-forge-wire-view']`) that
+calls the island's `__feedVariant(sel)` (re-selects from `__feedRaw`, re-renders,
+republishes `__feedAll`). Default from `home.wire.selection` (optional; NUGL home
+= interleaved). `FeedIsland` now decouples selection from `wireMix`:
+`selection = wireMix ? 'interleaved' : 'latest'`.

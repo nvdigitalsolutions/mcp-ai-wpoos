@@ -1724,3 +1724,51 @@ article link IS `publisher_url`. The island's href chain was `url || source_url 
 **Lesson:** a "feed renders empty / no images" symptom can be the wrong FEED URL,
 not the selection or the island. Verify the endpoint the design actually reads
 before tuning the selection.
+
+---
+
+## 8.43 — The feed band MODEL: full detail, variations, and a switcher
+
+The design's band composer (`Sa` / `pi` / `ln` / `on` / `cn`) lived only inside the
+Astro inline script. This increment makes it a **first-class model** with
+**variations** and a user-facing **switcher**.
+
+### The model (`lib/feed-band-model.ts`)
+
+A pure, documented mirror of the design's React composer, in 3 layers:
+
+| Layer | Function | What it does |
+|---|---|---|
+| SELECTION | `selectWireItems(list, selection, excludeCover)` | `interleaved` = `ln(cn().news)` (home), `latest` = raw newest-first (/news), `radar` = `on()` (one per topic) |
+| COMPOSITION | `composeBands(items, cols, hasImg)` | walk 6 at a time; kind `img`/`text`/`mixed`; `cols=1` → ONE `flat` band; mixed leads with an image and pairs 2 text items |
+| FULL | `composeFeed({items, cols, selection, excludeCover, leadCount, hasImg})` | select → compose, with the section lead band (`pi`) when `leadCount > 0` |
+
+Helpers: `interleaveByTopic`, `firstPerTopic`, `radarSplit`, `columnsForWidth`
+(3/2/1), `visibleCount` (12, or 4 on one column; `full` always 12),
+`WIRE_SELECTIONS`, `WIRE_VARIATION_LABELS`.
+
+`tests/feed-band-model.test.ts` — **12 tests** pin the algorithm's proof by
+numbers (interleave order, radar split, kind inference, flat at cols=1, the
+lead band, the responsive columns/counts).
+
+### Variations (the switcher)
+
+`WireBand.astro` gained a **segmented view switcher** (`data-wire-view-switch`):
+**Topic mix · Latest · One per topic**. Each button is a 2-state toggle
+(`aria-pressed`, the segmented-control pattern), the choice is persisted in
+`localStorage["nvoos-forge-wire-view"]`, and it calls the island's new
+`__feedVariant(selection)` which re-selects from the RAW list (`__feedRaw`) and
+re-renders. The default selection is the profile's `home.wire.selection`
+(`interleaved` on the NUGL home); `FeedIsland` accepts `selection` and defaults
+`wireMix ? 'interleaved' : 'latest'`.
+
+- `sites/nugl.json`: `home.wire.selection` is optional (defaults interleaved).
+- `ForgeHomeFeedBand.selection?: 'interleaved' | 'latest' | 'radar'`; the
+  scaffold keeps a valid value, ignores anything else.
+- `.view-switch` / `.view-switch__btn` CSS (hairline track, active = ink; on the
+  dark wire band it inherits the lime accent like the topic pills; full-width at
+  ≤680px).
+
+**Verified:** `npm run typecheck`; non-e2e 211 files / 3175 passed; the
+designed-home e2e asserts the built home carries `data-wire-view-switch` +
+`data-wire-view="latest"` and passes.

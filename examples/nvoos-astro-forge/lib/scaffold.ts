@@ -5402,7 +5402,7 @@ async function scaffoldProject(
 		}
 		const layout = raw.layout.trim();
 		const feedNames = new Set( feeds.map( ( feed ) => feed.name ) );
-		const band = ( name: 'cover' | 'wire' ): { source: 'feed'; name: string } | undefined => {
+		const band = ( name: 'cover' | 'wire' ): { source: 'feed'; name: string; selection?: 'interleaved' | 'latest' | 'radar' } | undefined => {
 			const entry = raw[ name ];
 			if ( ! entry ) {
 				return undefined;
@@ -5414,7 +5414,10 @@ async function scaffoldProject(
 			if ( ! feedNames.has( feedName ) ) {
 				throw new Error( `home.${ name }: "${ feedName }" is not a declared feed (add it to feeds[] or fix the name).` );
 			}
-			return { source: 'feed', name: feedName };
+			// Proposal 229 §8.43 — the band's selection VARIANT (optional).
+			const sel = entry.selection;
+			const selection = sel === 'interleaved' || sel === 'latest' || sel === 'radar' ? sel : undefined;
+			return { source: 'feed' as const, name: feedName, ...( selection ? { selection } : {} ) };
 		};
 		const cover = band( 'cover' );
 		const wire = band( 'wire' );

@@ -53,9 +53,15 @@ interface Props {
 	wireMix?: boolean;
 	/** The home cover is the same wire → exclude the first-per-topic publishers from the band. */
 	excludeCover?: boolean;
+	/**
+	 * The selection VARIANT (the switcher flips it): `interleaved` (home band,
+	 * the design's ln(cn().news)), `latest` (the raw newest-first list), `radar`
+	 * (one per topic). Defaults to the design's choice from `wireMix`.
+	 */
+	selection?: 'interleaved' | 'latest' | 'radar';
 }
 
-const { name, imageHosts = [], title, maxItems = 120, tag = 'section', showSummary = false, heading, leadCount = 0, doseLink = false, wireMix = false, excludeCover = false } = Astro.props;
+const { name, imageHosts = [], title, maxItems = 120, tag = 'section', showSummary = false, heading, leadCount = 0, doseLink = false, wireMix = false, excludeCover = false, selection = wireMix ? 'interleaved' : 'latest' } = Astro.props;
 const route = `/api/feed/${ encodeURIComponent( name ) }`;
 const hostsJson = JSON.stringify( imageHosts.map( ( host ) => host.toLowerCase() ) );
 const Wrapper = tag;
@@ -67,7 +73,7 @@ const Wrapper = tag;
 	<div class:list={['feed-list__items', showSummary && 'wire-grid-single']} data-feed-items></div>
 	<p class="feed-list__empty" data-feed-empty>No headlines right now.</p>
 </Wrapper>
-<script is:inline define:vars={{ route, hostsJson, maxItems, feedName: name, showSummary, leadCount, doseLink, wireMix, excludeCover }}>
+<script is:inline define:vars={{ route, hostsJson, maxItems, feedName: name, showSummary, leadCount, doseLink, wireMix, excludeCover, selection }}>
 	(() => {
 		const root = document.querySelector(`.feed-island[data-feed="${CSS.escape(feedName)}"]`);
 		if (!root) return;
@@ -172,7 +178,12 @@ const Wrapper = tag;
 				if (!rawAll.length) { setState('stale', (data && data.retrieved_at) || ''); return; }
 				// The home wire band's topic-balanced selection (the design's `cn`/`ln`),
 				// then the full list for filters (filteration from the whole list).
-				const all = wireMix ? wireMixList(rawAll, excludeCover) : rawAll;
+				// The SELECTION variant (the switcher flips it): interleaved = the home
+				// band (ln(cn().news)); latest = the raw newest-first list; radar = one
+				// per topic (on()). Recomputed from the RAW list on a switcher click.
+				const pick = (sel) => sel === 'latest' ? rawAll : sel === 'radar' ? firstPerTopic(rawAll) : wireMixList(rawAll, excludeCover);
+				let currentSelection = selection || 'latest';
+				const all = pick(currentSelection);
 				const cardHtml = (item) => {
 					const img = item.image_url && imageAllowed(item.image_url)
 						? `<figure class="feed-card__media"><img class="feed-card__image" src="${esc(item.image_url)}" alt="" loading="lazy" decoding="async"></figure>`
@@ -315,6 +326,16 @@ const Wrapper = tag;
 				// design's order — instead of hiding among the already-sliced cards.
 				itemsEl.__feedAll = all;
 				itemsEl.__feedRender = (list) => render(list);
+				// The switcher seam: the RAW list + a variant hook that re-selects
+				// and re-renders (and re-publishes __feedAll for the topic filter).
+				itemsEl.__feedRaw = rawAll;
+				itemsEl.__feedVariant = (sel) => {
+					if (currentSelection === sel) return;
+					currentSelection = sel;
+					const next = pick(sel);
+					itemsEl.__feedAll = next;
+					render(next);
+				};
 				render(all);
 				emptyEl.hidden = true;
 				setState(data && data.stale ? 'stale' : 'live', (data && data.retrieved_at) || '');
