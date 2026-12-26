@@ -97,6 +97,37 @@ describe( 'feeds — components (Phase 3)', () => {
 		expect( css ).toContain( '.feed-disclaimer' );
 	} );
 
+	it( 'the wire band interleaves topics before slicing (Proposal 229 §8.41)', async () => {
+		const src = await readFile( path.join( components, 'FeedIsland.astro' ), 'utf8' );
+		// The home band is NOT raw.slice(0, 12): the design round-robin interleaves
+		// by category (ln), takes the first per category (on), drops the radar +
+		// cover publishers (cn) and only THEN slices. A wire sorted newest-first
+		// can be 12 AI items in a row (no image_url) — the all-text band bug.
+		expect( src ).toContain( 'interleaveByTopic' );
+		expect( src ).toContain( 'firstPerTopic' );
+		expect( src ).toContain( 'wireMixList' );
+		expect( src ).toContain( 'wireMix' );
+		expect( src ).toContain( 'excludeCover' );
+		// The selection runs BEFORE the slice (wireMix wraps the full list).
+		expect( src ).toContain( 'wireMix ? wireMixList(rawAll, excludeCover)' );
+
+		const band = await readFile( path.join( components, 'WireBand.astro' ), 'utf8' );
+		expect( band ).toContain( 'wireMix' );
+		expect( band ).toContain( 'excludeCover' );
+
+		const home = await readFile( path.join( components, 'home', 'NuglWireHome.astro' ), 'utf8' );
+		expect( home ).toContain( 'excludeCover=' );
+	} );
+
+	it( 'the section feed card is its own shape — publisher topic, absolute date', async () => {
+		const src = await readFile( path.join( components, 'FeedIsland.astro' ), 'utf8' );
+		// §8.41 — a section card prints the PUBLISHER (feed label), not
+		// categories[0], and an absolute date ("Dec 1, 2026"), not "25d ago".
+		expect( src ).toContain( 'isSectionFeed' );
+		expect( src ).toContain( 'absoluteDate' );
+		expect( src ).toContain( 'catRaw' );
+	} );
+
 	it( 'the wire band carries the design live-refresh cluster + feed-state status', async () => {
 		const src = await readFile( path.join( components, 'WireBand.astro' ), 'utf8' );
 		// Proposal 229 §8.22 — the design's wire top-line: feed state + refresh.
