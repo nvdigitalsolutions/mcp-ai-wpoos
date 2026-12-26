@@ -960,6 +960,8 @@ return array(
     'WP_MCP_AI_Transformers_Enqueue' => $baseDir . '/includes/class-wp-mcp-ai-transformers-enqueue.php',
     'WP_MCP_AI_Transparency_Service' => $baseDir . '/includes/class-wp-mcp-ai-transparency-service.php',
     'WP_MCP_AI_Typesafe_Client' => $baseDir . '/includes/class-wp-mcp-ai-typesafe-client.php',
+    'WP_MCP_AI_Unsloth_Client' => $baseDir . '/includes/class-wp-mcp-ai-unsloth-client.php',
+    'WP_MCP_AI_Unsloth_Provider_Client' => $baseDir . '/includes/infrastructure/providers/class-wp-mcp-ai-unsloth-provider-client.php',
     'WP_MCP_AI_Upgrader_Skin' => $baseDir . '/includes/class-wp-mcp-ai-upgrader-skin.php',
     'WP_MCP_AI_Url_Guard' => $baseDir . '/includes/security/class-wp-mcp-ai-url-guard.php',
     'WP_MCP_AI_Usage_Tracker' => $baseDir . '/includes/class-wp-mcp-ai-usage-tracker.php',
