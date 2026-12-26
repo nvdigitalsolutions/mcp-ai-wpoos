@@ -53,9 +53,15 @@ interface Props {
 	wireMix?: boolean;
 	/** The home cover is the same wire → exclude the first-per-topic publishers from the band. */
 	excludeCover?: boolean;
+	/**
+	 * The selection VARIANT (the switcher flips it): `interleaved` (home band,
+	 * the design's ln(cn().news)), `latest` (the raw newest-first list), `radar`
+	 * (one per topic). Defaults to the design's choice from `wireMix`.
+	 */
+	selection?: 'interleaved' | 'latest' | 'radar';
 }
 
-const { name, imageHosts = [], title, maxItems = 120, tag = 'section', showSummary = false, heading, leadCount = 0, doseLink = false, wireMix = false, excludeCover = false } = Astro.props;
+const { name, imageHosts = [], title, maxItems = 120, tag = 'section', showSummary = false, heading, leadCount = 0, doseLink = false, wireMix = false, excludeCover = false, selection = wireMix ? 'interleaved' : 'latest' } = Astro.props;
 const route = `/api/feed/${ encodeURIComponent( name ) }`;
 const hostsJson = JSON.stringify( imageHosts.map( ( host ) => host.toLowerCase() ) );
 const Wrapper = tag;
@@ -67,7 +73,7 @@ const Wrapper = tag;
 	<div class:list={['feed-list__items', showSummary && 'wire-grid-single']} data-feed-items></div>
 	<p class="feed-list__empty" data-feed-empty>No headlines right now.</p>
 </Wrapper>
-<script is:inline define:vars={{ route, hostsJson, maxItems, feedName: name, showSummary, leadCount, doseLink, wireMix, excludeCover }}>
+<script is:inline define:vars={{ route, hostsJson, maxItems, feedName: name, showSummary, leadCount, doseLink, wireMix, excludeCover, selection }}>
 	(() => {
 		const root = document.querySelector(`.feed-island[data-feed="${CSS.escape(feedName)}"]`);
 		if (!root) return;
@@ -140,7 +146,7 @@ const Wrapper = tag;
 			if (item.publisher_name) return item.publisher_name;
 			if (item.publisher) return item.publisher;
 			let host = '';
-			try { host = new URL(item.source_url || item.url || '').hostname.toLowerCase().replace(/^www\./, ''); } catch { return ''; }
+			try { host = new URL(item.publisher_url || item.source_url || item.url || '').hostname.toLowerCase().replace(/^www\./, ''); } catch { return ''; }
 			if (!host) return '';
 			if (SOURCE_NAMES[host]) return SOURCE_NAMES[host];
 			// news.google.com wraps many feeds — fall back to the article link's own
@@ -172,7 +178,12 @@ const Wrapper = tag;
 				if (!rawAll.length) { setState('stale', (data && data.retrieved_at) || ''); return; }
 				// The home wire band's topic-balanced selection (the design's `cn`/`ln`),
 				// then the full list for filters (filteration from the whole list).
-				const all = wireMix ? wireMixList(rawAll, excludeCover) : rawAll;
+				// The SELECTION variant (the switcher flips it): interleaved = the home
+				// band (ln(cn().news)); latest = the raw newest-first list; radar = one
+				// per topic (on()). Recomputed from the RAW list on a switcher click.
+				const pick = (sel) => sel === 'latest' ? rawAll : sel === 'radar' ? firstPerTopic(rawAll) : wireMixList(rawAll, excludeCover);
+				let currentSelection = selection || 'latest';
+				const all = pick(currentSelection);
 				const cardHtml = (item) => {
 					const img = item.image_url && imageAllowed(item.image_url)
 						? `<figure class="feed-card__media"><img class="feed-card__image" src="${esc(item.image_url)}" alt="" loading="lazy" decoding="async"></figure>`
@@ -194,14 +205,14 @@ const Wrapper = tag;
 					})() : '';
 					const whenText = isSectionFeed ? absoluteDate( item.published_at ) : when;
 					const metaRow = `<div class="tiny-meta">${category}${category && whenText ? '<span>·</span>' : ''}${whenText ? `<time datetime="${esc(item.published_at)}">${esc(whenText)}</time>` : ''}</div>`;
-					const titleText = item.title ? `<h3 class="feed-card__title"><a class="feed-card__link" href="${esc(item.url || item.source_url || '#')}" rel="noopener">${esc(item.title)}</a></h3>` : '';
+					const titleText = item.title ? `<h3 class="feed-card__title"><a class="feed-card__link" href="${esc(item.url || item.source_url || item.publisher_url || '#')}" rel="noopener">${esc(item.title)}</a></h3>` : '';
 					const publisher = item.publisher_name
 						? (item.publisher_url
 							? `<a class="feed-card__publisher" href="${esc(item.publisher_url)}" rel="noopener">${esc(item.publisher_name)}</a>`
 							: `<span class="feed-card__publisher">${esc(item.publisher_name)}</span>`)
 						: '';
 					const srcName = sourceName(item);
-					const articleHref = item.source_url || item.url || '#';
+					const articleHref = item.source_url || item.url || item.publisher_url || '#';
 					const sourceLink = srcName
 						? `<a class="source-link" href="${esc(articleHref)}" target="_blank" rel="noopener noreferrer">${esc(srcName)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4 10 14M10 4H4v16h16v-6"></path></svg></a>`
 						: '';
@@ -215,7 +226,7 @@ const Wrapper = tag;
 					const dose = doseLink && item.title
 						? (() => {
 							const oil = /oils?|gumm|tincture|coconut|olive|mct/i.test(item.title) && !/butter/i.test(item.title);
-							const q = new URLSearchParams({ tab: 'thc', ft: oil ? 'oil' : 'butter', fat: '1', fatu: 'cup', from: String(item.title).slice(0, 140), fromUrl: String(item.url || item.source_url || '') });
+							const q = new URLSearchParams({ tab: 'thc', ft: oil ? 'oil' : 'butter', fat: '1', fatu: 'cup', from: String(item.title).slice(0, 140), fromUrl: String(item.url || item.source_url || item.publisher_url || '') });
 							return `<a class="dose-link" data-testid="recipe-dose-link" href="/tools/edible-dosage-calculator?${esc(q.toString())}">Check the dose →</a>`;
 						})()
 						: '';
@@ -315,6 +326,16 @@ const Wrapper = tag;
 				// design's order — instead of hiding among the already-sliced cards.
 				itemsEl.__feedAll = all;
 				itemsEl.__feedRender = (list) => render(list);
+				// The switcher seam: the RAW list + a variant hook that re-selects
+				// and re-renders (and re-publishes __feedAll for the topic filter).
+				itemsEl.__feedRaw = rawAll;
+				itemsEl.__feedVariant = (sel) => {
+					if (currentSelection === sel) return;
+					currentSelection = sel;
+					const next = pick(sel);
+					itemsEl.__feedAll = next;
+					render(next);
+				};
 				render(all);
 				emptyEl.hidden = true;
 				setState(data && data.stale ? 'stale' : 'live', (data && data.retrieved_at) || '');

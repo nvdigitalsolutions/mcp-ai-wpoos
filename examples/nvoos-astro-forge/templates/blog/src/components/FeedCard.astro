@@ -31,7 +31,7 @@ const publisher = ( item.publisher_name ?? '' ).trim();
 const publisherUrl = ( item.publisher_url ?? '' ).trim();
 const category = ( item.category ?? '' ).trim();
 const publishedAt = ( item.published_at ?? '' ).trim();
-const itemUrl = ( item.url || item.source_url || '' ).trim();
+const itemUrl = ( item.url || item.source_url || item.publisher_url || '' ).trim();
 
 // An image only renders when its host is explicitly allowlisted for this feed.
 const imageUrl = ( () => {

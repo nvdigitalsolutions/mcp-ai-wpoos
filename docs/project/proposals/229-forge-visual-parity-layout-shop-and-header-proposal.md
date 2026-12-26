@@ -1680,3 +1680,95 @@ first-per-topic publishers, interleave, first 13, then `limit`).
 
 **Verified:** `npm run typecheck`; non-e2e suite 210 files / 3160 passed;
 designed-home e2e passed (111s).
+
+---
+
+## 8.42 — The wire feed URL: use the design's own API (`nugl.com/api/v1/wire`)
+
+After #9160 merged, the live home band rendered **0 cards** on the forged site.
+Root cause chain (verified against the live endpoints):
+
+1. The profile's `wire` feed pointed at `https://nugl.ai/api/news` — a *different*
+   feed. That endpoint now serves `{ai: 12, international: 29, jamaica: 9}` with
+   only `ichef.bbci.co.uk` images, none of the declared `topics`
+   (`cannabis,crypto,ai,market,psychedelics`) or `imageHosts`.
+2. The emitted `/api/feed/wire` route applies its `topics` allowlist, which
+   dropped `international`/`jamaica` → **only the 12 `ai` items survived**.
+3. `wireMixList(excludeCover=true)` then computed `firstPerTopic` = 1 pin, `rest`
+   = 11, `radar = interleave(rest).slice(0,13)` = 11, **`news` = 0** → empty band.
+
+The design's own home band reads **`https://nugl.com/api/v1/wire`** (found in the
+source bundle's resource timing + `main.*.js`: `cn(w,a).news` → `ln(j)` → `slice(0,12)`).
+That feed serves 109 items with the five balanced topics and four image hosts:
+
+```
+cats  { ai: 21, crypto: 23, cannabis: 24, market: 19, psychedelics: 22 }
+hosts { images.mktw.net 18, s3-images.ctmedia.io 10, cdn.decrypt.co 6, www.psymposia.com 5 }
+```
+
+With `excludeCover=true` the same selection now yields a topic-balanced band:
+`excludeCover=true → out=91, slice12 cats=ai,crypto,market,cannabis,psychedelics,ai,...,
+imgs=5` — images pull in again.
+
+**Shape difference:** `/api/v1/wire` has no `source_url`/`url`/`content` — the
+article link IS `publisher_url`. The island's href chain was `url || source_url ||
+'#'` → the card linked to `#`. Now `url || source_url || publisher_url || '#'`
+(island + `FeedCard.astro`), and `sourceName()` also derives from `publisher_url`.
+
+**Changes:**
+- `sites/nugl.json` `feeds[wire]`: `url → https://nugl.com/api/v1/wire`,
+  `fields → id,source_type,title,category,publisher_name,publisher_url,image_url,published_at`,
+  `imageHosts → s3-images.ctmedia.io,cdn.decrypt.co,images.mktw.net,www.psymposia.com`.
+- `FeedIsland.astro` / `FeedCard.astro`: `publisher_url` added to the link + source-name fallbacks.
+
+**Lesson:** a "feed renders empty / no images" symptom can be the wrong FEED URL,
+not the selection or the island. Verify the endpoint the design actually reads
+before tuning the selection.
+
+---
+
+## 8.43 — The feed band MODEL: full detail, variations, and a switcher
+
+The design's band composer (`Sa` / `pi` / `ln` / `on` / `cn`) lived only inside the
+Astro inline script. This increment makes it a **first-class model** with
+**variations** and a user-facing **switcher**.
+
+### The model (`lib/feed-band-model.ts`)
+
+A pure, documented mirror of the design's React composer, in 3 layers:
+
+| Layer | Function | What it does |
+|---|---|---|
+| SELECTION | `selectWireItems(list, selection, excludeCover)` | `interleaved` = `ln(cn().news)` (home), `latest` = raw newest-first (/news), `radar` = `on()` (one per topic) |
+| COMPOSITION | `composeBands(items, cols, hasImg)` | walk 6 at a time; kind `img`/`text`/`mixed`; `cols=1` → ONE `flat` band; mixed leads with an image and pairs 2 text items |
+| FULL | `composeFeed({items, cols, selection, excludeCover, leadCount, hasImg})` | select → compose, with the section lead band (`pi`) when `leadCount > 0` |
+
+Helpers: `interleaveByTopic`, `firstPerTopic`, `radarSplit`, `columnsForWidth`
+(3/2/1), `visibleCount` (12, or 4 on one column; `full` always 12),
+`WIRE_SELECTIONS`, `WIRE_VARIATION_LABELS`.
+
+`tests/feed-band-model.test.ts` — **12 tests** pin the algorithm's proof by
+numbers (interleave order, radar split, kind inference, flat at cols=1, the
+lead band, the responsive columns/counts).
+
+### Variations (the switcher)
+
+`WireBand.astro` gained a **segmented view switcher** (`data-wire-view-switch`):
+**Topic mix · Latest · One per topic**. Each button is a 2-state toggle
+(`aria-pressed`, the segmented-control pattern), the choice is persisted in
+`localStorage["nvoos-forge-wire-view"]`, and it calls the island's new
+`__feedVariant(selection)` which re-selects from the RAW list (`__feedRaw`) and
+re-renders. The default selection is the profile's `home.wire.selection`
+(`interleaved` on the NUGL home); `FeedIsland` accepts `selection` and defaults
+`wireMix ? 'interleaved' : 'latest'`.
+
+- `sites/nugl.json`: `home.wire.selection` is optional (defaults interleaved).
+- `ForgeHomeFeedBand.selection?: 'interleaved' | 'latest' | 'radar'`; the
+  scaffold keeps a valid value, ignores anything else.
+- `.view-switch` / `.view-switch__btn` CSS (hairline track, active = ink; on the
+  dark wire band it inherits the lime accent like the topic pills; full-width at
+  ≤680px).
+
+**Verified:** `npm run typecheck`; non-e2e 211 files / 3175 passed; the
+designed-home e2e asserts the built home carries `data-wire-view-switch` +
+`data-wire-view="latest"` and passes.

@@ -696,6 +696,8 @@ export interface ForgeHomeFeedBand {
 	source: 'feed';
 	/** The declared feed name (must match a `feeds[].name` in the profile). */
 	name: string;
+	/** The selection VARIANT the band defaults to (home wire). */
+	selection?: 'interleaved' | 'latest' | 'radar';
 }
 
 /**

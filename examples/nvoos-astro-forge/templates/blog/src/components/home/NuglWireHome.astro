@@ -47,7 +47,7 @@ interface PostLike {
 interface HomeBlock {
 	layout: string;
 	cover?: { source: 'feed'; name: string };
-	wire?: { source: 'feed'; name: string };
+	wire?: { source: 'feed'; name: string; selection?: 'interleaved' | 'latest' | 'radar' };
 	archive?: { source: 'posts'; limit?: number; title?: string };
 }
 
@@ -182,6 +182,7 @@ const storeOrigin = ( ( manifest as { collections?: Array< { slug?: string; rest
 		name={wireFeed.name}
 		imageHosts={wireFeed.imageHosts ?? []}
 		excludeCover={coverFeed?.name === wireFeed.name}
+		selection={home.wire?.selection}
 		title="The world, in motion."
 		maxItems={9}
 	/>

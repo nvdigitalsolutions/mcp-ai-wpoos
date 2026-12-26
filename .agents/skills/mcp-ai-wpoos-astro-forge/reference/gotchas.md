@@ -1269,3 +1269,28 @@ section cards are a different shape too: topic = the PUBLISHER (`label`, e.g.
 not "25d ago", meta muted 10px, topic `#4d6b1d` 800, border-TOP, padding 22/18
 (18/16 is-text), min-height 153, title 18/1.3 margin 8 0 6, summary margin 0 0 10,
 source-link `rgb(85,90,80)` 11px.
+
+## The wire feed URL is the design's OWN API, not the brand's subdomain (2026-12-26)
+
+A "feed renders 0 cards / no images" symptom can be the wrong FEED URL. The NUGL
+design's home band reads `https://nugl.com/api/v1/wire` (109 items, five balanced
+topics), NOT `https://nugl.ai/api/news` (which now serves only `ai`/`international`/
+`jamaica`). Point the profile at the wrong one and: the route's `topics` allowlist
+filters the aliases out → only one topic survives → `wireMixList(excludeCover)`
+consumes it all as radar → 0 cards. Verify the endpoint the source bundle fetches
+(resource timing: `performance.getEntriesByType('resource')`) before tuning the
+selection. The `/api/v1/wire` shape has no `source_url`/`url` — the article link IS
+`publisher_url`; the island's href chain must fall back to it.
+
+## The feed band model is `lib/feed-band-model.ts` — and it has a view switcher (2026-12-26)
+
+The composer is a pure, tested module now (not only the inline script):
+`selectWireItems` (interleaved/latest/radar) → `composeBands` (img/text/mixed,
+`cols=1` → ONE `flat` band) → `composeFeed` (adds the section lead band
+`leadCount`). `tests/feed-band-model.test.ts` pins it. The wire band ships a
+segmented **view switcher** (`data-wire-view-switch`, buttons `interleaved`/
+`latest`/`radar`, `aria-pressed`, `localStorage['nvoos-forge-wire-view']`) that
+calls the island's `__feedVariant(sel)` (re-selects from `__feedRaw`, re-renders,
+republishes `__feedAll`). Default from `home.wire.selection` (optional; NUGL home
+= interleaved). `FeedIsland` now decouples selection from `wireMix`:
+`selection = wireMix ? 'interleaved' : 'latest'`.

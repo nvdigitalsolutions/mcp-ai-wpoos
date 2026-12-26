@@ -24,9 +24,13 @@ interface Props {
 	extraPills?: Array<{ value: string; label: string; world?: boolean }>;
 	/** The home cover uses the same wire → exclude the first-per-topic publishers. */
 	excludeCover?: boolean;
+	/** The default SELECTION variant (`interleaved`, `latest` or `radar`). */
+	selection?: 'interleaved' | 'latest' | 'radar';
 }
 
-const { name, imageHosts = [], title = 'The world, in motion.', maxItems = 12, extraPills = [], excludeCover = false } = Astro.props;
+const { name, imageHosts = [], title = 'The world, in motion.', maxItems = 12, extraPills = [], excludeCover = false, selection = 'interleaved' } = Astro.props;
+const SELECTION_LABELS = { interleaved: 'Topic mix', latest: 'Latest', radar: 'One per topic' } as const;
+const SELECTIONS = ['interleaved', 'latest', 'radar'] as const;
 // The design's heading is "The world, <span>in motion.</span>" — keep the
 // split so the second clause can carry its own style.
 const titleParts = title.split(' ');
@@ -60,6 +64,11 @@ const titleRest = titleParts.length > 1 ? titleParts.slice( 1 ).join( ' ' ) : ti
 				)
 			) ) }
 		</div>
+		<div class="view-switch" role="group" aria-label="Wire layout" data-wire-view-switch>
+			{ SELECTIONS.map( ( sel ) => (
+				<button type="button" data-wire-view={ sel } aria-pressed={ sel === selection ? 'true' : 'false' } class:list={[ 'view-switch__btn', sel === selection && 'active' ]}>{ SELECTION_LABELS[ sel ] }</button>
+			) ) }
+		</div>
 		<div class="live-refresh">
 			<span class="feed-state" data-wire-status data-testid="wire-status" aria-live="polite"><span class="feed-dot" aria-hidden="true"></span><span data-wire-status-label>Connecting</span></span>
 			<button class="refresh-button" type="button" aria-label="Refresh news" data-testid="wire-refresh" data-wire-refresh>
@@ -67,7 +76,7 @@ const titleRest = titleParts.length > 1 ? titleParts.slice( 1 ).join( ' ' ) : ti
 			</button>
 		</div>
 	</div>
-	<FeedIsland name={name} imageHosts={imageHosts} maxItems={maxItems} tag="div" wireMix excludeCover={excludeCover} />
+	<FeedIsland name={name} imageHosts={imageHosts} maxItems={maxItems} tag="div" wireMix excludeCover={excludeCover} selection={selection} />
 	<p class="wire-filter-empty" data-wire-filter-empty hidden>No headlines in this topic right now. <button type="button" class="text-button" data-wire-filter="all">Show all topics</button></p>
 		<div class="wire-foot">
 			<span><span data-wire-status-note>Connecting to NUGL.ai…</span><br>Headlines link directly to their original publishers. Dates are supplied by the feed. Market and digital-asset headlines are third-party news, not investment advice.</span>
@@ -163,6 +172,37 @@ const titleRest = titleParts.length > 1 ? titleParts.slice( 1 ).join( ' ' ) : ti
 			} );
 
 
+			// Proposal 229 §8.43 — the view SWITCHER: flips the feed's SELECTION
+			// variant (interleaved / latest / radar), persisted in localStorage.
+			const viewSwitch = band.querySelector( '[data-wire-view-switch]' );
+			if ( viewSwitch ) {
+				const VIEW_KEY = 'nvoos-forge-wire-view';
+				const buttons = [ ...viewSwitch.querySelectorAll( '[data-wire-view]' ) ];
+				const setView = ( value, persist ) => {
+					for ( const b of buttons ) {
+						const on = b.getAttribute( 'data-wire-view' ) === value;
+						b.classList.toggle( 'active', on );
+						b.setAttribute( 'aria-pressed', on ? 'true' : 'false' );
+					}
+					if ( itemsEl && typeof itemsEl.__feedVariant === 'function' ) {
+						itemsEl.__feedVariant( value );
+					}
+					if ( persist ) {
+						try { localStorage.setItem( VIEW_KEY, value ); } catch {}
+					}
+				};
+				viewSwitch.addEventListener( 'click', ( event ) => {
+					const b = event.target.closest( '[data-wire-view]' );
+					if ( b ) setView( b.getAttribute( 'data-wire-view' ), true );
+				} );
+				// Restore a saved view after the island's first render.
+				try {
+					const saved = localStorage.getItem( VIEW_KEY );
+					if ( saved && buttons.some( ( b ) => b.getAttribute( 'data-wire-view' ) === saved ) ) {
+						setTimeout( () => setView( saved, false ), 400 );
+					}
+				} catch {}
+			}
 			// Proposal 229 §8.22 — the wire status ("Connected" / "Saved edition" /
 			// "Unavailable" / "Updating") + the manual refresh button. The island
 			// publishes its state as a bubbling 'feed:state' event; the refresh
