@@ -228,6 +228,17 @@ jobs:
               node scripts/forge.mjs verify "sites/$name.json" --target "$target" \
                 --pixel-mode both 2>&1 | tee "$FORGE_WORK/$name.scorecard.txt" \
                 || echo "::warning title=Forge parity::$name reported failing or skipped gates (see the scorecard above)"
+              # Proposal 230 — the PARITY CONTRACT is the one browser gate that
+              # BLOCKS a deploy: its catalogue is static facts (padding/gap/
+              # radius/colour) measured against the live source, and it is 0-fail
+              # today. A profile opts in with verify.gates["parity contract"]:
+              # "gate"; a failure there exits the subshell non-zero (never the
+              # whole loop) so the mirror branch is never pushed. Every other
+              # scorecard gate stays advisory (the || echo above).
+              if grep -qF '  ✗ parity contract' "$FORGE_WORK/$name.scorecard.txt"; then
+                echo "::error title=Forge parity contract::$name the parity contract FAILED — the mirror push is blocked (see the scorecard above)"
+                exit 1
+              fi
               if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
                 {
                   echo "### Parity scorecard — $name"

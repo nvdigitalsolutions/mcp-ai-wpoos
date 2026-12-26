@@ -543,3 +543,29 @@ after the site-assets copy (unconditional — not inside the managed block).
 
 **Verified:** typecheck; 213 files / 3181 tests; `verify --pixel --pixel-mode both`
 → 6 captures PASS (SSIM 1.0000); `verify --text` has a baseline.
+
+---
+
+## 13. The parity contract becomes the one blocking browser gate (2026-12-26)
+
+The contract ran in the deploy scorecard but was **advisory** (exit code
+swallowed; `gate-policy` defaults `'parity contract'` to `advisory`). It is now
+the one browser gate that can block a deploy.
+
+- `sites/nugl.json`: `verify.gates["parity contract"] = "gate"` (opt-in per
+  profile; other sites keep the advisory default).
+- `.github/workflows/forge-sites.yml`: after the scorecard `tee`, grep the
+  scorecard for the fail mark on that gate
+  (`grep -qF '  ✗ parity contract'`); when it fails, `exit 1` the per-site
+  subshell → the mirror branch is **not pushed** (the same shape as the
+  `--minimal` failure path).
+- Every OTHER scorecard gate stays advisory (`|| echo "::warning …"`).
+
+**Why only this gate, and only on deploy:** the contract measures static facts
+(padding/gap/radius/colour) against the live source. It was 0-fail across 48
+checks before this change. The hermetic PR workflow (`astro-forge.yml`) has no
+nugl-shaped source to measure, so a PR-time contract run is not meaningful — the
+deploy workflow is where the source and the built site both exist.
+
+**Verified:** YAML parses; the grep matches a simulated `  ✗ parity contract`
+fails line and not a pass line; typecheck + 213 files / 3181 tests green.
