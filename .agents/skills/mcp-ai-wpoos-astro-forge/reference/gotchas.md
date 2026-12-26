@@ -1413,3 +1413,20 @@ scorecard prints `  ✗ parity contract` — `forge-sites.yml` greps for that li
 after the `tee` and exits the site's subshell (never the whole loop). Other
 scorecard gates stay advisory (`|| echo`). Don't make every gate blocking: a
 missing Chromium or a stale screenshot baseline must not stall a real deploy.
+
+## A same-origin `/api/...` asset is a 404 unless a generated route answers it — `forge compose` now says so (2026-12-26)
+
+`checkSameOriginApiAssets` (`assets.unknown-api-asset`, error) scans the built
+HTML's ASSET contexts (img/source/video/link-icon/meta-image/CSS url()/srcset —
+script bodies dropped, `<a href>` skipped) for root-relative `/api/...` values
+and flags any path with no answering route: a declared media endpoint
+(`profile.media.endpoints[].path`), a declared feed (`/api/feed/<name>`), a
+forge-owned runtime route (`/api/health`, `/api/revalidate`, `/api/forms/submit`,
+`/api/preview`, `/api/manage/*`, `/api/gate`), or a `nvoos-commerce/v1` proxy
+route on a managed profile (`/api/products`, `/api/auth/…`, `/api/globals/…`, …).
+It caught the deployed `/shop/` cut-out path (`/api/v1/shop/cutout`) the moment
+it ran. The products-api loader also warns at build time
+(`undeclaredApiImagePaths` in `wp-loader.ts`) when the feed hands back an
+`/api/...` `front`/`back`/colour image with no matching endpoint — the generated
+`content.config.ts` passes the declared paths as `mediaEndpoints` (absent →
+byte-identical). Fix by declaring `media.endpoints` (Proposal 229 §8.45).

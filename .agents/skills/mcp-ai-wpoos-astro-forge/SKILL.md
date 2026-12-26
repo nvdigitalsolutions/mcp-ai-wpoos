@@ -929,7 +929,11 @@ Rules that came out of it:
   Checks: required semantic roles (`tokens.missing-role`, error), dead CMS paths
   (`assets.dead-cms-path`, error — scoped to ASSET contexts: img/source/video/
   link-icon/meta-image/CSS url()/JSON-LD; an `<a href>` link is NOT an asset),
-  a height floor with no vertical intent
+  an unknown same-origin `/api/...` asset (`assets.unknown-api-asset`, error —
+  a root-relative `/api/` value in an asset context that no declared media
+  endpoint, feed, forge-owned route or managed `nvoos-commerce/v1` proxy path
+  answers; declare `media.endpoints` — script bodies are dropped, `<a href>`
+  skipped), a height floor with no vertical intent
   (`band.unbalanced-height`, warn), padding/margin off the 4px half-step
   (`rhythm.off-scale`, warn), a painted lane with no `box` gutter
   (`band.flush-lane`, warn). Writes `verify-artifacts/composition.json`;

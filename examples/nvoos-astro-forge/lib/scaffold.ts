@@ -1063,6 +1063,18 @@ export function renderContentConfig(profile: SiteProfile): string {
 	block.push(`\t\t? { type: 'basic', username: import.meta.env.WP_WC_CONSUMER_KEY, password: import.meta.env.WP_WC_CONSUMER_SECRET }`);
 	block.push(`\t\t: undefined;`);
 	block.push('');
+	// Declared same-origin media endpoints (Proposal 229 §8.45) reach the loader
+	// as `mediaEndpoints`, so a products feed that hands back an `/api/...` image
+	// path with no matching endpoint warns at build time (the forged site has no
+	// BFF there — every such image 404s). Absent = byte-identical.
+	const mediaEndpoints = (
+		profile.media as unknown as { endpoints?: ReadonlyArray< { path?: string } > } | undefined
+	)?.endpoints ?? [];
+	const mediaEndpointPaths = mediaEndpoints
+		.map( ( endpoint ) => String( endpoint?.path ?? '' ).trim() )
+		.filter( ( path ) => path !== '' );
+	const mediaEndpointsOption =
+		mediaEndpointPaths.length > 0 ? `, mediaEndpoints: ${ JSON.stringify( mediaEndpointPaths ) }` : '';
 	block.push(`const site: SiteProfile = { url: siteUrl, name: siteName, collections: []${ profile.a11y ? `, a11y: ${ JSON.stringify( profile.a11y ) }` : '' } };`);
 	block.push('');
 	for (const collection of profile.collections) {
@@ -1126,7 +1138,7 @@ export function renderContentConfig(profile: SiteProfile): string {
 		// host that knows nothing about the source still gets a cap that fits it
 		// (eca.directory needs >26s; the fleet runner aborted at 15s).
 		block.push(
-			`\t${collection.slug}: defineCollection({ loader: createWpLoader({ site, collection: ${collection.slug}Collection, auth: ${authVar}${localOption}${localOnlyOption}, userAgent: import.meta.env.WP_USER_AGENT, timeoutMs: ${timeoutExpr} }) }),`
+			`\t${collection.slug}: defineCollection({ loader: createWpLoader({ site, collection: ${collection.slug}Collection, auth: ${authVar}${localOption}${localOnlyOption}${mediaEndpointsOption}, userAgent: import.meta.env.WP_USER_AGENT, timeoutMs: ${timeoutExpr} }) }),`
 		);
 	}
 	block.push(`};`);
