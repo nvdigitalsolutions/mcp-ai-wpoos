@@ -19,6 +19,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+// The contract only exists in the complete build (lib/core, PHP 8.2+). On a
+// base+pro install, declare nothing so the CRM loader can require this file
+// without fataling the whole plugin.
+if ( ! interface_exists( '\Nvoos\Core\Domain\Contract\DndStoreInterface' ) ) {
+	return;
+}
+
 /**
  * Do-not-disturb storage and evaluation.
  *
