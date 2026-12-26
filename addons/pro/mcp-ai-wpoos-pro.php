@@ -589,7 +589,7 @@ if ( ! function_exists( 'wp_mcp_ai_pro_load_vendor_autoloader' ) ) {
 
 		$status = false;
 
-		if ( version_compare( PHP_VERSION, '8.1.0', '<' ) ) {
+		if ( version_compare( PHP_VERSION, '8.2.0', '<' ) ) {
 			return false;
 		}
 
@@ -713,7 +713,7 @@ if ( ! function_exists( 'wp_mcp_ai_pro_init' ) ) {
 		// files (thecodingmachine/safe and dependencies) on every request; the
 		// lazy shim below loads it on first use and wp_mcp_ai_pro_register_tools()
 		// loads it before Pro tool files are required.
-		if ( version_compare( PHP_VERSION, '8.1.0', '>=' ) ) {
+		if ( version_compare( PHP_VERSION, '8.2.0', '>=' ) ) {
 			$pro_vendor_autoload = WP_MCP_AI_PRO_PATH . 'vendor/autoload.php';
 			if ( file_exists( $pro_vendor_autoload ) ) {
 				// Guard against a partially installed vendor tree. Requiring the

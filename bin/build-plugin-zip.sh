@@ -729,7 +729,7 @@ if [ "$BUILD_PRO" = true ]; then
  * Description: Professional add-on for NV Digital Open Operator System (oOS). Adds WooCommerce, JetEngine, advanced permissions, and more. Patent Pending (Application #19/410,504).\
  * Version: '"${VERSION}"'\
  * Requires at least: 6.0\
- * Requires PHP: 8.1\
+ * Requires PHP: 8.2\
  * Author: NV Digital Solutions\
  * Author URI: https://nvdigitalsolutions.com\
  * License: Proprietary\

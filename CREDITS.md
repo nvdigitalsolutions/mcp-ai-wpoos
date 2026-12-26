@@ -209,27 +209,42 @@ Bundled with the Pro addon only. License files live under
 
 | Package | Version | License | Upstream |
 |---------|---------|---------|----------|
-| `composer/pcre` | 3.3.2 | MIT | <https://github.com/composer/pcre> |
+| `composer/pcre` | 3.4.0 | MIT | <https://github.com/composer/pcre> |
 | `dompdf/dompdf` | v3.1.6 | LGPL-2.1 | <https://github.com/dompdf/dompdf> |
 | `dompdf/php-font-lib` | 1.0.2 | LGPL-2.1-or-later | <https://github.com/dompdf/php-font-lib> |
 | `dompdf/php-svg-lib` | 1.0.2 | LGPL-3.0-or-later | <https://github.com/dompdf/php-svg-lib> |
 | `dvdoug/boxpacker` | 3.12.1 | MIT | <https://github.com/dvdoug/BoxPacker> |
-| `maennchen/zipstream-php` | 3.1.1 | MIT | <https://github.com/maennchen/ZipStream-PHP> |
+| `maennchen/zipstream-php` | 3.1.2 | MIT | <https://github.com/maennchen/ZipStream-PHP> |
 | `markbaker/complex` | 3.0.2 | MIT | <https://github.com/MarkBaker/PHPComplex> |
 | `markbaker/matrix` | 3.0.1 | MIT | <https://github.com/MarkBaker/PHPMatrix> |
-| `masterminds/html5` | 2.10.0 | MIT | <https://github.com/Masterminds/html5-php> |
+| `masterminds/html5` | 2.13.0 | MIT | <https://github.com/Masterminds/html5-php> |
 | `phpoffice/math` | 0.3.0 | MIT | <https://github.com/PHPOffice/Math> |
-| `phpoffice/phpspreadsheet` | 5.8.1 | MIT | <https://github.com/PHPOffice/PhpSpreadsheet> |
+| `phpoffice/phpspreadsheet` | 5.13.0 | MIT | <https://github.com/PHPOffice/PhpSpreadsheet> |
 | `phpoffice/phpword` | 1.4.0 | LGPL-3.0-only | <https://github.com/PHPOffice/PHPWord> |
+| `phpoffice/wmf` | 0.2.1 | MIT | <https://github.com/PHPOffice/WMF> |
 | `psr/log` | 3.0.2 | MIT | <https://github.com/php-fig/log> |
 | `psr/simple-cache` | 3.0.0 | MIT | <https://github.com/php-fig/simple-cache> |
 | `sabberworm/php-css-parser` | v9.3.0 | MIT | <https://github.com/MyIntervals/PHP-CSS-Parser> |
-| `smalot/pdfparser` | v2.12.5 | LGPL-3.0 | <https://github.com/smalot/pdfparser> |
-| `symfony/deprecation-contracts` | v3.7.1 | MIT | <https://github.com/symfony/deprecation-contracts> |
+| `smalot/pdfparser` | v2.15.0 | LGPL-3.0 | <https://github.com/smalot/pdfparser> |
+| `symfony/deprecation-contracts` | v3.8.1 | MIT | <https://github.com/symfony/deprecation-contracts> |
 | `symfony/polyfill-ctype` | v1.37.0 | MIT | <https://github.com/symfony/polyfill-ctype> |
-| `symfony/polyfill-mbstring` | v1.37.0 | MIT | <https://github.com/symfony/polyfill-mbstring> |
-| `symfony/yaml` | v6.4.49 | MIT | <https://github.com/symfony/yaml> |
-| `tecnickcom/tcpdf` | 6.11.3 | LGPL-3.0-or-later | <https://github.com/tecnickcom/TCPDF> |
+| `symfony/polyfill-mbstring` | v1.44.1 | MIT | <https://github.com/symfony/polyfill-mbstring> |
+| `symfony/yaml` | v6.4.51 | MIT | <https://github.com/symfony/yaml> |
+| `tecnickcom/tc-lib-barcode` | 2.17.11 | LGPL-3.0-or-later | <https://github.com/tecnickcom/tc-lib-barcode> |
+| `tecnickcom/tc-lib-color` | 3.2.5 | LGPL-3.0-or-later | <https://github.com/tecnickcom/tc-lib-color> |
+| `tecnickcom/tc-lib-file` | 3.9.18 | LGPL-3.0-or-later | <https://github.com/tecnickcom/tc-lib-file> |
+| `tecnickcom/tc-lib-pdf` | 8.94.0 | LGPL-3.0-or-later | <https://github.com/tecnickcom/tc-lib-pdf> |
+| `tecnickcom/tc-lib-pdf-encrypt` | 2.12.9 | LGPL-3.0-or-later | <https://github.com/tecnickcom/tc-lib-pdf-encrypt> |
+| `tecnickcom/tc-lib-pdf-filter` | 2.11.17 | LGPL-3.0-or-later | <https://github.com/tecnickcom/tc-lib-pdf-filter> |
+| `tecnickcom/tc-lib-pdf-font` | 4.14.0 | LGPL-3.0-or-later | <https://github.com/tecnickcom/tc-lib-pdf-font> |
+| `tecnickcom/tc-lib-pdf-graph` | 2.20.2 | LGPL-3.0-or-later | <https://github.com/tecnickcom/tc-lib-pdf-graph> |
+| `tecnickcom/tc-lib-pdf-image` | 3.16.2 | LGPL-3.0-or-later | <https://github.com/tecnickcom/tc-lib-pdf-image> |
+| `tecnickcom/tc-lib-pdf-page` | 4.20.2 | LGPL-3.0-or-later | <https://github.com/tecnickcom/tc-lib-pdf-page> |
+| `tecnickcom/tc-lib-pdf-parser` | 3.16.15 | LGPL-3.0-or-later | <https://github.com/tecnickcom/tc-lib-pdf-parser> |
+| `tecnickcom/tc-lib-pdf-sign` | 2.0.18 | LGPL-3.0-or-later | <https://github.com/tecnickcom/tc-lib-pdf-sign> |
+| `tecnickcom/tc-lib-unicode` | 3.4.2 | LGPL-3.0-or-later | <https://github.com/tecnickcom/tc-lib-unicode> |
+| `tecnickcom/tc-lib-unicode-data` | 3.1.10 | LGPL-3.0-or-later | <https://github.com/tecnickcom/tc-lib-unicode-data> |
+| `tecnickcom/tcpdf` | 7.0.35 | LGPL-3.0-or-later | <https://github.com/tecnickcom/TCPDF> |
 | `thecodingmachine/safe` | v3.4.0 | MIT | <https://github.com/thecodingmachine/safe> |
 | `thiagoalessio/tesseract_ocr` | 2.13.0 | MIT | <https://github.com/thiagoalessio/tesseract-ocr-for-php> |
 
@@ -431,16 +446,16 @@ Python 3.8+ service. Runtime packages only; `pytest`, `pytest-cov`,
 
 ### Fonts
 
-Embedded by the TCPDF library inside the Pro addon for PDF generation:
+Bundled for PDF generation in the Pro addon. TCPDF 7 no longer ships font files;
+the DejaVu TTFs now arrive with `dompdf/dompdf`:
 
 | Font | Location | License | Author |
 |------|----------|---------|--------|
-| DejaVu (TTF) | `addons/pro/vendor/tecnickcom/tcpdf/fonts/dejavu-fonts-ttf-2.33/`, `…/dejavu-fonts-ttf-2.34/` | DejaVu Fonts License (Bitstream Vera derivative, free for redistribution) | DejaVu Fonts project — <https://dejavu-fonts.github.io/> |
-| FreeFont | `addons/pro/vendor/tecnickcom/tcpdf/fonts/freefont-20100919/`, `…/freefont-20120503/` | GPLv3+ with font exception | GNU FreeFont project — <https://www.gnu.org/software/freefont/> |
+| DejaVu (TTF) | `addons/pro/vendor/dompdf/dompdf/lib/fonts/` (`DejaVuSans*`, `DejaVuSerif*`, `DejaVuSansMono*`) | DejaVu Fonts License (Bitstream Vera derivative, free for redistribution) | DejaVu Fonts project — <https://dejavu-fonts.github.io/> |
 | KaTeX fonts | bundled with `katex` npm package (Pro) | OFL-1.1 / MIT | KaTeX project — <https://github.com/KaTeX/KaTeX> |
 
-Each font directory contains its original `LICENSE`, `CREDITS`, or `README`
-file with full attribution; nothing has been altered.
+The DejaVu license is embedded in each TTF's name table; nothing has been
+altered.
 
 ---
 
@@ -1299,8 +1314,7 @@ development tooling and is not distributed.
 
 ### Fonts
 
-See **Tier 2 → Fonts** for the TCPDF-embedded DejaVu, GNU FreeFont, and KaTeX
-font families.
+See **Tier 2 → Fonts** for the DejaVu (`dompdf`) and KaTeX font families.
 
 ### Runtime-downloaded model weights
 
@@ -1480,7 +1494,7 @@ a reason.
 | A new shipped product (addon, plugin, app, service) | Add a section here, add its manifest to `credits.scope.json`, and create/refresh its `THIRD_PARTY_NOTICES.md` or `NOTICE.md` |
 | A new vendored JS tree | Add the row to the matching tier table and refresh the per-addon `README.md` Credits section |
 | A new bundled skill pack curated upstream | Update the matching `bundled-skills/THIRD_PARTY_NOTICES.md` (do **not** duplicate here) |
-| A new font under `addons/pro/vendor/tecnickcom/tcpdf/fonts/` | Update the Fonts table in Tier 2 |
+| A new font under `addons/pro/vendor/dompdf/dompdf/lib/fonts/` | Update the Fonts table in Tier 2 |
 | A new runtime-downloaded model weight | Update the Model Weights table |
 | A new methodology / paper citation | Update the Methodology section |
 | A new release | Refresh the review stamp at the top and the `== Credits ==` block in [`readme.txt`](readme.txt) |

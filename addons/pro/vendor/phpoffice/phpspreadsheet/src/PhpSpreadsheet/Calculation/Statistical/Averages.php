@@ -118,7 +118,17 @@ class Averages extends AggregateBase
         $aCount = 0;
         // Loop through arguments
         foreach (Functions::flattenArrayIndexed($args) as $k => $arg) {
-            if (is_numeric($arg)) {
+            if (Functions::isCellValue($k)) {
+                // Cell references: empty cells are ignored, text counts as 0
+                if ($arg === null) {
+                    continue;
+                }
+                if (is_bool($arg)) {
+                    $arg = (int) $arg;
+                } elseif (!is_int($arg) && !is_float($arg)) {
+                    $arg = 0;
+                }
+            } elseif (is_numeric($arg)) {
                 // do nothing
             } elseif (is_bool($arg)) {
                 $arg = (int) $arg;
@@ -163,7 +173,8 @@ class Averages extends AggregateBase
             sort($aArgs, SORT_NUMERIC);
             $valueCount = $valueCount / 2;
             if ($valueCount == floor($valueCount)) {
-                $returnValue = ($aArgs[$valueCount--] + $aArgs[$valueCount]) / 2; //* @phpstan-ignore-line
+                $valueCount = (int) $valueCount;
+                $returnValue = ($aArgs[$valueCount--] + $aArgs[$valueCount]) / 2;
             } else {
                 $valueCount = (int) floor($valueCount);
                 $returnValue = $aArgs[$valueCount];
@@ -243,7 +254,7 @@ class Averages extends AggregateBase
                         $maxfreqkey = $key;
                         $maxfreqdatum = $datum;
                     } elseif ($freq == $maxfreq) {
-                        if ($frequencyArray[$key]['index'] < $frequencyArray[$maxfreqkey]['index']) { //* @phpstan-ignore-line
+                        if ($frequencyArray[$key]['index'] < $frequencyArray[$maxfreqkey]['index']) { //* @phpstan-ignore offsetAccess.notFound (not sure what phpstan wants)
                             $maxfreqkey = $key;
                             $maxfreqdatum = $datum;
                         }

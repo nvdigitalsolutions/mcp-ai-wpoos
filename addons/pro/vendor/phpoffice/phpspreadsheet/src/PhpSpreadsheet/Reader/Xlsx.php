@@ -3,7 +3,9 @@
 namespace PhpOffice\PhpSpreadsheet\Reader;
 
 use Composer\Pcre\Preg;
+use InvalidArgumentException;
 use PhpOffice\PhpSpreadsheet\Calculation\Information\ExcelError;
+use PhpOffice\PhpSpreadsheet\Cell\AddressRange;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Cell\Hyperlink;
@@ -18,10 +20,12 @@ use PhpOffice\PhpSpreadsheet\Reader\Xlsx\DataValidations;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx\Hyperlinks;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx\Namespaces;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx\PageSetup;
+use PhpOffice\PhpSpreadsheet\Reader\Xlsx\PivotTableReader;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx\Properties as PropertyReader;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx\SharedFormula;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx\SheetViewOptions;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx\SheetViews;
+use PhpOffice\PhpSpreadsheet\Reader\Xlsx\Sparklines;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx\Styles;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx\TableReader;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx\Theme;
@@ -32,7 +36,9 @@ use PhpOffice\PhpSpreadsheet\Shared\Date;
 use PhpOffice\PhpSpreadsheet\Shared\Drawing;
 use PhpOffice\PhpSpreadsheet\Shared\File;
 use PhpOffice\PhpSpreadsheet\Shared\Font;
+use PhpOffice\PhpSpreadsheet\Shared\OLE;
 use PhpOffice\PhpSpreadsheet\Shared\StringHelper;
+use PhpOffice\PhpSpreadsheet\Shared\Xlsx\AgileEncryption;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Color;
 use PhpOffice\PhpSpreadsheet\Style\Font as StyleFont;
@@ -64,6 +70,36 @@ class Xlsx extends BaseReader
 
     protected bool $parseHuge = false;
 
+    private string $encryptionPassword = '';
+
+    private int $maxEncryptionSpinCount = AgileEncryption::MAX_SPIN_COUNT;
+
+    /**
+     * Budget, per load, of cells which are linked by expanding hyperlinks
+     * whose ref covers more than one cell. A range which does not fit
+     * in what is left of it is linked on its first cell only.
+     */
+    protected int $maxHyperlinkRangeCells = 2500;
+
+    private int $usedHyperlinkRangeCells = 0;
+
+    public function setEncryptionPassword(string $encryptionPassword): self
+    {
+        $this->encryptionPassword = $encryptionPassword;
+
+        return $this;
+    }
+
+    public function setMaxEncryptionSpinCount(int $maxEncryptionSpinCount): self
+    {
+        if ($maxEncryptionSpinCount < 0 || $maxEncryptionSpinCount > AgileEncryption::MAX_SPIN_COUNT) {
+            throw new InvalidArgumentException('Maximum encryption spin count must be between 0 and ' . AgileEncryption::MAX_SPIN_COUNT . '.');
+        }
+        $this->maxEncryptionSpinCount = $maxEncryptionSpinCount;
+
+        return $this;
+    }
+
     /**
      * Allow use of LIBXML_PARSEHUGE.
      * This option can lead to memory leaks and failures,
@@ -91,7 +127,7 @@ class Xlsx extends BaseReader
     public function canRead(string $filename): bool
     {
         if (!File::testFileNoThrow($filename, self::INITIAL_FILE)) {
-            return false;
+            return $this->hasEncryptedPackage($filename);
         }
 
         $result = false;
@@ -103,8 +139,81 @@ class Xlsx extends BaseReader
 
             $zip->close();
         }
+        unset($this->zip);
 
         return $result;
+    }
+
+    public function load(string $filename, int $flags = 0): Spreadsheet
+    {
+        $temporaryFilename = $this->decryptToTemporaryFile($filename);
+        if ($temporaryFilename === null) {
+            return parent::load($filename, $flags);
+        }
+
+        try {
+            return parent::load($temporaryFilename, $flags);
+        } finally {
+            @unlink($temporaryFilename);
+        }
+    }
+
+    private function hasEncryptedPackage(string $filename): bool
+    {
+        try {
+            $ole = new OLE();
+            $ole->read($filename);
+
+            return $ole->hasDataByName('EncryptionInfo') && $ole->hasDataByName('EncryptedPackage');
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    private function decryptToTemporaryFile(string $filename): ?string
+    {
+        if (!File::testFileNoThrow($filename) || File::testFileNoThrow($filename, self::INITIAL_FILE)) {
+            return null;
+        }
+
+        try {
+            $ole = new OLE();
+            $ole->read($filename);
+            $encryptionInfo = $ole->getDataByName('EncryptionInfo');
+        } catch (Throwable) {
+            return null;
+        }
+
+        $encryptionInfo = substr($encryptionInfo, 0, 8)
+            . $this->getSecurityScannerOrThrow()->scan(substr($encryptionInfo, 8));
+
+        $temporaryFilename = File::temporaryFilename();
+        $encryptedPackageFilename = File::temporaryFilename();
+        $encryptedPackage = fopen($encryptedPackageFilename, 'wb');
+        if ($encryptedPackage === false) {
+            @unlink($temporaryFilename);
+            @unlink($encryptedPackageFilename);
+
+            throw new Exception('Could not create decrypted XLSX package.');
+        }
+
+        try {
+            $ole->copyDataByName('EncryptedPackage', $encryptedPackage);
+            fclose($encryptedPackage);
+            $encryptedPackage = null;
+            AgileEncryption::decryptFile(AgileEncryption::parse($encryptionInfo, $this->maxEncryptionSpinCount), $encryptedPackageFilename, $temporaryFilename, $this->encryptionPassword);
+        } catch (Throwable $e) {
+            if ($encryptedPackage !== null) {
+                fclose($encryptedPackage);
+            }
+            @unlink($temporaryFilename);
+
+            throw $e;
+        } finally {
+            @unlink($encryptedPackageFilename);
+        }
+
+        return $temporaryFilename;
     }
 
     public static function testSimpleXml(mixed $value): SimpleXMLElement
@@ -181,6 +290,21 @@ class Xlsx extends BaseReader
      */
     public function listWorksheetNames(string $filename): array
     {
+        $temporaryFilename = $this->decryptToTemporaryFile($filename);
+        if ($temporaryFilename === null) {
+            return $this->listWorksheetNamesFromFile($filename);
+        }
+
+        try {
+            return $this->listWorksheetNamesFromFile($temporaryFilename);
+        } finally {
+            @unlink($temporaryFilename);
+        }
+    }
+
+    /** @return string[] */
+    private function listWorksheetNamesFromFile(string $filename): array
+    {
         File::assertFile($filename, self::INITIAL_FILE);
 
         $worksheetNames = [];
@@ -207,6 +331,7 @@ class Xlsx extends BaseReader
         }
 
         $zip->close();
+        unset($this->zip);
 
         return $worksheetNames;
     }
@@ -217,6 +342,23 @@ class Xlsx extends BaseReader
      * @return array<int, array{worksheetName: string, lastColumnLetter: string, lastColumnIndex: int, totalRows: int, totalColumns: int, sheetState: string}>
      */
     public function listWorksheetInfo(string $filename): array
+    {
+        $temporaryFilename = $this->decryptToTemporaryFile($filename);
+        if ($temporaryFilename === null) {
+            return $this->listWorksheetInfoFromFile($filename);
+        }
+
+        try {
+            return $this->listWorksheetInfoFromFile($temporaryFilename);
+        } finally {
+            @unlink($temporaryFilename);
+        }
+    }
+
+    /**
+     * @return array<int, array{worksheetName: string, lastColumnLetter: string, lastColumnIndex: int, totalRows: int, totalColumns: int, sheetState: string}>
+     */
+    private function listWorksheetInfoFromFile(string $filename): array
     {
         File::assertFile($filename, self::INITIAL_FILE);
 
@@ -254,8 +396,8 @@ class Xlsx extends BaseReader
                     foreach ($xmlWorkbook->sheets->sheet as $eleSheet) {
                         $tmpInfo = [
                             'worksheetName' => (string) self::getAttributes($eleSheet)['name'],
-                            'lastColumnLetter' => 'A',
-                            'lastColumnIndex' => 0,
+                            'lastColumnLetter' => 'A', //* @phpstan-ignore array.offsetOverwritten (preserve array order)
+                            'lastColumnIndex' => 0, //* @phpstan-ignore array.offsetOverwritten (preserve array order)
                             'totalRows' => 0,
                             'totalColumns' => 0,
                         ];
@@ -315,6 +457,7 @@ class Xlsx extends BaseReader
         }
 
         $zip->close();
+        unset($this->zip);
 
         return $worksheetInfo;
     }
@@ -369,7 +512,6 @@ class Xlsx extends BaseReader
                 $master = Coordinate::indexesFromString($this->sharedFormulae[$instance]->master());
                 $current = Coordinate::indexesFromString($r);
 
-                $difference = [0, 0];
                 $difference[0] = $current[0] - $master[0];
                 $difference[1] = $current[1] - $master[1];
 
@@ -380,19 +522,16 @@ class Xlsx extends BaseReader
 
     private function fileExistsInArchive(ZipArchive $archive, string $fileName = ''): bool
     {
-        // Root-relative paths
-        if (str_contains($fileName, '//')) {
-            $fileName = substr($fileName, strpos($fileName, '//') + 1);
-        }
-        $fileName = File::realpath($fileName);
+        $fileName = File::realpath($fileName, true);
 
         // Sadly, some 3rd party xlsx generators don't use consistent case for filenaming
         //    so we need to load case-insensitively from the zip file
-
-        // Apache POI fixes
         $contents = $archive->locateName($fileName, ZipArchive::FL_NOCASE);
+
+        // Has the file been saved with Windoze directory separators rather than unix?
         if ($contents === false) {
-            $contents = $archive->locateName(substr($fileName, 1), ZipArchive::FL_NOCASE);
+            $fileName1 = str_replace('/', '\\', $fileName);
+            $contents = $archive->locateName($fileName1, ZipArchive::FL_NOCASE);
         }
 
         return $contents !== false;
@@ -400,31 +539,34 @@ class Xlsx extends BaseReader
 
     protected function getFromZipArchive(ZipArchive $archive, string $fileName = ''): string
     {
-        // Root-relative paths
-        if (str_contains($fileName, '//')) {
-            $fileName = substr($fileName, strpos($fileName, '//') + 1);
-        }
         // Relative paths generated by dirname($filename) when $filename
         // has no path (i.e.files in root of the zip archive)
         $fileName = Preg::replace('/^\.\//', '', $fileName);
-        $fileName = File::realpath($fileName);
+        $fileName = File::realpath($fileName, true);
 
         // Sadly, some 3rd party xlsx generators don't use consistent case for filenaming
         //    so we need to load case-insensitively from the zip file
-
-        $contents = $archive->getFromName($fileName, 0, ZipArchive::FL_NOCASE);
-
-        // Apache POI fixes
-        if ($contents === false) {
-            $contents = $archive->getFromName(substr($fileName, 1), 0, ZipArchive::FL_NOCASE);
-        }
+        $stat = $archive->statName($fileName, ZipArchive::FL_NOCASE);
 
         // Has the file been saved with Windoze directory separators rather than unix?
-        if ($contents === false) {
-            $contents = $archive->getFromName(str_replace('/', '\\', $fileName), 0, ZipArchive::FL_NOCASE);
+        if ($stat === false) {
+            $fileName1 = str_replace('/', '\\', $fileName);
+            $stat = $archive->statName($fileName1, ZipArchive::FL_NOCASE);
+            if ($stat !== false) {
+                $fileName = $fileName1;
+            }
         }
 
-        return ($contents === false) ? '' : $contents;
+        if ($stat === false) {
+            return '';
+        }
+        if ($stat['size'] > $this->maxLength) {
+            throw new Exception(
+                "Zip member $fileName expands to {$stat['size']} bytes, over the limit"
+            );
+        }
+
+        return (string) $archive->getFromName($fileName, 0, ZipArchive::FL_NOCASE);
     }
 
     /**
@@ -433,6 +575,7 @@ class Xlsx extends BaseReader
     protected function loadSpreadsheetFromFile(string $filename): Spreadsheet
     {
         File::assertFile($filename, self::INITIAL_FILE);
+        $this->usedHyperlinkRangeCells = 0;
 
         // Initialisations
         $excel = $this->newSpreadsheet();
@@ -440,6 +583,7 @@ class Xlsx extends BaseReader
         $excel->removeSheetByIndex(0);
         $addingFirstCellStyleXf = true;
         $addingFirstCellXf = true;
+        $ignoredErrorChecks = self::MAX_IGNORED_ERRORS_CHECKS;
 
         /** @var mixed[][][][] */
         $unparsedLoadedData = [];
@@ -579,7 +723,8 @@ class Xlsx extends BaseReader
                     $relsWorkbook->registerXPathNamespace('rel', Namespaces::RELATIONSHIPS);
 
                     $worksheets = [];
-                    $macros = $customUI = null;
+                    $pivotCacheRels = [];
+                    $macros = null;
                     foreach ($relsWorkbook->Relationship as $elex) {
                         $ele = self::getAttributes($elex);
                         switch ($ele['Type']) {
@@ -592,6 +737,10 @@ class Xlsx extends BaseReader
                                 if ($this->includeCharts === true) {
                                     $worksheets[(string) $ele['Id']] = $ele['Target'];
                                 }
+
+                                break;
+                            case Namespaces::RELATIONSHIPS_PIVOT_CACHE_DEFINITION:
+                                $pivotCacheRels[(string) $ele['Id']] = File::realpath("$dir/" . (string) $ele['Target']);
 
                                 break;
                                 // a vbaProject ? (: some macros)
@@ -799,7 +948,6 @@ class Xlsx extends BaseReader
                     // Set protection
                     $this->readProtection($excel, $xmlWorkbook);
 
-                    $sheetId = 0; // keep track of new sheet id in final workbook
                     $oldSheetId = -1; // keep track of old sheet id in final workbook
                     $countSkippedSheets = 0; // keep track of number of skipped sheets
                     $mapSheetId = []; // mapping of sheet ids from old to new
@@ -861,9 +1009,14 @@ class Xlsx extends BaseReader
                             //  It might be better just to drop the test.
                             if ($fileWorksheet[0] == '/' && $dir !== '.') {
                                 $fileWorksheet = substr($fileWorksheet, strlen($dir) + 2);
+                                $targetWorksheet = "$dir/$fileWorksheet";
+                            } elseif ($fileWorksheet[0] === '/') {
+                                $targetWorksheet = substr($fileWorksheet, 1);
+                            } else {
+                                $targetWorksheet = "$dir/$fileWorksheet";
                             }
-                            $xmlSheet = $this->loadZipNoNamespace("$dir/$fileWorksheet", $mainNS);
-                            $xmlSheetNS = $this->loadZip("$dir/$fileWorksheet", $mainNS);
+                            $xmlSheet = $this->loadZipNoNamespace($targetWorksheet, $mainNS);
+                            $xmlSheetNS = $this->loadZip($targetWorksheet, $mainNS);
 
                             // Shared Formula table is unique to each Worksheet, so we need to reset it here
                             $this->sharedFormulae = [];
@@ -912,8 +1065,10 @@ class Xlsx extends BaseReader
 
                             $docSheet->setSelectedCells($holdSelectedCells);
                             if (!$this->readDataOnly && $xmlSheetNS && $xmlSheetNS->ignoredErrors) {
+                                $ignoredErrorFlags = [];
+                                $ignoredErrorChecks += self::IGNORED_ERRORS_CHECKS_PER_CELL * count($docSheet->getCellCollection()->getCoordinates());
                                 foreach ($xmlSheetNS->ignoredErrors->ignoredError as $ignoredError) {
-                                    $this->processIgnoredErrors($ignoredError, $docSheet);
+                                    $this->processIgnoredErrors($ignoredError, $docSheet, $ignoredErrorFlags, $ignoredErrorChecks);
                                 }
                             }
 
@@ -935,6 +1090,10 @@ class Xlsx extends BaseReader
                             }
 
                             $this->readTables($xmlSheetNS, $docSheet, $dir, $fileWorksheet, $zip, $mainNS, $tableStyles, $dxfs);
+
+                            if ($this->readDataOnly === false) {
+                                $this->readPivotTables($docSheet, $dir, $fileWorksheet, $zip, $unparsedLoadedData);
+                            }
 
                             if ($xmlSheetNS && $xmlSheetNS->mergeCells && $xmlSheetNS->mergeCells->mergeCell && !$this->readDataOnly) {
                                 foreach ($xmlSheetNS->mergeCells->mergeCell as $mergeCellx) {
@@ -985,6 +1144,10 @@ class Xlsx extends BaseReader
                                 (new DataValidations($docSheet, $xmlSheet))->load();
                             }
 
+                            if ($xmlSheet && !$this->readDataOnly) {
+                                (new Sparklines($docSheet, $xmlSheet))->load();
+                            }
+
                             // unparsed sheet AlternateContent
                             if ($xmlSheet && !$this->readDataOnly) {
                                 $mc = $xmlSheet->children(Namespaces::COMPATIBILITY);
@@ -999,7 +1162,7 @@ class Xlsx extends BaseReader
 
                             // Add hyperlinks
                             if (!$this->readDataOnly) {
-                                $hyperlinkReader = new Hyperlinks($docSheet);
+                                $hyperlinkReader = new Hyperlinks($docSheet, $this->maxHyperlinkRangeCells - $this->usedHyperlinkRangeCells);
                                 // Locate hyperlink relations
                                 $relationsFileName = dirname("$dir/$fileWorksheet") . '/_rels/' . basename($fileWorksheet) . '.rels';
                                 if ($zip->locateName($relationsFileName) !== false) {
@@ -1010,6 +1173,7 @@ class Xlsx extends BaseReader
                                 // Loop through hyperlinks
                                 if ($xmlSheetNS && $xmlSheetNS->children($mainNS)->hyperlinks) {
                                     $hyperlinkReader->setHyperlinks($xmlSheetNS->children($mainNS)->hyperlinks);
+                                    $this->usedHyperlinkRangeCells = $this->maxHyperlinkRangeCells - $hyperlinkReader->getRemainingRangeCells();
                                 }
                             }
 
@@ -1033,9 +1197,13 @@ class Xlsx extends BaseReader
                                 }
 
                                 // Loop through comments
-                                foreach ($comments as $relName => $relPath) {
+                                foreach ($comments as $relPath) {
                                     // Load comments file
-                                    $relPath = File::realpath(dirname("$dir/$fileWorksheet") . '/' . $relPath);
+                                    if (substr($relPath, 0, 1) === '/') {
+                                        $relPath = File::realpath(substr($relPath, 1));
+                                    } else {
+                                        $relPath = File::realpath(dirname("$dir/$fileWorksheet") . '/' . $relPath);
+                                    }
                                     // okay to ignore namespace - using xpath
                                     $commentsFile = $this->loadZip($relPath, '');
 
@@ -1289,6 +1457,7 @@ class Xlsx extends BaseReader
                                                     if (isset($imageData['title'])) {
                                                         $hfImages[$shapeId]->setName((string) $imageData['title']);
                                                     }
+                                                    $hfImages[$shapeId]->setDescription((string) $shape['alt']);
 
                                                     $hfImages[$shapeId]->setPath('zip://' . File::realpath($filename) . '#' . $drawings[(string) $imageData['relid']], false, $zip);
                                                     $hfImages[$shapeId]->setResizeProportional(false);
@@ -1360,7 +1529,7 @@ class Xlsx extends BaseReader
                                                     } else {
                                                         $images[(string) $ele['Id']] = self::dirAdd($fileDrawing, $eleTarget);
                                                     }
-                                                } elseif ($eleType === "$xmlNamespaceBase/chart") {
+                                                } elseif ($eleType === "$xmlNamespaceBase/chart" || $eleType === Namespaces::RELATIONSHIPS_CHART_EX) {
                                                     if ($this->includeCharts) {
                                                         $eleTarget = (string) $ele['Target'];
                                                         if (str_starts_with($eleTarget, '/xl/')) {
@@ -1420,6 +1589,7 @@ class Xlsx extends BaseReader
 
                                                     $objDrawing->setName(self::getArrayItemString(self::getAttributes($oneCellAnchor->pic->nvPicPr->cNvPr), 'name'));
                                                     $objDrawing->setDescription(self::getArrayItemString(self::getAttributes($oneCellAnchor->pic->nvPicPr->cNvPr), 'descr'));
+                                                    $objDrawing->setDecorative(self::isDecorative($oneCellAnchor->pic->nvPicPr->cNvPr));
                                                     $embedImageKey = self::getArrayItemString(
                                                         self::getAttributes($blip, $xmlNamespaceBase),
                                                         'embed'
@@ -1486,8 +1656,15 @@ class Xlsx extends BaseReader
                                                     $height = Drawing::EMUToPixels(self::getArrayItemIntOrSxml(self::getAttributes($oneCellAnchor->ext), 'cy'));
 
                                                     $graphic = $oneCellAnchor->graphicFrame->children(Namespaces::DRAWINGML)->graphic;
+
                                                     $chartRef = $graphic->graphicData->children(Namespaces::CHART)->chart;
-                                                    $thisChart = (string) self::getAttributes($chartRef, $xmlNamespaceBase);
+                                                    $chartRefEx = $graphic->graphicData->children(Namespaces::CHART_EX)->chart;
+
+                                                    if ($chartRef->count() > 0) {
+                                                        $thisChart = (string) self::getAttributes($chartRef, $xmlNamespaceBase);
+                                                    } else {
+                                                        $thisChart = (string) self::getAttributes($chartRefEx, $xmlNamespaceBase);
+                                                    }
 
                                                     $chartDetails[$docSheet->getTitle() . '!' . $thisChart] = [
                                                         'fromCoordinate' => $coordinates,
@@ -1497,6 +1674,7 @@ class Xlsx extends BaseReader
                                                         'height' => $height,
                                                         'worksheetTitle' => $docSheet->getTitle(),
                                                         'oneCellAnchor' => true,
+                                                        'description' => self::getArrayItemString(self::getAttributes($oneCellAnchor->graphicFrame->nvGraphicFramePr->cNvPr), 'descr'),
                                                     ];
                                                 }
                                             }
@@ -1524,6 +1702,7 @@ class Xlsx extends BaseReader
                                                     }
                                                     $objDrawing->setName((string) self::getArrayItemString(self::getAttributes($twoCellAnchor->pic->nvPicPr->cNvPr), 'name'));
                                                     $objDrawing->setDescription(self::getArrayItemString(self::getAttributes($twoCellAnchor->pic->nvPicPr->cNvPr), 'descr'));
+                                                    $objDrawing->setDecorative(self::isDecorative($twoCellAnchor->pic->nvPicPr->cNvPr));
                                                     $embedImageKey = self::getArrayItemString(
                                                         self::getAttributes($blip, $xmlNamespaceBase),
                                                         'embed'
@@ -1596,8 +1775,15 @@ class Xlsx extends BaseReader
                                                     $toOffsetX = Drawing::EMUToPixels($twoCellAnchor->to->colOff);
                                                     $toOffsetY = Drawing::EMUToPixels($twoCellAnchor->to->rowOff);
                                                     $graphic = $twoCellAnchor->graphicFrame->children(Namespaces::DRAWINGML)->graphic;
+
                                                     $chartRef = $graphic->graphicData->children(Namespaces::CHART)->chart;
-                                                    $thisChart = (string) self::getAttributes($chartRef, $xmlNamespaceBase);
+                                                    $chartRefEx = $graphic->graphicData->children(Namespaces::CHART_EX)->chart;
+
+                                                    if ($chartRef->count() > 0) {
+                                                        $thisChart = (string) self::getAttributes($chartRef, $xmlNamespaceBase);
+                                                    } else {
+                                                        $thisChart = (string) self::getAttributes($chartRefEx, $xmlNamespaceBase);
+                                                    }
 
                                                     $chartDetails[$docSheet->getTitle() . '!' . $thisChart] = [
                                                         'fromCoordinate' => $fromCoordinate,
@@ -1607,6 +1793,7 @@ class Xlsx extends BaseReader
                                                         'toOffsetX' => $toOffsetX,
                                                         'toOffsetY' => $toOffsetY,
                                                         'worksheetTitle' => $docSheet->getTitle(),
+                                                        'description' => self::getArrayItemString(self::getAttributes($twoCellAnchor->graphicFrame->nvGraphicFramePr->cNvPr), 'descr'),
                                                     ];
                                                 }
                                             }
@@ -1615,8 +1802,16 @@ class Xlsx extends BaseReader
                                             foreach ($xmlDrawingChildren->absoluteAnchor as $absoluteAnchor) {
                                                 if (($this->includeCharts) && ($absoluteAnchor->graphicFrame)) {
                                                     $graphic = $absoluteAnchor->graphicFrame->children(Namespaces::DRAWINGML)->graphic;
+
                                                     $chartRef = $graphic->graphicData->children(Namespaces::CHART)->chart;
-                                                    $thisChart = (string) self::getAttributes($chartRef, $xmlNamespaceBase);
+                                                    $chartRefEx = $graphic->graphicData->children(Namespaces::CHART_EX)->chart;
+
+                                                    if ($chartRef->count() > 0) {
+                                                        $thisChart = (string) self::getAttributes($chartRef, $xmlNamespaceBase);
+                                                    } else {
+                                                        $thisChart = (string) self::getAttributes($chartRefEx, $xmlNamespaceBase);
+                                                    }
+
                                                     $width = Drawing::EMUToPixels((int) self::getArrayItemString(self::getAttributes($absoluteAnchor->ext), 'cx')[0]);
                                                     $height = Drawing::EMUToPixels((int) self::getArrayItemString(self::getAttributes($absoluteAnchor->ext), 'cy')[0]);
 
@@ -1627,6 +1822,7 @@ class Xlsx extends BaseReader
                                                         'width' => $width,
                                                         'height' => $height,
                                                         'worksheetTitle' => $docSheet->getTitle(),
+                                                        'description' => self::getArrayItemString(self::getAttributes($absoluteAnchor->graphicFrame->nvGraphicFramePr->cNvPr), 'descr'),
                                                     ];
                                                 }
                                             }
@@ -1675,8 +1871,8 @@ class Xlsx extends BaseReader
                             }
 
                             /** @var mixed[][][][] $unparsedLoadedData */
-                            $this->readFormControlProperties($excel, $dir, $fileWorksheet, $docSheet, $unparsedLoadedData);
-                            $this->readPrinterSettings($excel, $dir, $fileWorksheet, $docSheet, $unparsedLoadedData);
+                            $this->readFormControlProperties($dir, $fileWorksheet, $docSheet, $unparsedLoadedData);
+                            $this->readPrinterSettings($dir, $fileWorksheet, $docSheet, $unparsedLoadedData);
 
                             // Loop through definedNames
                             if ($xmlWorkbook->definedNames) {
@@ -1753,9 +1949,6 @@ class Xlsx extends BaseReader
                                     }
                                 }
                             }
-
-                            // Next sheet id
-                            ++$sheetId;
                         }
 
                         // Loop through definedNames
@@ -1818,6 +2011,22 @@ class Xlsx extends BaseReader
                                 }
                             }
                         }
+
+                        // Preserve the workbook <pivotCaches> registry (cacheId
+                        // -> cache definition part) so pivot tables survive a
+                        // load/save round-trip.
+                        if (!$this->readDataOnly && $xmlWorkbook->pivotCaches && $xmlWorkbook->pivotCaches->pivotCache) {
+                            foreach ($xmlWorkbook->pivotCaches->pivotCache as $pivotCache) {
+                                $pivotCacheAttributes = self::getAttributes($pivotCache);
+                                $relId = (string) self::getAttributes($pivotCache, Namespaces::SCHEMA_OFFICE_DOCUMENT)['id'];
+                                if (isset($pivotCacheRels[$relId])) {
+                                    $unparsedLoadedData['workbookPivotCaches'][] = [
+                                        'cacheId' => (string) $pivotCacheAttributes['cacheId'],
+                                        'cacheDefinitionPath' => $pivotCacheRels[$relId],
+                                    ];
+                                }
+                            }
+                        }
                     }
                     if ($this->createBlankSheetIfNoneRead && !$sheetCreated) {
                         $excel->createSheet();
@@ -1845,17 +2054,21 @@ class Xlsx extends BaseReader
             // Override content types
             foreach ($contentTypes->Override as $contentType) {
                 switch ($contentType['ContentType']) {
+                    case 'application/vnd.ms-office.chartex+xml':
                     case 'application/vnd.openxmlformats-officedocument.drawingml.chart+xml':
                         if ($this->includeCharts) {
                             $chartEntryRef = ltrim((string) $contentType['PartName'], '/');
                             $chartElements = $this->loadZip($chartEntryRef);
                             $chartReader = new Chart($chartNS, $drawingNS);
-                            $objChart = $chartReader->readChart($chartElements, basename($chartEntryRef, '.xml'));
+                            $objChart = (string) $contentType['ContentType'] === 'application/vnd.ms-office.chartex+xml'
+                                ? $chartReader->readChartEx($chartElements, basename($chartEntryRef, '.xml'), $excel)
+                                : $chartReader->readChart($chartElements, basename($chartEntryRef, '.xml'));
                             if (isset($charts[$chartEntryRef])) {
                                 $chartPositionRef = $charts[$chartEntryRef]['sheet'] . '!' . $charts[$chartEntryRef]['id'];
                                 if (isset($chartDetails[$chartPositionRef]) && $excel->getSheetByName($charts[$chartEntryRef]['sheet']) !== null) {
                                     $excel->getSheetByName($charts[$chartEntryRef]['sheet'])->addChart($objChart);
                                     $objChart->setWorksheet($excel->getSheetByName($charts[$chartEntryRef]['sheet']));
+                                    $objChart->setDescription($chartDetails[$chartPositionRef]['description']);
                                     // For oneCellAnchor or absoluteAnchor positioned charts,
                                     //     toCoordinate is not in the data. Does it need to be calculated?
                                     if (array_key_exists('toCoordinate', $chartDetails[$chartPositionRef])) {
@@ -1878,6 +2091,9 @@ class Xlsx extends BaseReader
 
                         // unparsed
                     case 'application/vnd.ms-excel.controlproperties+xml':
+                    case 'application/vnd.openxmlformats-officedocument.spreadsheetml.pivotTable+xml':
+                    case 'application/vnd.openxmlformats-officedocument.spreadsheetml.pivotCacheDefinition+xml':
+                    case 'application/vnd.openxmlformats-officedocument.spreadsheetml.pivotCacheRecords+xml':
                         $unparsedLoadedData['override_content_types'][(string) $contentType['PartName']] = (string) $contentType['ContentType'];
 
                         break;
@@ -1889,6 +2105,7 @@ class Xlsx extends BaseReader
         $excel->setUnparsedLoadedData($unparsedLoadedData);
 
         $zip->close();
+        unset($this->zip);
 
         return $excel;
     }
@@ -2079,7 +2296,7 @@ class Xlsx extends BaseReader
                         $cAttrS = isset($styles[$cAttrS]) ? $cAttrS : 0;
                         $cell->setXfIndex($cAttrS);
                         // issue 3495
-                        if ($cellDataType === DataType::TYPE_FORMULA && $styles[$cAttrS]->quotePrefix === true) { //* @phpstan-ignore-line
+                        if ($cellDataType === DataType::TYPE_FORMULA && $styles[$cAttrS]->quotePrefix === true) { //* @phpstan-ignore property.notFound (quotePrefix does exist)
                             $holdSelected = $docSheet->getSelectedCells();
                             $cell->getStyle()->setQuotePrefix(false);
                             $docSheet->setSelectedCells($holdSelected);
@@ -2226,6 +2443,18 @@ class Xlsx extends BaseReader
         return ($array === null || is_bool($array)) ? null : ($array[$key] ?? null);
     }
 
+    /**
+     * Excel and LibreOffice mark a decorative drawing in an extension of its cNvPr.
+     */
+    private static function isDecorative(SimpleXMLElement $cNvPr): bool
+    {
+        $cNvPr->registerXPathNamespace('a', Namespaces::DRAWINGML);
+        $cNvPr->registerXPathNamespace('adec', Namespaces::DECORATIVE);
+        $value = (string) (($cNvPr->xpath('a:extLst/a:ext/adec:decorative/@val') ?: [])[0] ?? '');
+
+        return $value === '1' || $value === 'true';
+    }
+
     /** @param null|bool|mixed[]|SimpleXMLElement $array */
     private static function getArrayItemString(null|array|bool|SimpleXMLElement $array, int|string $key = 0): string
     {
@@ -2246,8 +2475,13 @@ class Xlsx extends BaseReader
     {
         $base = (string) $base;
         $add = (string) $add;
+        if (substr($add, 0, 1) === '/') {
+            $target = substr($add, 1);
+        } else {
+            $target = dirname($base) . "/$add";
+        }
 
-        return Preg::replace('~[^/]+/\.\./~', '', dirname($base) . "/$add");
+        return Preg::replace('~[^/]+/\.\./~', '', $target);
     }
 
     /** @return mixed[] */
@@ -2412,7 +2646,7 @@ class Xlsx extends BaseReader
     }
 
     /** @param mixed[][][][] $unparsedLoadedData */
-    private function readFormControlProperties(Spreadsheet $excel, string $dir, string $fileWorksheet, Worksheet $docSheet, array &$unparsedLoadedData): void
+    private function readFormControlProperties(string $dir, string $fileWorksheet, Worksheet $docSheet, array &$unparsedLoadedData): void
     {
         $zip = $this->zip;
         if ($zip->locateName(dirname("$dir/$fileWorksheet") . '/_rels/' . basename($fileWorksheet) . '.rels') === false) {
@@ -2441,7 +2675,7 @@ class Xlsx extends BaseReader
     }
 
     /** @param mixed[][][][] $unparsedLoadedData */
-    private function readPrinterSettings(Spreadsheet $excel, string $dir, string $fileWorksheet, Worksheet $docSheet, array &$unparsedLoadedData): void
+    private function readPrinterSettings(string $dir, string $fileWorksheet, Worksheet $docSheet, array &$unparsedLoadedData): void
     {
         if ($this->readDataOnly) {
             return;
@@ -2607,7 +2841,11 @@ class Xlsx extends BaseReader
 
                     if ((string) $relationshipAttributes['Id'] === $tablePartRel) {
                         $relationshipFileName = (string) $relationshipAttributes['Target'];
-                        $relationshipFilePath = dirname("$dir/$fileWorksheet") . '/' . $relationshipFileName;
+                        if (substr($relationshipFileName, 0, 1) === '/') {
+                            $relationshipFilePath = substr($relationshipFileName, 1);
+                        } else {
+                            $relationshipFilePath = dirname("$dir/$fileWorksheet") . '/' . $relationshipFileName;
+                        }
                         $relationshipFilePath = File::realpath($relationshipFilePath);
 
                         if ($this->fileExistsInArchive($this->zip, $relationshipFilePath)) {
@@ -2618,6 +2856,166 @@ class Xlsx extends BaseReader
                 }
             }
         }
+    }
+
+    /**
+     * Discover the pivot table parts referenced by a worksheet, parse them into
+     * the read-only PivotTable object model, and preserve every associated raw
+     * XML part (pivot table, cache definition, cache records and their rels) in
+     * the unparsed loaded data so they can be written back unchanged.
+     *
+     * @param mixed[] $unparsedLoadedData
+     */
+    private function readPivotTables(
+        Worksheet $docSheet,
+        string $dir,
+        string $fileWorksheet,
+        ZipArchive $zip,
+        array &$unparsedLoadedData
+    ): void {
+        $relationsFileName = dirname("$dir/$fileWorksheet") . '/_rels/' . basename($fileWorksheet) . '.rels';
+        if ($zip->locateName($relationsFileName) === false) {
+            return;
+        }
+
+        $relsWorksheet = $this->loadZip($relationsFileName, Namespaces::RELATIONSHIPS);
+        foreach ($relsWorksheet->Relationship as $relationship) {
+            $relAttributes = self::getAttributes($relationship, '');
+            if ((string) $relAttributes['Type'] !== Namespaces::RELATIONSHIPS_PIVOT_TABLE) {
+                continue;
+            }
+
+            $relTarget = (string) $relAttributes['Target'];
+            $pivotTablePath = File::realpath(dirname("$dir/$fileWorksheet") . '/' . $relTarget);
+            if (!$this->fileExistsInArchive($this->zip, $pivotTablePath)) {
+                continue;
+            }
+
+            $pivotTableXml = $this->loadZip($pivotTablePath, Namespaces::MAIN);
+            $cacheDefinitionXml = $this->readPivotCacheDefinition($pivotTablePath, $zip, $unparsedLoadedData);
+
+            (new PivotTableReader($docSheet, $pivotTableXml, $cacheDefinitionXml))->load();
+
+            // Preserve the raw pivot table part (and its rels) for write-back.
+            $sheetCodeName = $docSheet->getCodeName();
+            if (!isset($unparsedLoadedData['sheets']) || !is_array($unparsedLoadedData['sheets'])) {
+                $unparsedLoadedData['sheets'] = [];
+            }
+            if (!isset($unparsedLoadedData['sheets'][$sheetCodeName]) || !is_array($unparsedLoadedData['sheets'][$sheetCodeName])) {
+                $unparsedLoadedData['sheets'][$sheetCodeName] = [];
+            }
+            /** @var array<string, mixed> $sheetUnparsedData */
+            $sheetUnparsedData = &$unparsedLoadedData['sheets'][$sheetCodeName];
+            if (!isset($sheetUnparsedData['pivotTables']) || !is_array($sheetUnparsedData['pivotTables'])) {
+                $sheetUnparsedData['pivotTables'] = [];
+            }
+            /** @var array<int, array<string, string>> $sheetPivotTables */
+            $sheetPivotTables = &$sheetUnparsedData['pivotTables'];
+            $sheetPivotTables[] = [
+                'relFilePath' => $relTarget,
+                'path' => $pivotTablePath,
+                'content' => $this->getSecurityScannerOrThrow()->scan($this->getFromZipArchive($this->zip, $pivotTablePath)),
+            ];
+            unset($sheetPivotTables, $sheetUnparsedData);
+            $this->preserveRawPart(
+                dirname($pivotTablePath) . '/_rels/' . basename($pivotTablePath) . '.rels',
+                $unparsedLoadedData
+            );
+        }
+    }
+
+    /**
+     * Follow a pivot table part's relationships to load its cache definition
+     * part, preserving the cache definition, its records and all of their rels
+     * as raw parts. Returns the parsed cache definition XML, or null.
+     *
+     * @param mixed[] $unparsedLoadedData
+     */
+    private function readPivotCacheDefinition(string $pivotTablePath, ZipArchive $zip, array &$unparsedLoadedData): ?SimpleXMLElement
+    {
+        $relsFileName = dirname($pivotTablePath) . '/_rels/' . basename($pivotTablePath) . '.rels';
+        if ($zip->locateName($relsFileName) === false) {
+            return null;
+        }
+
+        $rels = $this->loadZip($relsFileName, Namespaces::RELATIONSHIPS);
+        foreach ($rels->Relationship as $relationship) {
+            $relAttributes = self::getAttributes($relationship, '');
+            if ((string) $relAttributes['Type'] === Namespaces::RELATIONSHIPS_PIVOT_CACHE_DEFINITION) {
+                $cachePath = File::realpath(
+                    dirname($pivotTablePath) . '/' . (string) $relAttributes['Target']
+                );
+                if (!$this->fileExistsInArchive($this->zip, $cachePath)) {
+                    return null;
+                }
+
+                $cacheDefinitionXml = $this->loadZip($cachePath, Namespaces::MAIN);
+                $this->preservePivotCache($cachePath, $unparsedLoadedData);
+
+                return $cacheDefinitionXml;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Preserve a pivot cache definition (keyed by its zip path so a workbook
+     * relationship can be recreated), along with its rels and any parts they
+     * reference (typically the cache records).
+     *
+     * @param mixed[] $unparsedLoadedData
+     */
+    private function preservePivotCache(string $cachePath, array &$unparsedLoadedData): void
+    {
+        if (!isset($unparsedLoadedData['pivotCacheDefinitions']) || !is_array($unparsedLoadedData['pivotCacheDefinitions'])) {
+            $unparsedLoadedData['pivotCacheDefinitions'] = [];
+        }
+        /** @var array<string, array<string, string>> $cacheDefinitions */
+        $cacheDefinitions = &$unparsedLoadedData['pivotCacheDefinitions'];
+        if (!isset($cacheDefinitions[$cachePath])) {
+            $cacheDefinitions[$cachePath] = [
+                'path' => $cachePath,
+                'content' => $this->getSecurityScannerOrThrow()->scan($this->getFromZipArchive($this->zip, $cachePath)),
+            ];
+            unset($cacheDefinitions);
+
+            $relsFileName = dirname($cachePath) . '/_rels/' . basename($cachePath) . '.rels';
+            if ($this->zip->locateName($relsFileName) !== false) {
+                $this->preserveRawPart($relsFileName, $unparsedLoadedData);
+
+                $rels = $this->loadZip($relsFileName, Namespaces::RELATIONSHIPS);
+                foreach ($rels->Relationship as $relationship) {
+                    $relAttributes = self::getAttributes($relationship, '');
+                    $target = File::realpath(dirname($cachePath) . '/' . (string) $relAttributes['Target']);
+                    if ($this->fileExistsInArchive($this->zip, $target)) {
+                        $this->preserveRawPart($target, $unparsedLoadedData);
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Store a single part verbatim (keyed by its zip path) so the writer can
+     * re-add it to the archive without modification.
+     *
+     * @param mixed[] $unparsedLoadedData
+     */
+    private function preserveRawPart(string $path, array &$unparsedLoadedData): void
+    {
+        if ($this->zip->locateName($path) === false) {
+            return;
+        }
+        if (!isset($unparsedLoadedData['pivotCacheParts']) || !is_array($unparsedLoadedData['pivotCacheParts'])) {
+            $unparsedLoadedData['pivotCacheParts'] = [];
+        }
+        /** @var array<string, string> $pivotCacheParts */
+        $pivotCacheParts = &$unparsedLoadedData['pivotCacheParts'];
+        $pivotCacheParts[$path] = $this->getSecurityScannerOrThrow()->scan(
+            $this->getFromZipArchive($this->zip, $path)
+        );
+        unset($pivotCacheParts);
     }
 
     /** @return mixed[] */
@@ -2651,7 +3049,23 @@ class Xlsx extends BaseReader
         return $array;
     }
 
-    private function processIgnoredErrors(SimpleXMLElement $xml, Worksheet $sheet): void
+    /**
+     * So that many large ranges cannot multiply the work, the addresses
+     * and cells examined for ignoredErrors ranges during one load are
+     * limited to MAX_IGNORED_ERRORS_CHECKS, plus
+     * IGNORED_ERRORS_CHECKS_PER_CELL for each loaded cell of a sheet
+     * with ignoredErrors. A one-cell range is not counted. A range which
+     * does not fit in what is left is not applied.
+     */
+    private const MAX_IGNORED_ERRORS_CHECKS = 1_000_000;
+
+    private const IGNORED_ERRORS_CHECKS_PER_CELL = 16;
+
+    /**
+     * @param array<string, int> $flagsSet flags already set, by cell coordinate
+     * @param int $checksLeft addresses and cells which may still be examined
+     */
+    private function processIgnoredErrors(SimpleXMLElement $xml, Worksheet $sheet, array &$flagsSet, int &$checksLeft): void
     {
         $cellCollection = $sheet->getCellCollection();
         $attributes = self::getAttributes($xml);
@@ -2663,56 +3077,115 @@ class Xlsx extends BaseReader
         $evalError = (string) ($attributes['evalError'] ?? '');
         $attributes2 = self::getAttributes($xml, Namespaces::MISLEADING_FORMAT);
         $misleadingFormat = (string) ($attributes2['misleadingFormat'] ?? '');
+        $flags = ($numberStoredAsText === '1' ? 1 : 0)
+            | ($formula === '1' ? 2 : 0)
+            | ($formulaRange === '1' ? 4 : 0)
+            | ($twoDigitTextYear === '1' ? 8 : 0)
+            | ($evalError === '1' ? 16 : 0)
+            | ($misleadingFormat === '1' ? 32 : 0);
+        $cellCount = count($cellCollection->getCoordinates());
         if (!empty($sqref)) {
             $explodedSqref = explode(' ', $sqref);
             $pattern1 = '/^([A-Z]{1,3})([0-9]{1,7})(:([A-Z]{1,3})([0-9]{1,7}))?$/';
             foreach ($explodedSqref as $sqref1) {
                 if (Preg::isMatch($pattern1, $sqref1, $matches)) {
-                    $firstRow = $matches[2];
+                    $firstRow = (int) $matches[2];
                     $firstCol = $matches[1];
                     if ($matches[3] !== null) {
                         $lastCol = (string) $matches[4];
-                        $lastRow = (string) $matches[5];
+                        $lastRow = (int) $matches[5];
                     } else {
                         $lastCol = $firstCol;
                         $lastRow = $firstRow;
                     }
-                    StringHelper::stringIncrement($lastCol);
-                    for ($row = $firstRow; $row <= $lastRow; ++$row) {
-                        for ($col = $firstCol; $col !== $lastCol; StringHelper::stringIncrement($col)) {
-                            if (!$cellCollection->has2("$col$row")) {
-                                continue;
+                    $firstColInt = Coordinate::columnIndexFromString($firstCol);
+                    $lastColInt = Coordinate::columnIndexFromString($lastCol);
+                    if ($firstRow > $lastRow || $firstColInt > $lastColInt) {
+                        throw new Exception('bad sqref in ignoredErrors');
+                    }
+                    if ($flags === 0) {
+                        continue;
+                    }
+                    // Only existing cells are affected. If the range has more
+                    // addresses than the sheet has cells, check each cell
+                    // against the range rather than each address in the range,
+                    // so that a huge range costs no more than the cells in the file.
+                    $rangeSize = ($lastRow - $firstRow + 1) * ($lastColInt - $firstColInt + 1);
+                    $coordinates = [];
+                    if ($rangeSize === 1) {
+                        // a one-cell range costs no more than reading it, and is not counted
+                        if ($cellCollection->has2("$firstCol$firstRow")) {
+                            $coordinates[] = "$firstCol$firstRow";
+                        }
+                    } elseif (min($rangeSize, $cellCount) > $checksLeft) {
+                        continue;
+                    } elseif ($rangeSize > $cellCount) {
+                        $checksLeft -= $cellCount;
+                        foreach ($cellCollection->getSortedCoordinatesInt() as $index) {
+                            // $index is (row - 1) * MAX_COLUMN_INT + column, and row may be 0
+                            $offset = $index + AddressRange::MAX_COLUMN_INT - 1;
+                            $row = intdiv($offset, AddressRange::MAX_COLUMN_INT);
+                            if ($row > $lastRow) {
+                                break;
                             }
-                            if ($numberStoredAsText === '1') {
-                                $sheet->getCell("$col$row")
-                                    ->getIgnoredErrors()
-                                    ->setNumberStoredAsText(true);
+                            $colInt = $offset % AddressRange::MAX_COLUMN_INT + 1;
+                            if ($row >= $firstRow && $colInt >= $firstColInt && $colInt <= $lastColInt) {
+                                // same test as the address loop below, so that a cell
+                                // stored under another form of its address is skipped
+                                // rather than created
+                                $coordinate = Coordinate::stringFromColumnIndex($colInt) . $row;
+                                if ($cellCollection->has2($coordinate)) {
+                                    $coordinates[] = $coordinate;
+                                }
                             }
-                            if ($formula === '1') {
-                                $sheet->getCell("$col$row")
-                                    ->getIgnoredErrors()
-                                    ->setFormula(true);
+                        }
+                    } else {
+                        $checksLeft -= $rangeSize;
+                        StringHelper::stringIncrement($lastCol);
+                        for ($row = $firstRow; $row <= $lastRow; ++$row) {
+                            for ($col = $firstCol; $col !== $lastCol; StringHelper::stringIncrement($col)) {
+                                if ($cellCollection->has2("$col$row")) {
+                                    $coordinates[] = "$col$row";
+                                }
                             }
-                            if ($formulaRange === '1') {
-                                $sheet->getCell("$col$row")
-                                    ->getIgnoredErrors()
-                                    ->setFormulaRange(true);
-                            }
-                            if ($twoDigitTextYear === '1') {
-                                $sheet->getCell("$col$row")
-                                    ->getIgnoredErrors()
-                                    ->setTwoDigitTextYear(true);
-                            }
-                            if ($evalError === '1') {
-                                $sheet->getCell("$col$row")
-                                    ->getIgnoredErrors()
-                                    ->setEvalError(true);
-                            }
-                            if ($misleadingFormat === '1') {
-                                $sheet->getCell("$col$row")
-                                    ->getIgnoredErrors()
-                                    ->setMisleadingFormat(true);
-                            }
+                        }
+                    }
+                    foreach ($coordinates as $coordinate) {
+                        // a cell is updated again only when a range adds a flag it does
+                        // not have yet, so that repeated ranges cost an array lookup for each cell
+                        if ((($flagsSet[$coordinate] ?? 0) & $flags) === $flags) {
+                            continue;
+                        }
+                        $flagsSet[$coordinate] = ($flagsSet[$coordinate] ?? 0) | $flags;
+                        if ($numberStoredAsText === '1') {
+                            $sheet->getCell($coordinate)
+                                ->getIgnoredErrors()
+                                ->setNumberStoredAsText(true);
+                        }
+                        if ($formula === '1') {
+                            $sheet->getCell($coordinate)
+                                ->getIgnoredErrors()
+                                ->setFormula(true);
+                        }
+                        if ($formulaRange === '1') {
+                            $sheet->getCell($coordinate)
+                                ->getIgnoredErrors()
+                                ->setFormulaRange(true);
+                        }
+                        if ($twoDigitTextYear === '1') {
+                            $sheet->getCell($coordinate)
+                                ->getIgnoredErrors()
+                                ->setTwoDigitTextYear(true);
+                        }
+                        if ($evalError === '1') {
+                            $sheet->getCell($coordinate)
+                                ->getIgnoredErrors()
+                                ->setEvalError(true);
+                        }
+                        if ($misleadingFormat === '1') {
+                            $sheet->getCell($coordinate)
+                                ->getIgnoredErrors()
+                                ->setMisleadingFormat(true);
                         }
                     }
                 }
