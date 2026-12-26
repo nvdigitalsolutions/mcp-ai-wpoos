@@ -118,6 +118,13 @@ export interface WpLoaderOptions {
 	 * that names the misconfiguration instead of blaming the dead server.
 	 */
 	localOnly?: boolean;
+	/**
+	 * Declared same-origin media endpoints (`profile.media.endpoints[].path`,
+	 * Proposal 229 §8.45). A products feed that hands back an `/api/...` image
+	 * path with NO matching endpoint is warned about at build time: the forged
+	 * site has no BFF at that path, so every such image 404s.
+	 */
+	mediaEndpoints?: readonly string[];
 	/** Test seam — the local loader factory (defaults to astro's glob()). */
 	localLoaderFactory?: (
 		source: HybridLocalSource,
@@ -395,7 +402,7 @@ function a11yOf(site: SiteProfile): SanitizeA11yOptions {
  * Astro content-layer loader over one WordPress/WooCommerce REST collection.
  */
 export function createWpLoader(options: WpLoaderOptions): Loader {
-	const { site, collection, auth, local, localOnly } = options;
+	const { site, collection, auth, local, localOnly, mediaEndpoints } = options;
 	const internalOrigins = internalOriginsOf(site);
 	const a11y = a11yOf(site);
 
@@ -416,7 +423,7 @@ export function createWpLoader(options: WpLoaderOptions): Loader {
 			}
 
 			if (collection.source === 'products-api') {
-				await loadProductsApiEntries(context, collection, internalOrigins, a11y);
+				await loadProductsApiEntries(context, collection, internalOrigins, a11y, mediaEndpoints ?? []);
 				return;
 			}
 
@@ -1440,6 +1447,50 @@ async function loadPayloadEntries(
 }
 
 /**
+ * Same-origin `/api/...` image paths the products feed hands back that NO
+ * declared media endpoint answers (Proposal 229 §8.45).
+ *
+ * The NUGL rail endpoint hands flat photos to the design's cut-out BFF
+ * (`/api/v1/shop/cutout?src=<shopify photo>`). A forged site has no BFF at
+ * that path: on the managed tier the request falls through the `/api/*`
+ * commerce proxy to the CMS and 404s. The loader names the unbacked paths at
+ * build time, before a visitor finds the broken images.
+ */
+export function undeclaredApiImagePaths(
+	items: ReadonlyArray< ProductsApiItem >,
+	endpoints: readonly string[] = []
+): string[] {
+	const declared = new Set(
+		endpoints
+			.map( ( path ) => String( path ?? '' ).trim().replace( /\/+$/, '' ) )
+			.filter( ( path ) => path !== '' )
+	);
+	const missing = new Set< string >();
+	const check = ( value: unknown ): void => {
+		if ( typeof value !== 'string' ) {
+			return;
+		}
+		const raw = value.trim();
+		if ( ! raw.startsWith( '/api/' ) ) {
+			return;
+		}
+		const path = raw.split( /[?#]/, 1 )[ 0 ].replace( /\/+$/, '' );
+		if ( path !== '' && ! declared.has( path ) ) {
+			missing.add( path );
+		}
+	};
+	for ( const item of items ) {
+		check( item.front );
+		check( item.back );
+		for ( const colour of item.colors ?? [] ) {
+			check( colour.front );
+			check( colour.back );
+		}
+	}
+	return [ ...missing ];
+}
+
+/**
  * Load a collection from a normalized product feed (Proposal 229 §4.3) —
  * `{ items, total, has_more, collections, types }` (the design's own
  * `/api/v1/products`). Richer than `/products.json`: each item already carries
@@ -1453,7 +1504,8 @@ async function loadProductsApiEntries(
 	context: LoaderContext,
 	collection: WpCollection,
 	internalOrigins: string[],
-	a11y?: SanitizeA11yOptions
+	a11y?: SanitizeA11yOptions,
+	mediaEndpoints: readonly string[] = []
 ): Promise<void> {
 	const base = (collection.restBase || '').trim();
 	if (!/^https?:\/\//.test(base)) {
@@ -1490,6 +1542,13 @@ async function loadProductsApiEntries(
 		if (page === maxPages) {
 			truncated = true;
 		}
+	}
+
+	const unbacked = undeclaredApiImagePaths( items, mediaEndpoints ?? [] );
+	if ( unbacked.length > 0 ) {
+		context.logger.warn(
+			`[nvoos-wp] ${collection.slug}: the products feed hands back same-origin /api/ image paths with no declared media endpoint (${ unbacked.join( ', ' ) }) — the forged site has no route there, so every such image 404s. Declare media.endpoints (Proposal 229 §8.45).`
+		);
 	}
 
 	context.store.clear();

@@ -1602,6 +1602,21 @@ describe( 'scaffold — hybrid local content (Proposal 106 P2)', () => {
 
 		expect( renderContentConfig( PROFILE ) ).not.toContain( 'a11y:' );
 	} );
+
+	it( 'passes the profile media endpoints to the loader as mediaEndpoints (absent -> byte-identical)', () => {
+		// A products feed can hand back the design's own /api/... image transform
+		// (NUGL's /api/v1/shop/cutout); the loader warns at build time unless the
+		// profile declares the endpoint (Proposal 229 §8.45).
+		const out = renderContentConfig( {
+			...PROFILE,
+			media: {
+				endpoints: [ { path: '/api/v1/shop/cutout', upstream: 'https://nugl.com/api/v1/shop/cutout' } ],
+			},
+		} as unknown as SiteProfile );
+		expect( out ).toContain( 'mediaEndpoints: ["/api/v1/shop/cutout"]' );
+
+		expect( renderContentConfig( PROFILE ) ).not.toContain( 'mediaEndpoints' );
+	} );
 } );
 
 describe( 'scaffold — design rebuild (Proposal 114)', () => {

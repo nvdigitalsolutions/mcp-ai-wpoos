@@ -25,6 +25,7 @@ import {
 	payloadRestBase,
 	shopifyProductRow,
 	slugify,
+	undeclaredApiImagePaths,
 } from '../lib/wp-loader.ts';
 import type { SiteProfile, WpCollection } from '../lib/types.ts';
 import type { LoaderContext } from 'astro/loaders';
@@ -1357,5 +1358,41 @@ describe( 'unwrapCutoutUrl — the shop grid shows the plain photo (Proposal 229
 	it( 'passes through a cut-out URL whose src is not an http(s) URL', () => {
 		const wrapped = `/api/v1/shop/cutout?src=${ encodeURIComponent( 'javascript:alert(1)' ) }`;
 		expect( unwrapCutoutUrl( wrapped ) ).toBe( wrapped );
+	} );
+} );
+
+describe( 'undeclaredApiImagePaths — products feed /api/ image paths (Proposal 229 §8.45)', () => {
+	const cutout = ( src: string ) => `/api/v1/shop/cutout?src=${ encodeURIComponent( src ) }`;
+
+	it( 'names a same-origin /api/ image path with no declared media endpoint', () => {
+		const items = [ { front: cutout( 'https://cdn.shopify.com/a.jpg' ), back: null } ];
+		expect( undeclaredApiImagePaths( items ) ).toEqual( [ '/api/v1/shop/cutout' ] );
+	} );
+
+	it( 'stays quiet once the endpoint is declared (trailing slash tolerated)', () => {
+		const items = [ { front: cutout( 'https://cdn.shopify.com/a.jpg' ) } ];
+		expect( undeclaredApiImagePaths( items, [ '/api/v1/shop/cutout' ] ) ).toEqual( [] );
+		expect( undeclaredApiImagePaths( items, [ '/api/v1/shop/cutout/' ] ) ).toEqual( [] );
+	} );
+
+	it( 'reads the colour fronts too, and ignores plain CDN photos', () => {
+		const items = [
+			{
+				front: 'https://cdn.shopify.com/a.jpg',
+				back: null,
+				colors: [ { name: 'Black', front: cutout( 'https://cdn.shopify.com/b.jpg' ) } ],
+			},
+		];
+		expect( undeclaredApiImagePaths( items, [ '/api/v1/shop/cutout' ] ) ).toEqual( [] );
+		expect( undeclaredApiImagePaths( items ) ).toEqual( [ '/api/v1/shop/cutout' ] );
+	} );
+
+	it( 'reports each unbacked path once', () => {
+		const items = [
+			{ front: cutout( 'https://cdn.shopify.com/a.jpg' ) },
+			{ front: cutout( 'https://cdn.shopify.com/b.jpg' ) },
+			{ back: '/api/v1/shop/other?src=x' },
+		];
+		expect( undeclaredApiImagePaths( items ) ).toEqual( [ '/api/v1/shop/cutout', '/api/v1/shop/other' ] );
 	} );
 } );
