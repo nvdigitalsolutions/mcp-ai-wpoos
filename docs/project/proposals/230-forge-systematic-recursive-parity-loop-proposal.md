@@ -569,3 +569,74 @@ deploy workflow is where the source and the built site both exist.
 
 **Verified:** YAML parses; the grep matches a simulated `  ✗ parity contract`
 fails line and not a pass line; typecheck + 213 files / 3181 tests green.
+
+## 14. The AI editor step — the last plan item (2026-12-26)
+
+§9.6 named the **AI editor step** as the one remaining plan item: the loop's
+`onTriage` hook ran only the deterministic triage; a model-driven proposer
+that suggests the single next CSS edit was not wired. It is now shipped — and
+still **advisory by design**.
+
+### 14.1 The module (`lib/parity-editor.ts`)
+
+```
+proposeEdits(findings)      → EditSuggestion[]   (deterministic, no model)
+refineWithModel(edits, m)   → string | undefined  (advisory rationale only)
+buildEditorProposal(findings, model?) → EditorProposal
+```
+
+- `EditSuggestion` — `{ rank, finding, selector, property, current?, suggested?,
+  reason, kind: 'css' | 'markup', advisory: true }`. The `suggested` value is
+  ALWAYS the source's measured value (or the nearest 4px step for an off-scale
+  warning) — an edit never invents a value the design did not measure.
+- `proposeEdits` reuses `rankFindings`/`suggestFix` from `parity-triage.ts`
+  so the edit order matches the triage order exactly (fail-before-warn, biggest
+  delta first, deterministic on ties). A `parity.missing` finding whose
+  `property` is selector-shaped (starts with `.`/`#`) becomes a `markup`
+  edit ("render `selector`"), not a declaration.
+- `refineWithModel` mirrors `triageWithModel`: `temperature: 0`, a terse system
+  prompt ("you suggest the next CSS edit; you never decide pass/fail and never
+  invent values the design did not measure"), a `{"rationale":"…"}` JSON
+  parse that **drops anything malformed**. Any failure — network, timeout,
+  non-2xx, bad JSON, non-string rationale — returns `undefined`. Never throws.
+- `buildEditorProposal(findings, model?)` → `{ findings, edits, next?, rationale? }`.
+
+### 14.2 Wiring
+
+`scripts/forge.mjs` `runParityLoopCommand` `onTriage` now, after the triage
+step:
+
+- writes `parity-edits-pass-N.json` per pass;
+- appends an `## Edits (advisory)` block to `parity-pass-N.md`
+  (`- [rank] `selector` { property: current → suggested } (kind) — reason`);
+- the loop summary prints `next edit: …` after `next fix: …`.
+
+`--llm` now opts into the model rationale for **both** triage and edits (the
+one flag; detection is the same `detectLocalModel()` from `content-review.ts`).
+
+### 14.3 The rule (unchanged, and why)
+
+**AI as triage, never the verdict** (Proposal 228 §3, §3.2 rule). The editor
+names the edit; it never applies it. A human (or an agent) applies the edit,
+then the loop re-measures, and the math gate (`checkParity` + SSIM) decides
+whether the band passed. The two failure modes this guards against:
+
+- a model that mis-reads a band and "fixes" a value the design does not have
+  (blocked by taking `suggested` only from the measured source value);
+- an auto-apply that hides a regression (blocked by `advisory: true` and no
+  write path from this module).
+
+Industry precedent: `temperature: 0` + JSON-only + schema validation is the
+structured-output norm (OpenAI Structured Outputs, Google/Gemini strict
+schemas); a deterministic gate + advisory model is the triage-not-remediation
+norm in incident tooling.
+
+### 14.4 Tests + validation
+
+- `tests/parity-editor.test.ts` (16 tests): derive-from-finding, deterministic
+  rank order, off-scale never invents a value, missing → markup edit, every
+  edit advisory, `formatEdit` (arrow + single-value), `refineWithModel`
+  (JSON, fenced JSON, network error, malformed, non-2xx, empty) and
+  `buildEditorProposal` (empty, no model, dead model is a silent skip).
+- Full fast suite: 214 files / 3197 tests green (was 213 / 3181).
+- `npm run typecheck` clean (`lib/**/*.ts` is in `tsconfig` include).
