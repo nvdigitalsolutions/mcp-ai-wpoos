@@ -953,6 +953,35 @@ describe( 'renderTokensDtcg (126 §dtcg — the DTCG 2025.10 interchange doc)', 
 		expect( doc.core.color.accent ).toBeUndefined();
 		expect( doc.core.color.ink.$value ).toBe( '#1a1a1a' );
 	} );
+
+	it( 'resolves a var(--forge-*) alias to its hex so cta/cta-ink reach the semantic layer', () => {
+		// The DEFAULT_TOKENS cta default is `var(--forge-accent)` — a site that states
+		// no distinct CTA colour used to lose cta/cta-ink from tokens.dtcg.json and
+		// trip the composition `tokens.missing-optional-roles` warning.
+		const doc = JSON.parse(
+			renderTokensDtcg( baseProfile, {
+				accent: '#c2ff36',
+				'accent-ink': '#111111',
+				cta: 'var(--forge-accent)',
+				'cta-ink': 'var(--forge-accent-ink)',
+				ink: '#1a1a1a',
+			} )
+		);
+		expect( doc.semantic.color.cta.$value ).toBe( '#c2ff36' );
+		expect( doc.semantic.color[ 'cta-ink' ].$value ).toBe( '#111111' );
+	} );
+
+	it( 'stops resolving a cyclic or unknown alias (falls back to CSS-only)', () => {
+		const doc = JSON.parse(
+			renderTokensDtcg( baseProfile, {
+				cta: 'var(--forge-cta-ink)',
+				'cta-ink': 'var(--forge-cta)',
+				ink: '#1a1a1a',
+			} )
+		);
+		expect( doc.core.color.cta ).toBeUndefined();
+		expect( doc.core.color[ 'cta-ink' ] ).toBeUndefined();
+	} );
 } );
 
 describe( 'renderContentConfig', () => {
