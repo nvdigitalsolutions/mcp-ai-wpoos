@@ -75,9 +75,29 @@ class WP_MCP_AI_CRM_Workspace_REST_Controller {
 	}
 
 	/**
+	 * Whether the lib/core workspace classes are available.
+	 *
+	 * The workspace snapshot surface is built on `Nvoos\Core` classes that
+	 * ship only in the complete build (lib/core, PHP 8.2+). Base+Pro builds
+	 * have no lib/, so routes must stay unregistered instead of fataling
+	 * when rest_api_init runs write_args().
+	 *
+	 * @return bool
+	 */
+	private function core_available() {
+		return class_exists( '\Nvoos\Core\Domain\Crm\WorkspaceSnapshot' )
+			&& class_exists( '\Nvoos\Core\Application\Crm\WorkspaceImportPlanner' )
+			&& class_exists( '\Nvoos\Core\Application\Crm\WorkspaceImportService' );
+	}
+
+	/**
 	 * Register REST routes.
 	 */
 	public function register_routes() {
+		if ( ! $this->core_available() ) {
+			return;
+		}
+
 		register_rest_route(
 			self::REST_NAMESPACE,
 			'/crm/workspace/sections',
