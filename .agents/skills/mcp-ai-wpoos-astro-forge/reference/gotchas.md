@@ -1244,3 +1244,28 @@ toggle: `button.menu-button.icon-button` with `aria-controls="primary-nav"` and
 breakpoints exactly (NUGL: 681–1150 gap 18 / links 13px, ≤680 the panel, not a
 scroller; `.nav-end` stays visible) — the class-set diff doesn’t see a missing
 toggle, the parity contract’s `site nav z-index` target does.
+
+
+## The home wire band is NOT the first 12 items — the design interleaves topics (`ln`/`on`/`cn`) (2026-12-26)
+
+A wire feed sorted newest-first is often 12 AI & tech items in a row (no images) —
+so `all.slice(0, maxItems)` makes the home band all-text and "images not pulling in".
+The source's home band (`Ca`, `excludeCover: fresh_cover.mode === "wire"`) does:
+
+- `ln(list)` — round-robin INTERLEAVE by category (`Map<category, items>`; push the
+  n-th of each group per round);
+- `on(list)` — one item per category (the first per category = the "radar");
+- `cn(list, excludeCover)` — exclude the `on()` items' `publisher_url`s, `radar =
+  ln(rest).slice(0,13)`, `news = list.filter(not in radar ∪ on)`;
+- home band: `j = cn(w, excludeCover).news` → `k = ln(j)` → `N = k.slice(0, 12)`;
+- /news page (`full:true`) — `w.slice(0, 12)` (raw first 12, same as the source).
+
+The built `FeedIsland.astro` now has `interleaveByTopic` / `firstPerTopic` /
+`wireMixList` + `wireMix` / `excludeCover` props (WireBand passes both;
+`NuglWireHome` sets `excludeCover={coverFeed?.name === wireFeed?.name}`), and the
+`WirePanel.astro` radar list uses the same `on()`→`ln()` selection. The source's
+section cards are a different shape too: topic = the PUBLISHER (`label`, e.g.
+"I Love Growing Marijuana") not `categories[0]`, an absolute date (Dec 1, 2026)
+not "25d ago", meta muted 10px, topic `#4d6b1d` 800, border-TOP, padding 22/18
+(18/16 is-text), min-height 153, title 18/1.3 margin 8 0 6, summary margin 0 0 10,
+source-link `rgb(85,90,80)` 11px.

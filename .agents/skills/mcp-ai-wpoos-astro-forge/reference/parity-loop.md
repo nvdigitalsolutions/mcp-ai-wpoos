@@ -153,4 +153,26 @@ the source’s `rail-skeleton*` has no state to show.
   `Pagination.astro` renders the design’s variant only when the manifest says
   designed. Same go for the mobile 680 breakpoint and the mobile nav panel
   (`menu-button` + `.primary-nav.is-open` grid panel, position absolute z 31).
+- "Images not pulling in" on a feed band is usually a SELECTION problem, not an
+  image/CSP problem. The wire is sorted newest-first, so the raw first 12 can be
+  one topic (all `ai`, `image_url: null`) — the design interleaves topics first
+  (`ln`/`on`/`cn`: round-robin by category, first-per-category radar, drop the
+  radar+cover publishers) and only THEN slices 12. Diagnose by reading the feed
+  JSON, not the CSS: count categories + `image_url` in the first 12. See
+  [`feed-band-composition.md`](feed-band-composition.md).
+- A feed's `imageHosts` allowlist is a snapshot of the publishers that were live
+  when the profile was written; the upstream rotates them (a NUGL wire can serve
+  `international`/`jamaica` items with a `ichef.bbci.co.uk` image none of the
+  declared `topics`/`imageHosts` mention). The card falls back to text silently.
+  Check the live JSON's hosts/categories before blaming the island.
+- Section cards are a DIFFERENT shape from wire cards: the topic line is the
+  PUBLISHER (feed `label`, e.g. "I Love Growing Marijuana") not `categories[0]`;
+  the date is ABSOLUTE (`Dec 1, 2026`) not relative (`25d ago`); meta is muted
+  10px, topic `#4d6b1d` 800; the card has border-TOP + `22px 0 18px` padding
+  (is-text `18px 0 16px`), `min-height:153px` (is-text 0); title 18px/1.3 margin
+  8 0 6; summary margin 0 0 10 colour `rgb(74,79,69)`; source-link `rgb(85,90,80)`
+  11px. Detect the section variant with `root.closest('.section-wire-page')`.
+- Filtered lists must stay COMPOSED: filter the WHOLE feed then slice (the
+  design's order), never slice-then-hide. Keep `__feedAll` + `__feedRender`.
+
 

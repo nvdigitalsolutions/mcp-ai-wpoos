@@ -1635,3 +1635,48 @@ known equivalents so `forge review --class-diff` reports only NEW candidates.
 
 **Verified:** `npm run typecheck`; non-e2e suite 210 files / 3160 passed;
 designed-home e2e passed (112s).
+
+
+### 8.41 Thirty-sixth increment — the home wire band topic-mix + the section card formatting (2026-12-26)
+
+The user reported the home wire band "images are not pulling in" and the section
+cards "formatting looks off" (e.g. `Marijuana Grow Guides · 28d ago`). The source's
+algorithm was read from the bundle (`main.a400f807.js`):
+
+- **`ln(e)`** — round-robin interleave by category (`Map<category, items>`; push
+  each group's n-th item per round).
+- **`on(e)`** — one item per category (the first per category).
+- **`cn(e, excludeCover)`** — when `excludeCover`, drop the `on()` items' publisher
+  URLs; `radar = ln(rest).slice(0, 13)`; `news = e.filter(not in radar ∪ on)`.
+- **The home band** (`Ca`, `excludeCover: fresh_cover.mode === "wire"`):
+  `j = cn(w, excludeCover).news` → `k = ln(j)` → `N = k.slice(0, 12)`; `Sa(N,…)`.
+  The **/news page** (`full:true`) is `w.slice(0, 12)` (the raw first 12 — all
+  AI & tech, no images, the same on the source).
+
+The built island took `all.slice(0, maxItems)` — the first 12 wire items are all
+AI & tech and image-less, hence "images not pulling in". The radar panel
+(`WirePanel.astro`) took the first 3 raw items too (all AI & tech) while the
+source shows `on()` again via the same `cn` radar (one per category: AI, Digital
+assets, Cannabis).
+
+Fix: `FeedIsland.astro` gained `interleaveByTopic` (`ln`), `firstPerTopic` (`on`),
+`wireMixList` (`cn`) + `wireMix`/`excludeCover` props; `WireBand.astro` passes
+`wireMix` + `excludeCover`; `NuglWireHome` sets `excludeCover={coverFeed?.name ===
+wireFeed?.name}`; `WirePanel.astro` uses the radar selection (exclude the
+first-per-topic publishers, interleave, first 13, then `limit`).
+
+**Section card formatting** (the source's `.section-feed .news-card` rules):
+
+| Property | Source | Built before | Fix |
+|---|---|---|---|
+| topic label | `publisher`/`label` (“I Love Growing Marijuana”) | `categories[0]` (“Marijuana Grow Guides”) | `label || publisher` for the section feed |
+| date | `Dec 1, 2026` (absolute) | `25d ago` (relative) | absolute date for the section feed |
+| meta | muted, 10px | ink, 12px | muted, 0.625rem |
+| topic colour | `#4d6b1d`, 800 | ink, 700 | `#4d6b1d`, 800 |
+| title | 18px / 1.3, margin 8 0 6 | 18px / 1.25 | margin + 1.3 |
+| card | border-TOP, padding 22/18 (18/16 is-text), min-height 153 | border-bottom, 16px | border-top + paddings + min-height |
+| summary | 14px, margin 0 0 10px | margin 0 | 0 0 10px |
+| source-link | `rgb(85,90,80)` 11px | ink 600 | gray 11px; is-text margin-top 2 |
+
+**Verified:** `npm run typecheck`; non-e2e suite 210 files / 3160 passed;
+designed-home e2e passed (111s).
