@@ -96,6 +96,42 @@ describe( 'composition — asset integrity', () => {
 		const html = '<img src="/media/46bb007a0b34-6.webp"><a href="https://virtuallysrilanka.com/">home</a>';
 		expect( checkAssetIntegrity( [ { file: 'index.html', html } ] ) ).toEqual( [] );
 	} );
+
+	it( 'ignores an <a href> to a wp-content path — a link is not an asset the page loads', () => {
+		// The greenbroz.com / old-domain nut: the source figure links its <img>
+		// to a full-size file on a third-party host. The <img src> is correctly
+		// rewritten to /media/…; the <a href> is an outbound link the localizer
+		// never touches. Flagging the href was a false positive.
+		const html = `
+			<figure class="wp-block-image">
+				<a href="https://greenbroz.com/wp-content/uploads/2018/08/215-DT-Machine-Shot2.jpg" target="_blank" rel="noopener noreferrer">
+					<img src="/media/2018/08/215-DT-Machine-Shot2.jpg" alt="">
+				</a>
+			</figure>
+			<figure><a href="https://nugl.com/wp-content/uploads/2022/03/Kush-Castle-Cannamation.mp4"><img src="/media/2022/03/poster.png" alt=""></a></figure>`;
+		expect( checkAssetIntegrity( [ { file: 'index.html', html } ] ) ).toEqual( [] );
+	} );
+
+	it( 'still fails a root-relative wp-content asset in an <img src>', () => {
+		const html = '<img src="/wp-content/uploads/2017/09/6.png" alt="x">';
+		const findings = checkAssetIntegrity( [ { file: 'index.html', html } ] );
+		expect( findings ).toHaveLength( 1 );
+		expect( findings[ 0 ].subject ).toBe( '/wp-content/uploads/2017/09/6.png' );
+	} );
+
+	it( 'fails a wp-content image set only in meta og:image / JSON-LD / a link icon', () => {
+		const html = [
+			'<meta property="og:image" content="https://virtuallysrilanka.com/wp-content/uploads/2017/09/og.png">',
+			'<link rel="icon" href="https://virtuallysrilanka.com/wp-content/themes/x/favicon.ico">',
+			'<script type="application/ld+json">{"@type":"BlogPosting","image":"https://virtuallysrilanka.com/wp-content/uploads/2017/09/jsonld.png"}</script>',
+		].join( '\n' );
+		const findings = checkAssetIntegrity( [ { file: 'index.html', html } ] );
+		expect( findings.map( ( f ) => f.subject ).sort() ).toEqual( [
+			'https://virtuallysrilanka.com/wp-content/themes/x/favicon.ico',
+			'https://virtuallysrilanka.com/wp-content/uploads/2017/09/jsonld.png',
+			'https://virtuallysrilanka.com/wp-content/uploads/2017/09/og.png',
+		] );
+	} );
 } );
 
 describe( 'composition — band balance', () => {

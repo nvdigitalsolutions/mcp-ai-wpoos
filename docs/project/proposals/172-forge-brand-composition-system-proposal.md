@@ -149,7 +149,7 @@ and writes `verify-artifacts/composition.json`:
 |---|---|---|
 | Token contract: required semantic roles present and hex | `tokens.missing-role`, `tokens.missing-semantic-layer` | error |
 | Token contract: optional roles absent (one line, not one per role) | `tokens.missing-optional-roles` | warn |
-| Dead CMS paths (`wp-content` / `wp-includes`, absolute or root-relative) | `assets.dead-cms-path` | error |
+| Dead CMS paths (`wp-content` / `wp-includes`, absolute or root-relative) in an ASSET context (img/source/video/link-icon/meta-image/CSS `url()`/JSON-LD) — never an `<a href>` link | `assets.dead-cms-path` | error |
 | Height floor with no vertical intent | `band.unbalanced-height` | warn |
 | Band padding/margin off the 4 px half-step (±1 px) | `rhythm.off-scale` | warn |
 | Painted lane with no `box` gutter | `band.flush-lane` | warn |

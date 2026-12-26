@@ -151,31 +151,92 @@ export function checkTokenContract( dtcg: unknown ): CompositionFinding[] {
 }
 
 /**
- * 2. Asset integrity — a rebuilt site must not reference the source CMS.
+ * 2. Asset integrity — a rebuilt site must not LOAD the source CMS.
  *
- * `wp-content` / `wp-includes` paths are dead once the domain serves the forge
- * build, and a dead `background-image` fails silently (it renders nothing at
- * all), so only a text scan catches it. virtuallysrilanka shipped 16 of them:
- * two hero photos, seven hardware logos, two brand marks and a favicon.
+ * `wp-content` / `wp-includes` paths on an asset the page loads (img src, a
+ * CSS `url()`, `video[poster]`, a `link[rel=icon]`, `og:image`, JSON-LD image)
+ * are dead once the domain serves the forge build, and a dead `background-image`
+ * fails silently (it renders nothing at all), so only an asset-aware scan
+ * catches it. virtuallysrilanka shipped 16 of them: two hero photos, seven
+ * hardware logos, two brand marks and a favicon.
+ *
+ * The scan is scoped to ASSET contexts — the same set the localizer mirrors
+ * (`collectAssetUrls`: img/source/video/link-icon/meta-social/CSS url()/JSON-LD).
+ * An `<a href="…/wp-content/…">` is an OUTBOUND LINK the author wrote, not an
+ * asset the page loads: the localizer never rewrites anchors, and flagging one
+ * was a false positive on a third-party host (greenbroz.com) and on a stale
+ * old-domain link (nugl.com) — the img was correctly `/media/…` and the CMS
+ * 404 is served as a placeholder by the `/media` route.
  */
+const ASSET_TAG = /<(img|source|video|link)\b[^>]*>/gi;
+const ASSET_ATTR = /\b(?:src|srcset|data-src|data-srcset|poster|href)\s*=\s*("([^"]*)"|'([^']*)')/gi;
+const META_IMAGE_TAG = /<meta\b[^>]*>/gi;
+const META_ATTR = /\b(?:property|name|content)\s*=\s*("([^"]*)"|'([^']*)')/gi;
+const CSS_URL = /url\(\s*(?:'|")?([^'")]+?)(?:'|")?\s*\)/gi;
+const JSON_LD_SCRIPT = /<script\b[^>]*application\/ld\+json[^>]*>[\s\S]*?<\/script>/gi;
+
+/** Every asset URL value in a document that may point at a wp-content path. */
+function assetReferences( html: string ): string[] {
+	const values: string[] = [];
+	const push = ( raw: string | undefined ): void => {
+		if ( raw ) {
+			values.push( raw.trim() );
+		}
+	};
+	for ( const tag of html.matchAll( ASSET_TAG ) ) {
+		const text = tag[ 0 ];
+		const name = tag[ 1 ].toLowerCase();
+		// Only a <link rel~=icon> href is an asset; an <a href> is a link.
+		if ( name === 'link' && ! /\brel\s*=\s*["'][^"']*\bicon\b/i.test( text ) ) {
+			continue;
+		}
+		for ( const attr of text.matchAll( ASSET_ATTR ) ) {
+			push( attr[ 2 ] ?? attr[ 3 ] );
+		}
+	}
+	for ( const tag of html.matchAll( META_IMAGE_TAG ) ) {
+		const text = tag[ 0 ];
+		const isImage =
+			/\bproperty\s*=\s*["']og:image(?::url)?["']/i.test( text ) ||
+			/\bname\s*=\s*["']twitter:image(?::src)?["']/i.test( text );
+		if ( ! isImage ) {
+			continue;
+		}
+		for ( const attr of text.matchAll( META_ATTR ) ) {
+			push( attr[ 2 ] ?? attr[ 3 ] );
+		}
+	}
+	for ( const match of html.matchAll( CSS_URL ) ) {
+		push( match[ 1 ] );
+	}
+	for ( const script of html.matchAll( JSON_LD_SCRIPT ) ) {
+		for ( const url of script[ 0 ].matchAll( /https?:\/\/[^"'\s<>\\]+/gi ) ) {
+			push( url[ 0 ].replace( /\\\//g, '/' ) );
+		}
+	}
+	return values;
+}
+
 export function checkAssetIntegrity( documents: ReadonlyArray< { file: string; html: string } > ): CompositionFinding[] {
 	const findings: CompositionFinding[] = [];
 	const seen = new Set< string >();
 	for ( const { file, html } of documents ) {
-		// Absolute OR root-relative: `/wp-content/...` is just as dead as the
-		// absolute form once the domain serves the rebuild.
-		for ( const match of html.matchAll( /(?:[^"'\s)]*\/)?(wp-content|wp-includes)\/[^"'\s)]*/gi ) ) {
-			const url = match[ 0 ];
-			if ( seen.has( url ) ) {
-				continue;
+		for ( const value of assetReferences( html ) ) {
+			// Absolute OR root-relative: `/wp-content/...` is just as dead as the
+			// absolute form once the domain serves the rebuild.
+			for ( const match of value.matchAll( /(?:[^"'\s)]*\/)?(wp-content|wp-includes)\/[^"'\s)]*/gi ) ) {
+				const url = match[ 0 ];
+				if ( seen.has( url ) ) {
+					continue;
+				}
+				seen.add( url );
+				findings.push( {
+					code: 'assets.dead-cms-path',
+					severity: 'error',
+					subject: url,
+					message: `Dead CMS asset referenced from ${ file } — the source's ${ match[ 1 ] } path is not served by the rebuild. Localize it under /media/.`,
+				} );
 			}
-			seen.add( url );
-			findings.push( {
-				code: 'assets.dead-cms-path',
-				severity: 'error',
-				subject: url,
-				message: `Dead CMS asset referenced from ${ file } — the source's ${ match[ 1 ] } path is not served by the rebuild. Localize it under /media/.`,
-			} );
 		}
 	}
 	return findings;

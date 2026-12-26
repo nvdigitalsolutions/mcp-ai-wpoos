@@ -4,6 +4,26 @@ Split out of `SKILL.md` (2026-11-11) to keep that file under Zed's ~100 KB
 skill-load limit. Every entry here is a real defect that shipped once; the
 short digest of the highest-traffic ones stays in `SKILL.md`.
 
+- **`assets.dead-cms-path` is scoped to ASSET contexts — an `<a href>` link is not a dead CMS path (2026-12-26).**
+  NUGL's production `forge compose` flagged 3 `assets.dead-cms-path` errors that were
+  NOT dead assets: two were `<a href="https://greenbroz.com/wp-content/uploads/2018/08/215-DT-Machine-Shot2.jpg">`
+  (figures in a post linking their image to a third-party host), one was
+  `<a href="https://nugl.com/wp-content/uploads/2022/03/Kush-Castle-Cannamation.mp4">`
+  (a stale old-domain link). In every case the `<img src>` was correctly localised
+  to `/media/…`; the raw `wp-content` URL lived only in the anchor `href` — an
+  OUTBOUND LINK the author wrote, which the localizer never rewrites
+  (`collectAssetUrls` does not collect `<a href>`). The old check scanned the whole
+  HTML text, so it caught anchors and reported a false "dead CMS asset".
+  `checkAssetIntegrity` in `lib/composition.ts` now scans only the asset contexts the
+  localizer mirrors: `img/source/video/link[rel~=icon]` attribute values
+  (`src`, `srcset`, `data-src`, `data-srcset`, `poster`, `href`), `meta` social-image
+  `content` (`og:image`, `twitter:image`), CSS `url()`, and JSON-LD asset URLs. A
+  `<link rel=icon>` href still counts (it IS an asset); any other `<link>` and
+  every `<a>` are skipped. Root-relative `/wp-content/…` in those contexts is still
+  flagged. Tests in `tests/composition.test.ts` pin both. The CMS itself answering
+  `200 text/html` for a missing upload is NOT this check — the generated `/media/…`
+  proxy serves a 1×1 placeholder SVG for that (`renderMediaProxyTs`).
+
 - **The editor step is advisory — it never applies an edit (Proposal 230 §14).**
   `lib/parity-editor.ts` `proposeEdits` derives `selector/property/current/suggested`
   from the finding and `suggested` is only ever the measured SOURCE value (or the
