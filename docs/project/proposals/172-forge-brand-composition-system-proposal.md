@@ -128,8 +128,8 @@ identically.
 
 ### Phase 1 — Brand contract completeness
 - Emit the full semantic role set (§2.1); derive `focus-ring` from `accent`.
-  **Shipped.** Remaining: `accent-hover` derivation (darken 8–12% L) and
-  `surface-alt`.
+  **Shipped.** `surface-alt` is a template default; `accent-hover` is derived
+  (accent darkened 8% L, §8).
 - `contrastAudit.missing` counted as a **failure** and surfaced in the manifest.
   **Shipped.**
 - Add `tokens.dtcg.json` conformance test: required roles present, DTCG `$type` on
@@ -258,3 +258,30 @@ A forged site is **brand-complete** when:
 
 Virtually Sri Lanka currently meets 1, 2 (measured), 4 and 5; 3 holds except for
 `bfaba9f`, which carries an intentional 100/130 optical bias.
+
+## 8. Token derivation completeness (2026-12-26)
+
+The composition token contract warned on NUGL: `tokens.missing-optional-roles
+[cta, cta-ink, accent-hover]`. Two systemic gaps, both now fixed in the design
+system rather than patched per profile:
+
+- **`renderTokensDtcg` dropped ALIAS tokens.** `DEFAULT_TOKENS` carries
+  `cta: var(--forge-accent)` and `cta-ink: var(--forge-accent-ink)` (the CTA
+  follows the accent when a source states no distinct button fill). DTCG has no
+  `var()`, so `hexOnly()` skipped both — every site without a stated CTA
+  colour lost `cta` / `cta-ink` from the semantic layer. The helper now
+  resolves a `var(--forge-*)` alias against the merged token map (bounded
+  hops, cycle-safe) before the hex test. A value that is not hex after
+  resolution (`rgb()`, a gradient) still stays CSS-only.
+- **`accent-hover` was never derived.** `designToTokens` set it only when the
+  source stated a hover role. It now derives the accent darkened by 8 points of
+  HSL lightness (`accent #c2ff36` → `#b6ff0d`), matching the "darken 8–12% L"
+  note; a source-stated `accent-hover` and any `profile.tokens` value still
+  win. The template renders hover with `filter: brightness()` — the token is
+  the contract role (DTCG + composition), not a CSS rule change.
+
+Tests: `tests/design.test.ts` (derives + respects a stated hover),
+`tests/scaffold.test.ts` (alias resolution + a cyclic alias falls back to
+CSS-only). NUGL's profile carries explicit values for the three roles
+(`sites/nugl.json` `tokens`) — the derivation makes them automatic for the
+rest of the fleet.

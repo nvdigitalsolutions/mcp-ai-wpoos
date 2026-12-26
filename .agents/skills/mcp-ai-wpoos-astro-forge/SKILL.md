@@ -920,7 +920,10 @@ Rules that came out of it:
   the template renders (`surface`, `ink`, `muted`, `accent`, `accent-ink`, `cta`,
   `cta-ink`, `line`, `line-strong`, `focus-ring`). A missing role is now a contrast
   FAILURE, not a warning — an absent `accent` silently rendered the template's
-  green `#0f6b4f` on a red-brand site. See Proposal 172.
+  green `#0f6b4f` on a red-brand site. `cta`/`cta-ink` default to a
+  `var(--forge-accent)` alias, which `renderTokensDtcg` now resolves to its hex;
+  `accent-hover` is derived (accent −8% L) when the source states none — see
+  Proposal 172 §8.
 - **`forge compose <profile> --target <dir>` (Proposal 172)** gates the composition
   and brand contract — deliberately separate from `verify`, which scores parity.
   Checks: required semantic roles (`tokens.missing-role`, error), dead CMS paths

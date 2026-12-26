@@ -1619,12 +1619,31 @@ export function renderDesignGenerated( profile: SiteProfile, tokens: Record<stri
  */
 export function renderTokensDtcg( profile: SiteProfile, tokens: Record<string, string> ): string {
 	const design = profile.design;
-	const hexOnly = ( value: string | undefined ): string | undefined =>
-		value && /^#[0-9a-f]{3,8}$/i.test( value ) ? value.toLowerCase() : undefined;
+	// A token may ALIAS another: `--forge-cta` defaults to `var(--forge-accent)`
+	// (the CTA follows the accent when the source states no distinct button
+	// fill). DTCG has no var(), so resolve a --forge-* alias against the merged
+	// map (bounded hops) before the hex test — without it the semantic layer
+	// silently dropped `cta` / `cta-ink` on every site that did not state a CTA
+	// colour, and the composition token contract warned about them.
+	const hexOf = ( value: string | undefined, depth = 0 ): string | undefined => {
+		if ( ! value || depth > 4 ) {
+			return undefined;
+		}
+		const trimmed = value.trim();
+		if ( /^#[0-9a-f]{3,8}$/i.test( trimmed ) ) {
+			return trimmed.toLowerCase();
+		}
+		const alias = /^var\(\s*--forge-([a-z0-9-]+)\s*\)$/i.exec( trimmed );
+		if ( ! alias ) {
+			return undefined;
+		}
+		const target = tokens[ alias[ 1 ] ];
+		return target === value ? undefined : hexOf( target, depth + 1 );
+	};
 	const colorGroup = ( names: string[] ): Record<string, unknown> => {
 		const group: Record<string, unknown> = {};
 		for ( const name of names ) {
-			const value = hexOnly( tokens[ name ] );
+			const value = hexOf( tokens[ name ] );
 			if ( value ) {
 				group[ name ] = { $value: value };
 			}

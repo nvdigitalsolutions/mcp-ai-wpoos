@@ -4,6 +4,18 @@ Split out of `SKILL.md` (2026-11-11) to keep that file under Zed's ~100 KB
 skill-load limit. Every entry here is a real defect that shipped once; the
 short digest of the highest-traffic ones stays in `SKILL.md`.
 
+- **A `var(--forge-*)` alias is dropped from `tokens.dtcg.json` unless resolved (2026-12-26).**
+  `DEFAULT_TOKENS` defaults `cta` to `var(--forge-accent)` and `cta-ink` to
+  `var(--forge-accent-ink)` — so any site that does not state a distinct CTA
+  colour used to lose `cta`/`cta-ink` from the DTCG semantic layer and trip the
+  composition `tokens.missing-optional-roles [cta, cta-ink, ...]` warning.
+  `renderTokensDtcg` (`lib/scaffold.ts`) now resolves a one-hop `var(--forge-*)`
+  alias against the merged token map (bounded, cycle-safe) before the hex test;
+  `rgb()`/gradients still stay CSS-only. `accent-hover` is now derived in
+  `designToTokens` (`lib/design.ts`) as the accent darkened 8% L
+  (`#c2ff36` → `#b6ff0d`) when the source states none — Proposal 172 §8. A
+  profile `tokens` override still wins over both.
+
 - **`assets.dead-cms-path` is scoped to ASSET contexts — an `<a href>` link is not a dead CMS path (2026-12-26).**
   NUGL's production `forge compose` flagged 3 `assets.dead-cms-path` errors that were
   NOT dead assets: two were `<a href="https://greenbroz.com/wp-content/uploads/2018/08/215-DT-Machine-Shot2.jpg">`
