@@ -297,8 +297,15 @@ if ( $is_enabled && ( ! $is_base || $is_pro_active ) ) {
 	WP_MCP_AI_CRM_REST_Controller::get_instance()->init();
 
 	// Workspace snapshot REST surface (Proposal 194, P2-A).
-	require_once WP_MCP_AI_PRO_PATH . 'includes/rest/class-wp-mcp-ai-crm-workspace-rest-controller.php';
-	WP_MCP_AI_CRM_Workspace_REST_Controller::get_instance()->init();
+	// The controller reads `Nvoos\Core` workspace classes at route
+	// registration; those ship only in the complete build (lib/core), so
+	// leave the surface unregistered on base+pro instead of fataling.
+	if ( class_exists( '\Nvoos\Core\Domain\Crm\WorkspaceSnapshot' )
+		&& class_exists( '\Nvoos\Core\Application\Crm\WorkspaceImportPlanner' )
+		&& class_exists( '\Nvoos\Core\Application\Crm\WorkspaceImportService' ) ) {
+		require_once WP_MCP_AI_PRO_PATH . 'includes/rest/class-wp-mcp-ai-crm-workspace-rest-controller.php';
+		WP_MCP_AI_CRM_Workspace_REST_Controller::get_instance()->init();
+	}
 
 	// Load Research & Add for CCT/CPT integration.
 	require_once WP_MCP_AI_PRO_PATH . 'includes/research-add/class-wp-mcp-ai-crm-research-add.php';
