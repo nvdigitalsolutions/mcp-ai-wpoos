@@ -19,7 +19,8 @@ wiring this up end-to-end:
 2. If it speaks streamable HTTP (2025-03-26+): mount rmcp's
    `StreamableHttpService` on a localhost tower/axum server in the app
    (`src-tauri/src/mcp/`), enable it in Settings, and follow the Remote Sites
-   recipe in `.agents/skills/design-elementor-mcp-connection/SKILL.md`.
+   recipe in the `mcp-ai-wpoos` monorepo's `design-elementor-mcp-connection`
+   skill (not mirrored here).
 3. If it requires legacy HTTP+SSE: implement the small bridge module
    (`mcp/bridge_legacy_sse.rs`) per the oxml-mcp PR #57 pattern.
 
