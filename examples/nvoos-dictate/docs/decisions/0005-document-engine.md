@@ -2,7 +2,7 @@
 
 - **Date:** 2026-11-03
 - **Status:** Accepted (Proposal 109, M0–M1)
-- **Related:** Proposal 109 (`docs/project/proposals/109-document-input-pipeline-ocr-*`), Proposal 102 (image OCR), 0001 (paste/Stage-2 contract), 0002 (MCP transport)
+- **Related:** Proposal 109 (`docs/project/proposals/109-document-input-pipeline-ocr-*` in the `mcp-ai-wpoos` monorepo), Proposal 102 (image OCR), 0001 (paste/Stage-2 contract), 0002 (MCP transport)
 
 ## Context
 

@@ -2,7 +2,7 @@
 
 - **Date:** 2026-11-21
 - **Status:** Accepted (Proposal 153, M1–M4 core shipped; M0 model pin open)
-- **Related:** Proposal 153 (`docs/project/proposals/153-cognition-hand-gesture-input-*`), Proposal 073 (camera), Proposal 075 (vision), 0003 (local engines first)
+- **Related:** Proposal 153 (`docs/project/proposals/153-cognition-hand-gesture-input-*` in the `mcp-ai-wpoos` monorepo), Proposal 073 (camera), Proposal 075 (vision), 0003 (local engines first)
 
 ## Context
 

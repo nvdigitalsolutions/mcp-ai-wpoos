@@ -8,9 +8,10 @@ pastes into whatever app has focus.
 
 <img width="75%" height="75%" alt="Screenshot 2026-11-09 030916" src="https://github.com/user-attachments/assets/4dab5054-4e06-4fec-97af-971c74ff5733" />
 
-Windows first; Linux and macOS follow (see
-`docs/project/proposals/067-tauri-dictation-companion-app-proposal.md` in the
-repo root for the full design).
+Windows first; Linux and macOS follow. Design decisions and platform plans
+live in [`docs/decisions/`](docs/decisions/) and
+[`docs/macos-port-plan.md`](docs/macos-port-plan.md); the original design
+(Proposal 067) lives in the `mcp-ai-wpoos` monorepo and is not mirrored here.
 
 ## Features
 
@@ -83,9 +84,9 @@ repo root for the full design).
   mode is the default, so static tutorial screens cost almost nothing;
   `--constant` writes every tick when timing fidelity matters more than size.
   The app records and the workstation encodes — assemble the session to MP4
-  with `bin/assemble-capture-session.mjs` (no encoder ships in the binary).
-  Nothing uploads; sessions are written only where you point them. See
-  [`docs/videos/CAPTURE_WORKFLOW.md`](../../docs/videos/CAPTURE_WORKFLOW.md).
+  with `bin/assemble-capture-session.mjs` from the `mcp-ai-wpoos` monorepo
+  (not included in this mirror; no encoder ships in the binary). Nothing
+  uploads; sessions are written only where you point them.
 - **Meeting transcription** — explicit record (mic + system audio on
   Windows via WASAPI loopback), local transcription, audio deleted after
   unless you opt into retention.
@@ -405,23 +406,23 @@ workflow + Apple Developer secrets — see `docs/macos-port-plan.md` §12).
 - and (phase P3) exposes its tools back to plugin assistants over MCP —
   see `docs/remote-sites-recipe.md`.
 
-Auth contract mirrors the repo's content-graph SPA (see
-`.agents/skills/mcp-ai-wpoos-content-graph-spa/SKILL.md`).
+Auth contract mirrors the content-graph SPA in the `mcp-ai-wpoos` monorepo
+(`.agents/skills/mcp-ai-wpoos-content-graph-spa/SKILL.md`, not mirrored here).
 
 ## Releases
 
-Tag `nvoos-dictate-v<version>` from `alpha-working` to cut a release
-(`publish-nvoos-dictate.yml`): Windows NSIS + MSI, a universal macOS DMG
-and the updater's `latest.json`, attached to a **draft** GitHub release.
-Publish the draft, then dispatch **Mirror NV oOS Cognition Release** with
-that tag to copy the installers into
+Tag `nvoos-dictate-v<version>` from `alpha-working` in the `mcp-ai-wpoos`
+monorepo to cut a release (`publish-nvoos-dictate.yml`, not mirrored here):
+Windows NSIS + MSI, a universal macOS DMG and the updater's `latest.json`,
+attached to a **draft** GitHub release. Publish the draft, then dispatch
+**Mirror NV oOS Cognition Release** with that tag to copy the installers into
 `nvdigitalsolutions/nvoos-cognition`. The app keeps auto-updating from
 the monorepo feed — the mirror copy is for standalone downloads. See
-[`docs/project/releases/MIRROR_RELEASES.md`](../../docs/project/releases/MIRROR_RELEASES.md).
+`docs/project/releases/MIRROR_RELEASES.md` in the monorepo.
 
-Bump the version in `package.json`, `package-lock.json`,
+Bump the version in `package.json`, `package-lock.json` (root and `packages[""]`),
 `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml` (plus this crate's
-entry in `Cargo.lock`) before tagging.
+entry in `src-tauri/Cargo.lock`) before tagging.
 
 Releases build the **complete feature union** from
 [`scripts/feature-union.txt`](scripts/feature-union.txt) — the same list CI
@@ -443,6 +444,17 @@ and the dictation-app skill use. Two things that are easy to get wrong:
 To validate the feature set without cutting a release, dispatch **Publish
 NV oOS Cognition** (`workflow_dispatch`): it builds both platforms with the
 union, and the release job is skipped because it is gated on a tag.
+
+## Development & agent workspace
+
+This folder is a self-contained agent workspace (mirrored one-way to
+`nvdigitalsolutions/nvoos-cognition`):
+[`AGENTS.md`](AGENTS.md) is the single source of truth, with a load-on-demand
+context library under [`.context/`](.context/README.md), GitHub Custom Agents
+in [`.github/agents/`](.github/agents/), Zed profiles in
+[`.zed/settings.json`](.zed/settings.json), and the standalone operating
+skill in
+[`.agents/skills/nvoos-cognition-app/SKILL.md`](.agents/skills/nvoos-cognition-app/SKILL.md).
 
 ## License
 

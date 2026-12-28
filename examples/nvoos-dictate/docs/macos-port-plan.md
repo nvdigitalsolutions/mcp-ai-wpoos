@@ -3,7 +3,7 @@
 **Status:** In progress — phases M0–M6 implemented on `feat/nvoos-dictate-macos-port` (code complete, unverified on macOS hardware); M7 publish wiring done (universal build M7.5 shipped — single arm64+x86_64 DMG); M8 matrix pending first signed builds
 **Date:** 2026-10-12 (implementation started)
 **Scope:** Port `examples/nvoos-dictate` (Tauri v2 + Rust + React/TS) from Windows/MSVC to macOS (Apple Silicon + Intel), reaching P0/P1/P2 feature parity with macOS-native permissions, system-audio capture, and distribution
-**Related:** `docs/project/proposals/067-tauri-dictation-companion-app-implementation-plan.md` (Phase 6 is the 4-row sketch this plan replaces), `examples/nvoos-dictate/docs/decisions/0001–0003-*.md`, `.agents/skills/mcp-ai-wpoos-dictation-app`
+**Related:** Proposal 067 (`docs/project/proposals/067-tauri-dictation-companion-app-implementation-plan.md` in the `mcp-ai-wpoos` monorepo; Phase 6 is the 4-row sketch this plan replaces), `docs/decisions/0001–0003-*.md`, `.agents/skills/nvoos-cognition-app`
 
 ## 1. Goal & success criteria
 
@@ -249,7 +249,7 @@ per-arch; unsigned dev-build recipe in README.
 | M8.1 | `docs/ptt-matrix-macos.md` — PTT + paste + overlay rows: Safari, Chrome, VSCode, Terminal, iTerm2, Notes, Slack, Zoom (meetings), Stage Manager/Spaces, external displays |
 | M8.2 | README macOS section: permissions, min OS, engines on Apple Silicon, model dirs, keychain caveats |
 | M8.3 | Privacy note update: sidecar audio path, no-retention default (unchanged) |
-| M8.4 | Skill update: `.agents/skills/mcp-ai-wpoos-dictation-app` gains the macOS build/permission/troubleshooting section |
+| M8.4 | Skill update: `.agents/skills/nvoos-cognition-app` gains the macOS build/permission/troubleshooting section |
 
 ## 14. Test plan
 

@@ -10,7 +10,7 @@ does not own the WordPress plugin or the marketing site.
 ## Tier
 
 **Sub-project** — proprietary (`LicenseRef-Proprietary`), versioned separately
-from the plugin (currently 0.5.0). It is not part of the WordPress plugin build
+from the plugin (currently 0.6.0). It is not part of the WordPress plugin build
 and does not ship in the plugin ZIP.
 
 ## Runtime
@@ -39,6 +39,8 @@ Feature matrix (all off by default):
 | `snippet`, `snippet-onnx`, `snippet-pdf` | screen-region OCR; ONNX and PDF variants |
 | `document` | PDF/TIFF input (pdfium-render, tiff) |
 | `memory` | local embedder (ort + tokenizers) |
+| `capture` | Capture Studio recording (implies `snippet`) |
+| `builder` | local agent-session profile + panel example |
 | `mcp` | headless stdio MCP server (rmcp) |
 
 ## Public surface
@@ -108,7 +110,9 @@ See [`tests/README.md`](tests/README.md) and [`examples/README.md`](examples/REA
 
 ## Also Load
 
-- [`../../README.md`](../../README.md) — app-level features, build, privacy.
-- [`.agents/skills/mcp-ai-wpoos-dictation-app/SKILL.md`](../../../.agents/skills/mcp-ai-wpoos-dictation-app/SKILL.md)
-- [Proposal 103 (rebrand)](../../../docs/project/proposals/103-nvoos-cognition-rebrand-proposal.md)
-- [Proposal 166 (this convention)](../../../docs/project/proposals/166-cross-language-documentation-contract-proposal.md)
+- [`../README.md`](../README.md) — app-level features, build, privacy.
+- [`../AGENTS.md`](../AGENTS.md) — agent roster, tooling rules, context library.
+- [`../.context/`](../.context/README.md) — load-on-demand context files.
+- [`../.agents/skills/nvoos-cognition-app/SKILL.md`](../.agents/skills/nvoos-cognition-app/SKILL.md) — standalone operating guide.
+- Proposals 103 (rebrand) and 166 (docs contract) live in the `mcp-ai-wpoos`
+  monorepo's `docs/project/proposals/` (not mirrored here).
