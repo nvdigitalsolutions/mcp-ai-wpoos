@@ -16,7 +16,7 @@ class SessionController
      * Mint the session-bound token the console sends as `X-CSRF-TOKEN`.
      *
      * The compatibility middleware aliases that header onto `X-CSRF-TOKEN`;
-     * Laravel's `ValidateCsrfToken` then compares it with this token, so the
+     * Laravel's `PreventRequestForgery` then compares it with this token, so the
      * SPA's request modules need no changes in Phase 0 (Proposal 090-B, ADR-4).
      */
     public function nonce(Request $request): JsonResponse
