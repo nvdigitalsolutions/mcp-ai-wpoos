@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// SPDX-License-Identifier: LicenseRef-Proprietary
+// SPDX-License-Identifier: GPL-3.0-or-later
 /**
  * @fileoverview Skill placement guard — fail when project/client identifiers
  * leak into the SHARED (repo) skill root.

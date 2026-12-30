@@ -50,6 +50,13 @@
       "fallback": "GPL-3.0-or-later"
     },
     {
+      "name": "ts:scripts",
+      "paths": ["scripts/**/*.{ts,tsx,js,jsx,mjs,cjs,astro}"],
+      "manifest": "package.json",
+      "fallback": "GPL-3.0-or-later",
+      "comment": "Repo-root dev tooling (skill validators, etc.); nearest manifest is the root package.json (GPL-3.0-or-later), matching ts:bin and ts:repo-tooling."
+    },
+    {
       "name": "ts:root",
       "paths": [
         "assets/js/**/*.{ts,tsx,js,jsx,mjs,cjs,astro}",
