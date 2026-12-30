@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Nvoos\Core\Application\Security\PostureScorer;
 use Nvoos\Core\Domain\Security\SecuritySignalCatalogue;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -178,9 +179,7 @@ class SecurityPostureTest extends TestCase
         $this->assertSame(PostureScorer::gradeFor($expected), $report['grade']);
     }
 
-    /**
-     * @dataProvider gradeBands
-     */
+    #[DataProvider('gradeBands')]
     public function test_grades_follow_the_mozilla_observatory_bands(int $score, string $grade): void
     {
         $this->assertSame($grade, PostureScorer::gradeFor($score));

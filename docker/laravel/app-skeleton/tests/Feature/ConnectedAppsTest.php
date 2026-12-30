@@ -7,6 +7,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -221,9 +222,7 @@ class ConnectedAppsTest extends TestCase
         $this->assertNotNull(app(ConnectedAppRegistry::class)->refuse('http://docs.example.com/api'));
     }
 
-    /**
-     * @dataProvider public_ip_cases
-     */
+    #[DataProvider('public_ip_cases')]
     public function test_is_public_ip(string $ip, bool $expected): void
     {
         $this->assertSame($expected, app(ConnectedAppRegistry::class)->isPublicIp($ip));

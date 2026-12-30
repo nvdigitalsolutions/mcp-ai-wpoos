@@ -37,7 +37,7 @@ class AcpPromptStreamTest extends TestCase
 
         $sessionId = $this->createSession();
 
-        $orchestrator = $this->createMock(ChatOrchestrator::class);
+        $orchestrator = $this->createStub(ChatOrchestrator::class);
         $orchestrator->method('handleChatStreaming')->willReturn(array(
             'response' => array(
                 'choices' => array(
