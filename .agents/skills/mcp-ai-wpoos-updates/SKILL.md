@@ -610,6 +610,22 @@ and wipes it.
 - `version_format: php_header` (default) or `json` (`package.json`) picks how
   the wait check reads the mirror version.
 - A missing mirror token only warns (preflight job), so CI stays green.
+- **The mirror landing page is the synced folder's README.** Edit the folder
+  README in `alpha-working` and reference images committed inside the synced
+  folder (e.g. `.wordpress-org/assets/screenshot-8.png` — `export-ignore`
+  only affects `git archive`; subtree-split/snapshot syncs carry it into the
+  mirror). New images need `git add -f`: the clone's `.git/info/exclude`
+  ignores `*.png`/`*.svg`, so they never show in `git status`.
+  `sync-nvoos-pro-spa-standalone.yml` is the exception — its mirror root
+  README is written by the workflow heredoc, so editing
+  `examples/nvoos-pro-spa-vite/README.md` never changes the mirror root.
+- **Check a mirror is actually fresh** before trusting its content:
+  `gh api repos/nvdigitalsolutions/<mirror>/commits?per_page=1` and
+  `gh run view <id>` (its annotation names the missing secret). 2026-12-30:
+  `nvoos-chatgpt-plugin` is still the 2026-10-03 seed — every run says
+  `CHATGPT_PLUGIN_REPO_TOKEN not set; skipping chatgpt-plugin sync`;
+  `nvoos-helpdesk-velocity` and `nvoos-service-exchange` targets return 404
+  (no repo exists).
 
 Full reference: `docs/project/releases/MIRROR_RELEASES.md`.
 

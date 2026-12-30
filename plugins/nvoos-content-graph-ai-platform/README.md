@@ -1,5 +1,7 @@
 # NV oOS Content Graph — Platform
 
+![NV oOS Content Graph — Platform](assets/banner.svg)
+
 ## Purpose
 
 Platform layer for NV oOS Content Graph — provides namespace-bridged admin UI for the base plugin's agent, skill, slash-command, harness, measurement, profession, A2A, ACP, federation, and blueprint subsystems.

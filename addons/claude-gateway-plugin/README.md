@@ -1,5 +1,7 @@
 # NV oOS Gateway — Claude Code plugin
 
+<p align="center"><img src=".claude-plugin/icon.png" alt="NV oOS Gateway — Claude Code plugin" width="140"></p>
+
 Connect Claude Code to the **NV oOS MCP Gateway**, the public, fleet-scoped
 endpoint for [NV oOS](https://nvoos.pro) (Open Operator System) **WordPress
 and Laravel** sites. After a one-time configuration, Claude works with
@@ -10,6 +12,14 @@ workflows, and store tools over streamable HTTP.
 This plugin bundles **no executable code**: it ships a skill and a
 `/connect` command (context only) plus one remote MCP server definition.
 The server itself runs on `mcp.nvoos.pro`.
+
+## Claude Directory
+
+The NV oOS MCP Gateway connector is listed in the Claude Directory as a community connector — the same gateway this plugin connects Claude Code to:
+
+![NV oOS MCP Gateway in the Claude Directory](docs/listing-claude-directory.png)
+
+→ [claude.ai/directory/nvoos-mcp-gateway](https://claude.ai/directory/nvoos-mcp-gateway)
 
 ## Setup
 

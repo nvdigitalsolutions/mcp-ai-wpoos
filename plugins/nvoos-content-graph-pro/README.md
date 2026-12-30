@@ -1,5 +1,7 @@
 # NV oOS Content Graph — Pro
 
+![NV oOS Content Graph — Pro](assets/banner.svg)
+
 Pro toolkit layer for the NV oOS Content Graph ecosystem. This addon is the
 standalone port of the base plugin's Pro addon (`addons/pro/`) per the
 ecosystem port plan (`docs/project/plans/base-pro-ecosystem-port-plan.md`,

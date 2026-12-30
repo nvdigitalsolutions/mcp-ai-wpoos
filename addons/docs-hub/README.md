@@ -2,10 +2,26 @@
 
 [![Demo Docs Hub](https://img.shields.io/badge/Demo_Docs_Hub-Playground-blueviolet?style=for-the-badge&logo=wordpress&logoColor=white)](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/nvdigitalsolutions/mcp-ai-wpoos/alpha-working/addons/docs-hub/blueprints/demo.json)
 
+![NV oOS Docs Hub](.wordpress-org/assets/banner.svg)
+
 A React-based documentation browser SPA bundled as a NV oOS addon.
 
 It discovers, indexes, and renders Markdown documentation from the base plugin
 and every installed addon, presenting it in a **GitBook-style three-column interface**.
+
+## Screenshots
+
+**GitBook-style three-column reader** — sidebar navigation, content area, and per-page table of contents, embedded with `[nvoos_docs]`.
+
+![Docs Hub reader](.wordpress-org/assets/screenshot-3.png)
+
+**Full-text search** — heading-aware results with highlighted snippets.
+
+![Docs Hub full-text search](.wordpress-org/assets/screenshot-4.png)
+
+**Remote repositories (opt-in)** — GitHub file/folder picker.
+
+![Remote repositories GitHub file picker](.wordpress-org/assets/screenshot-2.png)
 
 ## Repository Sync
 

@@ -1,5 +1,7 @@
 # Craft CMS Adapters for oOS Core
 
+![nvoos/craft-adapter](assets/banner.svg)
+
 ## Purpose
 
 Concrete implementations of the domain interfaces from `nvoos/core`, backed by Craft CMS services. Each adapter wraps one Craft subsystem behind the framework-agnostic contract — same pattern as `nvoos/wordpress-adapter` and `nvoos/laravel-adapter`, using Craft's Yii-based service layer.

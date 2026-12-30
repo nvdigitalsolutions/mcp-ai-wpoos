@@ -452,7 +452,15 @@ Claude Code's `/mcp` OAuth flow discovers — documented in the slim
 plugin's `connect` command. Verified live for the ChatGPT connector, not
 yet recorded end-to-end from Claude Code.
 
-## Claude Connector directory (Anthropic, refused 2026-12-15)
+## Claude Connector directory (Anthropic)
+
+**Status 2026-12-30 — listed as a Community connector.** The public page
+`https://claude.ai/directory/nvoos-mcp-gateway` (signed-out view works; search
+`claude.ai/directory?q=nvoos`) shows **NV oOS MCP Gateway**, "Made by NV Digital
+Solutions", Connector URL `https://mcp.nvoos.pro/mcp`, Added December 2026 —
+description "OAuth MCP gateway for your NV oOS site — namespaced tools over
+streamable HTTP: environment status and cited deep research." A Community
+listing carries Anthropic's "not verified" disclaimer.
 
 The connector submission (not the Claude Code plugin, which was approved
 as 0.1.4) was auto-refused on 2026-12-15 for three reasons: a demo-style
@@ -484,11 +492,28 @@ Listing fields: Name **NV oOS Gateway**, slug `nvoos-mcp-gateway`, same URL
 Dynamic Client Registration (RFC 7591)**, author **NV Digital Solutions**,
 docs `https://mcp.nvoos.pro/`, support `support@nvdigitalsolutions.com`,
 privacy/terms on the `nvoos-claude-gateway-plugin` GitHub Pages site.
+The live card renders the title as **NV oOS MCP Gateway** (verified 2026-12-30).
 Before resubmitting: set the Velocity env for per-user binding and public
 sites, remove `GATEWAY_OAUTH_DEFAULT_SITES=demo` if it would catch the
 reviewer, verify the live metadata, then connect as a custom connector and
 call every tool. Full pack:
 `docs/operations/deployment/mcp-gateway-directory-submission.md`.
+
+## Public directory listings & screenshots (verified 2026-12-30)
+
+| Directory | Public page | Capture notes |
+|---|---|---|
+| Claude Directory | `https://claude.ai/directory/nvoos-mcp-gateway` (search `claude.ai/directory?q=nvoos`) | Community connector; page is public signed-out — safe to screenshot |
+| ChatGPT Plugins | `chatgpt.com/plugins` → search "nv oos" | **Sign-in required** (signed-out `/apps` and `/plugins` redirect to login). "NV oOS Gateway · NV Digital Solutions" is the top hit. Screenshot the `main` element, not the viewport — the viewport includes the personal chat sidebar |
+| Official MCP Registry UI | `https://registry.modelcontextprotocol.io/?q=nvoos` | Public; shows NV oOS Gateway + NV oOS MCP Bridge (UI shows the registry's published latest, not `package.json`) |
+
+README images for these are committed inside the mirrored folders (the sync
+copies them): `addons/mcp-gateway/assets/listing-claude-directory.png`,
+`addons/mcp-gateway/assets/listing-mcp-registry.png`,
+`addons/claude-gateway-plugin/docs/listing-claude-directory.png`,
+`addons/chatgpt-gateway-plugin/assets/listing-chatgpt-plugins.png`. They are
+static PNGs — re-capture when a listing changes. `*.png` is hidden by the
+clone's `.git/info/exclude`, so `git add -f` them.
 
 ## Registry publishing (mcp-publisher)
 

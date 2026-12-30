@@ -1,5 +1,7 @@
 # Schedule Anything — Velocity App
 
+![Schedule Anything](assets/banner.svg)
+
 > **One-way mirror notice.** This repository is a one-way mirror of
 > `examples/schedule-anything-velocity/` in the
 > [`nvdigitalsolutions/mcp-ai-wpoos`](https://github.com/nvdigitalsolutions/mcp-ai-wpoos)
