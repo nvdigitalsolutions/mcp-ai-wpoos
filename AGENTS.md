@@ -16,7 +16,7 @@
 | [`SECURITY.md`](SECURITY.md) | Vulnerability disclosure policy |
 | [`.github/copilot-instructions.md`](.github/copilot-instructions.md) | GitHub Copilot repo-level instructions |
 
-**What this repo is:** NV oOS — a WordPress plugin (PHP 8.1+, WP 6.0+) providing an AI assistant framework: ~1,769 tools (base + Pro), 33 per-toolkit MCP JSON-RPC servers, multi-provider AI, and a framework-agnostic `lib/core` engine. Build/test commands live in `CLAUDE.md` → Build & Test Commands.
+**What this repo is:** NV oOS — a WordPress plugin (PHP 8.1+, WP 6.0+) providing an AI assistant framework: ~1,899 tools (~413 base + ~1,486 Pro; live registry authoritative), 33 per-toolkit MCP JSON-RPC servers, multi-provider AI, and a framework-agnostic `lib/core` engine. Build/test commands live in `CLAUDE.md` → Build & Test Commands.
 
 ---
 
