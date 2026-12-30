@@ -29,6 +29,7 @@
  */
 
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -120,20 +121,44 @@ const RULES = [
 ];
 
 /**
+ * Candidate global skill roots — always ABSOLUTE paths.
+ *
+ * An empty environment variable must never turn into the relative
+ * `.agents/skills`: on CI (Linux, USERPROFILE unset) the working directory is
+ * the repo root, so `.agents/skills` would resolve to the repo's own skill
+ * root and every repo `*-ops` skill name (mcp-ai-wpoos-git-ops, …) would be
+ * derived as a "client name" and match its own files.
+ */
+/** os.homedir() can throw (uv_os_homedir ENOENT) on stripped Windows envs. */
+function safeHomedir() {
+	try {
+		return os.homedir();
+	} catch {
+		return '';
+	}
+}
+
+function globalRoots() {
+	const home = safeHomedir();
+	const candidates = [
+		process.env.SKILL_GLOBAL_ROOT,
+		process.env.USERPROFILE && path.join( process.env.USERPROFILE, '.agents/skills' ),
+		process.env.HOME && path.join( process.env.HOME, '.agents/skills' ),
+		home && path.join( home, '.agents/skills' ),
+	];
+	return [ ...new Set( candidates.filter( ( root ) => Boolean( root ) && path.isAbsolute( root ) ) ) ];
+}
+
+/**
  * Client/project names are derived from the global skill folders rather than a
  * hardcoded list in the repo (the repo must not carry the names). We take each
  * global `*-ops` skill name, strip the suffix, and require a word boundary.
  * Kept best-effort: no global root in CI simply means this rule is skipped.
  */
 function deriveClientNames() {
-	const roots = [
-		process.env.SKILL_GLOBAL_ROOT,
-		path.join( process.env.USERPROFILE || '', '.agents/skills' ),
-		path.join( process.env.HOME || '', '.agents/skills' ),
-	].filter( Boolean );
 	const names = new Set();
-	for ( const root of roots ) {
-		if ( ! root || ! fs.existsSync( root ) ) {
+	for ( const root of globalRoots() ) {
+		if ( ! fs.existsSync( root ) ) {
 			continue;
 		}
 		for ( const dir of fs.readdirSync( root ) ) {
@@ -258,6 +283,36 @@ function selfTest() {
 		}
 	}
 	__setTestClientNames( realNames );
+
+	// Regression: with HOME / USERPROFILE unset, root derivation must never
+	// yield a relative `.agents/skills` (CI cwd is the repo root, so it would
+	// treat the repo's own *-ops skills as leaked client names).
+	const savedEnv = {
+		HOME: process.env.HOME,
+		USERPROFILE: process.env.USERPROFILE,
+		SKILL_GLOBAL_ROOT: process.env.SKILL_GLOBAL_ROOT,
+	};
+	delete process.env.HOME;
+	delete process.env.USERPROFILE;
+	delete process.env.SKILL_GLOBAL_ROOT;
+	try {
+		for ( const root of globalRoots() ) {
+			if ( ! path.isAbsolute( root ) ) {
+				failures.push( `global root "${ root }" is not absolute` );
+			}
+			if ( path.resolve( root ) === path.resolve( SKILL_ROOT ) ) {
+				failures.push( `global root "${ root }" resolves to the repo skill root` );
+			}
+		}
+	} finally {
+		for ( const [ key, value ] of Object.entries( savedEnv ) ) {
+			if ( undefined === value ) {
+				delete process.env[ key ];
+			} else {
+				process.env[ key ] = value;
+			}
+		}
+	}
 	return failures;
 }
 

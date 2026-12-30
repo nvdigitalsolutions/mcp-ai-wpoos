@@ -16,20 +16,31 @@
  */
 
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 
 const REPO_ROOT = fileURLToPath( new URL( '..', import.meta.url ) );
 
+/** os.homedir() can throw (uv_os_homedir ENOENT) on stripped Windows envs. */
+function safeHomedir() {
+	try {
+		return os.homedir();
+	} catch {
+		return '';
+	}
+}
+
+const HOME_DIR = process.env.USERPROFILE || process.env.HOME || safeHomedir();
+
 const ROOTS = [
 	{ label: 'repo', dir: path.join( REPO_ROOT, '.agents/skills' ) },
 	// Global root is machine-local (not in CI). Resolve it from the home
-	// directory on Windows/macOS/Linux — never hardcode an operator path.
-	{
-		label: 'global',
-		dir: path.join( process.env.USERPROFILE || process.env.HOME || '', '.agents/skills' ),
-	},
+	// directory on Windows/macOS/Linux — never hardcode an operator path, and
+	// never fall back to the relative `.agents/skills` (on CI that resolves to
+	// the repo's own skills and double-counts them as "global").
+	{ label: 'global', dir: HOME_DIR ? path.join( HOME_DIR, '.agents/skills' ) : '' },
 ];
 
 function extractFrontmatter( text ) {
@@ -49,7 +60,7 @@ const rows = [];
 let totalDescBytes = 0;
 
 for ( const root of ROOTS ) {
-	if ( ! fs.existsSync( root.dir ) ) {
+	if ( ! root.dir || ! path.isAbsolute( root.dir ) || ! fs.existsSync( root.dir ) ) {
 		continue;
 	}
 	for ( const dir of fs.readdirSync( root.dir ) ) {
