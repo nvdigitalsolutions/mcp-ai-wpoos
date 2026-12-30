@@ -1,7 +1,7 @@
 ---
 type: Skill
 name: mcp-ai-wpoos-dependabot-loop
-description: "NV oOS Dependabot triage-and-remediation loop: querying open alerts via gh api, separating stale from genuinely vulnerable lockfile entries, choosing in-major override bumps, scoped overrides or deferred majors (npm pack signature diffing), regenerating the lockfile tree, rebuilding stale tracked bundles, and dismissing alerts with the right reason. Use when fixing dependabot alerts, bumping vulnerable npm packages, or resuming a dependabot session."
+description: "NV oOS Dependabot triage-and-remediation loop: querying open alerts via gh api, separating stale from genuinely vulnerable lockfile entries, choosing in-major override bumps, scoped overrides or deferred majors (npm pack signature diffing), regenerating the lockfile tree, rebuilding stale tracked bundles, dismissing alerts with the right reason. Use when fixing dependabot alerts or resuming a session."
 license: Proprietary. See LICENSE.txt
 metadata:
   plugin: mcp-ai-wpoos

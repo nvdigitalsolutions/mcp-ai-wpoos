@@ -1,7 +1,7 @@
 ---
 type: Skill
 name: design-figma-to-elementor
-description: "Agentic design-to-build pipeline: a Figma design → a WordPress site via Figma MCP (read) and Elementor MCP (write) as MCP Apps. Covers 7 stages (Scope through Handoff), stage rules (get_design_context first, drafts only, never publish), build-manifest and design-file contracts, assistant wiring, and troubleshooting. Use when building a site from a Figma design, wiring Figma or Elementor MCP, approving a build manifest, or debugging a failed design-to-build run."
+description: "Agentic design-to-build pipeline: a Figma design → a WordPress site via Figma MCP (read) and Elementor MCP (write). Covers 7 stages (Scope through Handoff), stage rules (get_design_context first, drafts only, never publish), build-manifest/design-file contracts and troubleshooting. Use when building a site from a Figma design, wiring Figma or Elementor MCP, or debugging a failed design-to-build run."
 license: Proprietary. See LICENSE.txt
 metadata:
   type: Skill

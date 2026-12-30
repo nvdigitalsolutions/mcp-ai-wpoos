@@ -1,6 +1,11 @@
 ---
+type: Skill
 name: mcp-ai-wpoos-astro-storefront
 description: "NV-authored headless storefront: the nvoos-astro-bridge commerce contract (nvoos-commerce/v1), the examples/nvoos-astro-velocity app, dev/test loop, deployment, the ADS design system (DTCG tokens, drift gate, theming), the nvoos-astro-mcp control surface at /mcp (dual-era Streamable HTTP, fail-closed write auth), and the native→Woo catalog migration. Use on the storefront, bridge contract, tokens/themes, MCP mount, or catalog migration."
+license: Proprietary. See LICENSE.txt
+metadata:
+  type: Skill
+  plugin: mcp-ai-wpoos
 ---
 
 # NV oOS Astro Storefront — ops guide (Proposal 092)

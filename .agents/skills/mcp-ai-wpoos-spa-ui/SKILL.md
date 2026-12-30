@@ -1,7 +1,7 @@
 ---
 type: Skill
 name: mcp-ai-wpoos-spa-ui
-description: "UI stack, build, and test conventions for NV oOS React SPA addons — the three sanctioned build patterns; the standalone Pro SPA and Complete Console apps with the spa-v2 ↔ console wiring map and two-bundle rule; the island-embed pattern (Proposal 087) with the host token bridge; NDS tokens, Tailwind v4, @xyflow/react v12, vitest/jsdom gotchas, the full-JS-rebuild map, and the TS-shadows-JS gotcha. Use when building SPA addon UI, writing SPA JS tests, or rebuilding JS."
+description: "UI stack, build and test conventions for NV oOS React SPA addons — the three sanctioned build patterns; Pro SPA and Complete Console apps with the spa-v2 ↔ console wiring map and two-bundle rule; island-embed pattern (087) with host token bridge; NDS tokens, Tailwind v4, @xyflow/react v12, vitest/jsdom and TS-shadows-JS gotchas. Use when building SPA addon UI, writing SPA JS tests or rebuilding JS."
 license: Proprietary. See LICENSE.txt
 metadata:
   plugin: mcp-ai-wpoos

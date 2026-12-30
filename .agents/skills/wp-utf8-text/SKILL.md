@@ -1,7 +1,7 @@
 ---
 type: Skill
 name: wp-utf8-text
-description: Handle UTF-8 and text encoding safely in WordPress plugins, especially WP 6.9+ where wp_is_valid_utf8(), wp_scrub_utf8(), and noncharacter helpers replace seems_utf8 checks. Covers when to validate, scrub, reject, or preserve invalid bytes; wp_check_invalid_utf8 behavior; XML/JSON/feed/export boundaries; avoiding data loss from premature replacement. Use when processing imported text, CSV, XML, feeds, email, REST payloads, AI prompts, logs, filenames, or external API data.
+description: "Handle UTF-8 and text encoding safely in WordPress plugins, especially WP 6.9+ wp_is_valid_utf8()/wp_scrub_utf8() replacing seems_utf8 checks. Covers when to validate, scrub or preserve invalid bytes; XML/JSON/feed/export boundaries; avoiding data loss from premature replacement. Use when processing imported text, CSV, XML, feeds, email, REST payloads, AI prompts, logs or filenames."
 license: MIT
 metadata:
   type: Skill

@@ -1,6 +1,11 @@
 ---
+type: Skill
 name: mcp-ai-wpoos-polyglot-boundary
 description: "Polyglot boundary doctrine (Proposal 174): why lib/core stays PHP and other languages join as clients, gateways or sidecars over the MCP wire. The three licence tiers, the shared conformance-vector workflow, and the boundary gate commands."
+license: Proprietary. See LICENSE.txt
+metadata:
+  type: Skill
+  plugin: mcp-ai-wpoos
 ---
 
 # Polyglot boundary

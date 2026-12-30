@@ -1,7 +1,7 @@
 ---
 type: Skill
 name: mcp-ai-wpoos-checkout-integration
-description: "Integrate the NV oOS Complete purchase flow (vendor checkout API client) into standalone WordPress plugins (docs-hub, nvoos-content-graph): the vendor API contract (session/verify/health, 424/502 passthrough), the five-class client stack, the purchase-modal JS/CSS port recipe, wp.org commerce compliance, and checkout test conventions. Use when adding the Get NV oOS Complete upsell, porting the commerce stack, or debugging a checkout integration."
+description: "Integrate the NV oOS Complete purchase flow (vendor checkout API client) into standalone WordPress plugins: the vendor API contract (session/verify/health, 424/502 passthrough), the five-class client stack, the purchase-modal JS/CSS port recipe, wp.org commerce compliance and checkout test conventions. Use when adding the Get NV oOS Complete upsell or porting the commerce stack."
 license: Proprietary. See LICENSE.txt
 metadata:
   plugin: mcp-ai-wpoos
