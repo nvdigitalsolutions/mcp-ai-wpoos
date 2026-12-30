@@ -370,7 +370,10 @@ Two scopes, one vocabulary. **Enforcement is the point:** before the `can:` gate
   mirror is a depth-1 snapshot, so a local `repositories.path` entry is
   monorepo-dev-only and must be stripped in a standalone distribution
   (Composer 2.9 errors on a missing path repository). `lib/*` also requires
-  **PHP 8.2** while the WordPress plugin stays on 8.1.
+  **PHP 8.2** while the WordPress plugin stays on 8.1. The
+  `docker/laravel/app-skeleton` pins **Laravel 13** (#9195 — `laravel/framework ^13.0`,
+  PHP `^8.3`, `laravel/tinker ^3.0`, PHPUnit 12) while `lib/laravel-adapter` accepts
+  illuminate `^12.41.1 || ^13.0`.
 - **`EndpointCapabilities` flips a console key the moment its route exists.**
   There is no separate registration: `EndpointCapabilities::ROUTES` maps a key
   to a route fragment, and the map is computed from the live router. Two

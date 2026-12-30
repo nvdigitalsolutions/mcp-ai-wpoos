@@ -5,13 +5,13 @@ description: Operational guide for the NV oOS (Open Operator System) WordPress p
 license: Proprietary. See LICENSE.txt
 metadata:
   plugin: mcp-ai-wpoos
-  plugin-version: "1.2.42"
-  plugin-version-tested: "1.2.42"
-  last-updated: "2026-12-25"
+  plugin-version: "1.2.43"
+  plugin-version-tested: "1.2.43"
+  last-updated: "2026-12-30"
 ---
 # NV oOS Plugin — Docker/WSL2 Setup & Operational Guide
 
-> **Spec current as of v1.2.42** (last verified 2026-12-25). The console
+> **Spec current as of v1.2.43** (last verified 2026-12-30). The console
 > install at console.nvoos.cloud runs v1.2.15 with DeepSeek as the default
 > provider. Version-tagged facts are CI-enforced by
 > `tests/test-knowledge-base-facts-sync.php` for the shipped knowledge base.
@@ -917,13 +917,45 @@ Historical per-version release notes (v1.1.66 through v1.1.96) moved to
 [RELEASE-NOTES.md](RELEASE-NOTES.md) to keep SKILL.md under the Zed 100KB
 skill-size limit. Older quick notes (v1.1.93 through v1.2.34) moved to
 [reference/release-notes-archive.md](reference/release-notes-archive.md);
-the newest entries stay inline under `### v1.2.42` / `### v1.2.41` in
+the newest entries stay inline under `### v1.2.43` / `### v1.2.42` in
 Plugin Internals Reference. Append new version sections to
 [RELEASE-NOTES.md](RELEASE-NOTES.md), not here.
 
 ---
 
 ## Plugin Internals Reference
+
+### v1.2.43 — Forge parity-loop completion, Pro PHP 8.2 floor, advisory sweep, Laravel 13 app-skeleton, Proposal 234 agent workspace
+
+- **Astro Forge parity loop completed (Proposal 230, #9162–#9178)** — tested
+  `lib/feed-band-model.ts` + **Topic mix · Latest · One per topic** view switcher; Shopify
+  product quick-view dialog from the rail endpoint; recorded text + build pixel baselines
+  seeded from `sites/<name>.verify` (`pixelSeamDir`); the parity contract is the one blocking
+  deploy gate; advisory AI editor (`lib/parity-editor.ts`, Proposal 230 §14); dead-CMS asset
+  check scoped to loaded assets; DTCG token-alias resolution + derived `accent-hover`;
+  `lib/media-endpoints.ts` route generator; `assets.unknown-api-asset` gate (Proposal 229
+  §8.46).
+- **Pro PHP floor 8.2 + advisory sweep (#9171/#9174–#9176/#9193)** — the Pro addon now
+  requires PHP 8.2 (TCPDF 7.0.35, phpspreadsheet 5.13.0, masterminds/html5 2.13.0,
+  smalot/pdfparser 2.15.0; base stays 8.1); `composer audit --locked` clean across root, pro,
+  app-skeleton (56 same-major: Filament 5.12.7, laravel/framework 12.78.0, octane 2.28.0,
+  Symfony 7.4.27) and content-graph locks; nesbot/carbon 3.17.0; npm minimatch 11.0.31 +
+  postcss-selector-parser 6.1.6/7.1.8 (21 Dependabot alerts); pillow 1916 open.
+- **Base+Pro CRM fatals fixed (#9182/#9183)** — DnD/association contract classes and the
+  workspace REST controller load only when the `Nvoos\Core` contracts/classes exist.
+- **Laravel estate (#9159/#9169/#9195)** — `config('oos.machine_tools')` → `deployment_machine_tools`;
+  generated `frankenphp-worker.php` gitignored; **app-skeleton upgraded to Laravel 13** (#9195 —
+  framework 13.50.0, PHP 8.3, tinker 3.2.0, PHPUnit 12 with `#[DataProvider]`/`createStub()`,
+  CSRF `PreventRequestForgery`; docker README pins Laravel 13).
+- **Agent workspace (Proposal 234, #9180/#9192)** — AGENTS.md 349 → 83-line router, CLAUDE.md
+  1,124 → 482 lines, nested AGENTS.md files, `.context/agent-inventory.md`,
+  `agentic-security.md`, `skill-authoring.md`, `docs/project/CONSTITUTION.md`, root
+  `scripts/validate-skill-{frontmatter,placement}.mjs` + `npm run validate:skills`, 44 skills
+  touched (payload 43,982 B / 46,000 B), gaps filed #9186–#9191.
+- **Dictation app workspace (#9184)** — `examples/nvoos-dictate` standalone agent workspace.
+- **Counts** — tools unchanged ~413 base + ~1,486 Pro = ~1,899; addons 37; packages 30;
+  skills 103; security classes 13; base REST controllers 37; catalog 2026.12.20 (266 models,
+  18 providers). Pro PHP floor 8.2 (base 8.1). Stale 1.2.41 ZIPs (27 files) removed.
 
 ### v1.2.42 — Arch 3D/BIM + video toolkits, Forge parity loop, estate messaging, wp.org plugin parity
 
