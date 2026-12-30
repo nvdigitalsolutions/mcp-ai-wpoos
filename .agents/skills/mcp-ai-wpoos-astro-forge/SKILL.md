@@ -1,6 +1,11 @@
 ---
+type: Skill
 name: mcp-ai-wpoos-astro-forge
 description: "Ops guide for the NV oOS Astro Forge: the WP→Astro frontend generator in examples/nvoos-astro-forge (scaffold CLI, templates, loaders, sanitizer, CI gate). Use when forging a frontend, adding a template or collection, debugging the e2e gate, extending the wc/v3 Woo loader and MCP tools, running the design-rebuild loop (design block, contrast audit, verify), working the forms bridge, or curating CMS media (media manifest, EditorialBand, imagery)."
+license: Proprietary. See LICENSE.txt
+metadata:
+  type: Skill
+  plugin: mcp-ai-wpoos
 ---
 
 # NV oOS Astro Forge — ops guide (Proposal 096 Phase 0)

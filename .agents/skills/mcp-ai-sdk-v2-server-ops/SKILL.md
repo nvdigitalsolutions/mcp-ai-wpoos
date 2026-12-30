@@ -1,6 +1,11 @@
 ---
+type: Skill
 name: mcp-ai-sdk-v2-server-ops
 description: "Operational playbook for MCP HTTP servers on the @modelcontextprotocol/server v2 SDK: dual-era wire model (2026-07-28 modern dialect vs the 2025-era stateless fallback), modern request shape (params._meta envelope, SEP-2243 headers, server/discover), createMcpHandler + toNodeHandler, and the node:http conformance recipe. Use when serving MCP over Streamable HTTP with SDK v2 or debugging 400/-32020/-32602/500."
+license: Proprietary. See LICENSE.txt
+metadata:
+  type: Skill
+  plugin: mcp-ai-wpoos
 ---
 
 # MCP SDK v2 Server Ops — dual-era wire playbook

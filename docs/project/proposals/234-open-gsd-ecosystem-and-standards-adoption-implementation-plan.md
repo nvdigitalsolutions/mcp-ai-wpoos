@@ -1,11 +1,11 @@
 # Open-GSD Ecosystem & Industry Standards Adoption — Implementation Plan (Proposal 234)
 
-**Date:** 2026-12-27
-**Status:** 📋 Proposed
+**Date:** 2026-12-27 · **Updated:** 2026-12-28
+**Status:** ⚙️ Partially adopted — Phase 2 core shipped 2026-12-28; Phase 1 (gsd-core) skipped (D-1/D-11); agent-inbox → Proposal 235; gsd-graph scoped to `docs/project/`
 **Companion:** [234-open-gsd-ecosystem-and-standards-adoption-proposal.md](./234-open-gsd-ecosystem-and-standards-adoption-proposal.md)
-**Related:** [GSD × BMAD Methodology](./GSD-BMAD-METHODOLOGY-PROPOSAL.md) · [GSD × BMAD Metrics Baseline](../GSD-BMAD-METRICS-BASELINE.md) · [222 Hermes MCP-first orchestration & skills](./222-hermes-mcp-first-orchestration-and-skills-proposal.md) · [228 Forge vision UX/UI + motion pipeline](./228-forge-vision-uxui-motion-pipeline-proposal.md)
+**Related:** [GSD × BMAD Methodology](./GSD-BMAD-METHODOLOGY-PROPOSAL.md) · [GSD × BMAD Metrics Baseline](../GSD-BMAD-METRICS-BASELINE.md) · [222 Hermes MCP-first orchestration & skills](./222-hermes-mcp-first-orchestration-and-skills-proposal.md) · [228 Forge vision UX/UI + motion pipeline](./228-forge-vision-uxui-motion-pipeline-proposal.md) · [235 Agent Inbox](./235-agent-inbox-disposable-email-toolkit-proposal.md)
 
-**Estimated effort:** 6–8 dev-days over ~3 weeks (Phase 1: 2–3, Phase 2: 2, Phase 3: 2–3).
+**Estimated effort (original):** 6–8 dev-days over ~3 weeks. Phase 2 core shipped 2026-12-28 (~1 day).
 **No plugin runtime changes.** All work is tooling, docs, agent config and CI.
 
 ---
@@ -19,12 +19,24 @@
 - [x] Write [proposal 234](./234-open-gsd-ecosystem-and-standards-adoption-proposal.md)
 - [x] Add entry to [`docs/project/proposals/README.md`](./README.md)
 
+**Follow-up research verified 2026-12-28:**
+- AGENTS.md spec: nested files are the standard, nearest file wins; focused root file recommended.
+- **Codex reads `AGENTS.md` up to 32 KiB combined (`project_doc_max_bytes`) and silently
+  truncates past it** — our 35,270 B root file was already over the cap.
+- Agent Skills spec: `name` ≤ 64 chars lowercase-hyphen matching the directory; `description`
+  ≤ 1,024 chars; progressive disclosure; `SKILL.md` < 500 lines.
+- MCP security best practices 2025-11-25: 8 control families (confused deputy, token
+  passthrough, SSRF, session hijacking, local MCP server compromise, OAuth URL validation,
+  stdio proxy escalation, scope minimisation).
+- OWASP Top 10 for Agentic Applications 2026: ASI01–ASI10 confirmed.
+
 ---
 
-## Phase 1 — gsd-core pilot (2–3 dev-days)
+## Phase 1 — gsd-core pilot — ⏭️ Skipped for this repo (D-1/D-11)
 
-Goal: one feature phase run through the upstream `gsd-core` loop, with `.planning/` state
-committed (or explicitly local), and evidence recorded.
+> **Decision 2026-12-28:** gsd-core is **not installed** in mcp-ai-wpoos. The bespoke
+> GSD × BMAD instantiation is kept; gsd-core onboarding moved to the `agent-workspace-setup`
+> skill for **new repos/workspaces** (D-11). The checklist below is retained for reference only.
 
 ### 1.1 Install & onboard
 
@@ -98,175 +110,141 @@ committed (or explicitly local), and evidence recorded.
 
 ---
 
-## Phase 2 — Standards hardening (2 dev-days)
+## Phase 2 — Standards hardening — ✅ Core shipped 2026-12-28
 
-### 2.1 AGENTS.md → slim router + nested files
+### 2.1 AGENTS.md → slim router + nested files — ✅ done
 
-- [ ] Create `.context/agent-inventory.md` (or equivalent) holding the full agent/skill
-      catalogue currently in `AGENTS.md` §1 — move, don't delete.
-- [ ] Rewrite root `AGENTS.md` to **≤ 150 lines** (target 100):
-      - what the repo is (2–3 lines), build/test commands, pointer table to `CLAUDE.md`,
-        `.context/`, `CONTRIBUTING.md`, `MAINTAINER_MAP.md`,
-      - agent roster summary (short table, links to `.github/agents/` and `.zed/settings.json`),
-      - context-loading strategy (one short table),
-      - "how to update agent config" checklist (short).
-- [ ] Add nested `AGENTS.md` routers (≤ 40 lines each) for the largest product subtrees:
+- [x] Create `.context/agent-inventory.md` holding the full agent/skill catalogue —
+      external agents + capabilities, BMAD roster, handoff gates, scale-adaptive usage,
+      parallel clusters, runtime skills, generated 103-skill index, full "when to update
+      which file" checklist.
+- [x] Rewrite root `AGENTS.md` as a router: **81 lines / 7,720 B** (was 349 lines / 35,270 B —
+      over Codex's 32 KiB `project_doc_max_bytes` cap).
+- [x] Add nested `AGENTS.md` routers for the product subtrees:
       - `includes/AGENTS.md`
       - `addons/pro/AGENTS.md`
       - `lib/core/AGENTS.md`
-      - `assets/js/AGENTS.md` (if not redundant with `README.md`)
-      Each points at its folder `README.md` and the relevant `.context/` files; **no duplicated
-      naming/security rules** (the layering rule already in AGENTS.md §2).
-- [ ] Keep the skill count accurate: AGENTS.md says 103, matching `.agents/skills/` today —
-      prefer a generated count / a pointer to `.agents/skills/` instead of a hard-coded number.
-- [ ] Rewrite `CLAUDE.md` to a thin Claude-specific layer:
-      - keep PHP-compat table, naming table, tool canonical-envelope/two-gate rules, and Claude
-        Code specifics,
-      - replace the duplicated AGENTS.md/.context sections with `@AGENTS.md` import (Claude Code
-        import syntax) or explicit links,
-      - target ≤ 50% of 1,124 lines.
-- [ ] Check `.github/copilot-instructions.md` for stale duplication; trim where it repeats
-      AGENTS.md rules or point to them.
+      - `assets/js/AGENTS.md`
+- [x] Skill count is no longer hard-coded in `AGENTS.md`; the generated index lives in
+      `.context/agent-inventory.md` §5 (103 skills).
+- [x] Rewrite `CLAUDE.md` to a thin per-turn layer: **482 lines / 30,808 B** (was 1,124
+      lines / 268,083 B). The 239 KB `## Key Architecture Patterns` block moved to
+      `docs/developer/architecture/CLAUDE_ARCHITECTURE_PATTERNS.md` (load on demand) with a
+      compact summary table left in `CLAUDE.md`.
+- [x] Check `.github/copilot-instructions.md` for stale duplication; trim where it repeats
+      AGENTS.md rules or point to them — removed the duplicated 103-skill lists (2 lines,
+      ~5.2 KB), added a canonical-sources pointer (20,721 → 16,192 B).
 
-### 2.2 Agent Skills spec conformance
+### 2.2 Agent Skills spec conformance — ✅ done (except optional metadata)
 
-- [ ] Move the validator to the repo root:
-      - `scripts/validate-skills.mjs` (port from
-        `examples/nvoos-service-exchange/scripts/validate-skill-frontmatter.mjs`),
-      - add root `package.json` script: `"validate:skills": "node scripts/validate-skills.mjs"`.
-- [ ] Extend validator checks to the agentskills.io spec:
-      - `name` matches the parent directory, 1–64 chars, lowercase `a-z0-9-`, no leading/trailing
+- [x] Move the validator to the repo root:
+      - `scripts/validate-skill-frontmatter.mjs` + `scripts/validate-skill-placement.mjs`
+        (REPO_ROOT fixed to repo root),
+      - root `package.json` script: `"validate:skills": "node scripts/validate-skill-frontmatter.mjs && node scripts/validate-skill-placement.mjs"`,
+      - `yaml ^2.9.0` added to root devDependencies; copies removed from
+        `examples/nvoos-service-exchange/` (and its `validate:skills` script).
+- [x] Extend validator checks to the agentskills.io spec:
+      - `name` matches parent directory, 1–64 chars, lowercase `a-z0-9-`, no leading/trailing
         or consecutive hyphens;
       - `description` is a string ≤ 1,024 chars;
       - frontmatter parses (quoted `": "` rule) — existing check;
-      - total description payload ≤ 46,000 B — existing check; **also print headroom**.
-- [ ] Update `.github/workflows/skill-frontmatter.yml` to call the root script (drop the
+      - total description payload ≤ 46,000 B — existing check; prints headroom + largest.
+- [x] Update `.github/workflows/skill-frontmatter.yml` to call the root script (no
       `examples/nvoos-service-exchange` working-directory coupling).
-- [ ] Trim skill descriptions to **≤ 44,000 B** total (≥ 2 KB headroom). Start with the largest
-      descriptions; keep "what + when" and quoted `: `.
-- [ ] Add `license` + `metadata` (e.g. `author`, `version`) to the 15 skills that lack them.
-- [ ] Add a short "Skill authoring" section to `.context/` (or link the spec from AGENTS.md →
-      `.context/`) documenting progressive disclosure (< 500 lines; `references/`), validation
-      command, and the description budget.
-- [ ] Run:
-      ```bash
-      npm run validate:skills
-      ```
-      Expect 0 errors and printed headroom.
+- [x] Trim skill descriptions to **≤ 44,000 B** total. Result: **43,982 B — 2,018 B headroom**
+      (was 45,949 B / 51 B headroom). 37 largest descriptions trimmed.
+- [x] Add `license` + `metadata` to the 15 skills that lack them — **103/103** now carry both
+      (`license: Proprietary. See LICENSE.txt`, `metadata.type: Skill`, `plugin: mcp-ai-wpoos`).
+- [x] Add a short "Skill authoring" section to `.context/` — `.context/skill-authoring.md`
+      (spec fields, progressive disclosure, budget, validator, adding-a-skill checklist),
+      linked from `.context/README.md` and `AGENTS.md`.
+- [x] Run `npm run validate:skills` at root — passes (123 skills, 2,018 B headroom, placement OK).
 
-### 2.3 MCP security + OWASP Agentic Top 10 crosswalk
+### 2.3 MCP security + OWASP Agentic Top 10 crosswalk — ✅ done (2026-12-28)
 
-- [ ] Create `.context/agentic-security.md` with two tables:
+- [x] Create `.context/agentic-security.md` with two tables:
       - **MCP security (spec 2025-11-25)**: confused deputy, token passthrough, SSRF, session
         hijacking, local MCP server compromise, OAuth URL validation, stdio-proxy escalation,
-        scope minimisation → for each: repo control (class/file/test) or "gap — issue #";
-      - **OWASP ASI01–ASI10 (2026)**: risk → repo control (start from the mapping table in
-        proposal §3.5) → evidence/test → gap.
-- [ ] Verify each "covered" claim against the actual class/test (do not assume). Anything
-      unverifiable becomes a gap row + a GitHub issue (file via `gh`; follow the repo issue
-      conventions). No behaviour changes in this phase (D-5).
-- [ ] Add a pointer row to `.context/security-checklist.md` → `.context/agentic-security.md`.
-- [ ] Update AGENTS.md/CLAUDE.md context tables if they list `.context/` files.
+        scope minimisation → repo control (class/file/test) or gap;
+      - **OWASP ASI01–ASI10 (2026)**: risk → repo control → evidence/test → verdict.
+- [x] Verified each claim against the actual class/test (no assumptions). Six gaps recorded in
+      `.context/agentic-security.md` §C (candidate issues — **not yet filed**: no `gh` issue
+      creation in this pass).
+- [x] Add a pointer row to `.context/security-checklist.md` → `.context/agentic-security.md`.
+- [x] Update `.context/README.md` files table.
 
-### 2.4 Project constitution + convergence criteria
+### 2.4 Project constitution + convergence criteria — ✅ done (2026-12-28)
 
-- [ ] Add `docs/project/CONSTITUTION.md` with the non-negotiables, e.g.:
-      - PHP 8.1 floor (base), WPCS, PHPCS sniffs (`CanonicalReturnEnvelope`,
-        `SanitizeAtEntry`);
-      - security-first (capabilities, nonces, escaping, URL guard, no `__return_true` writes);
-      - licence boundaries (Base GPL / Pro / CG Pro / proprietary tiers — see
-        `mcp-ai-wpoos-polyglot-boundary` skill and `LICENSING.md`);
-      - tests before merge (Docker PHPUnit, Jest, Playwright where relevant);
-      - proposals/implementation-plan hygiene: cross-links + convergence criteria;
-      - commit/PR conventions (`mcp-ai-wpoos-git-ops`).
-- [ ] Link it from `AGENTS.md`, `CONTRIBUTING.md`, `docs/project/README.md`.
-- [ ] Add a "Convergence criteria" block requirement to new implementation plans (describe in
-      `docs/project/README.md` or the constitution).
+- [x] Add `docs/project/CONSTITUTION.md` — seven articles (PHP floor, security, licence
+      boundaries, tests, proposals/convergence, git/PR, context hygiene) + amendment rule.
+- [x] Link it from `AGENTS.md` (Related Files), `CONTRIBUTING.md`, `docs/project/README.md`.
+- [x] Add a "Convergence criteria" requirement for new implementation plans (constitution
+      Article V §2).
 
 ### Acceptance — Phase 2
 
-- [ ] `wc -l AGENTS.md` ≤ 150; `CLAUDE.md` ≤ 50% of 1,124 lines.
-- [ ] ≥ 3 nested `AGENTS.md` files exist under product subtrees.
-- [ ] `npm run validate:skills` at root exits 0; CI workflow green; description payload ≤ 44,000 B
-      with headroom printed.
-- [ ] 103/103 skills carry `license:` + `metadata:`.
-- [ ] `.context/agentic-security.md` has 18 mapped rows (8 MCP + 10 ASI), with gap issues filed.
-- [ ] `docs/project/CONSTITUTION.md` exists and is linked from 3 places.
+- [x] `wc -l AGENTS.md` ≤ 150 (81); `CLAUDE.md` ≤ 50% of 1,124 lines (482).
+- [x] ≥ 3 nested `AGENTS.md` files exist under product subtrees (4).
+- [x] `npm run validate:skills` at root exits 0; CI workflow green; description payload
+      ≤ 44,000 B with headroom printed (43,982 B, 2,018 B headroom).
+- [x] 103/103 skills carry `license:` + `metadata:` (103/103).
+- [x] `.context/agentic-security.md` has 18 mapped rows (8 MCP + 10 ASI); six gaps recorded
+      (candidate issues, not yet filed).
+- [x] `docs/project/CONSTITUTION.md` exists and is linked from 3 places.
 
 ---
 
-## Phase 3 — Time-boxed pilots (2–3 dev-days)
+## Phase 3 — Time-boxed pilots — scoped down 2026-12-28
 
-Each pilot is ≤ 1–2 dev-days and must write an evidence section/file. No plugin runtime deps.
+### 3.1 gsd-browser — ❌ Dropped
 
-### 3.1 gsd-browser (forge visual/a11y review) — 1 dev-day
+Marginal against the shipped 228 review pipeline (structural checks + VLM rubric scoring +
+motion diff + pixel baselines); Playwright stays.
 
-- [ ] Install `gsd-browser` per its repo README (single binary) on the dev machine.
-- [ ] Run against a local built forge site or a staging URL:
-      - navigation + screenshot capture,
-      - accessibility snapshot,
-      - network mock (e.g. block a third-party feed like `nugl.ai/api/news`),
-      - visual diff of two builds (if a baseline exists).
-- [ ] Compare with the Playwright-based `forge review` (228): what gsd-browser does that
-      Playwright doesn't (and vice-versa).
-- [ ] Evidence: screenshot/diff files under a pilot folder + summary in a pilot evidence file.
-- [ ] Verdict: adopt as a companion command in `forge review` / verify, or close.
+### 3.2 gsd-graph (proposal knowledge graph) — 🎯 Pilot retained, **scoped to `docs/project/`** (D-12)
 
-### 3.2 gsd-graph (proposal knowledge graph) — 0.5–1 dev-day
-
-- [ ] Run:
+- [ ] Run (Node ≥ 22 required):
       ```bash
-      npx -y @opengsd/gsd-graph enable
+      npx -y @opengsd/gsd-graph@latest enable
       gsd-graph status
       ```
-      (Node ≥ 22 is required; confirm the local Node version.)
-- [ ] Index the repo (or scope to `docs/project/proposals/` if configurable).
+      Use an exact release for reproducibility (e.g. `@opengsd/gsd-graph@0.3.x`).
+- [ ] Scope the corpus to `docs/project/` (proposals + plans), not the whole repo:
+      ```bash
+      npx -y @opengsd/gsd-graph sync --corpus docs/project --full
+      ```
+      (`docs/` is in the default auto-corpus; `--corpus` narrows it.)
 - [ ] Ask one cross-cutting question and check citations, e.g.
       `gsd-graph ask "which proposals supersede or depend on proposal 226?"`
       or "why is proposal 228 blocked by 226?".
-- [ ] Check the store (`.gsd-graph/graph.v1.json`) is ignored in git (do not commit
-      machine-local graph state).
+- [ ] Check the store (`.gsd-graph/`) is ignored in git (do not commit machine-local graph
+      state).
 - [ ] Evidence: query + answer + citation accuracy verdict. Verdict: adopt as a dev tool,
       or close.
 
-### 3.3 gsd-spec-build-loop (issue → PR audit) — 1–2 dev-days
+### 3.3 gsd-spec-build-loop — ❌ Dropped
 
-- [ ] Read the four playbooks in the upstream `loop/` folder; do **not** vendor them blindly.
-- [ ] Add one repo skill (`.agents/skills/mcp-ai-wpoos-gsd-loop/SKILL.md`, short, pointing at
-      the upstream playbooks + our `mcp-ai-wpoos-git-ops` rules) **after** trimming the
-      description budget (Phase 2.2) to fit.
-- [ ] Run one small loop:
-      - foggy idea → decision map (doc),
-      - clear idea → contract-grade issue (`gh issue create` with acceptance criteria),
-      - issue → PR (base `alpha-working`, staged commits, no `git add -A`),
-      - PR → audited verdict (playbook verdict recorded on the PR/issue).
-- [ ] Evidence: links to the issue + PR + verdict; note anything that conflicts with our git-ops
-      skill (PR base, merge rules).
-- [ ] Verdict: adopt the issue/PR playbooks (partially), or close.
+Conflicts with the git-ops conventions (alpha-working base, staged commits, stacked-PR
+rebase, worktree discipline); read-only reference only.
 
-### 3.4 agent-inbox (optional, dev-only) — 0.5 dev-day
+### 3.4 agent-inbox — ➡️ Moved to product track (Proposal 235, D-8a)
 
-- [ ] Only if a signup/email-verification E2E is genuinely needed.
-- [ ] Configure it as a local MCP server only (`npx gsd-agent-inbox`), never in CI.
-- [ ] Run one disposable signup → verification link extraction → inbox delete.
-- [ ] Record the privacy note: it creates real inboxes on a third-party service; treat as
-      ephemeral test data only.
-- [ ] Verdict: keep as opt-in dev tool or drop.
+Promoted from "dev-only pilot" to a **product roadmap feature**: an NV oOS disposable-email-
+inbox toolkit so users' agents can sign up and verify email without using the user's own
+email address. See [235-agent-inbox-disposable-email-toolkit-proposal.md](./235-agent-inbox-disposable-email-toolkit-proposal.md).
 
 ### Acceptance — Phase 3
 
-- [ ] A pilot evidence file exists for each pilot run, with artefacts or links.
-- [ ] Each pilot has an explicit verdict (adopt / adopt partially / close).
-- [ ] `.agents/skills/` description budget still ≤ 46,000 B after any skill addition.
-- [ ] No plugin `composer.json` / `package.json` runtime dependency added.
+- [ ] A pilot evidence file exists for the gsd-graph run, with artefacts or links.
+- [ ] Explicit verdict (adopt / adopt partially / close).
+- [ ] `.agents/skills/` description budget still ≤ 44,000 B after any skill addition.
+- [ ] No plugin `composer.json` / `package.json` runtime dependency added by any pilot.
 
 ---
 
 ## Phase 4 — Re-evaluate (later)
 
-- [ ] **gsd-path vs gsd-core gate**: compare our Phase 1 experience with gsd-path's program /
-      charter / multi-milestone / lookahead features. Adopt only if a concrete program of work
-      needs them; otherwise close as "not adopted".
+- [ ] **gsd-path**: not adopted; revisit only if a multi-milestone program needs it.
 - [ ] **gsd-atlas**: re-check `alpha-limitations` for Windows + PHP/Python indexers; if shipped,
       try `gsd-atlas build` + `ask` on `includes/`.
 - [ ] **gsd-test-runner**: re-check Node-only scope; leave PHPUnit out.
@@ -281,9 +259,9 @@ Each phase is additive and individually revertible:
 
 | Phase | Rollback |
 |---|---|
-| 1 | Remove `.planning/` + the runtime command/skill files written by the installer + hook entries; revert the config commit |
-| 2 | `git revert` the phase commits (AGENTS.md/CLAUDE.md restructure, validator move, crosswalk, constitution) |
-| 3 | Delete the pilot skill dir/evidence and uninstall the CLI/MCP config entries |
+| 1 | *Not applicable — not installed.* |
+| 2 | `git revert` the phase commits (AGENTS.md/CLAUDE.md restructure, nested AGENTS.md, inventory, validator move, description trims) |
+| 3 | Delete the pilot evidence and remove the local `.gsd-graph/` store / MCP config entry |
 
 No phase touches production PHP/JS in the plugin, so there is no deploy-facing rollback.
 
@@ -292,15 +270,17 @@ No phase touches production PHP/JS in the plugin, so there is no deploy-facing r
 ## Verification commands (summary)
 
 ```bash
-# Phase 2 checks
-wc -l AGENTS.md CLAUDE.md
-ls includes/AGENTS.md addons/pro/AGENTS.md lib/core/AGENTS.md
-npm run validate:skills
-grep -L '^license:' .agents/skills/*/SKILL.md | wc -l      # expect 0 after fix
-grep -L '^metadata:' .agents/skills/*/SKILL.md | wc -l     # expect 0 after fix
+# Phase 2 checks (shipped 2026-12-28)
+wc -l -c AGENTS.md CLAUDE.md                       # 81 / 7,720 B · 482 / 30,808 B
+ls includes/AGENTS.md addons/pro/AGENTS.md lib/core/AGENTS.md assets/js/AGENTS.md
+npm run validate:skills                            # 43,982 B payload · 2,018 B headroom
+ls docs/developer/architecture/CLAUDE_ARCHITECTURE_PATTERNS.md
+grep -L '^license:' .agents/skills/*/SKILL.md | wc -l      # expect 0 after optional fix
+grep -L '^metadata:' .agents/skills/*/SKILL.md | wc -l     # expect 0 after optional fix
 test -f docs/project/CONSTITUTION.md && test -f .context/agentic-security.md
 
-# Phase 1 checks (after install)
-ls .planning/STATE.md .planning/config.json .planning/PROJECT.md
-git status --short .agents/skills                            # expect empty
+# Phase 3 (gsd-graph pilot)
+npx -y @opengsd/gsd-graph sync --corpus docs/project --full
+gsd-graph status
+git check-ignore -v .gsd-graph/graph.v1.json
 ```

@@ -1,8 +1,8 @@
 # Open-GSD Ecosystem & Industry Standards Adoption (Proposal 234)
 
-**Date:** 2026-12-27
-**Status:** 📋 Proposed
-**Phase:** 1 — Proposal / Research
+**Date:** 2026-12-27 · **Updated:** 2026-12-28
+**Status:** ⚙️ Partially adopted — standards hygiene shipped 2026-12-28 (see §0); gsd-core **not adopted** in this repo (D-1/D-11); agent-inbox → product roadmap (Proposal 235); gsd-graph pilot scoped to `docs/project/`
+**Phase:** 2 — Standards hardening
 **Author:** Agent (research: open-gsd org + industry standards)
 **Related:** [GSD × BMAD Methodology](./GSD-BMAD-METHODOLOGY-PROPOSAL.md) · [GSD × BMAD Metrics Baseline](../GSD-BMAD-METRICS-BASELINE.md) · [056 ECC-inspired harness enhancements](./056-ecc-inspired-harness-enhancements.md) · [222 Hermes MCP-first orchestration & skills](./222-hermes-mcp-first-orchestration-and-skills-proposal.md) · [061 MCP registry publishing](./061-mcp-registry-publishing-proposal.md) · [016 Security architecture hardening](./016-security-architecture-hardening-code-review-2026-08.md) · [168 Multi-agent team scale & A2A conformance](./168-multi-agent-team-scale-and-a2a-conformance-proposal.md) · [228 Forge vision UX/UI + motion pipeline](./228-forge-vision-uxui-motion-pipeline-proposal.md)
 
@@ -58,6 +58,39 @@ marketplace-gsd-dev, agent-inbox, docs), and several **industry standards** have
 
 **Estimated effort:** 6–8 dev-days over ~3 weeks (Phase 1: 2–3, Phase 2: 2, Phase 3: 2–3).
 No WordPress-plugin runtime code changes required. Zero change to production behaviour.
+
+---
+
+## 0. Outcome (2026-12-28) — what changed after this proposal
+
+**Standards hygiene shipped (Phase 2 core) — measured 2026-12-28:**
+
+| Change | Before | After |
+|---|---|---|
+| `CLAUDE.md` (loaded every turn by Claude Code) | 1,124 lines / 268,083 B | 482 lines / 30,808 B — architecture detail moved to `docs/developer/architecture/CLAUDE_ARCHITECTURE_PATTERNS.md` (load on demand) |
+| `AGENTS.md` (Codex cap: 32 KiB `project_doc_max_bytes`) | 349 lines / 35,270 B — **over the cap**, silently truncated in Codex | 81 lines / 7,720 B |
+| Nested `AGENTS.md` under product subtrees | 0 | 4 — `includes/`, `addons/pro/`, `lib/core/`, `assets/js/` |
+| Agent/skill catalogue | inline in `AGENTS.md` | `.context/agent-inventory.md` (generated index, 103 skills) |
+| Skill validator | `examples/nvoos-service-exchange/scripts/` | `scripts/validate-skill*.mjs` + root `npm run validate:skills` + CI |
+| Description payload | 45,949 B (51 B headroom) | 43,982 B (2,018 B headroom) |
+
+**Not adopted in this repo — the bespoke system stays (D-1 revised):** `gsd-core` is not
+installed here. The repo keeps its own GSD × BMAD instantiation (`AGENTS.md` + `CLAUDE.md`
++ `.context/` + `.agents/skills/` + `.bmad/` + `docs/project/proposals/`). The standards
+research confirms the architecture is sound — the layered router → per-turn context →
+load-on-demand context → skills-with-progressive-disclosure model matches the AGENTS.md
+(focused root file, nested files, nearest wins) and Agent Skills (progressive disclosure,
+name/description limits) specs; the hygiene gaps above were the defects, not the design.
+gsd-core onboarding becomes an optional step in the `agent-workspace-setup` skill for
+**new repos/workspaces** (D-11).
+
+**Changed verdicts:**
+
+- **agent-inbox** — promoted from “dev-only pilot” to a **product roadmap feature**: an NV oOS disposable-email-inbox toolkit (Proposal 235) so users' agents can sign up and verify email without using the user's own address.
+- **gsd-graph** — pilot retained, **scoped to `docs/project/`** (proposal + plan corpus) rather than the whole repo (D-12).
+- **gsd-browser / gsd-spec-build-loop** — dropped from the pilot set (gsd-browser is marginal against the 228 review pipeline; gsd-spec-build-loop conflicts with the git-ops conventions).
+- **Still open (next steps):** gsd-graph pilot (`docs/project/` scope), skill-count drift check, Proposal 235 implementation.
+- **Shipped 2026-12-28 (second pass):** `.context/agentic-security.md` (8 MCP + 10 ASI crosswalk, 6 gaps recorded — candidate issues, not yet filed), `docs/project/CONSTITUTION.md` (linked from AGENTS.md, CONTRIBUTING.md, docs/project/README.md), `.context/skill-authoring.md`, `license` + `metadata` on the 15 remaining skills (103/103), `.github/copilot-instructions.md` trimmed (duplicated skill lists removed, 20.7 KB → 16.2 KB).
 
 ---
 
@@ -280,16 +313,16 @@ not assumption) and some are open questions (AIBOM, memory-poisoning validation,
 
 | # | Candidate | Verdict | Rationale | First step | Effort |
 |---|---|---|---|---|---|
-| 1 | **gsd-core v1.26.0** | **Adopt (pilot)** | Already named as our upstream; adds `.planning/` state, spec/discuss/plan/execute/verify commands, guard hooks, config toggles we don't have | `npx @opengsd/gsd-core@latest` → `/gsd-onboard` | 2–3 dev-days |
+| 1 | **gsd-core v1.26.0** | **Not adopted in this repo** (D-1) | The bespoke GSD × BMAD instantiation is kept; gsd-core onboarding moves to the `agent-workspace-setup` skill for new workspaces (D-11) | — | — |
 | 2 | **gsd-core guard hooks** | **Adopt** (part of 1) | secret-read guard blocks `.env` reads; context monitor warns before context is exhausted | installer prompts + `.claude/settings.json` | included |
 | 3 | **AGENTS.md standard** | **Adopt** | 349-line router, 1,124-line CLAUDE.md — against the open standard's size guidance | slim + nested routers + CLAUDE imports | 1–2 dev-days |
 | 4 | **Agent Skills spec** | **Adopt** | move validator to root; spec checks; description headroom; finish optional fields | `scripts/validate-skills.mjs`, root `npm run validate:skills` | 1 dev-day |
 | 5 | **MCP security + OWASP ASI crosswalk** | **Adopt (docs first)** | 8 MCP controls + 10 ASI risks need an explicit map to the 13 security classes | new `.context/agentic-security.md` + checklist rows | 1–2 dev-days |
 | 6 | **Spec Kit SDD concepts** | **Adopt concepts** | constitution + convergence criteria + bug-assessment template | `docs/project/CONSTITUTION.md` | 0.5 dev-day |
-| 7 | **gsd-browser** | **Pilot** | forge review (228) is Playwright-only; gsd-browser adds a11y, network mocking, visual diffing as one CLI | run against a forge preview; record evidence | 1 dev-day |
-| 8 | **gsd-graph** | **Pilot** | 609 proposals with cross-links — "why is phase X blocked by Y" queries with citations | `npx -y @opengsd/gsd-graph enable`; index; one cited query | 0.5–1 dev-day |
-| 9 | **gsd-spec-build-loop** | **Pilot** | contract-grade issues + PR audit verdicts; four agent-neutral playbooks; uses `gh` | install playbooks; run one issue→PR loop | 1–2 dev-days |
-| 10 | **agent-inbox** | **Pilot (dev-only)** | disposable inbox for email-verification E2E | local MCP config; one signup/verify test; document privacy | 0.5 dev-day |
+| 7 | **gsd-browser** | **Dropped** | Marginal vs the shipped 228 review pipeline (structural + VLM rubric + motion + baselines); keep Playwright | — | — |
+| 8 | **gsd-graph** | **Pilot (scoped)** | 606 proposals + 133 plans are outgrowing manual cross-linking; scope the corpus to `docs/project/` (D-12) | `npx -y @opengsd/gsd-graph enable`; `sync --corpus docs/project`; one cited query | 0.5–1 dev-day |
+| 9 | **gsd-spec-build-loop** | **Dropped** | Conflicts with the git-ops skill conventions (alpha-working base, staged commits, stacked-PR rebase, worktree discipline) | — | — |
+| 10 | **agent-inbox** | **Product feature (Proposal 235)** | Users' agents need to sign up/verify without the user's own email; build a disposable-inbox toolkit in NV oOS (D-8a) | write Proposal 235; design + security review | product track |
 | 11 | **gsd-path** | **Defer** | second planning system; heavier program layer; revisit only if multi-milestone programs become a real need | decision gate in Phase 4 | — |
 | 12 | **gsd-pi / pi-config / pi-presets** | **Defer** | runtime alternative to Claude Code/Codex/Zed; not repo infrastructure; possible later Team preset | — | — |
 | 13 | **gsd-atlas** | **Defer/monitor** | alpha; TS/JS only; no Windows; Node ≥ 24.16 | watch for PHP + Windows support | — |
@@ -363,16 +396,19 @@ runtime dependencies to the plugin.
 
 | ID | Decision | Status |
 |---|---|---|
-| D-1 | **gsd-core is the upstream planning workflow for AI coding sessions; `docs/project/proposals/` stays the durable proposal record.** Cross-link `.planning/phases/N` ↔ proposal numbers. | Proposed |
-| D-2 | **Do not run two planning systems.** gsd-path is deferred; revisit only via the Phase 4 gate. | Proposed |
-| D-3 | **AGENTS.md is the canonical agent entry point and is ≤ 150 lines** (router); detail lives in `.context/` and nested `AGENTS.md`; `CLAUDE.md` and copilot-instructions link/import, not duplicate. | Proposed |
-| D-4 | **The skill catalog conforms to agentskills.io and is validated from the repo root** (`npm run validate:skills`), with the 46,000 B Zed catalog budget as a hard gate (target ≥ 2 KB headroom). | Proposed |
-| D-5 | **MCP security + OWASP Agentic Top 10 mapping is documentation-only first**; real gaps become issues, not opportunistic code changes. | Proposed |
-| D-6 | **Pilots are time-boxed (≤ 1–2 dev-days) and must produce evidence files**; no pilot adds a plugin runtime dependency. | Proposed |
-| D-7 | **Defer gsd-atlas** until Windows + PHP/Python indexing exist; monitor `gsd-test-runner`. | Proposed |
-| D-8 | **agent-inbox is dev-only** (third-party disposable-mailbox service) and never enabled in CI. | Proposed |
-| D-9 | **gsd-pi / gsd-pi-config / gsd-pi-presets are optional individual developer tools**, not repository infrastructure. | Proposed |
-| D-10 | **A project constitution** (`docs/project/CONSTITUTION.md`) captures non-negotiables; new implementation plans carry explicit convergence criteria. | Proposed |
+| D-1 | **The bespoke GSD × BMAD instantiation stays; gsd-core is NOT installed in this repo.** `docs/project/proposals/` remains the single planning record — no `.planning/` state. gsd-core onboarding becomes an optional step in the `agent-workspace-setup` skill for new repos/workspaces (see D-11). | Accepted 2026-12-28 |
+| D-2 | **Do not run two planning systems.** gsd-path is deferred/not adopted. | Accepted |
+| D-3 | **AGENTS.md is the canonical agent entry point and a router (≤ 150 lines, < 32 KiB).** Detail lives in `.context/agent-inventory.md` and nested `AGENTS.md` files (`includes/`, `addons/pro/`, `lib/core/`, `assets/js/`). | ✅ Shipped 2026-12-28 |
+| D-4 | **The skill catalog conforms to agentskills.io and is validated from the repo root** (`npm run validate:skills`), 46,000 B budget as a hard gate, target ≥ 2 KB headroom. | ✅ Shipped 2026-12-28 |
+| D-5 | **MCP security + OWASP Agentic Top 10 mapping is documentation-only first**; real gaps become issues, not opportunistic code changes. | Open — next step |
+| D-6 | **Pilots are time-boxed and must produce evidence files**; no pilot adds a plugin runtime dependency. | Accepted |
+| D-7 | **Defer gsd-atlas** until Windows + PHP/Python indexing exist; monitor `gsd-test-runner`. | Accepted |
+| D-8 | **agent-inbox is a product feature, not a dev-only tool** — an NV oOS disposable-email-inbox toolkit (Proposal 235). Security review (link-visit SSRF, provider TOU, abuse) is part of 235 before shipping. | Superseded by D-8a |
+| D-8a | **agent-inbox → Proposal 235 (product roadmap feature).** Builds a disposable email inbox into NV oOS so users' agents can sign up and verify email without using the user's own email address. | Proposed 2026-12-28 |
+| D-9 | **gsd-pi / gsd-pi-config / gsd-pi-presets are optional individual developer tools**, not repository infrastructure. | Accepted |
+| D-10 | **A project constitution** (`docs/project/CONSTITUTION.md`) captures non-negotiables; new implementation plans carry explicit convergence criteria. | Open — next step |
+| D-11 | **gsd-core onboarding belongs to NEW workspaces.** The `agent-workspace-setup` skill gains an optional gsd-core step (`npx @opengsd/gsd-core@latest`, `/gsd-onboard`, `.planning/config.json`, guard hooks) for greenfield repos/workspaces — not for mcp-ai-wpoos. | Accepted 2026-12-28 |
+| D-12 | **gsd-graph pilot is scoped to `docs/project/`** (proposals + plans corpus); the local store (`.gsd-graph/`) is gitignored. | Accepted 2026-12-28 |
 
 ---
 
@@ -460,4 +496,4 @@ runtime dependencies to the plugin.
 - [`AGENTS.md`](../../../AGENTS.md) · [`CLAUDE.md`](../../../CLAUDE.md) · [`.github/copilot-instructions.md`](../../../.github/copilot-instructions.md)
 - [`.bmad/README.md`](../../../.bmad/README.md) · [`.context/README.md`](../../../.context/README.md) · [`.context/security-checklist.md`](../../../.context/security-checklist.md)
 - [GSD × BMAD Methodology](./GSD-BMAD-METHODOLOGY-PROPOSAL.md) · [GSD × BMAD Metrics Baseline](../GSD-BMAD-METRICS-BASELINE.md)
-- [`.github/workflows/skill-frontmatter.yml`](../../../.github/workflows/skill-frontmatter.yml) · [`examples/nvoos-service-exchange/scripts/validate-skill-frontmatter.mjs`](../../../examples/nvoos-service-exchange/scripts/validate-skill-frontmatter.mjs)
+- [`.github/workflows/skill-frontmatter.yml`](../../../.github/workflows/skill-frontmatter.yml) · [`scripts/validate-skill-frontmatter.mjs`](../../../scripts/validate-skill-frontmatter.mjs) · [`scripts/validate-skill-placement.mjs`](../../../scripts/validate-skill-placement.mjs)

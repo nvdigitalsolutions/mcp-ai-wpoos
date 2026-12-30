@@ -32,7 +32,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const REPO_ROOT = fileURLToPath( new URL( '../../..', import.meta.url ) );
+const REPO_ROOT = fileURLToPath( new URL( '..', import.meta.url ) );
 const SKILL_ROOT = path.join( REPO_ROOT, '.agents/skills' );
 
 /** Inline marker that suppresses a finding on that line, like `# gitleaks:allow`. */

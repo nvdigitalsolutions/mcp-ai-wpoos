@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * Validate SKILL.md frontmatter across the repo + global skill roots.
+ * @fileoverview Validate SKILL.md frontmatter across the repo + global skill roots.
  *
  * Catches the failure mode that silently removes skills from Zed's catalog:
  * invalid YAML in frontmatter (e.g. an unquoted description containing
@@ -9,10 +9,10 @@
  * non-string descriptions, and an over-budget description payload (Zed drops
  * the alphabetically-last skills once the catalog is full).
  *
- * Requires the `yaml` package (dev-only). Run from a directory whose
- * node_modules can resolve it (e.g. examples/nvoos-service-exchange).
+ * Requires the `yaml` package (root devDependency; CI installs it into
+ * scripts/node_modules). Run from the repo root:
  *
- * Usage: node scripts/validate-skill-frontmatter.mjs
+ * Usage: npm run validate:skills
  */
 
 import fs from 'node:fs';
@@ -20,7 +20,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 
-const REPO_ROOT = fileURLToPath( new URL( '../../..', import.meta.url ) );
+const REPO_ROOT = fileURLToPath( new URL( '..', import.meta.url ) );
 
 const ROOTS = [
 	{ label: 'repo', dir: path.join( REPO_ROOT, '.agents/skills' ) },
@@ -84,12 +84,29 @@ for ( const root of ROOTS ) {
 		}
 		if ( typeof data.name !== 'string' || data.name.trim() === '' ) {
 			problems.push( { rel, issue: 'missing name' } );
-		} else if ( data.name !== dir ) {
-			problems.push( { rel, issue: `name "${ data.name }" does not match directory` } );
+		} else {
+			if ( data.name !== dir ) {
+				problems.push( { rel, issue: `name "${ data.name }" does not match directory` } );
+			}
+			if ( data.name.length > 64 ) {
+				problems.push( { rel, issue: `name is ${ data.name.length } chars (max 64)` } );
+			}
+			if ( ! /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test( data.name ) ) {
+				problems.push( {
+					rel,
+					issue: 'name must be lowercase a-z/0-9 with single hyphens (no leading/trailing/double hyphen)',
+				} );
+			}
 		}
 		if ( typeof data.description !== 'string' || data.description.trim() === '' ) {
 			problems.push( { rel, issue: 'missing or non-string description' } );
 		} else {
+			if ( data.description.length > 1024 ) {
+				problems.push( {
+					rel,
+					issue: `description is ${ data.description.length } chars (max 1024)`,
+				} );
+			}
 			totalDescBytes += Buffer.byteLength( data.description, 'utf8' );
 			rows.push( { rel, bytes: Buffer.byteLength( data.description, 'utf8' ) } );
 		}

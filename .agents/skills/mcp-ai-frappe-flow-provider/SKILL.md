@@ -1,6 +1,11 @@
 ---
+type: Skill
 name: mcp-ai-frappe-flow-provider
 description: "Wire NV oOS into Frappe Flow as an OpenAI-compatible provider: LiteLLM provider/model contracts, the closed provider list, custom_provider_map registration, raw vs assistant tool loops, and streaming/tool pitfalls."
+license: Proprietary. See LICENSE.txt
+metadata:
+  type: Skill
+  plugin: mcp-ai-wpoos
 ---
 
 # Frappe Flow ↔ NV oOS provider integration

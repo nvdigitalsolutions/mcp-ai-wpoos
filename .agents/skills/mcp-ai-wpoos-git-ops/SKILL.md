@@ -1,6 +1,11 @@
 ---
+type: Skill
 name: mcp-ai-wpoos-git-ops
-description: "Git/GitHub workflow for the mcp-ai-wpoos repo: PRs against alpha-working, staged commits (no git add -A), stacked-PR rebase for a squash-merged parent, alpha-working → main squash-sync (tree-identity verification), shared-worktree discipline (never reset --hard over other agents' edits, --autostash rebases), worktree cleanup proof, and gh CLI gotchas. Use when creating, rebasing, or fixing PRs, resolving conflicts, syncing alpha-working to main, pruning merged worktrees, or dispatching workflows."
+description: "Git/GitHub workflow for mcp-ai-wpoos: PRs against alpha-working, staged commits (no git add -A), stacked-PR rebase, alpha-working → main squash-sync, shared-worktree discipline (no reset --hard over other agents' edits, --autostash), worktree cleanup, gh CLI gotchas. Use when creating or fixing PRs, syncing alpha-working to main, or pruning merged worktrees."
+license: Proprietary. See LICENSE.txt
+metadata:
+  type: Skill
+  plugin: mcp-ai-wpoos
 ---
 
 # mcp-ai-wpoos — Git & PR ops

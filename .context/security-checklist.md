@@ -400,6 +400,8 @@ The plugin ships 7 security infrastructure classes in `includes/security/`. When
 
 Reference: `includes/security/README.md`, `docs/operations/production-hardening-guide.md`.
 
+> **Agentic security crosswalk:** the 8 MCP security best-practice controls (spec 2025-11-25) and the OWASP Top 10 for Agentic Applications 2026 (ASI01–ASI10), each mapped to a repo class and test → [`.context/agentic-security.md`](agentic-security.md). Load it when working on agentic security, MCP auth/OAuth, multi-agent surfaces, or answering "is this risk covered?".
+
 ---
 
 ## ABSPATH Guard (Every Non-Root PHP File)
