@@ -41,6 +41,11 @@ metadata:
   artifacts and local state (e.g. `.lighthouseci/`, `test-results/`). Use
   explicit paths, or pathspec exclusions:
   `git add examples/nvoos-astro-velocity ":(exclude)…/test-results"`.
+- **Image assets need `git add -f`.** This clone's `.git/info/exclude` ignores
+  `*.png` and `*.svg`, so new screenshots/banners never appear in `git status`
+  and a plain `git add` skips them. Force-add them and confirm they are in
+  `git diff --cached --name-only` — otherwise a README commit ships image
+  links to files that were never staged.
 - **Never share a file with another open PR.** If an open PR already modifies
   a file, keep that file out of yours and land your edit after the other PR
   merges. Two open PRs touching the same hunks guarantee a conflict; this is

@@ -1,5 +1,7 @@
 # NV oOS WiFi
 
+![NV oOS WiFi](assets/banner.svg)
+
 AI-powered social WiFi and Wi-Fi observability for the NV oOS ecosystem —
 branded captive portal, per-purpose consent, device-identity-aware sessions,
 standards-shaped KPIs, and an MCP tool surface.

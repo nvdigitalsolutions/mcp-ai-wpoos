@@ -488,6 +488,14 @@ PORT=8899 npm start
 
 ## Ecosystem discovery
 
+**Claude Directory** — [NV oOS MCP Gateway](https://claude.ai/directory/nvoos-mcp-gateway) (community connector):
+
+![NV oOS MCP Gateway in the Claude Directory](assets/listing-claude-directory.png)
+
+**Official MCP Registry** — `io.github.nvdigitalsolutions/nvoos-mcp-gateway` (plus the stdio bridge):
+
+![NV oOS servers in the Official MCP Registry](assets/listing-mcp-registry.png)
+
 The public endpoint `https://mcp.nvoos.pro/mcp` is listed in the **official
 MCP Registry** (`registry.modelcontextprotocol.io`) as
 `io.github.nvdigitalsolutions/nvoos-mcp-gateway` — a streamable-HTTP remote

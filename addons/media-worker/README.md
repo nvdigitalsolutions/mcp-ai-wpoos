@@ -1,5 +1,7 @@
 # Media Worker Sidecar
 
+![Media Worker Sidecar](assets/banner.svg)
+
 Optional Node.js sidecar for the mcp-ai-wpoos WordPress plugin. Offloads heavy NPM-package operations from WordPress to a dedicated Docker container. When available, service classes automatically route via HTTP. When unavailable, existing local fallbacks continue unchanged.
 
 ## Structure

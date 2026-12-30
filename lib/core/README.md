@@ -1,5 +1,7 @@
 # nvoos/core
 
+![nvoos/core](assets/banner.svg)
+
 Framework-agnostic AI orchestration engine — the agentic loop, tool registry,
 provider routing, and SSE streaming that the NV oOS platform adapters host.
 
