@@ -1,5 +1,7 @@
 # mcp-wordpress Gateway
 
+![mcp-wordpress Gateway](assets/banner.svg)
+
 Auth-gated **Streamable HTTP** MCP server built on
 [docdyhr/mcp-wordpress](https://github.com/docdyhr/mcp-wordpress) (MIT,
 Aionda GmbH) internals, deployed on **Cloudways Velocity** and connected to

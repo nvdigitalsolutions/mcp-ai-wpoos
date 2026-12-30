@@ -296,11 +296,11 @@ bash bin/cloudways-deploy-smoke.sh
 
 | Practice | Source | Where |
 |---|---|---|
-| Docroot is `public/`, never the project root | Laravel 12 deployment | shim + generated `.htaccess` |
-| `php artisan optimize` (config + events + routes + views) after deploy | Laravel 12 deployment | script step; route caching is safe here — `route:cache` succeeds on the pinned 12.72 (closure routes are serialised), and this app names no routes |
-| `queue:restart` after new code | Laravel 12 queues | script step |
-| One `schedule:run` cron entry per minute | Laravel 12 scheduling | Cron Job Manager |
-| Supervisor with `stopwaitsecs` ≥ longest job | Laravel 12 queues | Supervisor entry |
+| Docroot is `public/`, never the project root | Laravel 13 deployment | shim + generated `.htaccess` |
+| `php artisan optimize` (config + events + routes + views) after deploy | Laravel 13 deployment | script step; route caching is safe here — `route:cache` succeeds on the pinned Laravel 13 (closure routes are serialised), and this app names no routes |
+| `queue:restart` after new code | Laravel 13 queues | script step |
+| One `schedule:run` cron entry per minute | Laravel 13 scheduling | Cron Job Manager |
+| Supervisor with `stopwaitsecs` ≥ longest job | Laravel 13 queues | Supervisor entry |
 | `composer install --no-dev -o`, verify with `check-platform-reqs` | Composer CLI docs | preflight + install |
 | Build/release/run separated; config comes from the environment | 12-factor V | the script is the release step; it starts no processes |
 | `.env` never web-reachable | Laravel deployment warning | `/repo` denied at the docroot |

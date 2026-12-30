@@ -80,6 +80,12 @@
             "wrong_spdx": 0,
             "missing_overview": 11
         },
+        "ts:scripts": {
+            "files": 2,
+            "missing_spdx": 0,
+            "wrong_spdx": 0,
+            "missing_overview": 0
+        },
         "ts:root": {
             "files": 220,
             "missing_spdx": 0,

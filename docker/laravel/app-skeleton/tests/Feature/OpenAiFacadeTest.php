@@ -185,7 +185,7 @@ class OpenAiFacadeTest extends TestCase
         $this->bindFacade($this->providerResponse());
 
         $assistant = $this->makeAssistant();
-        $orchestrator = $this->createMock(ChatOrchestrator::class);
+        $orchestrator = $this->createStub(ChatOrchestrator::class);
         $orchestrator->method('handleChat')->willReturn(array(
             'response' => $this->assistantResponse(),
             'iterations' => 1,
@@ -250,7 +250,7 @@ class OpenAiFacadeTest extends TestCase
     {
         Sanctum::actingAs($this->administrator());
 
-        $http = $this->createMock(HttpClientInterface::class);
+        $http = $this->createStub(HttpClientInterface::class);
         $http->method('send')->willReturn(new HttpResponse(200, json_encode(array(
             'data' => array(
                 array('index' => 0, 'embedding' => array(0.1, 0.2, 0.3)),
@@ -259,7 +259,7 @@ class OpenAiFacadeTest extends TestCase
             'usage' => array('prompt_tokens' => 8, 'total_tokens' => 8),
         ))));
 
-        $settings = $this->createMock(SettingsStoreInterface::class);
+        $settings = $this->createStub(SettingsStoreInterface::class);
         $settings->method('getApiKey')->willReturn('sk-test');
         $settings->method('getApiBaseUrl')->willReturn('https://api.example.test/v1');
 
@@ -407,7 +407,7 @@ class OpenAiFacadeTest extends TestCase
      */
     private function bindFacade(array $response, array &$captured = array()): void
     {
-        $router = $this->createMock(ProviderRouter::class);
+        $router = $this->createStub(ProviderRouter::class);
         $router->method('has')->willReturnCallback(static fn (string $slug): bool => 'openai' === $slug);
         $router->method('listAllModels')->willReturn(array('openai' => array('gpt-4.1')));
         $router->method('chat')->willReturnCallback(

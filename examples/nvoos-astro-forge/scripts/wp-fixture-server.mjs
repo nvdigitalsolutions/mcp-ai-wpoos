@@ -762,6 +762,38 @@ export function createWpFixtureServer(port = PORT) {
 			});
 			return;
 		}
+		// Proposal 229 §8.45 — the same-origin media endpoint fixture (the design's
+		// image-transform BFF, e.g. /api/v1/shop/cutout). `WP_FIXTURE_MEDIA_ENDPOINT`
+		// `on` answers a 1x1 PNG for a source URL it trusts; `html` answers the
+		// CMS holding page (the transform must reject a non-image); `off` (default)
+		// leaves the route absent so a build with the endpoint still scaffolds.
+		if (path === '/cutout') {
+			const mode = process.env.WP_FIXTURE_MEDIA_ENDPOINT ?? 'off';
+			if (mode === 'off') {
+				res.writeHead(404, { 'content-type': 'application/json; charset=utf-8' });
+				res.end(JSON.stringify({ error: 'fixture media endpoint disabled' }));
+				return;
+			}
+			if (mode === 'html') {
+				res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+				res.end('<!doctype html><html><body>Coming soon</body></html>');
+				return;
+			}
+			const source = url.searchParams.get('src') ?? '';
+			if (!source) {
+				res.writeHead(400, { 'content-type': 'application/json; charset=utf-8' });
+				res.end(JSON.stringify({ error: 'src is required' }));
+				return;
+			}
+			res.writeHead(200, {
+				'content-type': 'image/png',
+				'content-length': String(PIXEL_PNG.length),
+				'cache-control': 'public, max-age=600',
+				'x-fixture-transform': '1',
+			});
+			res.end(PIXEL_PNG);
+			return;
+		}
 		// The publisher-domain lookup the lightbox resolves from the detail_url tail.
 		if (path === '/front-pages/publisher') {
 			const slug = url.searchParams.get('slug') ?? '';

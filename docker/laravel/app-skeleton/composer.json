@@ -6,13 +6,13 @@
     "keywords": ["laravel", "framework"],
     "license": "MIT",
     "require": {
-        "php": "^8.2",
+        "php": "^8.3",
         "filament/filament": "^5.11",
-        "laravel/framework": "^12.0",
+        "laravel/framework": "^13.0",
         "laravel/mcp": "^1.2",
         "laravel/octane": "^2.24",
         "laravel/sanctum": "^4.0",
-        "laravel/tinker": "^2.10.1",
+        "laravel/tinker": "^3.0",
         "nvoos/core": "^1.0",
         "nvoos/laravel-adapter": "^1.0",
         "nvoos/wifi": "^0.1"
@@ -24,7 +24,7 @@
         "laravel/sail": "^1.41",
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.6",
-        "phpunit/phpunit": "^11.5.50"
+        "phpunit/phpunit": "^12.0"
     },
     "suggest": {
         "rahul900day/tiktoken-php": "Accurate BPE token counting for the pre-flight context-window check (Proposal 149 §71). Without it, token counts are the chars/4 heuristic; /ops/diagnostics shows which mode is live. The library fetches its encoding files over HTTP on first use, so install it only where outbound access is acceptable."

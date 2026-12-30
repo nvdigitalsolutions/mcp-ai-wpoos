@@ -71,7 +71,7 @@
     "linkify-it": ">=5.0.2",
     "nanoid": "^3.3.17",
     "joi": ">=18.2.9 <19",
-    "postcss-selector-parser@^6": ">=6.1.5 <7",
+    "postcss-selector-parser@^6": ">=6.1.6 <7",
     "body-parser@^1": ">=1.20.9 <2",
     "postcss-selector-parser@^7": ">=7.1.8 <8",
     "brace-expansion@^1": ">=1.1.21 <2",
@@ -85,7 +85,7 @@
     "glob": "14.0.6",
     "test-exclude": "8.0.0",
     "@sentry/node": "11.12.0",
-    "minimatch": ">=11.0.10 <12"
+    "minimatch": ">=11.0.25 <12"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20260617.1",

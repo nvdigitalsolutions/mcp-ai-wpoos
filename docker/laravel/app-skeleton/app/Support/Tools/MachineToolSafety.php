@@ -20,7 +20,7 @@ use Nvoos\Core\Domain\Service\Safety\ToolCapabilityFlagCatalogue;
  * literally would mark every unannotated tool as "not read-only", which would
  * route everything to approval and make the operator allowlist meaningless.
  *
- * So an annotation can only **veto**. `oos.machine_tools` is the operator saying
+ * So an annotation can only **veto**. `oos.deployment_machine_tools` is the operator saying
  * "a machine may run this"; a tool's own declaration can say "not unattended",
  * never "yes, beyond the allowlist". Absence is not a claim either way.
  *

@@ -542,6 +542,7 @@ Currently **29 toolkit MCP servers** across Phases 1, 2, 6, and DietPi — each 
 ### Future Expansion Opportunities 💡
 
 Potential future toolkits based on community demand:
+- **Agent Inbox (disposable email inbox)** — give an assistant a temporary email address so it can complete sign-up / email-verification flows without using the user's own address (create inbox → wait for email → extract + verify link → delete). Proposed 2026-12-28 as [Proposal 235](project/proposals/235-agent-inbox-disposable-email-toolkit-proposal.md).
 - Healthcare Management (appointment scheduling, patient records, HIPAA compliance)
 - Legal Practice Management (case tracking, document automation, billing)
 - Education Management (course creation, student tracking, gradebook)

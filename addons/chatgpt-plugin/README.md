@@ -1,5 +1,7 @@
 # ChatGPT Plugin — NV oOS Site Bridge
 
+<p align="center"><img src="assets/logo.png" alt="NV oOS ChatGPT Plugin" width="140"></p>
+
 A **ChatGPT / Codex plugin** that connects OpenAI's agent surfaces (ChatGPT,
 Codex CLI, ChatGPT desktop, and the Agents API) to a WordPress site running
 **NV oOS (base + Pro)** through the site's own MCP bridge:

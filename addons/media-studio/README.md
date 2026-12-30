@@ -7,6 +7,22 @@ into NV oOS as a **Tier D** specialist surface for the `image-production` and
 `media` toolkits, scaffolded from the
 [Toolkit SPA Blueprint](https://github.com/nvdigitalsolutions/mcp-ai-wpoos/blob/alpha-working/docs/addons/toolkit-spa-blueprint.md).
 
+![NV oOS Media Studio](.wordpress-org/assets/banner-1544x500.png)
+
+## Screenshots
+
+**Canvas Studio** — layer canvas with image and text layers, the transform inspector, and the edit graph.
+
+![Canvas Studio layer canvas](.wordpress-org/assets/screenshot-1.png)
+
+**Mask-first editing** — draw a rectangle, brush or lasso mask; masks are stored as Media Library attachments.
+
+![Mask-first editing](.wordpress-org/assets/screenshot-2.png)
+
+**Brand Lock** — every text layer checked against WCAG 2.2 AA with its contrast ratio.
+
+![Brand Lock contrast checks](.wordpress-org/assets/screenshot-3.png)
+
 ## Modes
 
 | Mode | Shortcode attr | Status | Features |

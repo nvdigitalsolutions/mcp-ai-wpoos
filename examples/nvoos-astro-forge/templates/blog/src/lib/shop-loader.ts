@@ -24,6 +24,14 @@ export interface ShopProduct {
 	vendor?: string;
 	isNew?: boolean;
 	collection?: string;
+	/** Proposal 229 §8.44 — the quick-view popup's data (a products-api rail row). */
+	compareAtPrice?: string;
+	front?: string;
+	back?: string;
+	colors?: Array<{ name: string; front?: string; back?: string }>;
+	sizes?: string[];
+	variants?: Array<{ id: number; color?: string | null; size?: string | null; available?: boolean; price?: number | null; compare_at_price?: number | null }>;
+	blurb?: string;
 }
 
 export interface GridProduct {

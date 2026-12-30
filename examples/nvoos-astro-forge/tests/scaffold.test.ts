@@ -953,6 +953,35 @@ describe( 'renderTokensDtcg (126 §dtcg — the DTCG 2025.10 interchange doc)', 
 		expect( doc.core.color.accent ).toBeUndefined();
 		expect( doc.core.color.ink.$value ).toBe( '#1a1a1a' );
 	} );
+
+	it( 'resolves a var(--forge-*) alias to its hex so cta/cta-ink reach the semantic layer', () => {
+		// The DEFAULT_TOKENS cta default is `var(--forge-accent)` — a site that states
+		// no distinct CTA colour used to lose cta/cta-ink from tokens.dtcg.json and
+		// trip the composition `tokens.missing-optional-roles` warning.
+		const doc = JSON.parse(
+			renderTokensDtcg( baseProfile, {
+				accent: '#c2ff36',
+				'accent-ink': '#111111',
+				cta: 'var(--forge-accent)',
+				'cta-ink': 'var(--forge-accent-ink)',
+				ink: '#1a1a1a',
+			} )
+		);
+		expect( doc.semantic.color.cta.$value ).toBe( '#c2ff36' );
+		expect( doc.semantic.color[ 'cta-ink' ].$value ).toBe( '#111111' );
+	} );
+
+	it( 'stops resolving a cyclic or unknown alias (falls back to CSS-only)', () => {
+		const doc = JSON.parse(
+			renderTokensDtcg( baseProfile, {
+				cta: 'var(--forge-cta-ink)',
+				'cta-ink': 'var(--forge-cta)',
+				ink: '#1a1a1a',
+			} )
+		);
+		expect( doc.core.color.cta ).toBeUndefined();
+		expect( doc.core.color[ 'cta-ink' ] ).toBeUndefined();
+	} );
 } );
 
 describe( 'renderContentConfig', () => {
@@ -1572,6 +1601,21 @@ describe( 'scaffold — hybrid local content (Proposal 106 P2)', () => {
 		expect( out ).toContain( 'a11y: {"headingLevels":true}' );
 
 		expect( renderContentConfig( PROFILE ) ).not.toContain( 'a11y:' );
+	} );
+
+	it( 'passes the profile media endpoints to the loader as mediaEndpoints (absent -> byte-identical)', () => {
+		// A products feed can hand back the design's own /api/... image transform
+		// (NUGL's /api/v1/shop/cutout); the loader warns at build time unless the
+		// profile declares the endpoint (Proposal 229 §8.45).
+		const out = renderContentConfig( {
+			...PROFILE,
+			media: {
+				endpoints: [ { path: '/api/v1/shop/cutout', upstream: 'https://nugl.com/api/v1/shop/cutout' } ],
+			},
+		} as unknown as SiteProfile );
+		expect( out ).toContain( 'mediaEndpoints: ["/api/v1/shop/cutout"]' );
+
+		expect( renderContentConfig( PROFILE ) ).not.toContain( 'mediaEndpoints' );
 	} );
 } );
 

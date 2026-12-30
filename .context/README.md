@@ -33,6 +33,9 @@ These context files solve that problem by giving agents a fast, focused referenc
 | `image-identification.md` | Working on the image identification ladder (`identify_image` + Cloud Vision / perceptual-hash / OCR tools) |
 | `oos-engine.md` | Working on the OOS engine (`includes/oos/`, `oos-bridge.php`, lib/core orchestrator, Pro composition) |
 | `polyglot-boundary.md` | Adding a non-PHP client, gateway, tool pack or sidecar; adding an npm/PyPI package; deciding which licence a new tree carries |
+| `agent-inventory.md` | Full agent roster, skill catalogue index, coordination gates, and the "when to update which file" checklist (detail moved out of `AGENTS.md`) |
+| `agentic-security.md` | MCP security controls (2025-11-25) + OWASP Agentic Top 10 2026 (ASI01–ASI10) mapped to repo classes/tests and gaps |
+| `skill-authoring.md` | Agent Skills spec + repo rules (frontmatter limits, progressive disclosure, budget, validator, checklist) |
 
 ## Subdirectories
 

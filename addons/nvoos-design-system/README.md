@@ -5,6 +5,22 @@ out. It publishes `--nds-*` CSS custom properties to the front end, optionally
 bridges the same tokens into the block editor's Global Styles, checks WCAG 2.2
 contrast, and can brand outgoing email with an accessible template.
 
+![NV oOS Design System](.wordpress-org/banner-1544x500.png)
+
+## Screenshots
+
+**Token editor** — live preview and generated CSS.
+
+![Token editor with live preview](.wordpress-org/screenshot-1.png)
+
+**WCAG 2.2 contrast audit** — passing and failing pairs.
+
+![WCAG 2.2 contrast audit](.wordpress-org/screenshot-3.png)
+
+**Global Styles bridge** — tokens merged into the block editor's Global Styles palette.
+
+![Global Styles bridge](.wordpress-org/screenshot-5.png)
+
 - **Slug:** `nvoos-design-system`
 - **Version:** 1.0.3
 - **Requires:** WordPress 6.0+, PHP 8.1+

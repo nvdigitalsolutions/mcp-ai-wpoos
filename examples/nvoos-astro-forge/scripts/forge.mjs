@@ -103,6 +103,7 @@ import { runReview } from '../lib/review-run.ts';
 import { runParityGate, checkParity, measureParity, reportOk } from '../lib/parity-contract.ts';
 import { runParityLoop, measureBandSsim, passScore } from '../lib/parity-loop.ts';
 import { buildTriage } from '../lib/parity-triage.ts';
+import { buildEditorProposal } from '../lib/parity-editor.ts';
 import { classSetFindings, diffRenderedClassSets } from '../lib/class-set-diff.ts';
 import { namedDefects, regressions } from '../lib/review.ts';
 import { extractWireframes } from '../lib/wireframes.ts';
@@ -1798,6 +1799,16 @@ async function runScaffold( profileRef, options ) {
 		const profilePath = profilePathOf( profileRef );
 		return profilePath ? profilePath.replace( /\.json$/, '.products' ) : undefined;
 	};
+	// Proposal 230 §9.6 / §8.44 follow-up — the committed PIXEL SEAM (`sites/<name>.verify/`)
+	// is `source-<viewport>[-<mode>].png` parity references; scaffold copies them into
+	// verify-artifacts/ so `verify --pixel` has a source to diff in a fresh target.
+	const pixelSeamDirFor = () => {
+		if ( options.pixelSeam ) {
+			return options.pixelSeam;
+		}
+		const profilePath = profilePathOf( profileRef );
+		return profilePath ? profilePath.replace( /\.json$/, '.verify' ) : undefined;
+	};
 	// Proposal 165 — resolve the CMS's publication state into the artifact.
 	// Offline unless the profile opted in (`gatePublish`) or `--gate` was given;
 	// a bridge failure publishes the real site rather than blocking a build.
@@ -1833,6 +1844,7 @@ async function runScaffold( profileRef, options ) {
 		mediaDir: mediaDirFor(),
 		feedSnapshotDir: feedSnapshotDirFor(),
 		productsSnapshotDir: productsSnapshotDirFor(),
+		pixelSeamDir: pixelSeamDirFor(),
 		siteSlug,
 		gate,
 	} );
@@ -5434,6 +5446,7 @@ async function runParityLoopCommand( profileRef, options ) {
 
 	let lastPageFindings = {};
 	let lastTriageNext;
+	let lastEditNext;
 	const result = await runParityLoop( {
 		maxPasses: Number( options.maxPasses ?? 5 ),
 		measure: async ( narrowBands ) => {
@@ -5469,15 +5482,29 @@ async function runParityLoopCommand( profileRef, options ) {
 			}
 			// Proposal 230 §3.2 — the TRIAGE step: rank the findings and name the
 			// single next fix (deterministic; a local model adds an advisory rationale).
-			const triage = await buildTriage( outcome.findings ?? [], options.llm ? await detectLocalModel().catch( () => undefined ) : undefined );
+			const triageModel = options.llm ? await detectLocalModel().catch( () => undefined ) : undefined;
+			const triage = await buildTriage( outcome.findings ?? [], triageModel );
 			if ( triage.findings.length > 0 ) {
 				lines.push( '', '## Triage', '' );
 				for ( const finding of triage.findings.slice( 0, 8 ) ) {
 					lines.push( `- [${ finding.severity }] ${ finding.fix }` );
 				}
 				if ( triage.rationale ) { lines.push( '', `> ${ triage.rationale }` ); }
-			lastTriageNext = triage.next;
+				lastTriageNext = triage.next;
 			}
+			// Proposal 230 §3.2 — the EDITOR step: turn the ranked findings into
+			// ADVISORY CSS edits (selector + property + source value). Never applied:
+			// the math gate re-measures after a human applies one.
+			const editor = await buildEditorProposal( outcome.findings ?? [], triageModel );
+			if ( editor.edits.length > 0 ) {
+				lines.push( '', '## Edits (advisory)', '' );
+				for ( const edit of editor.edits.slice( 0, 8 ) ) {
+					lines.push( `- [${ edit.rank }] \`${ edit.selector }\` { ${ edit.property }: ${ edit.current ?? '—' } → ${ edit.suggested ?? '—' } } (${ edit.kind }) — ${ edit.reason }` );
+				}
+				if ( editor.rationale ) { lines.push( '', `> ${ editor.rationale }` ); }
+				lastEditNext = editor.next;
+			}
+			await writeFile( join( outDir, 'parity-edits-pass-'+pass+'.json' ), JSON.stringify( editor, null, '\t' ) + '\n', 'utf8' );
 			await writeFile( join( outDir, 'parity-triage-pass-'+pass+'.json' ), JSON.stringify( triage, null, '\t' ) + '\n', 'utf8' );
 			await writeFile( join( outDir, `parity-pass-${ pass }.json` ), JSON.stringify( outcome, null, '\t' ) + '\n', 'utf8' );
 			await writeFile( join( outDir, `parity-pass-${ pass }.md` ), lines.join( '\n' ) + '\n', 'utf8' );
@@ -5495,6 +5522,8 @@ async function runParityLoopCommand( profileRef, options ) {
 
 	const lastTriage = result.passes.length > 0 ? lastTriageNext : undefined;
 	if ( lastTriage ) { console.log( `  next fix: ${ lastTriage }` ); }
+	const lastEdit = result.passes.length > 0 ? lastEditNext : undefined;
+	if ( lastEdit ) { console.log( `  next edit: ${ lastEdit }` ); }
 
 	// Per-page contracts (Proposal 230 §2): write + print the page findings.
 	const pageSlugs = Object.keys( lastPageFindings );
@@ -6915,6 +6944,7 @@ function scaffoldOptions( cmd ) {
 		.option( '--media-snapshot <dir>', 'committed media snapshot copied into media-snapshot/ (default: sites/<name>.media when media.snapshot is true)' )
 		.option( '--feed-snapshot <dir>', 'committed feed snapshot copied into src/content/<feed>.snapshot.json as the route zero-state (default: sites/<name>.feeds when a feed has snapshot: true)' )
 		.option( '--products-snapshot <dir>', 'committed product snapshot copied into src/content/<slug>.snapshot.json as the shopify source fallback (default: sites/<name>.products)' )
+		.option( '--pixel-seam <dir>', 'committed pixel seam (source-<viewport>.png) copied into verify-artifacts/ as the pixel parity reference (default: sites/<name>.verify)' )
 		.option( '--unlock', 're-forge a target that is LOCKED for hand-editing (destroys custom work)' )
 		.option( '--check', 'verify collection sizes against the page caps (no scaffold)' )
 		.option( '--gate <mode>', 'publication gate: auto | off | maintenance | coming_soon (default: auto when the profile has gatePublish)' )
@@ -6964,7 +6994,7 @@ program
 	.option( '--loop', 'run the systematic parity loop (Proposal 230): visual contract + per-band SSIM, recursive narrowing, per-pass artifacts' )
 	.option( '--max-passes <n>', 'with --loop: the maximum number of passes (default 5)' )
 	.option( '--class-diff', 'also diff the rendered source class set against the built page (advisory; names candidate missing elements)' )
-	.option( '--llm', 'with --loop: also ask a local model for an advisory triage rationale (Ollama :11434, LM Studio :1234); skipped silently when neither answers' )
+	.option( '--llm', 'with --loop: also ask a local model for an advisory triage rationale and edit (Ollama :11434, LM Studio :1234); skipped silently when neither answers' )
 	.action( async ( profileRef, options ) => {
 		if ( options.loop ) {
 			await runParityLoopCommand( profileRef, options );

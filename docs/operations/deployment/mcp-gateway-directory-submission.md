@@ -42,7 +42,7 @@ MCP directories. Verify the live endpoint before submitting:
 | Website / landing | `https://mcp.nvoos.pro/` |
 | Source | `https://github.com/nvdigitalsolutions/nvoos-mcp-gateway` (GPL-3.0-or-later) |
 | License | GPL-3.0-or-later (gateway); upstream NV oOS sites keep their own licence — GPL-3.0-or-later on WordPress, proprietary on Laravel |
-| Runtimes | NV oOS WordPress 6.0+ or Laravel 12 / Octane |
+| Runtimes | NV oOS WordPress 6.0+ or Laravel 13 / Octane |
 | Category | Developer Tools / Web & CMS |
 | Transport | Streamable HTTP (`POST https://mcp.nvoos.pro/mcp`) |
 | Auth | Bearer API key in the `Authorization` header (required) |

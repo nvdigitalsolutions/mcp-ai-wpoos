@@ -73,7 +73,9 @@ const {
 									return Math.round( mins / 1440 ) + 'd ago';
 								};
 								list.innerHTML = slice.map( ( item ) => {
-									const url = item.source_url || item.url || '#';
+									// The wire feed's article link rides on `publisher_url` (the design's wire
+									// shape has no source_url/url); without it the digest linked to `#`.
+									const url = item.source_url || item.url || item.publisher_url || '#';
 									const raw = String( item.category || item.topic || 'Wire' ).toLowerCase();
 									const topic = labels[ raw ] || ( item.category || item.topic || 'Wire' );
 									const pub = item.publisher_name || item.publisher || '';

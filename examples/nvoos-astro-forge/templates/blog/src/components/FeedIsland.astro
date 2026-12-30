@@ -44,9 +44,24 @@ interface Props {
 	 * prefilled from the recipe title + url (Proposal 229 §8.22).
 	 */
 	doseLink?: boolean;
+	/**
+	 * The home WIRE BAND's selection (the design's `cn()`/`ln()`): round-robin
+	 * interleave by topic so the 12 cards span the topics (and show images),
+	 * then exclude the radar (first-per-topic) + cover publishers when
+	 * `excludeCover` is set. The /news page (`full`) keeps the raw first 12.
+	 */
+	wireMix?: boolean;
+	/** The home cover is the same wire → exclude the first-per-topic publishers from the band. */
+	excludeCover?: boolean;
+	/**
+	 * The selection VARIANT (the switcher flips it): `interleaved` (home band,
+	 * the design's ln(cn().news)), `latest` (the raw newest-first list), `radar`
+	 * (one per topic). Defaults to the design's choice from `wireMix`.
+	 */
+	selection?: 'interleaved' | 'latest' | 'radar';
 }
 
-const { name, imageHosts = [], title, maxItems = 120, tag = 'section', showSummary = false, heading, leadCount = 0, doseLink = false } = Astro.props;
+const { name, imageHosts = [], title, maxItems = 120, tag = 'section', showSummary = false, heading, leadCount = 0, doseLink = false, wireMix = false, excludeCover = false, selection = wireMix ? 'interleaved' : 'latest' } = Astro.props;
 const route = `/api/feed/${ encodeURIComponent( name ) }`;
 const hostsJson = JSON.stringify( imageHosts.map( ( host ) => host.toLowerCase() ) );
 const Wrapper = tag;
@@ -58,7 +73,7 @@ const Wrapper = tag;
 	<div class:list={['feed-list__items', showSummary && 'wire-grid-single']} data-feed-items></div>
 	<p class="feed-list__empty" data-feed-empty>No headlines right now.</p>
 </Wrapper>
-<script is:inline define:vars={{ route, hostsJson, maxItems, feedName: name, showSummary, leadCount, doseLink }}>
+<script is:inline define:vars={{ route, hostsJson, maxItems, feedName: name, showSummary, leadCount, doseLink, wireMix, excludeCover, selection }}>
 	(() => {
 		const root = document.querySelector(`.feed-island[data-feed="${CSS.escape(feedName)}"]`);
 		if (!root) return;
@@ -74,6 +89,51 @@ const Wrapper = tag;
 		// The design's topic labels (the feed's category keys are slugs).
 		const TOPIC_LABELS = { market: 'Markets', cannabis: 'Cannabis', crypto: 'Digital assets', ai: 'AI & tech', psychedelics: 'Psychedelics' };
 		const topicLabel = (raw) => TOPIC_LABELS[String(raw || '').toLowerCase()] || raw || '';
+		const isSectionFeed = !!root.closest('.section-wire-page');
+		// The section feed prints an ABSOLUTE date (Dec 1, 2026); the wire uses a
+		// relative one (41 min ago).
+		const absoluteDate = (iso) => {
+			const d = new Date(iso || '');
+			if (isNaN(d.getTime())) return '';
+			return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+		};
+		// Proposal 229 §8.41 — the design's wire-band selection (`ln`/`on`/`cn`):
+		// the home band interleaves topics ROUND-ROBIN and excludes the radar +
+		// cover publishers, so its 12 cards span the topics (and show images).
+		// The /news page (`full`) keeps the raw first 12.
+		const interleaveByTopic = (list) => {
+			const byTopic = new Map();
+			for (const item of list) {
+				const k = item.category || item.topic || '';
+				if (!byTopic.has(k)) byTopic.set(k, []);
+				byTopic.get(k).push(item);
+			}
+			const groups = [...byTopic.values()];
+			const out = [];
+			for (let r = 0; out.length < list.length; r++) {
+				for (const group of groups) { if (group[r]) out.push(group[r]); }
+			}
+			return out;
+		};
+		const firstPerTopic = (list) => {
+			const seen = new Set();
+			return list.filter((item) => {
+				const k = item.category || item.topic || '';
+				if (seen.has(k)) return false;
+				seen.add(k);
+				return true;
+			});
+		};
+		const wireMixList = (list, excludeCover) => {
+			const radarPins = excludeCover
+				? new Set(firstPerTopic(list).map((i) => i.publisher_url || i.publisher || i.source_url || i.url || ''))
+				: new Set();
+			const rest = list.filter((i) => !radarPins.has(i.publisher_url || i.publisher || i.source_url || i.url || ''));
+			const radar = interleaveByTopic(rest).slice(0, 13);
+			const radarKeys = new Set(radar.map((i) => i.publisher_url || i.publisher || i.source_url || i.url || ''));
+			const news = list.filter((i) => !radarPins.has(i.publisher_url || i.publisher || i.source_url || i.url || '') && !radarKeys.has(i.publisher_url || i.publisher || i.source_url || i.url || ''));
+			return interleaveByTopic(news);
+		};
 		// The design prints a SOURCE NAME (MarketWatch, Marijuana Moment, …). The
 		// upstream's publisher_name is null, so derive it from the article host:
 		// a known-host map first, then a readable title-case of the domain.
@@ -86,7 +146,7 @@ const Wrapper = tag;
 			if (item.publisher_name) return item.publisher_name;
 			if (item.publisher) return item.publisher;
 			let host = '';
-			try { host = new URL(item.source_url || item.url || '').hostname.toLowerCase().replace(/^www\./, ''); } catch { return ''; }
+			try { host = new URL(item.publisher_url || item.source_url || item.url || '').hostname.toLowerCase().replace(/^www\./, ''); } catch { return ''; }
 			if (!host) return '';
 			if (SOURCE_NAMES[host]) return SOURCE_NAMES[host];
 			// news.google.com wraps many feeds — fall back to the article link's own
@@ -114,15 +174,26 @@ const Wrapper = tag;
 				// second (the design: `k = items.filter(category)` then `k.slice(0, n)`).
 				// Slicing at fetch time made every topic whose items sat beyond the
 				// first `maxItems` look empty (the wire has 1 cannabis item at ~#30).
-				const all = Array.isArray(data && data.items) ? data.items : [];
-				if (!all.length) { setState('stale', (data && data.retrieved_at) || ''); return; }
+				const rawAll = Array.isArray(data && data.items) ? data.items : [];
+				if (!rawAll.length) { setState('stale', (data && data.retrieved_at) || ''); return; }
+				// The home wire band's topic-balanced selection (the design's `cn`/`ln`),
+				// then the full list for filters (filteration from the whole list).
+				// The SELECTION variant (the switcher flips it): interleaved = the home
+				// band (ln(cn().news)); latest = the raw newest-first list; radar = one
+				// per topic (on()). Recomputed from the RAW list on a switcher click.
+				const pick = (sel) => sel === 'latest' ? rawAll : sel === 'radar' ? firstPerTopic(rawAll) : wireMixList(rawAll, excludeCover);
+				let currentSelection = selection || 'latest';
+				const all = pick(currentSelection);
 				const cardHtml = (item) => {
 					const img = item.image_url && imageAllowed(item.image_url)
 						? `<figure class="feed-card__media"><img class="feed-card__image" src="${esc(item.image_url)}" alt="" loading="lazy" decoding="async"></figure>`
 						: '';
-					// Wire carries `category` (a slug); the section feed carries
-					// `categories` (an array) or `label`.
-					const catRaw = item.category || (Array.isArray(item.categories) ? item.categories[0] : '') || item.label || '';
+					// Wire carries `category` (a slug); the section feed carries `publisher`/
+					// `label` (the source prints the PUBLISHER as the section card's topic, e.g.
+					// "I Love Growing Marijuana" — not categories[0]).
+					const catRaw = isSectionFeed
+						? ( item.label || item.publisher || ( Array.isArray( item.categories ) ? item.categories[0] : '' ) || item.category || '' )
+						: ( item.category || ( Array.isArray( item.categories ) ? item.categories[0] : '' ) || item.label || '' );
 					const category = catRaw ? `<span class="feed-card__category">${esc(topicLabel(catRaw))}</span>` : '';
 					const when = item.published_at ? (() => {
 						const t = Date.parse(item.published_at);
@@ -132,15 +203,16 @@ const Wrapper = tag;
 						if (mins < 1440) return `${Math.round(mins / 60)}h ago`;
 						return `${Math.round(mins / 1440)}d ago`;
 					})() : '';
-					const metaRow = `<div class="tiny-meta">${category}${category && when ? '<span>·</span>' : ''}${when ? `<time datetime="${esc(item.published_at)}">${esc(when)}</time>` : ''}</div>`;
-					const titleText = item.title ? `<h3 class="feed-card__title"><a class="feed-card__link" href="${esc(item.url || item.source_url || '#')}" rel="noopener">${esc(item.title)}</a></h3>` : '';
+					const whenText = isSectionFeed ? absoluteDate( item.published_at ) : when;
+					const metaRow = `<div class="tiny-meta">${category}${category && whenText ? '<span>·</span>' : ''}${whenText ? `<time datetime="${esc(item.published_at)}">${esc(whenText)}</time>` : ''}</div>`;
+					const titleText = item.title ? `<h3 class="feed-card__title"><a class="feed-card__link" href="${esc(item.url || item.source_url || item.publisher_url || '#')}" rel="noopener">${esc(item.title)}</a></h3>` : '';
 					const publisher = item.publisher_name
 						? (item.publisher_url
 							? `<a class="feed-card__publisher" href="${esc(item.publisher_url)}" rel="noopener">${esc(item.publisher_name)}</a>`
 							: `<span class="feed-card__publisher">${esc(item.publisher_name)}</span>`)
 						: '';
 					const srcName = sourceName(item);
-					const articleHref = item.source_url || item.url || '#';
+					const articleHref = item.source_url || item.url || item.publisher_url || '#';
 					const sourceLink = srcName
 						? `<a class="source-link" href="${esc(articleHref)}" target="_blank" rel="noopener noreferrer">${esc(srcName)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4 10 14M10 4H4v16h16v-6"></path></svg></a>`
 						: '';
@@ -153,8 +225,8 @@ const Wrapper = tag;
 					// server-side doseHref builds).
 					const dose = doseLink && item.title
 						? (() => {
-							const oil = /oils?|gumm|tincture|coconut|olive|mct/i.test(item.title) && !/butter/i.test(item.title);
-							const q = new URLSearchParams({ tab: 'thc', ft: oil ? 'oil' : 'butter', fat: '1', fatu: 'cup', from: String(item.title).slice(0, 140), fromUrl: String(item.url || item.source_url || '') });
+							const oil = /\boils?\b|gumm|tincture|coconut|olive|mct/i.test(item.title) && !/butter/i.test(item.title);
+							const q = new URLSearchParams({ tab: 'thc', ft: oil ? 'oil' : 'butter', fat: '1', fatu: 'cup', from: String(item.title).slice(0, 140), fromUrl: String(item.url || item.source_url || item.publisher_url || '') });
 							return `<a class="dose-link" data-testid="recipe-dose-link" href="/tools/edible-dosage-calculator?${esc(q.toString())}">Check the dose →</a>`;
 						})()
 						: '';
@@ -216,17 +288,30 @@ const Wrapper = tag;
 						}
 						return bands;
 					};
-					// Section mode: a lead band of `leadCount` items (one per column) +
-					// `Sa()` for the rest (the design's `pi()`).
+					// Section mode (`pi`): the design chunks the list by the column
+					// count — the first `leadCount` items are the lead — and each chunk
+					// is ONE band whose kind comes from its own contents (`img` / `text`
+					// / `mixed`), one card per column. NOT the home wire's six-item mixed
+					// window: measured on the source (2026-12-26), wellness is
+					// text[3] img[1] text[2], business text[3] text[1] img[2], grow
+					// text[2] text[3] text[1], recipes img[3] img[3].
 					let bands;
-					if (inSection && leadCount > 0) {
-						const lead = cards.slice(0, leadCount);
-						const leadImg = lead.filter(hasImg).length;
-						const leadKind = leadImg ? (leadImg === lead.length ? 'img' : 'mixed') : 'text';
-						bands = [
-							{ kind: leadKind, cols: lead.map((c) => [c]) },
-							...toBands(cards.slice(leadCount)),
-						];
+					if (inSection && cols > 1) {
+						const chunk = (list) => {
+							const out = [];
+							for (let i = 0; i < list.length; i += cols) out.push(list.slice(i, i + cols));
+							return out;
+						};
+						const kindOf = (group) => {
+							const imgs = group.filter(hasImg).length;
+							return imgs === 0 ? 'text' : imgs === group.length ? 'img' : 'mixed';
+						};
+						const groups = leadCount > 0
+							? [...chunk(cards.slice(0, leadCount)), ...chunk(cards.slice(leadCount))]
+							: chunk(cards);
+						bands = groups.map((group) => ({ kind: kindOf(group), cols: group.map((c) => [c]) }));
+					} else if (inSection) {
+						bands = [{ kind: 'flat', cols: cards.map((c) => [c]) }];
 					} else {
 						bands = toBands(cards);
 					}
@@ -254,6 +339,16 @@ const Wrapper = tag;
 				// design's order — instead of hiding among the already-sliced cards.
 				itemsEl.__feedAll = all;
 				itemsEl.__feedRender = (list) => render(list);
+				// The switcher seam: the RAW list + a variant hook that re-selects
+				// and re-renders (and re-publishes __feedAll for the topic filter).
+				itemsEl.__feedRaw = rawAll;
+				itemsEl.__feedVariant = (sel) => {
+					if (currentSelection === sel) return;
+					currentSelection = sel;
+					const next = pick(sel);
+					itemsEl.__feedAll = next;
+					render(next);
+				};
 				render(all);
 				emptyEl.hidden = true;
 				setState(data && data.stale ? 'stale' : 'live', (data && data.retrieved_at) || '');

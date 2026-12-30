@@ -1,7 +1,7 @@
 ---
 type: Skill
 name: mcp-ai-wpoos-toolkit-audit
-description: "Per-toolkit hardening audit loop for NV oOS Pro tools: scan each addons/pro/includes/tools/<toolkit> (and its Content Graph Pro mirror) for unguarded shell calls, nonexistent client methods, string-assumed provider responses, enum/service mismatches, metric column drift, denominator gaps, misleading native-source errors, and silent import truncation; then fix, test (Docker PHPUnit), phpcs-validate. Use when asked to audit a toolkit, review the X tools, or continue the audit loop."
+description: "Per-toolkit hardening audit loop for NV oOS Pro tools: scan addons/pro/includes/tools/<toolkit> (and its Content Graph Pro mirror) for unguarded shell calls, nonexistent client methods, string-assumed provider responses, enum/service mismatches, column drift, denominator gaps and silent import truncation; then fix, test (Docker PHPUnit), phpcs-validate. Use to audit a toolkit or continue the audit loop."
 license: Proprietary. See LICENSE.txt
 metadata:
   plugin: mcp-ai-wpoos

@@ -1,6 +1,11 @@
 ---
+type: Skill
 name: mcp-ai-wpoos-astro-forge
 description: "Ops guide for the NV oOS Astro Forge: the WP→Astro frontend generator in examples/nvoos-astro-forge (scaffold CLI, templates, loaders, sanitizer, CI gate). Use when forging a frontend, adding a template or collection, debugging the e2e gate, extending the wc/v3 Woo loader and MCP tools, running the design-rebuild loop (design block, contrast audit, verify), working the forms bridge, or curating CMS media (media manifest, EditorialBand, imagery)."
+license: Proprietary. See LICENSE.txt
+metadata:
+  type: Skill
+  plugin: mcp-ai-wpoos
 ---
 
 # NV oOS Astro Forge — ops guide (Proposal 096 Phase 0)
@@ -353,12 +358,20 @@ node scripts/forge.mjs review sites/<name>.json --target <proj> --class-diff [--
 - **`lib/parity-loop.ts`** — MEASURE → DIFF → TRIAGE → NARROW → SCORE; pass 2+
   re-measures only failing bands; stops at `converged` / `max-passes` / `no-delta`;
   `passScore` = 0.6·SSIM + 0.4·contract rate; writes `parity-pass-N.json` + `.md`,
-  `parity-triage-pass-N.json`, `parity-pages.json`; prints `next fix: [1] …` and
-  `parity pages: N page(s), X fail, Y warn`.
+  `parity-triage-pass-N.json`, `parity-edits-pass-N.json`, `parity-pages.json`;
+  prints `next fix: [1] …`, `next edit: …` and `parity pages: N page(s), X fail, Y warn`.
 - **`lib/parity-triage.ts`** — deterministic `rankFindings` / `suggestFix` /
   `nextFix` / `buildTriage`; `triageWithModel` is an optional OpenAI-compatible
   rationale (`--llm`). ADVISORY — the math gate is the verdict; `triage.next` is
   a STRING, not an object.
+- **`lib/parity-editor.ts`** — the advisory EDITOR step (Proposal 230 §14):
+  `proposeEdits(findings)` derives one `{ selector, property, current,
+  suggested, kind: css|markup, advisory: true }` per finding — `suggested` is
+  ALWAYS the source's measured value (never invented); `refineWithModel` adds
+  an optional local-model rationale (`temperature: 0`, JSON only, `undefined`
+  on failure). Writes `parity-edits-pass-N.json` + an `## Edits (advisory)`
+  block in `parity-pass-N.md`. `--llm` covers triage AND edits. Never
+  auto-applies: the math gate stays the verdict.
 - **`lib/class-set-diff.ts`** — `forge review --class-diff`: diffs the RENDERED
   source class set against the build (the source is a client-rendered SPA — raw
   SSR carries ~28 tokens, rendered ~139). One advisory `class-set-missing` finding;
@@ -367,7 +380,12 @@ node scripts/forge.mjs review sites/<name>.json --target <proj> --class-diff [--
   it, do not crack it blind.
 - **`verify` gate `parity contract`** — runs when the profile has `parity` (skipped
   under `--minimal` or without Playwright); ADVISORY by default (`AUTO_DEFAULTS`),
-  opt in with `verify.gates['parity contract'] = 'gate'`.
+  opt in with `verify.gates['parity contract'] = 'gate'` — the ONE blocking browser
+  gate: when a profile opts in, `forge-sites.yml` greps the scorecard for
+  `  ✗ parity contract` and a fail blocks the mirror push. Pixel parity is a
+  REGRESSION baseline (`verify.pixel.baseline: "build"`) seeded from
+  `sites/<name>.verify/` — a source pixel seam would make it a gate that never
+  passes (React vs Astro are never pixel-identical).
 
 ## Template contract (FORGE markers)
 
@@ -907,11 +925,20 @@ Rules that came out of it:
   the template renders (`surface`, `ink`, `muted`, `accent`, `accent-ink`, `cta`,
   `cta-ink`, `line`, `line-strong`, `focus-ring`). A missing role is now a contrast
   FAILURE, not a warning — an absent `accent` silently rendered the template's
-  green `#0f6b4f` on a red-brand site. See Proposal 172.
+  green `#0f6b4f` on a red-brand site. `cta`/`cta-ink` default to a
+  `var(--forge-accent)` alias, which `renderTokensDtcg` now resolves to its hex;
+  `accent-hover` is derived (accent −8% L) when the source states none — see
+  Proposal 172 §8.
 - **`forge compose <profile> --target <dir>` (Proposal 172)** gates the composition
   and brand contract — deliberately separate from `verify`, which scores parity.
   Checks: required semantic roles (`tokens.missing-role`, error), dead CMS paths
-  (`assets.dead-cms-path`, error), a height floor with no vertical intent
+  (`assets.dead-cms-path`, error — scoped to ASSET contexts: img/source/video/
+  link-icon/meta-image/CSS url()/JSON-LD; an `<a href>` link is NOT an asset),
+  an unknown same-origin `/api/...` asset (`assets.unknown-api-asset`, error —
+  a root-relative `/api/` value in an asset context that no declared media
+  endpoint, feed, forge-owned route or managed `nvoos-commerce/v1` proxy path
+  answers; declare `media.endpoints` — script bodies are dropped, `<a href>`
+  skipped), a height floor with no vertical intent
   (`band.unbalanced-height`, warn), padding/margin off the 4px half-step
   (`rhythm.off-scale`, warn), a painted lane with no `box` gutter
   (`band.flush-lane`, warn). Writes `verify-artifacts/composition.json`;

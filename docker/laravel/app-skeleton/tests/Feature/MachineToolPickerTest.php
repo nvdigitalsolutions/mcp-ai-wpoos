@@ -38,7 +38,7 @@ final class MachineToolPickerTest extends TestCase
         Filament::setCurrentPanel(Filament::getPanel('operator'));
 
         config(array(
-            'oos.machine_tools' => array(),
+            'oos.deployment_machine_tools' => array(),
             'sanctum.stateful' => array('localhost', '127.0.0.1'),
         ));
 
@@ -55,7 +55,7 @@ final class MachineToolPickerTest extends TestCase
 
     public function test_rows_carry_the_annotation_and_the_source(): void
     {
-        config(array('oos.machine_tools' => array('base64')));
+        config(array('oos.deployment_machine_tools' => array('base64')));
 
         $rows = array();
 
@@ -88,7 +88,7 @@ final class MachineToolPickerTest extends TestCase
 
     public function test_a_config_entry_cannot_be_removed_from_the_page(): void
     {
-        config(array('oos.machine_tools' => array('base64')));
+        config(array('oos.deployment_machine_tools' => array('base64')));
 
         $this->actingAs($this->operator());
 

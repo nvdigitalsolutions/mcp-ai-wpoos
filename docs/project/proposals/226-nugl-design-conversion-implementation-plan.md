@@ -4,7 +4,7 @@
 > (§8b Phase 7 — the NUGL conversion), [096](./096-astro-forge-wp-generator-mcp-proposal.md)
 > (the forge), [114](./114-forge-design-rebuild-proposal.md) (design rebuild),
 > [098](./098-astro-forge-design-import-proposal.md) (design import) and
-> [165](./165-forge-publication-gate-proposal.md) (the publication gate).
+> [165](./165-forge-maintenance-mode-parity-eca-runbook.md) (the publication gate).
 >
 > Status: **planned** (2026-12-22). This plan finishes Phase 7 from §8b.6:
 > the design, profile, routes, sections and feed are already built and

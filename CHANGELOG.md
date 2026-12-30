@@ -1,5 +1,69 @@
 # oOS – Changelog
 
+## [1.2.43] - 2026-12-30
+
+### Added — Astro Forge visual-parity loop completion (Proposal 230, #9162–#9178)
+
+- **Feed band model + view switcher (#9162).** The design's feed-band composer becomes a tested pure model (`examples/nvoos-astro-forge/lib/feed-band-model.ts` — `selectWireItems`/`composeBands`/`composeFeed`, `interleaveByTopic`/`firstPerTopic`/`radarSplit`, `columnsForWidth`, `visibleCount`, 12 tests) with a segmented view switcher (**Topic mix · Latest · One per topic**, `aria-pressed`, persisted in `localStorage["nvoos-forge-wire-view"]`) and an island `__feedVariant()` re-selection.
+- **Shopify product quick-view popup (#9163).** The shop rail item opens the design's full quick-view dialog (`.quick-view-dialog` / `.qv`, prev/next, front/back tabs, colour + size radiogroups, sale price, add-to-cart + buy-now permalink) built from the rail endpoint — profile `products.restBase` → `https://nugl.com/api/v1/shop/rail`; `railQuickViewFields()` carries variants/colours/sizes/front/back/compare-at through `lib/wp-loader.ts` and the rail items gain `data-product-qv`.
+- **Text + pixel baselines recorded and seeded (#9165).** NUGL gains a `profile.text` baseline (`forge analyze --no-cms --design --text --write`) and a **build** regression pixel baseline (`verify.pixel.baseline: "build"`, six captures light/dark at SSIM 1.0000); `pixelSeamDir` (default `sites/<name>.verify`, `--pixel-seam <dir>`) seeds the committed PNGs into the ephemeral build target.
+- **Parity contract is the one blocking browser gate (#9166).** Per-profile `verify.gates["parity contract"] = "gate"` (NUGL opt-in); `forge-sites.yml` greps the scorecard for the fail mark and exits before pushing the mirror branch — every other scorecard gate stays advisory.
+- **Advisory AI editor step (Proposal 230 §14, #9167).** `lib/parity-editor.ts` (`proposeEdits`, `formatEdit`, `refineWithModel`, `buildEditorProposal`) suggests the next CSS/markup edit from the triage findings (always the source's measured value, never applied); `forge review --loop --llm` writes `parity-edits-pass-N.json` and the `## Edits (advisory)` block, with 16 tests.
+- **Dead-CMS asset check scoped to loaded assets (#9168).** `checkAssetIntegrity()` now scans only the asset contexts `collectAssetUrls()` mirrors (img/source/video attributes, icon link href, `og:image`/`twitter:image`, CSS `url()`, JSON-LD); an `<a href>` to a `wp-content` URL is a link, not an asset.
+- **DTCG token aliases + derived `accent-hover` (#9170/#9172).** `renderTokensDtcg()` resolves `var(--forge-…)` aliases to hex (cycle-safe) and derives `accent-hover` by darkening the accent 8 points of HSL lightness; NUGL's explicit `cta` (`#c2ff36`), `cta-ink` (`#111111`) and `accent-hover` (`#b6ff0d`) land in `sites/nugl.json` and clear the last `tokens.missing-optional-roles` warning.
+- **Media endpoints generator (#9177).** `lib/media-endpoints.ts` turns profile `media.endpoints[]` into a generated `src/pages/<path>.ts` route (validated path/hosts, https upstream, ttl 60 s–30 d, host-allowlisted `src`, `image/*` required, in-process LRU, `public, max-age` cache headers, fallback to the original photo with `x-media-endpoint: transform|fallback`); NUGL declares `/api/v1/shop/cutout` (host `cdn.shopify.com`) and `unwrapCutoutUrl()` splits the plain `/shop/` grid photo from the rail/quick-view cut-out.
+- **Unknown same-origin API asset gate (#9178, Proposal 229 §8.46 #9179).** `checkSameOriginApiAssets()` emits `assets.unknown-api-asset` for a root-relative `/api/...` asset that no declared endpoint, feed, forge-owned route or managed commerce proxy answers; `undeclaredApiImagePaths()` warns at build when the products feed returns undeclared `/api/...` images; the scaffold passes `mediaEndpoints` to the loader.
+- **NUGL parity close-out (#9156/#9160/#9177).** The home wire band selects the topic-mix list (`interleaveByTopic`/`firstPerTopic`/`wireMixList`, `excludeCover`), section cards use the source's publisher/absolute-date/muted meta with a 16:9 thumb and section chunking (`composeSectionBands`), the rail foot moves to the 560/140/560 grid with the 25% progress thumb and blurbs, the newsletter band is boxed and its digest links resolve, and `review.classDiffIgnore` gains the transient states (`is-collapsed`, `is-spinning`, `is-current`). The closed PR #9161's wire feed URL (`nugl.com/api/v1/wire`) landed inside #9162.
+- **Forge docs + skills (#9157/#9164/#9179).** `mcp-ai-wpoos-astro-forge` gains `reference/parity-loop.md`, a rewritten `forge review --loop` subsection and gotchas; Proposal 230 §12–§14, Proposal 229 §8.46 and a Status section §9 record the loop.
+
+### Changed — Pro addon PHP 8.2 floor + composer/npm advisory sweep (#9171, #9173–#9176, #9193)
+
+- **Pro addon PHP floor 8.1 → 8.2 (#9176).** `addons/pro/composer.json` (`php ^8.2`, `config.platform.php 8.2.0`, `tecnickcom/tcpdf ^6.7 → ^7.0`), Pro bootstrap guards (`version_compare( PHP_VERSION, '8.2.0' )`), the Pro ZIP header in `bin/build-plugin-zip.sh`, `readme.txt`/`mcp-ai-wpoos.php` descriptions, `.context/conventions.md` and `CREDITS.md` (Tier 2 Pro composer table rebuilt 23 → 38 rows; DejaVu fonts credited under `dompdf/dompdf`). **The base plugin stays PHP 8.1** and the wp.org artifact is unaffected. `addons/pro/composer.lock` moves TCPDF 7.0.35 (a facade over `tecnickcom/tc-lib-pdf` plus 13 `tc-lib-*` packages), phpspreadsheet 5.13.0, masterminds/html5 2.13.0, smalot/pdfparser 2.15.0, symfony/yaml 6.4.51 — `composer audit --locked` clean.
+- **Composer audit advisories cleared (#9171/#9174/#9175).** Root + the four content-graph plugin lockfiles (composer/installers 2.3.0 → 2.4.0, guzzlehttp/guzzle 7.15.2 → 7.19.2, guzzlehttp/psr7 2.13.0 → 2.13.9, symfony/cache, http-client and validator 5.4.53–5.57 → 5.4.59, polyfill-mbstring 1.38.2 → 1.44.1, polyfill-php80 1.37.0 → 1.43.0; tracked `vendor/` regenerated), the app-skeleton lockfile (56 packages same-major: Filament 5.11.4 → 5.12.7, laravel/framework 12.75.0 → 12.78.0, laravel/mcp 1.2.0 → 1.4.0, laravel/octane 2.24.0 → 2.28.0, livewire 4.4.8 → 4.4.13, guzzlehttp/guzzle 7.16.1 → 7.19.1, league/commonmark 2.10.7 → 2.11.5, league/csv 9.29.0 → 9.31.1, openspout 4.32.0 → 4.33.1, Symfony 7.4.27), and nesbot/carbon 3.15.2 → 3.17.0 (GHSA-5cvh-686p-h46c, GHSA-3hfg-7jjg-93f8, #9171). Every `composer audit --locked` is clean.
+- **npm advisories (#9193).** minimatch overrides raised to `>=11.0.25 <12` across 18 npm trees (all 18 copies resolve **11.0.31**), postcss-selector-parser 6.x at **6.1.6** / 7.x at 7.2.1 (schedule-anything-spa pin 6.1.3 → 6.1.6); `addons/pro/bin/generate-excel.bundle.js` rebuilt to embed minimatch 11.0.31. Clears 21 Dependabot alerts (GHSA-p9q2-3w37-w9wr, GHSA-67xj-gfww-g738). Alert 1916 (`pillow`, media-worker-py `uv.lock`) stays open — no patched release exists.
+
+### Fixed — CRM base+Pro fatals without `lib/core` (#9182, #9183)
+
+- **Contract classes (#9182).** `WP_MCP_AI_CRM_DND` and `WP_MCP_AI_CRM_Association_Registry` implement `Nvoos\Core` interfaces that ship only in the complete build; both files return early unless the interface exists and `addons/pro/includes/tools/crm/init.php` requires them behind `interface_exists()` checks (mirroring the timeline/campaign loaders), so a base+Pro install degrades to the feature being absent instead of fataling at boot.
+- **Workspace REST controller (#9183).** The follow-up guard for `WP_MCP_AI_CRM_Workspace_REST_Controller::register_routes()` (which read `WorkspaceImportPlanner` class constants on `rest_api_init`, fataling `wp plugin activate` on base+Pro); the controller loads only when `WorkspaceSnapshot`, `WorkspaceImportPlanner` and `WorkspaceImportService` exist.
+
+### Fixed — Laravel estate (#9159, #9169)
+
+- **`machine_tools` config/setting collision (#9159).** The deployment-level allowlist in `config/oos.php` is renamed `deployment_machine_tools` (`MachineToolAllowlist`/`MachineTools` read the new key) so `SettingsStore::get()` no longer injects an array into the `machine_tools` text setting and breaks the Filament `AdminSettings` validation; the operator setting keeps its key and storage.
+- **Generated `frankenphp-worker.php` ignored (#9169).** The Laravel Octane copy into `public/` is a boot-time artifact and joins the app-skeleton `.gitignore`.
+
+### Changed — Laravel 13 app-skeleton upgrade (#9195)
+
+- **Laravel 13 (#9195).** `docker/laravel/app-skeleton/composer.json` moves to `laravel/framework ^13.0` (lock: 13.50.0), `laravel/tinker ^3.0` (3.2.0), `phpunit/phpunit ^12.0` (12.5.52) and PHP `^8.3`; the lockfile is regenerated on PHP 8.3 (collision 8.10.0, sanctum 4.5.0). PHPUnit 12 migration: the three `@dataProvider` docblocks become `#[DataProvider]` attributes and expectation-less `createMock()` calls become `createStub()` (clears the 19 "mock without expectations" notices). The CSRF middleware moves `VerifyCsrfToken` → `PreventRequestForgery` in both Filament panel providers (the old class is a deprecated alias in 13). `docker/laravel/README.md` deployment pins now say Laravel 13. Validated on the PHP 8.3 `oos-laravel-app` container: app suite 2,644 tests / 25,476 assertions with 0 notices; `bin/cloudways-deploy-smoke.sh` 21 passed; Cloudways estate `composer validate` + `check-platform-reqs` 18/18.
+
+### Changed — Agent-workspace standards adoption (Proposal 234, #9180, #9192)
+
+- **Slim routers (#9192).** `AGENTS.md` 349 → 83 lines (router; Codex's 32 KiB `project_doc_max_bytes` cap) with detail moved to `.context/agent-inventory.md`; `CLAUDE.md` 1,124 → 482 lines with architecture detail extracted to `docs/developer/architecture/CLAUDE_ARCHITECTURE_PATTERNS.md`; nested `AGENTS.md` for `includes/`, `lib/core/` and `addons/pro/`.
+- **New context + project docs.** `.context/agent-inventory.md` (agent/context map), `.context/agentic-security.md` (MCP security best practices 2025-11-25 + OWASP Top 10 for Agentic Applications 2026 crosswalk; six gaps filed as #9186–#9191), `.context/skill-authoring.md` and `docs/project/CONSTITUTION.md`; Proposal 234 + implementation plan (#9180) and Proposal 235 (agent inbox).
+- **Skill tooling at the repo root (#9192).** Validators move from `examples/nvoos-service-exchange/scripts/` to `scripts/validate-skill-{frontmatter,placement}.mjs`; root `package.json` gains `"validate:skills"` (+ `yaml` devDependency) and `skill-frontmatter.yml` runs it from the repo root; the service-exchange sync workflow drops the placement validator. 44 skills touched — 31 descriptions trimmed, 15 license/metadata added; description payload **43,982 B / 46,000 B** (2,018 B headroom). #9173 had trimmed 19 descriptions earlier in the window (46,025 → 45,556 B).
+- **Leaner Copilot summary.** `.github/copilot-instructions.md` points at the canonical sources and the 5 KB skill enumeration collapses to the `.context/agent-inventory.md` §5 index; `docs/project/proposals/README.md` gains the 234/235 entries and a broken 165 link is fixed.
+
+### Added — Dictation app standalone agent workspace (#9184)
+
+- `examples/nvoos-dictate` becomes a self-contained agent workspace for the `nvdigitalsolutions/nvoos-cognition` mirror: `AGENTS.md`, a `.context/` library, 8 GitHub Custom Agents, `.github/copilot-instructions.md`, `.zed/settings.json` (8 least-privilege profiles) + `.zed/README.md`, the `nvoos-cognition-app` skill (plus a `.claude/skills/` pointer), `CLAUDE.md` and `.codex/README.md`; monorepo-only links and stale facts (0.5.0 → 0.6.0, feature rows) are fixed in the mirrored READMEs/docs.
+
+### Added — Skills
+
+- `mcp-ai-wpoos-astro-forge` gains `reference/parity-loop.md`, the current `forge review --loop` subsection and gotchas (#9157, #9168, #9172, #9178, #9179).
+- `mcp-ai-wpoos-git-ops` records the worktree-cleanup lessons: PR-state vs ancestry proofs, `git -C` in loops, Windows `git worktree remove` leftovers (#9181).
+- `examples/nvoos-dictate` gains the standalone `nvoos-cognition-app` skill (#9184).
+
+### Versioning
+
+- Plugin 1.2.42 → **1.2.43** (header, `WP_MCP_AI_VERSION`, `WP_MCP_AI_PRO_VERSION`, `package.json`, readme.txt Stable tag).
+- Tool count **unchanged: ~413 base + ~1,486 Pro (~1,899 total)** — no registry additions; base REST controllers stay **37**.
+- Model catalog **2026.12.20** unchanged (266 models, 18 catalog providers); chat providers **19** unchanged.
+- Addons **37** unchanged (no addon header moved); packages **30**; coding-time skills **103**; security classes **13**.
+- **Pro addon PHP floor 8.1 → 8.2** (#9176); the base plugin stays PHP 8.1. **Laravel app-skeleton moves to Laravel 13** (#9195): `laravel/framework 13.50.0`, PHP 8.3, PHPUnit 12.
+- Stale **1.2.41** oOS build set (**27 files** — 6 root, 2 optional-components, 19 toolkit-addons) removed; the 1.2.42 set stays as the fallback. No superseded addon ZIPs (no addon version moved).
+- In-window `@since`: none added — no `@since` corrections owed.
+- **Not in this window:** #9185 (docs-hub PHPUnit bump, Dependabot) is open, and #9161 was closed with its wire-feed change landed via #9162.
+
 ## [1.2.42] - 2026-12-25
 
 ### Added — Architectural Design 3D/BIM module + Blender bridge (Proposal 233, Track A, #9138)

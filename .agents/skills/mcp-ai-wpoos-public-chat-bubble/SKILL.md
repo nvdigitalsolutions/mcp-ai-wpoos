@@ -1,6 +1,11 @@
 ---
+type: Skill
 name: mcp-ai-wpoos-public-chat-bubble
 description: "Launch or clean up an NV oOS public chat bubble: dedicated public assistant, guest-safe settings, light mode, brand gradients, removing Jobs/attachments, and closing the three guest 401s. Use when the bubble must be simple and console-clean."
+license: Proprietary. See LICENSE.txt
+metadata:
+  type: Skill
+  plugin: mcp-ai-wpoos
 ---
 
 # NV oOS Public Chat Bubble

@@ -43,6 +43,8 @@ use Symfony\Component\Validator\Util\PropertyPath;
  */
 class RecursiveContextualValidator implements ContextualValidatorInterface
 {
+    private static $propertyValueCount = 0;
+
     private $context;
     private $defaultPropertyPath;
     private $defaultGroups;
@@ -234,6 +236,9 @@ class RecursiveContextualValidator implements ContextualValidatorInterface
             $propertyPath = $this->defaultPropertyPath;
         }
 
+        // The value can differ between calls and from the value of the property, so each call needs its own key
+        $cacheKey .= ':'.$class.':'.$propertyName.':'.++self::$propertyValueCount;
+
         $previousValue = $this->context->getValue();
         $previousObject = $this->context->getObject();
         $previousMetadata = $this->context->getMetadata();
@@ -244,7 +249,7 @@ class RecursiveContextualValidator implements ContextualValidatorInterface
             $this->validateGenericNode(
                 $value,
                 $object,
-                $cacheKey.':'.$class.':'.$propertyName,
+                $cacheKey,
                 $propertyMetadata,
                 $propertyPath,
                 $groups,
@@ -304,21 +309,6 @@ class RecursiveContextualValidator implements ContextualValidatorInterface
     {
         try {
             $classMetadata = $this->metadataFactory->getMetadataFor($object);
-
-            if (!$classMetadata instanceof ClassMetadataInterface) {
-                throw new UnsupportedMetadataException(sprintf('The metadata factory should return instances of "Symfony\Component\Validator\Mapping\ClassMetadataInterface", got: "%s".', get_debug_type($classMetadata)));
-            }
-
-            $this->validateClassNode(
-                $object,
-                $this->generateCacheKey($object),
-                $classMetadata,
-                $propertyPath,
-                $groups,
-                null,
-                $traversalStrategy,
-                $context
-            );
         } catch (NoSuchMetadataException $e) {
             // Rethrow if not Traversable
             if (!$object instanceof \Traversable) {
@@ -336,7 +326,24 @@ class RecursiveContextualValidator implements ContextualValidatorInterface
                 $groups,
                 $context
             );
+
+            return;
         }
+
+        if (!$classMetadata instanceof ClassMetadataInterface) {
+            throw new UnsupportedMetadataException(sprintf('The metadata factory should return instances of "Symfony\Component\Validator\Mapping\ClassMetadataInterface", got: "%s".', get_debug_type($classMetadata)));
+        }
+
+        $this->validateClassNode(
+            $object,
+            $this->generateCacheKey($object),
+            $classMetadata,
+            $propertyPath,
+            $groups,
+            null,
+            $traversalStrategy,
+            $context
+        );
     }
 
     /**
@@ -435,7 +442,13 @@ class RecursiveContextualValidator implements ContextualValidatorInterface
                 continue;
             }
 
-            $context->markGroupAsValidated($cacheKey, $groupHash);
+            // Mark the group as validated only if it's also cascaded: the steps
+            // of the group sequence that replaces the "Default" group cascade
+            // "Default", and the group must still be cascaded when requested
+            // on its own
+            if (null === $cascadedGroups || \in_array($group, $cascadedGroups, true)) {
+                $context->markGroupAsValidated($cacheKey, $groupHash);
+            }
 
             // Replace the "Default" group by the group sequence defined
             // for the class, if applicable.
@@ -713,6 +726,10 @@ class RecursiveContextualValidator implements ContextualValidatorInterface
                 break;
             }
         }
+
+        // Restore the node for the groups validated after the sequence, as
+        // the steps leave the context on the last node they validated
+        $context->setNode($value, $object, $metadata, $propertyPath);
     }
 
     /**

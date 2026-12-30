@@ -1,5 +1,7 @@
 # Laravel Adapters for oOS Core
 
+![nvoos/laravel-adapter](assets/banner.svg)
+
 ## Purpose
 
 Concrete implementations of the domain interfaces from `nvoos/core`, backed by Laravel framework services. Each adapter wraps one Laravel subsystem behind the framework-agnostic contract — same pattern as `nvoos/wordpress-adapter`, different backing APIs.

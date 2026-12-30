@@ -1,5 +1,7 @@
 # nvoos-astro-forge — WP → Astro frontend generator (Proposal 096, Phases 0–4)
 
+![nvoos-astro-forge](assets/banner.svg)
+
 Turns a WordPress/WooCommerce site into a native **Astro 7** headless
 frontend. WordPress stays the CMS; the generated project pulls content
 through an Astro **content-layer loader** at build time (freshness via

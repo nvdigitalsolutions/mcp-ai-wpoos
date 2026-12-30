@@ -2,6 +2,10 @@
 type: Skill
 name: mcp-ai-wpoos-content-graph-spa
 description: Operational guide for the NV oOS Content Graph ↔ Pro SPA surface — the #/knowledge-graph page, the vendored explorer sync discipline, the nvoos-content-graph/v1 REST + bearer-auth contract, the visual-config headless route, and the content-graph CI workflows. Use when updating the graph page in spa-v2 or the standalone app, re-syncing the vendored explorer from the plugin, extending the plugin's REST/auth surface for headless clients, or fixing PHPUnit Content Graph / Build Content Graph Plugin CI failures.
+license: Proprietary. See LICENSE.txt
+metadata:
+  type: Skill
+  plugin: mcp-ai-wpoos
 ---
 
 # NV oOS Content Graph ↔ SPA Surface

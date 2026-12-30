@@ -1132,6 +1132,8 @@ class ComposerStaticInit1a3d600edcf5daa1d963a32c4b1560ac
         'WP_MCP_AI_Transformers_Enqueue' => __DIR__ . '/../..' . '/includes/class-wp-mcp-ai-transformers-enqueue.php',
         'WP_MCP_AI_Transparency_Service' => __DIR__ . '/../..' . '/includes/class-wp-mcp-ai-transparency-service.php',
         'WP_MCP_AI_Typesafe_Client' => __DIR__ . '/../..' . '/includes/class-wp-mcp-ai-typesafe-client.php',
+        'WP_MCP_AI_Unsloth_Client' => __DIR__ . '/../..' . '/includes/class-wp-mcp-ai-unsloth-client.php',
+        'WP_MCP_AI_Unsloth_Provider_Client' => __DIR__ . '/../..' . '/includes/infrastructure/providers/class-wp-mcp-ai-unsloth-provider-client.php',
         'WP_MCP_AI_Upgrader_Skin' => __DIR__ . '/../..' . '/includes/class-wp-mcp-ai-upgrader-skin.php',
         'WP_MCP_AI_Url_Guard' => __DIR__ . '/../..' . '/includes/security/class-wp-mcp-ai-url-guard.php',
         'WP_MCP_AI_Usage_Tracker' => __DIR__ . '/../..' . '/includes/class-wp-mcp-ai-usage-tracker.php',

@@ -1,7 +1,7 @@
 ---
 type: Skill
 name: design-brand-assistant-provisioning
-description: Provision a client-brand AI assistant in the NV oOS Pro Toolkit — brand intake, system-prompt authoring, tool selection, an idempotent provisioning script, credentials, and end-to-end verification. Use when creating a brand manager or social media assistant for a client brand (e.g. a fashion label), onboarding a new brand into the Design Stack, replicating an existing brand assistant, or updating a brand assistant's prompt, tools, or campaign copy.
+description: "Provision a client-brand AI assistant in the NV oOS Pro Toolkit — brand intake, system-prompt authoring, tool selection, an idempotent provisioning script, credentials and end-to-end verification. Use when creating a brand manager or social assistant for a client brand, onboarding a new brand into the Design Stack, or updating a brand assistant's prompt, tools or campaign copy."
 license: Proprietary. See LICENSE.txt
 metadata:
   type: Skill

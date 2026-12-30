@@ -1,5 +1,7 @@
 # WordPress Adapter for oOS Core
 
+![nvoos/wordpress-adapter](assets/banner.svg)
+
 ## Purpose
 
 Concrete implementations of the domain interfaces from `nvoos/core`, backed by WordPress APIs. Each adapter wraps one WordPress subsystem behind a framework-agnostic contract — same pattern as `nvoos/laravel-adapter` and `nvoos/craft-adapter`, using WordPress's procedural API layer.

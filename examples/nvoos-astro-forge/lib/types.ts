@@ -632,6 +632,34 @@ export interface ForgeMedia {
 	 * missing: a net that is silently absent is worse than none.
 	 */
 	snapshot?: boolean;
+	/**
+	 * Same-origin media endpoints (Proposal 229 §8.45) — a design BFF path that
+	 * transforms an image (e.g. `/api/v1/shop/cutout?src=<shopify photo>` for a
+	 * transparent-background cut-out). Each declared endpoint gets a generated
+	 * runtime route on the managed tier that forwards `src` to the declared
+	 * upstream transform, with an allowlist, an in-process cache and a fallback
+	 * to the original image. Absent = no such route (byte-identical).
+	 */
+	endpoints?: ForgeMediaEndpoint[];
+}
+
+/**
+ * One same-origin media endpoint (Proposal 229 §8.45) — a site-relative path
+ * the forged runtime answers by proxying the design's own image transform.
+ */
+export interface ForgeMediaEndpoint {
+	/** The site-relative path the route answers (`/api/v1/shop/cutout`). */
+	path: string;
+	/** The design's transform URL (https; `/api/v1/shop/cutout` on the source). */
+	upstream: string;
+	/** The query parameter carrying the source image URL (default `src`). */
+	param?: string;
+	/** Source image hosts the route will fetch from (default `media.hosts`). */
+	hosts?: string[];
+	/** Cache TTL in seconds (default 604800 — seven days). */
+	ttl?: number;
+	/** Serve the original image when the transform upstream fails (default true). */
+	fallback?: boolean;
 }
 
 /** One operator-configured WordPress site. */
@@ -696,6 +724,8 @@ export interface ForgeHomeFeedBand {
 	source: 'feed';
 	/** The declared feed name (must match a `feeds[].name` in the profile). */
 	name: string;
+	/** The selection VARIANT the band defaults to (home wire). */
+	selection?: 'interleaved' | 'latest' | 'radar';
 }
 
 /**

@@ -185,7 +185,7 @@ class HuggingFaceDatasetToolsTest extends TestCase
      */
     private function tool(string $class): AbstractHuggingFaceTool
     {
-        $settings = $this->createMock(SettingsStoreInterface::class);
+        $settings = $this->createStub(SettingsStoreInterface::class);
         $settings->method('getApiKey')->willReturn($this->token);
 
         return new $class(app(ErrorFactoryInterface::class), $settings, $this->http());
@@ -193,7 +193,7 @@ class HuggingFaceDatasetToolsTest extends TestCase
 
     private function http(): HttpClientInterface
     {
-        $http = $this->createMock(HttpClientInterface::class);
+        $http = $this->createStub(HttpClientInterface::class);
 
         $http->method('send')->willReturnCallback(
             function (string $method, string $url, array $headers = array()): HttpResponse {
