@@ -269,7 +269,7 @@ NV oOS implements a comprehensive orchestration layer for managing AI operations
 - **19 language-model providers** — OpenAI, Gemini, Anthropic, DeepSeek, OpenRouter, Baseten, Kimi (Moonshot), Z.AI (GLM), DigitalOcean, NVIDIA NIM, Cloudflare Worker AI, Azure, Ollama, LM Studio, Unsloth, Hugging Face, TypeSafe Jev (decision-only), plus local WebLLM + embedded engines
 - **~1,899 tool classes** (~413 base + ~1,486 Pro; live count via `WP_MCP_AI_Tool_Registry::get_tools()` is authoritative) registered through a singleton Tool Registry
 - **REST controllers** — **37 base** controllers in `includes/rest/` (`mcp-ai/v1` namespace) + **47 Pro** in `addons/pro/includes/rest/` (`mcp-ai-pro/v1`); 40 base route-registering classes in total (3 managers are not controllers)
-- **64 service classes** powering orchestration, budgets, and workflows
+- **119 service classes** (88 base + 31 Pro) powering orchestration, budgets, and workflows
 - **5 authentication methods** — WordPress nonce, assistant credentials, mesh keys, Auth0 JWT, guest tokens
 - **Toolkit MCP servers** — per-toolkit JSON-RPC 2.0 servers exposed under `/wp-json/mcp-ai-pro/v1/mcp/{slug}`; discoverable at `/.well-known/mcp`
 - **8 inline-async-tick consumers** — cooperative tick-lock pattern eliminates WP-Cron startup latency for background jobs (transcript mining, async tool executor, SaaS Apply, Crawl4AI, Docs Hub rebuild, Graphify reindex, Harness eval, Gemini Veo polling)
