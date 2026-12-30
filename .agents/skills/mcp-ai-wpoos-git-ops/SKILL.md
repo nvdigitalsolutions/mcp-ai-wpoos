@@ -127,6 +127,26 @@ Never run that fetch and a read of the same ref **in parallel** (two
 `terminal` calls in one block): the read can win the race and report the
 pre-fetch tree. Fetch first, then read in a separate call.
 
+## A push that enumerates the whole tree means the remote base moved (2026-12-31)
+
+A one-commit push from a **shallow** clone hangs in `Compressing objects`
+(`Enumerating objects: 8306`, `Counting objects: 3928`) — instead of the
+`git rev-list --objects origin/alpha-working..HEAD` delta of 8 objects —
+when the remote branch tip moved forward since your last fetch. The client
+does not have the new tip or its ancestry, cannot prove the base is shared,
+and tries to send the whole tree.
+
+Confirm and fix — `ls-remote` shows the remote tip without a fetch:
+
+```sh
+git ls-remote origin refs/heads/alpha-working        # remote moved ahead?
+git fetch origin +refs/heads/alpha-working:refs/remotes/origin/alpha-working
+git push origin feat/x:refs/heads/feat/x
+```
+
+The fetch can itself take minutes when the new commits carry binary build
+artefacts (raise `timeout_ms`); after it the same push sends only the delta.
+
 ## Stacked PRs after a squash merge (the recipe that works)
 
 When the parent PR was **squash-merged**, a stacked branch shows add/add
@@ -384,6 +404,15 @@ comm -13 /tmp/staged.txt /tmp/expected.txt   # missing      — must be empty
   changes, so `git rebase origin/<base>` refuses before it starts. Confirm the
   diff holds no insertions, `git checkout HEAD -- .`, then rebase — recipe in
   [`reference/merge-api-and-rebase-traps.md`](reference/merge-api-and-rebase-traps.md).
+- **A full `git worktree add` can exceed the 180 s terminal timeout on this
+  repo and leave an unregistered partial directory (2026-12-31).** The add
+  writes files but dies before writing `<dir>/.git` / registering the
+  worktree, so `git worktree list` does not show it, `git worktree prune`
+  cannot help, and `git -C <dir> rev-parse` silently falls through to the
+  enclosing worktree (it reported the parent's git dir). Check
+  `ls <dir>/.git` before trusting `git -C`; remove the partial dir with
+  `rm -rf` (it is `.gitignore`d via `.wt-*/`) and use the sparse
+  `--no-checkout` recipe, or the shared worktree when it is clean, instead.
 - **If unrecognized dirty files appear mid-task, leave the shared worktree
   (2026-12-02).** Two `git status` calls minutes apart went from clean to 14
   modified files under another agent's scope. Do not switch branches, stage,
@@ -591,7 +620,10 @@ can appear in the repo root. Two failure modes follow:
   A `python -c "...print(...)"` round-trip of a repo file silently wrote CRLF into
   a workflow, which would have re-broken an unrelated regex. For any file rewrite
   use `sys.stdin.buffer.read()` / `sys.stdout.buffer.write(...)`, then prove it
-  with `grep -c $'\r'` (0 expected).
+  by counting CR bytes with node — `grep -c $'\r'` returned line-count-sized
+  false positives on CR-free files in the 2026-12-31 session (this sh does not
+  expand `$'\r'` the way bash does):
+  `node -e "console.log(require('fs').readFileSync(process.argv[1]).filter(b=>b===13).length)" FILE`.
 
 - The terminal runs **sh, not cmd**: `copy` does not exist — use `cp`;
   `del`/`ren` are `rm`/`mv`.

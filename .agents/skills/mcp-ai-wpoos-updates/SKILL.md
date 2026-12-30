@@ -61,7 +61,13 @@ weekly (or on demand), independent of any release.
    passes and `v1.1.58`/`v1.1.59` the original structure.
 4. **Identify the PR window** — everything merged on `alpha-working` after the
    previous catch-up merge. Classify every PR: production-touching (file + change
-   table), test-only, docs-only, build-only, closed-unmerged docs PRs.
+   table), test-only, docs-only, build-only, closed-unmerged docs PRs. **A PR
+   marked open at cut can merge mid-pass** — when it does, rebase the branch
+   onto the new `alpha-working` and fold it into the release notes (the 1.2.43
+   pass rebased onto #9195, the Laravel 13 app-skeleton upgrade, and updated
+   the README/readme.txt "Laravel 12 / Octane" prose, CHANGELOG,
+   QUICK_REFERENCE, DOCUMENTATION_INDEX, FOR_REVIEWERS, plugin skill pair +
+   bundled mirror, ledger, plan and the OI-28 item it had just opened).
 5. **Create the plan** `docs/project/plans/[VERSION]-docs-catch-up.md` if none
    exists — or `[VERSION]-post-docs-catch-up.md` when a catch-up already merged
    for the current version and a new PR window landed on the same line (the
@@ -190,6 +196,34 @@ weekly (or on demand), independent of any release.
   window (the #7019 follow-up found 10 security classes / 28 addons / ~15
   providers / ~1,692 tools while the 1.2.4 version lines said 12 / 30 / 18 /
   ~1,696 — the tool-count delta was the window's own +1/+3 miss).
+- **`docs/developer/architecture/ARCHITECTURE.md` is a count surface too.**
+  Its System Overview prose (`N providers`, `~N tool classes`, REST
+  controllers), mermaid/ASCII diagrams, provider table, directory-tree counts
+  and Version History carry the same figures as the README Architecture
+  bullets. Reconcile it when it drifts — the 1.2.43 follow-up found 18
+  providers / ~1,819 tools (~406 + ~1,413) / 34 controllers (16 + 18) / 64
+  service classes / 15 addons / Pro PHP 8.1+ still in it. Keep old Version
+  History blocks as history and add the new release's entry on top.
+  Canonical derivations (1.2.43):
+  - **37 base REST controllers** = the 40 `register_rest_route` files in
+    `includes/rest/` minus the 3 manager classes (analytics/cost/token);
+    48 PHP files there in total (1 abstract base + 7 non-routing helpers).
+    **47 Pro controllers** = every `register_rest_route` file in
+    `addons/pro/includes/rest/` (49 PHP files; 2 non-routing helpers). Base
+    uses `mcp-ai/v1`, Pro `mcp-ai-pro/v1`.
+  - **19 providers** = 18 in `includes/data/model-catalog.json` +
+    runtime-discovered Unsloth; the language-model-router file references 16
+    client classes (Azure, TypeSafe Jev and browser WebLLM are the other
+    three).
+  - **119 service classes** = 88 concrete classes in `includes/services/` +
+    31 in `addons/pro/includes/services/` — count classes, not `.php` files.
+  - **~1,899 tools** (~413 base + ~1,486 Pro) = the Versioning line (the live
+    registry is authoritative; `includes/tools/` holds 403 PHP files).
+  - Tree counts are cheap walks: `includes/` 1,443 PHP files,
+    `addons/pro/includes/` 2,347, `tests/` 1,601, `docs/` 2,750+,
+    `assets/js` 174, `assets/css` 84 (1.2.43). `includes/professions/` holds
+    the CPT/seeders, not the data — the 311-profession JSON catalogue is
+    `includes/knowledge-base/professions/` (18 files).
 - **readme.txt needs two separate edits: the Stable tag AND the dated
   `= X.Y.Z - Date =` changelog entry.** Bumping `Stable tag:` without adding
   the entry leaves the wp.org changelog head on the previous release (the

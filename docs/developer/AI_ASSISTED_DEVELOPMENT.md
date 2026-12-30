@@ -133,7 +133,7 @@ The `AGENTS.md` file is the single source of truth for agent coordination. If yo
 
 Be aware of these human-review limitations:
 
-1. **Volume** — With ~1,819 tool classes and ~8,200 PHP files, some files get more scrutiny than others. The Pro addon's ~1,413 tool classes received lighter review than the base plugin's infrastructure.
+1. **Volume** — With ~1,899 tool classes and ~14,000 PHP files (excluding `vendor/`), some files get more scrutiny than others. The Pro addon's ~1,486 tool classes received lighter review than the base plugin's infrastructure.
 
 2. **Security fatigue** — A human reviewing the 500th tool's permission callback is less vigilant than reviewing the 5th.
 
