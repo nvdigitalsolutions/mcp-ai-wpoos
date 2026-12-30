@@ -32,6 +32,10 @@
 - **`machine_tools` config/setting collision (#9159).** The deployment-level allowlist in `config/oos.php` is renamed `deployment_machine_tools` (`MachineToolAllowlist`/`MachineTools` read the new key) so `SettingsStore::get()` no longer injects an array into the `machine_tools` text setting and breaks the Filament `AdminSettings` validation; the operator setting keeps its key and storage.
 - **Generated `frankenphp-worker.php` ignored (#9169).** The Laravel Octane copy into `public/` is a boot-time artifact and joins the app-skeleton `.gitignore`.
 
+### Changed — Laravel 13 app-skeleton upgrade (#9195)
+
+- **Laravel 13 (#9195).** `docker/laravel/app-skeleton/composer.json` moves to `laravel/framework ^13.0` (lock: 13.50.0), `laravel/tinker ^3.0` (3.2.0), `phpunit/phpunit ^12.0` (12.5.52) and PHP `^8.3`; the lockfile is regenerated on PHP 8.3 (collision 8.10.0, sanctum 4.5.0). PHPUnit 12 migration: the three `@dataProvider` docblocks become `#[DataProvider]` attributes and expectation-less `createMock()` calls become `createStub()` (clears the 19 "mock without expectations" notices). The CSRF middleware moves `VerifyCsrfToken` → `PreventRequestForgery` in both Filament panel providers (the old class is a deprecated alias in 13). `docker/laravel/README.md` deployment pins now say Laravel 13. Validated on the PHP 8.3 `oos-laravel-app` container: app suite 2,644 tests / 25,476 assertions with 0 notices; `bin/cloudways-deploy-smoke.sh` 21 passed; Cloudways estate `composer validate` + `check-platform-reqs` 18/18.
+
 ### Changed — Agent-workspace standards adoption (Proposal 234, #9180, #9192)
 
 - **Slim routers (#9192).** `AGENTS.md` 349 → 83 lines (router; Codex's 32 KiB `project_doc_max_bytes` cap) with detail moved to `.context/agent-inventory.md`; `CLAUDE.md` 1,124 → 482 lines with architecture detail extracted to `docs/developer/architecture/CLAUDE_ARCHITECTURE_PATTERNS.md`; nested `AGENTS.md` for `includes/`, `lib/core/` and `addons/pro/`.
@@ -55,10 +59,10 @@
 - Tool count **unchanged: ~413 base + ~1,486 Pro (~1,899 total)** — no registry additions; base REST controllers stay **37**.
 - Model catalog **2026.12.20** unchanged (266 models, 18 catalog providers); chat providers **19** unchanged.
 - Addons **37** unchanged (no addon header moved); packages **30**; coding-time skills **103**; security classes **13**.
-- **Pro addon PHP floor 8.1 → 8.2** (#9176); the base plugin stays PHP 8.1.
+- **Pro addon PHP floor 8.1 → 8.2** (#9176); the base plugin stays PHP 8.1. **Laravel app-skeleton moves to Laravel 13** (#9195): `laravel/framework 13.50.0`, PHP 8.3, PHPUnit 12.
 - Stale **1.2.41** oOS build set (**27 files** — 6 root, 2 optional-components, 19 toolkit-addons) removed; the 1.2.42 set stays as the fallback. No superseded addon ZIPs (no addon version moved).
 - In-window `@since`: none added — no `@since` corrections owed.
-- **Not in this window:** PR **#9195** (Upgrade Laravel app-skeleton to Laravel 13) is open/unmerged; the tree still ships Laravel 12 in `docker/laravel/app-skeleton`. #9185 (docs-hub PHPUnit bump, Dependabot) is also open, and #9161 was closed with its wire-feed change landed via #9162.
+- **Not in this window:** #9185 (docs-hub PHPUnit bump, Dependabot) is open, and #9161 was closed with its wire-feed change landed via #9162.
 
 ## [1.2.42] - 2026-12-25
 

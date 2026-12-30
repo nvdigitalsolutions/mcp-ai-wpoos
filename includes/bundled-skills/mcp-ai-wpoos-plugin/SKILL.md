@@ -925,7 +925,7 @@ Plugin Internals Reference. Append new version sections to
 
 ## Plugin Internals Reference
 
-### v1.2.43 — Forge parity-loop completion, Pro PHP 8.2 floor, advisory sweep, Proposal 234 agent workspace
+### v1.2.43 — Forge parity-loop completion, Pro PHP 8.2 floor, advisory sweep, Laravel 13 app-skeleton, Proposal 234 agent workspace
 
 - **Astro Forge parity loop completed (Proposal 230, #9162–#9178)** — tested
   `lib/feed-band-model.ts` + **Topic mix · Latest · One per topic** view switcher; Shopify
@@ -943,8 +943,10 @@ Plugin Internals Reference. Append new version sections to
   postcss-selector-parser 6.1.6/7.1.8 (21 Dependabot alerts); pillow 1916 open.
 - **Base+Pro CRM fatals fixed (#9182/#9183)** — DnD/association contract classes and the
   workspace REST controller load only when the `Nvoos\Core` contracts/classes exist.
-- **Laravel estate (#9159/#9169)** — `config('oos.machine_tools')` → `deployment_machine_tools`;
-  generated `frankenphp-worker.php` gitignored.
+- **Laravel estate (#9159/#9169/#9195)** — `config('oos.machine_tools')` → `deployment_machine_tools`;
+  generated `frankenphp-worker.php` gitignored; **app-skeleton upgraded to Laravel 13** (#9195 —
+  framework 13.50.0, PHP 8.3, tinker 3.2.0, PHPUnit 12 with `#[DataProvider]`/`createStub()`,
+  CSRF `PreventRequestForgery`; docker README pins Laravel 13).
 - **Agent workspace (Proposal 234, #9180/#9192)** — AGENTS.md 349 → 83-line router, CLAUDE.md
   1,124 → 482 lines, nested AGENTS.md files, `.context/agent-inventory.md`,
   `agentic-security.md`, `skill-authoring.md`, `docs/project/CONSTITUTION.md`, root
@@ -954,7 +956,6 @@ Plugin Internals Reference. Append new version sections to
 - **Counts** — tools unchanged ~413 base + ~1,486 Pro = ~1,899; addons 37; packages 30;
   skills 103; security classes 13; base REST controllers 37; catalog 2026.12.20 (266 models,
   18 providers). Pro PHP floor 8.2 (base 8.1). Stale 1.2.41 ZIPs (27 files) removed.
-  #9195 (Laravel 13 app-skeleton) remains open, not in this release.
 
 ### v1.2.42 — Arch 3D/BIM + video toolkits, Forge parity loop, estate messaging, wp.org plugin parity
 

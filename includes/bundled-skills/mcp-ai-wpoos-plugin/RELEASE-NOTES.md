@@ -10,7 +10,7 @@ Operational content stays in SKILL.md; append new per-version sections here.
 
 ---
 
-## Forge parity-loop completion, Pro PHP 8.2 floor, advisory sweep & Proposal 234 agent workspace (v1.2.43)
+## Forge parity-loop completion, Pro PHP 8.2 floor, advisory sweep, Laravel 13 app-skeleton & Proposal 234 agent workspace (v1.2.43)
 
 - **Astro Forge parity loop completed (Proposal 230, #9162–#9178)** — a tested
   `lib/feed-band-model.ts` with a Topic mix / Latest / One per topic view switcher, the Shopify
@@ -22,15 +22,17 @@ Operational content stays in SKILL.md; append new per-version sections here.
 - **Pro PHP floor 8.2 + advisory sweep (#9171/#9174–#9176/#9193)** — the Pro addon moves to
   PHP 8.2 (TCPDF 7.0.35, phpspreadsheet 5.13.0, masterminds/html5 2.13.0, smalot/pdfparser 2.15.0;
   base stays 8.1); every `composer audit --locked` is clean (root, content-graph locks,
-  app-skeleton 56 same-major incl. Filament 5.12.7 / laravel/framework 12.78.0 / octane 2.28.0,
+  app-skeleton 56 same-major incl. Filament 5.12.7 / laravel/framework 13.50.0 (#9195) / octane 2.28.0,
   nesbot/carbon 3.17.0); npm minimatch 11.0.31 + postcss-selector-parser 6.1.6/7.1.8 clear 21
   Dependabot alerts; pillow alert 1916 stays open.
 - **Base+Pro CRM fatals fixed (#9182/#9183)** — `WP_MCP_AI_CRM_DND`,
   `WP_MCP_AI_CRM_Association_Registry` and the CRM workspace REST controller load only when the
   `Nvoos\Core` contracts/classes exist.
-- **Laravel estate (#9159/#9169)** — `config('oos.machine_tools')` renamed
+- **Laravel estate (#9159/#9169/#9195)** — `config('oos.machine_tools')` renamed
   `deployment_machine_tools` (the operator setting keeps its key/storage); generated
-  `frankenphp-worker.php` gitignored.
+  `frankenphp-worker.php` gitignored; **app-skeleton upgraded to Laravel 13** (framework 13.50.0,
+  PHP 8.3, tinker 3.2.0, PHPUnit 12 with `#[DataProvider]`/`createStub()`, CSRF
+  `PreventRequestForgery`; docker README pins Laravel 13).
 - **Agent workspace (Proposal 234, #9180/#9192)** — AGENTS.md 349 → 83-line router, CLAUDE.md
   1,124 → 482 lines, nested AGENTS.md files, `.context/agent-inventory.md` /
   `agentic-security.md` / `skill-authoring.md`, `docs/project/CONSTITUTION.md`, root
@@ -40,7 +42,6 @@ Operational content stays in SKILL.md; append new per-version sections here.
 - **Counts** — tools unchanged ~413 base + ~1,486 Pro = ~1,899; addons 37; packages 30;
   skills 103; security classes 13; base REST controllers 37; catalog 2026.12.20 (266 models,
   18 providers). Pro PHP floor 8.2 (base 8.1). Stale 1.2.41 ZIPs (27 files) removed.
-  #9195 (Laravel 13 app-skeleton) remains open, not in this release.
 
 ## Arch 3D/BIM + video toolkits, Forge parity loop, estate messaging & wp.org plugin parity (v1.2.42)
 
