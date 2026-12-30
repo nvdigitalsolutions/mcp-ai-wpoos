@@ -53,9 +53,9 @@
   },
   "overrides": {
     "semver@^7": ">=7.8.6 <8",
-    "minimatch@^11": ">=11.0.10 <12",
-    "minimatch@^10": ">=11.0.10 <12",
-    "minimatch@^9": ">=11.0.10 <12",
+    "minimatch@^11": ">=11.0.25 <12",
+    "minimatch@^10": ">=11.0.25 <12",
+    "minimatch@^9": ">=11.0.25 <12",
     "@dnd-kit/core": {
       "react": "$react",
       "react-dom": "$react-dom"
