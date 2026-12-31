@@ -21,6 +21,7 @@ import {
 	checkBandBalance,
 	checkLaneGutters,
 	checkRhythm,
+	checkSameOriginApiAssets,
 	checkTokenContract,
 	composeReport,
 } from '../lib/composition.ts';
@@ -95,6 +96,130 @@ describe( 'composition — asset integrity', () => {
 	it( 'passes a localized build', () => {
 		const html = '<img src="/media/46bb007a0b34-6.webp"><a href="https://virtuallysrilanka.com/">home</a>';
 		expect( checkAssetIntegrity( [ { file: 'index.html', html } ] ) ).toEqual( [] );
+	} );
+
+	it( 'ignores an <a href> to a wp-content path — a link is not an asset the page loads', () => {
+		// The greenbroz.com / old-domain nut: the source figure links its <img>
+		// to a full-size file on a third-party host. The <img src> is correctly
+		// rewritten to /media/…; the <a href> is an outbound link the localizer
+		// never touches. Flagging the href was a false positive.
+		const html = `
+			<figure class="wp-block-image">
+				<a href="https://greenbroz.com/wp-content/uploads/2018/08/215-DT-Machine-Shot2.jpg" target="_blank" rel="noopener noreferrer">
+					<img src="/media/2018/08/215-DT-Machine-Shot2.jpg" alt="">
+				</a>
+			</figure>
+			<figure><a href="https://nugl.com/wp-content/uploads/2022/03/Kush-Castle-Cannamation.mp4"><img src="/media/2022/03/poster.png" alt=""></a></figure>`;
+		expect( checkAssetIntegrity( [ { file: 'index.html', html } ] ) ).toEqual( [] );
+	} );
+
+	it( 'still fails a root-relative wp-content asset in an <img src>', () => {
+		const html = '<img src="/wp-content/uploads/2017/09/6.png" alt="x">';
+		const findings = checkAssetIntegrity( [ { file: 'index.html', html } ] );
+		expect( findings ).toHaveLength( 1 );
+		expect( findings[ 0 ].subject ).toBe( '/wp-content/uploads/2017/09/6.png' );
+	} );
+
+	it( 'fails a wp-content image set only in meta og:image / JSON-LD / a link icon', () => {
+		const html = [
+			'<meta property="og:image" content="https://virtuallysrilanka.com/wp-content/uploads/2017/09/og.png">',
+			'<link rel="icon" href="https://virtuallysrilanka.com/wp-content/themes/x/favicon.ico">',
+			'<script type="application/ld+json">{"@type":"BlogPosting","image":"https://virtuallysrilanka.com/wp-content/uploads/2017/09/jsonld.png"}</script>',
+		].join( '\n' );
+		const findings = checkAssetIntegrity( [ { file: 'index.html', html } ] );
+		expect( findings.map( ( f ) => f.subject ).sort() ).toEqual( [
+			'https://virtuallysrilanka.com/wp-content/themes/x/favicon.ico',
+			'https://virtuallysrilanka.com/wp-content/uploads/2017/09/jsonld.png',
+			'https://virtuallysrilanka.com/wp-content/uploads/2017/09/og.png',
+		] );
+	} );
+} );
+
+describe( 'composition — same-origin API assets (Proposal 229 §8.45)', () => {
+	const doc = ( html: string ) => [ { file: 'shop/index.html', html } ];
+
+	it( 'fails an unknown /api/ image transform with no generated route — the cut-out 404', () => {
+		const html =
+			'<img src="/api/v1/shop/cutout?src=https%3A%2F%2Fcdn.shopify.com%2Fs%2Ffiles%2Ftee.jpg" alt="">';
+		const findings = checkSameOriginApiAssets( doc( html ), { managed: true } );
+		expect( findings ).toHaveLength( 1 );
+		expect( findings[ 0 ] ).toMatchObject( {
+			code: 'assets.unknown-api-asset',
+			severity: 'error',
+			subject: '/api/v1/shop/cutout',
+		} );
+	} );
+
+	it( 'passes the same path once a media endpoint is declared', () => {
+		const html =
+			'<img src="/api/v1/shop/cutout?src=x.jpg" alt=""><img src="/api/v1/shop/cutout/?src=y.jpg" alt="">';
+		expect(
+			checkSameOriginApiAssets( doc( html ), { managed: true, mediaEndpoints: [ '/api/v1/shop/cutout' ] } )
+		).toEqual( [] );
+	} );
+
+	it( 'answers the CSS url() and srcset asset contexts too', () => {
+		const css = checkSameOriginApiAssets( doc( '<div style="background-image:url(\'/api/v1/shop/cutout?src=x\')"></div>' ), {
+			managed: true,
+		} );
+		expect( css.map( ( finding ) => finding.subject ) ).toEqual( [ '/api/v1/shop/cutout' ] );
+
+		const srcset = checkSameOriginApiAssets(
+			doc( '<img srcset="/api/v1/shop/cutout?src=a 1x, /api/v1/shop/cutout?src=b 2x" alt="">' ),
+			{ managed: true }
+		);
+		expect( srcset ).toHaveLength( 1 );
+	} );
+
+	it( 'passes a declared feed route and flags an undeclared one', () => {
+		expect(
+			checkSameOriginApiAssets( doc( '<img src="/api/feed/wire" alt="">' ), { managed: true, feeds: [ 'wire' ] } )
+		).toEqual( [] );
+		const findings = checkSameOriginApiAssets( doc( '<img src="/api/feed/section-grow" alt="">' ), {
+			managed: true,
+			feeds: [ 'wire' ],
+		} );
+		expect( findings.map( ( finding ) => finding.subject ) ).toEqual( [ '/api/feed/section-grow' ] );
+	} );
+
+	it( 'passes forge-owned runtime routes on any tier', () => {
+		const html = [
+			'<link rel="icon" href="/api/health">',
+			'<img src="/api/manage/login" alt="">',
+			'<img src="/api/forms/submit" alt="">',
+			'<img src="/api/preview" alt="">',
+			'<img src="/api/revalidate" alt="">',
+		].join( '\n' );
+		expect( checkSameOriginApiAssets( doc( html ) ) ).toEqual( [] );
+	} );
+
+	it( 'allows the commerce proxy contract only on a managed profile', () => {
+		const html = '<img src="/api/products/12/photo.png" alt="">';
+		expect( checkSameOriginApiAssets( doc( html ), { managed: true } ) ).toEqual( [] );
+		expect( checkSameOriginApiAssets( doc( html ), { managed: false } ) ).toHaveLength( 1 );
+		// The prefix match is on a segment boundary — a lookalike is not the contract.
+		expect( checkSameOriginApiAssets( doc( '<img src="/api/productsfoo/x.png" alt="">' ), { managed: true } ) ).toHaveLength( 1 );
+	} );
+
+	it( 'ignores a fetch in a script and an <a href> link — neither is an asset the page loads', () => {
+		const html = [
+			'<script>fetch("/api/v1/shop/cutout?src=x"); new URL("/api/v1/shop/cutout", location.href);</script>',
+			'<a href="/api/v1/shop/cutout?src=x">quick view</a>',
+		].join( '\n' );
+		expect( checkSameOriginApiAssets( doc( html ), { managed: true } ) ).toEqual( [] );
+	} );
+
+	it( 'skips unexpanded templates and percent-encoded paths', () => {
+		const html = '<img src="/api/feed/${name}" alt=""><img src="/api/v1/shop%2Fcutout" alt="">';
+		expect( checkSameOriginApiAssets( doc( html ), { managed: true } ) ).toEqual( [] );
+	} );
+
+	it( 'reports one finding per unknown path across documents', () => {
+		const documents = [
+			{ file: 'a/index.html', html: '<img src="/api/v1/shop/cutout?src=1" alt="">' },
+			{ file: 'b/index.html', html: '<img src="/api/v1/shop/cutout?src=2" alt="">' },
+		];
+		expect( checkSameOriginApiAssets( documents, { managed: true } ) ).toHaveLength( 1 );
 	} );
 } );
 
@@ -211,5 +336,31 @@ describe( 'composition — report', () => {
 	it( 'skips the token check when no document was emitted', () => {
 		const report = composeReport( { profile, documents: [ { file: 'index.html', html: '' } ] } );
 		expect( report.findings.some( ( finding ) => finding.code.startsWith( 'tokens.' ) ) ).toBe( false );
+	} );
+
+	it( 'passes the profile media endpoints and feeds into the same-origin API asset check', () => {
+		const html = '<img src="/api/v1/shop/cutout?src=x" alt=""><img src="/api/feed/wire" alt="">';
+		const bare = composeReport( {
+			profile: { ...profile, deploy: { runtime: 'managed' } } as unknown as SiteProfile,
+			dtcg: tokens( COMPLETE ),
+			documents: [ { file: 'index.html', html } ],
+		} );
+		expect( bare.ok ).toBe( false );
+		expect( bare.findings.filter( ( finding ) => finding.code === 'assets.unknown-api-asset' ).map( ( finding ) => finding.subject ) ).toEqual( [
+			'/api/v1/shop/cutout',
+			'/api/feed/wire',
+		] );
+
+		const declared = composeReport( {
+			profile: {
+				...profile,
+				deploy: { runtime: 'managed' },
+				media: { endpoints: [ { path: '/api/v1/shop/cutout', upstream: 'https://source.test/api/v1/shop/cutout' } ] },
+				feeds: [ { name: 'wire', url: 'https://source.test/api/v1/wire' } ],
+			} as unknown as SiteProfile,
+			dtcg: tokens( COMPLETE ),
+			documents: [ { file: 'index.html', html } ],
+		} );
+		expect( declared.findings.some( ( finding ) => finding.code === 'assets.unknown-api-asset' ) ).toBe( false );
 	} );
 } );

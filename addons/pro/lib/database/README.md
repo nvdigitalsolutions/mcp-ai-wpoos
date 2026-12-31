@@ -1,5 +1,7 @@
 # `nvoos/database-kernel`
 
+![nvoos/database-kernel](assets/banner.svg)
+
 The scoped-access kernel for Proposal 167. Plain PHP: no WordPress symbols, no
 framework, no I/O. It decides *what* a scoped database read compiles to and
 *whether* it is allowed; it never opens a connection.

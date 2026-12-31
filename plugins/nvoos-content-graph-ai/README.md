@@ -1,5 +1,7 @@
 # NV oOS Content Graph — AI
 
+![NV oOS Content Graph — AI](assets/banner.svg)
+
 ## Purpose
 
 AI chat assistant addon for NV oOS Content Graph — adds conversational AI with 13 provider backends, SSE streaming, tool-calling loop, 13 AI-powered tools, embeddings, RAG, and agent memory to the knowledge graph.

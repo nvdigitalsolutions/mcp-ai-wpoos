@@ -15,6 +15,7 @@ use Nvoos\Core\Tool\ResizeImageTool;
 use Nvoos\Core\Tool\RotateImageTool;
 use Nvoos\Laravel\Adapter\MediaWorkerClient;
 use Nvoos\Laravel\Adapter\MediaWorkerImageProcessing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -394,10 +395,9 @@ final class ImageProcessingAdapterTest extends TestCase
     /**
      * The four tools, through the container, with the worker faked.
      *
-     * @dataProvider imageTools
-     *
      * @param array<string, mixed> $arguments
      */
+    #[DataProvider('imageTools')]
     public function test_the_image_tools_run_end_to_end(string $class, array $arguments): void
     {
         $this->fakeTransform($body, 40, 20);

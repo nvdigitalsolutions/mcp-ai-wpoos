@@ -1,0 +1,222 @@
+// Zed project settings for NV oOS Cognition (nvoos-dictate).
+//
+// Mirrors the GitHub Custom Agent roster in `.github/agents/` as native Zed
+// agent profiles, so each role is a one-click profile in Zed's Agent Panel.
+// Shared rules (conventions, gates, architecture, privacy) are NOT restated
+// here — Zed auto-loads `AGENTS.md` from this repo root; per-role scope lives
+// in `.github/agents/` and `.context/`.
+//
+// See `.zed/README.md` for the mapping and sync rules.
+{
+  // rust-analyzer serves `src-tauri/Cargo.toml`; it auto-discovers the
+  // nested manifest. TypeScript is covered by Zed's built-in tsgo/LSP.
+  "lsp": {
+    "rust-analyzer": {}
+  },
+
+  // Editor defaults matching the app's formatting conventions:
+  // Rust is spaces (rustfmt), TS/JS/CSS use tabs (2-column width).
+  "tab_size": 4,
+  "hard_tabs": false,
+  "ensure_final_newline_on_save": true,
+  "remove_trailing_whitespace_on_save": true,
+  "format_on_save": "off",
+  "languages": {
+    "Rust": { "tab_size": 4, "hard_tabs": false },
+    "TypeScript": { "tab_size": 2, "hard_tabs": true },
+    "TSX": { "tab_size": 2, "hard_tabs": true },
+    "JavaScript": { "tab_size": 2, "hard_tabs": true },
+    "JSON": { "tab_size": 2, "hard_tabs": true },
+    "CSS": { "tab_size": 2, "hard_tabs": true },
+    "Markdown": { "remove_trailing_whitespace_on_save": false }
+  },
+
+  // Generated / heavy directories kept out of file scanning and search.
+  "file_scan_exclusions": [
+    "**/.git",
+    "**/node_modules",
+    "**/target",
+    "**/dist",
+    "**/models",
+    "**/mac-helper/.build",
+    "**/e2e/test-results",
+    "**/e2e/playwright-report"
+  ],
+
+  // ---------------------------------------------------------------------------
+  // MCP (Model Context Protocol) servers exposed to the Agent Panel.
+  //
+  // Commented templates — uncomment and opt a profile in with
+  // `"enable_all_context_servers": true` to use them. Nothing runs until a
+  // maintainer opts in, so a fresh clone stays inert.
+  //
+  // Windows note: Zed is a GUI app and does NOT inherit your terminal PATH —
+  // wrap commands in `cmd /c` (below) or use the full binary path. On
+  // macOS/Linux use the binary path directly (`src-tauri/target/debug/nvoos-dictate`).
+  // ---------------------------------------------------------------------------
+  "context_servers": {
+    // The app's own headless stdio MCP server (feature `mcp`).
+    // Build first: `npm run build` then `cargo build --features mcp` in
+    // `src-tauri/`. Exposes dictate / get_dictation_history / get_dictionary /
+    // transcribe_meeting. One MCP instance per target: do not also run the
+    // same server in a terminal while Zed holds it registered.
+    // "nvoos-dictate": {
+    //   "source": "custom",
+    //   "command": {
+    //     "path": "cmd",
+    //     "args": ["/c", "src-tauri\\target\\debug\\nvoos-dictate.exe", "--mcp"]
+    //   }
+    // }
+  },
+
+  // Agent profiles — one per file in `.github/agents/`.
+  //
+  // Tool mapping from the `*.agent.md` `tools:` line to Zed's tool registry:
+  //   read, view     → read_file
+  //   grep           → grep
+  //   glob           → find_path + list_directory
+  //   edit           → edit_file + create_directory + move_path
+  //   bash           → terminal
+  //
+  // Read-only reviewers never get edit_file, terminal, move_path, delete_path,
+  // or copy_path. `docs-release-maintainer` edits but has no terminal.
+  // ---------------------------------------------------------------------------
+  "agent": {
+    "default_profile": "ask",
+    "always_allow_tool_actions": false,
+    "profiles": {
+      // ─── Read-only reviewers ─────────────────────────────────────────────
+      "rust-reviewer": {
+        "name": "Cognition · Rust Reviewer",
+        "tools": {
+          "read_file": true,
+          "grep": true,
+          "find_path": true,
+          "list_directory": true,
+          "thinking": true,
+          "diagnostics": true
+        },
+        "enable_all_context_servers": false,
+        "context_servers": {}
+      },
+      "security-privacy-reviewer": {
+        "name": "Cognition · Security & Privacy Reviewer",
+        "tools": {
+          "read_file": true,
+          "grep": true,
+          "find_path": true,
+          "list_directory": true,
+          "thinking": true,
+          "diagnostics": true
+        },
+        "enable_all_context_servers": false,
+        "context_servers": {}
+      },
+
+      // ─── Writers (edit + terminal) ───────────────────────────────────────
+      "rust-core-author": {
+        "name": "Cognition · Rust Core Author",
+        "tools": {
+          "read_file": true,
+          "grep": true,
+          "find_path": true,
+          "list_directory": true,
+          "edit_file": true,
+          "create_directory": true,
+          "move_path": true,
+          "terminal": true,
+          "thinking": true,
+          "diagnostics": true
+        },
+        "enable_all_context_servers": false,
+        "context_servers": {}
+      },
+      "feature-modules-author": {
+        "name": "Cognition · Feature Modules Author",
+        "tools": {
+          "read_file": true,
+          "grep": true,
+          "find_path": true,
+          "list_directory": true,
+          "edit_file": true,
+          "create_directory": true,
+          "move_path": true,
+          "terminal": true,
+          "thinking": true,
+          "diagnostics": true
+        },
+        "enable_all_context_servers": false,
+        "context_servers": {}
+      },
+      "nvoos-integration-author": {
+        "name": "Cognition · NV oOS Integration Author",
+        "tools": {
+          "read_file": true,
+          "grep": true,
+          "find_path": true,
+          "list_directory": true,
+          "edit_file": true,
+          "create_directory": true,
+          "move_path": true,
+          "terminal": true,
+          "thinking": true,
+          "diagnostics": true
+        },
+        "enable_all_context_servers": false,
+        "context_servers": {}
+      },
+      "platform-packaging-author": {
+        "name": "Cognition · Platform & Packaging Author",
+        "tools": {
+          "read_file": true,
+          "grep": true,
+          "find_path": true,
+          "list_directory": true,
+          "edit_file": true,
+          "create_directory": true,
+          "move_path": true,
+          "terminal": true,
+          "thinking": true,
+          "diagnostics": true
+        },
+        "enable_all_context_servers": false,
+        "context_servers": {}
+      },
+      "webview-author": {
+        "name": "Cognition · Webview Author",
+        "tools": {
+          "read_file": true,
+          "grep": true,
+          "find_path": true,
+          "list_directory": true,
+          "edit_file": true,
+          "create_directory": true,
+          "move_path": true,
+          "terminal": true,
+          "thinking": true,
+          "diagnostics": true
+        },
+        "enable_all_context_servers": false,
+        "context_servers": {}
+      },
+
+      // ─── Writer (no terminal) ────────────────────────────────────────────
+      "docs-release-maintainer": {
+        "name": "Cognition · Docs & Release Maintainer",
+        "tools": {
+          "read_file": true,
+          "grep": true,
+          "find_path": true,
+          "list_directory": true,
+          "edit_file": true,
+          "create_directory": true,
+          "move_path": true,
+          "thinking": true,
+          "diagnostics": true
+        },
+        "enable_all_context_servers": false,
+        "context_servers": {}
+      }
+    }
+  }
+}

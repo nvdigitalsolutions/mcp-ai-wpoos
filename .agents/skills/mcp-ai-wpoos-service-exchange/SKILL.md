@@ -1,6 +1,11 @@
 ---
+type: Skill
 name: mcp-ai-wpoos-service-exchange
-description: "Operational guide for the NV oOS Service Exchange (Proposal 143): Vite wizard + zero-dependency control plane in examples/nvoos-service-exchange that deploys an expert's MCP SaaS estate on Cloudways. Covers Service Blueprint v1, the estate state machine, api→ssh→manual tiers, the verified Cloudways API v2 contract, probes, deployment, and security invariants. Use when working on the Exchange app, blueprints/seeds, provisioning steps, or Cloudways route verification."
+description: "Operational guide for the NV oOS Service Exchange: Vite wizard + zero-dependency control plane in examples/nvoos-service-exchange deploying an expert's MCP SaaS estate on Cloudways. Covers Service Blueprint v1, the estate state machine, api→ssh→manual tiers, the Cloudways API v2 contract, probes and security invariants. Use when working on the Exchange app, blueprints/seeds, provisioning or Cloudways route verification."
+license: Proprietary. See LICENSE.txt
+metadata:
+  type: Skill
+  plugin: mcp-ai-wpoos
 ---
 
 # NV oOS Service Exchange — Build, Provision, Operate

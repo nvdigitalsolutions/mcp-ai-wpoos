@@ -4,6 +4,92 @@ Split out of `SKILL.md` (2026-11-11) to keep that file under Zed's ~100 KB
 skill-load limit. Every entry here is a real defect that shipped once; the
 short digest of the highest-traffic ones stays in `SKILL.md`.
 
+- **A design BFF image-transform path (`/api/v1/shop/cutout`) is a 404 on the forged site — declare `media.endpoints` (2026-12-26).**
+  The NUGL rail API hands the 48 `flat_photo` products to the design's own
+  cut-out BFF: `front` arrives as `/api/v1/shop/cutout?src=<encoded shopify photo>`.
+  On the managed runtime that path fell through the `/api/*` commerce proxy to
+  the CMS and answered WP `rest_no_route` 404 — EVERY `/shop/` grid card was a
+  broken image. Three facts worth keeping: (a) the design's `/shop/` GRID does
+  NOT use the cut-out — it shows the plain `cdn.shopify.com` photo; only the
+  hanger RAIL and the quick view use the cut-out. `unwrapCutoutUrl()`
+  (`lib/wp-loader.ts`) sets `images[0]` to the plain `src`, `front` keeps the
+  cut-out. (b) `media.endpoints[]` (Proposal 229 §8.45) emits a generated
+  route (`src/pages/<path>.ts`) that forwards the allowlisted `src` to the
+  declared upstream, requires `image/*`, caches in-process (7 d) and FALLS BACK
+  to the original photo when the transform fails — never 404. (c) Non-managed
+  profiles fail closed (no process to answer it). Probe before assuming: the
+  live `/api/...` proxy forwarding to WP REST turns every unknown path into a
+  404 JSON `rest_no_route`, so a same-origin BFF path is invisible until you
+  curl it.
+
+- **A component-scoped `.source-link svg` with no width/height stretches to the column width — a 420px black block in every card (2026-12-26).**
+  The home band lives under `.live-section`, which has `.live-section
+  .source-link svg { width: 13px; height: 13px; … }`. The SECTION page is
+  `.section-wire-page` — a different wrapper, so the svg had NO size rule and
+  became a 420px filled block that pushed every `/section/<slug>/` card to
+  ~650px tall. Also: `.section-wire-page .feed-card__media { display: none }`
+  hid the has-img card's 16:9 thumb (the design shows it, 420×236, bg
+  `#f0f2ec`), and the section band KIND was the home wire's six-item mixed
+  window — the design's section feed CHUNKS by `cols` (lead first, then the
+  rest): wellness `text[3] img[1] text[2]`, business `text[3] text[1] img[2]`,
+  grow `text[2] text[3] text[1]`, recipes `img[3] img[3]`
+  (`composeSectionBands` in `lib/feed-band-model.ts` + the inline mirror in
+  `FeedIsland.astro`). The home wire band keeps `Sa()` (mixed) — check WHICH
+  composer a page uses before touching the other.
+
+- **The newsletter band is `section.newsletter.wrap` on the source — a BOXED panel, not a band (2026-12-26).**
+  Measured on nugl.com: 1320 measure, 60px auto margins, 44px inner padding,
+  grid `619.141px 562.859px` at a 50px gap (the 1.1fr/1fr split of the 1232
+  content box). Ours was full-bleed 1440 with no inline padding in a section
+  page (the `.section-wire-page > .newsletter-band { padding-inline: 0 }`
+  override). Base `.newsletter-band` now carries `max-width:
+  var(--forge-measure)` + `margin-inline: auto`, and the section override no
+  longer covers the band. The digest's links rendered as `#` because the wire
+  feed's article URL rides on **`publisher_url`** (the design's wire shape has
+  no `source_url`/`url`) — the digest script now falls back to it.
+
+- **A `var(--forge-*)` alias is dropped from `tokens.dtcg.json` unless resolved (2026-12-26).**
+  `DEFAULT_TOKENS` defaults `cta` to `var(--forge-accent)` and `cta-ink` to
+  `var(--forge-accent-ink)` — so any site that does not state a distinct CTA
+  colour used to lose `cta`/`cta-ink` from the DTCG semantic layer and trip the
+  composition `tokens.missing-optional-roles [cta, cta-ink, ...]` warning.
+  `renderTokensDtcg` (`lib/scaffold.ts`) now resolves a one-hop `var(--forge-*)`
+  alias against the merged token map (bounded, cycle-safe) before the hex test;
+  `rgb()`/gradients still stay CSS-only. `accent-hover` is now derived in
+  `designToTokens` (`lib/design.ts`) as the accent darkened 8% L
+  (`#c2ff36` → `#b6ff0d`) when the source states none — Proposal 172 §8. A
+  profile `tokens` override still wins over both.
+
+- **`assets.dead-cms-path` is scoped to ASSET contexts — an `<a href>` link is not a dead CMS path (2026-12-26).**
+  NUGL's production `forge compose` flagged 3 `assets.dead-cms-path` errors that were
+  NOT dead assets: two were `<a href="https://greenbroz.com/wp-content/uploads/2018/08/215-DT-Machine-Shot2.jpg">`
+  (figures in a post linking their image to a third-party host), one was
+  `<a href="https://nugl.com/wp-content/uploads/2022/03/Kush-Castle-Cannamation.mp4">`
+  (a stale old-domain link). In every case the `<img src>` was correctly localised
+  to `/media/…`; the raw `wp-content` URL lived only in the anchor `href` — an
+  OUTBOUND LINK the author wrote, which the localizer never rewrites
+  (`collectAssetUrls` does not collect `<a href>`). The old check scanned the whole
+  HTML text, so it caught anchors and reported a false "dead CMS asset".
+  `checkAssetIntegrity` in `lib/composition.ts` now scans only the asset contexts the
+  localizer mirrors: `img/source/video/link[rel~=icon]` attribute values
+  (`src`, `srcset`, `data-src`, `data-srcset`, `poster`, `href`), `meta` social-image
+  `content` (`og:image`, `twitter:image`), CSS `url()`, and JSON-LD asset URLs. A
+  `<link rel=icon>` href still counts (it IS an asset); any other `<link>` and
+  every `<a>` are skipped. Root-relative `/wp-content/…` in those contexts is still
+  flagged. Tests in `tests/composition.test.ts` pin both. The CMS itself answering
+  `200 text/html` for a missing upload is NOT this check — the generated `/media/…`
+  proxy serves a 1×1 placeholder SVG for that (`renderMediaProxyTs`).
+
+- **The editor step is advisory — it never applies an edit (Proposal 230 §14).**
+  `lib/parity-editor.ts` `proposeEdits` derives `selector/property/current/suggested`
+  from the finding and `suggested` is only ever the measured SOURCE value (or the
+  measured value for an off-scale warn) — it never invents a value. `refineWithModel`
+  is the optional local-model rationale (`temperature: 0`, JSON only, `undefined`
+  on any failure). The rule stays: the math gate (`checkParity` + SSIM) is the
+  verdict; the editor only names the next edit. Wired in `runParityLoopCommand`
+  `onTriage` → `parity-edits-pass-N.json` + an `## Edits (advisory)` block +
+  `next edit: …` in the summary. `--llm` covers triage AND edits (one flag).
+
 - **Directory/content-layer hardening (2026-12-11)** — numeric WP category IDs,
   root `/<slug>/` collisions, relation meta, place featured/timezone/rating,
   `dist`-cleared media, chrome/fonts/breadcrumbs, dialog centering:
@@ -306,7 +392,9 @@ short digest of the highest-traffic ones stays in `SKILL.md`.
   per-test timeout with 3–4 failures that pass in isolation, and a fresh Windows
   checkout can also throw `EPERM: operation not permitted, rename
   …\TEMP\forge-scaffold-*\x.forge-tmp-*` from `swapStagedProject`'s rename-in.
-  Both are environmental. Re-run `npx vitest run --exclude
+  Both are environmental. `feeds-route-behaviour.test.ts`'s slow-upstream timeout
+  case can also fail under load (`capture endpoint request failed: down`) and
+  passes alone. Re-run `npx vitest run --exclude
   tests/forge-e2e.test.ts --no-file-parallelism` (~90 s) before believing a
   failure belongs to your diff, and say which run the numbers came from in the
   PR body.
@@ -1244,3 +1332,103 @@ toggle: `button.menu-button.icon-button` with `aria-controls="primary-nav"` and
 breakpoints exactly (NUGL: 681–1150 gap 18 / links 13px, ≤680 the panel, not a
 scroller; `.nav-end` stays visible) — the class-set diff doesn’t see a missing
 toggle, the parity contract’s `site nav z-index` target does.
+
+
+## The home wire band is NOT the first 12 items — the design interleaves topics (`ln`/`on`/`cn`) (2026-12-26)
+
+A wire feed sorted newest-first is often 12 AI & tech items in a row (no images) —
+so `all.slice(0, maxItems)` makes the home band all-text and "images not pulling in".
+The source's home band (`Ca`, `excludeCover: fresh_cover.mode === "wire"`) does:
+
+- `ln(list)` — round-robin INTERLEAVE by category (`Map<category, items>`; push the
+  n-th of each group per round);
+- `on(list)` — one item per category (the first per category = the "radar");
+- `cn(list, excludeCover)` — exclude the `on()` items' `publisher_url`s, `radar =
+  ln(rest).slice(0,13)`, `news = list.filter(not in radar ∪ on)`;
+- home band: `j = cn(w, excludeCover).news` → `k = ln(j)` → `N = k.slice(0, 12)`;
+- /news page (`full:true`) — `w.slice(0, 12)` (raw first 12, same as the source).
+
+The built `FeedIsland.astro` now has `interleaveByTopic` / `firstPerTopic` /
+`wireMixList` + `wireMix` / `excludeCover` props (WireBand passes both;
+`NuglWireHome` sets `excludeCover={coverFeed?.name === wireFeed?.name}`), and the
+`WirePanel.astro` radar list uses the same `on()`→`ln()` selection. The source's
+section cards are a different shape too: topic = the PUBLISHER (`label`, e.g.
+"I Love Growing Marijuana") not `categories[0]`, an absolute date (Dec 1, 2026)
+not "25d ago", meta muted 10px, topic `#4d6b1d` 800, border-TOP, padding 22/18
+(18/16 is-text), min-height 153, title 18/1.3 margin 8 0 6, summary margin 0 0 10,
+source-link `rgb(85,90,80)` 11px.
+
+## The wire feed URL is the design's OWN API, not the brand's subdomain (2026-12-26)
+
+A "feed renders 0 cards / no images" symptom can be the wrong FEED URL. The NUGL
+design's home band reads `https://nugl.com/api/v1/wire` (109 items, five balanced
+topics), NOT `https://nugl.ai/api/news` (which now serves only `ai`/`international`/
+`jamaica`). Point the profile at the wrong one and: the route's `topics` allowlist
+filters the aliases out → only one topic survives → `wireMixList(excludeCover)`
+consumes it all as radar → 0 cards. Verify the endpoint the source bundle fetches
+(resource timing: `performance.getEntriesByType('resource')`) before tuning the
+selection. The `/api/v1/wire` shape has no `source_url`/`url` — the article link IS
+`publisher_url`; the island's href chain must fall back to it.
+
+## The feed band model is `lib/feed-band-model.ts` — and it has a view switcher (2026-12-26)
+
+The composer is a pure, tested module now (not only the inline script):
+`selectWireItems` (interleaved/latest/radar) → `composeBands` (img/text/mixed,
+`cols=1` → ONE `flat` band) → `composeFeed` (adds the section lead band
+`leadCount`). `tests/feed-band-model.test.ts` pins it. The wire band ships a
+segmented **view switcher** (`data-wire-view-switch`, buttons `interleaved`/
+`latest`/`radar`, `aria-pressed`, `localStorage['nvoos-forge-wire-view']`) that
+calls the island's `__feedVariant(sel)` (re-selects from `__feedRaw`, re-renders,
+republishes `__feedAll`). Default from `home.wire.selection` (optional; NUGL home
+= interleaved). `FeedIsland` now decouples selection from `wireMix`:
+`selection = wireMix ? 'interleaved' : 'latest'`.
+
+## The Shopify product POPUP is the rail endpoint's data, not `/api/v1/products` (2026-12-26)
+
+The rail item opens a full quick-view dialog (`.quick-view-dialog` + `.qv`):
+stage with prev/next + garment front/back, colour/size radiogroups, add-to-cart,
+buy-now permalink. Its data (variants/colors/sizes/front/back/compare_at_price)
+is ONLY on `nugl.com/api/v1/shop/rail` — the `/api/v1/products` feed is lean
+(price_min/image). Point the `products` collection at the rail endpoint; the
+loader reads both shapes and carries `railQuickViewFields(item)` through
+(tests/wp-loader.test.ts). The buy-now link is `<store>/cart/<variant_id>:1`
+(the source's `pn()`); the add-to-cart writes `localStorage['nvoos-storefront-cart-v1']`.
+
+## Baselines are ephemeral — seed them from `sites/<name>.verify/`; and use a BUILD pixel baseline for a rebuild (2026-12-26)
+
+`verify-next` warns "no baseline" on text + pixel. Text: `analyze --no-cms --design
+--text --write …` into a COPY, lift only `text` (the merge drops `design.chrome.*`
+and `bandParity`). Pixel: do NOT ship a source seam for a rebuilt site — with a
+source seam `pixel parity` resolves to a BLOCKING gate and fails forever (React
+vs Astro is never pixel-identical). Set `verify.pixel.baseline: "build"` and
+record a build baseline (`verify --pixel --pixel-baseline`), then commit the PNGs
+to `sites/<name>.verify/` — `verify-artifacts/` is gitignored and CI's target is
+ephemeral, so the scaffold now copies `sites/<name>.verify/*.png` (pixelSeamDir,
+`--pixel-seam`) into `<target>/verify-artifacts/` (unconditional — after the
+assets copy, NOT inside `if (managed)`). `tests/pixel-seam.test.ts` pins it.
+
+## The parity contract is the one blocking browser gate — opt in per profile (2026-12-26)
+
+It runs in the deploy scorecard (browser, against the live source) and blocks
+the mirror push when `verify.gates["parity contract"] = "gate"` AND the
+scorecard prints `  ✗ parity contract` — `forge-sites.yml` greps for that line
+after the `tee` and exits the site's subshell (never the whole loop). Other
+scorecard gates stay advisory (`|| echo`). Don't make every gate blocking: a
+missing Chromium or a stale screenshot baseline must not stall a real deploy.
+
+## A same-origin `/api/...` asset is a 404 unless a generated route answers it — `forge compose` now says so (2026-12-26)
+
+`checkSameOriginApiAssets` (`assets.unknown-api-asset`, error) scans the built
+HTML's ASSET contexts (img/source/video/link-icon/meta-image/CSS url()/srcset —
+script bodies dropped, `<a href>` skipped) for root-relative `/api/...` values
+and flags any path with no answering route: a declared media endpoint
+(`profile.media.endpoints[].path`), a declared feed (`/api/feed/<name>`), a
+forge-owned runtime route (`/api/health`, `/api/revalidate`, `/api/forms/submit`,
+`/api/preview`, `/api/manage/*`, `/api/gate`), or a `nvoos-commerce/v1` proxy
+route on a managed profile (`/api/products`, `/api/auth/…`, `/api/globals/…`, …).
+It caught the deployed `/shop/` cut-out path (`/api/v1/shop/cutout`) the moment
+it ran. The products-api loader also warns at build time
+(`undeclaredApiImagePaths` in `wp-loader.ts`) when the feed hands back an
+`/api/...` `front`/`back`/colour image with no matching endpoint — the generated
+`content.config.ts` passes the declared paths as `mediaEndpoints` (absent →
+byte-identical). Fix by declaring `media.endpoints` (Proposal 229 §8.45).

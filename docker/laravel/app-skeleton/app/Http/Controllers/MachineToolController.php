@@ -31,7 +31,7 @@ use Nvoos\Core\Domain\Contract\AuthProviderInterface;
  *  2. **May this assistant use this tool?** The assistant's own `tools` list is
  *     the assignment, and it is estate-curated data.
  *  3. **May it run unattended?** Either an operator allowlisted it in
- *     `oos.machine_tools` *and* the tool declares no gated capability flag, or
+ *     `oos.deployment_machine_tools` *and* the tool declares no gated capability flag, or
  *     the call **asks a human**. A write tool does not execute; it queues an
  *     approval and the caller retries.
  *

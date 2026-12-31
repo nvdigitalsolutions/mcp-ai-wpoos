@@ -4,27 +4,27 @@ name: Skill Frontmatter
 #
 # Why: an unquoted ": " inside `description:` is invalid YAML and makes Zed
 # silently drop the skill from its catalog. Four skills were caught this way
-# on 2026-11-12 (see AGENTS.md, "Skill frontmatter validation").
+# on 2026-11-12 (see AGENTS.md, "Skill budget rules").
 #
-# The validator lives in the Service Exchange app because that app already
-# pins the `yaml` devDependency; the global (~/.agents/skills) root does not
-# exist in CI and is skipped by the script.
+# The validator lives at the repo root (scripts/validate-skill-*.mjs) since
+# 2026-12-28. The global (~/.agents/skills) root does not exist in CI and is
+# skipped by the script.
 
 on:
   push:
     branches: [ main, alpha-working ]
     paths:
       - '.agents/skills/**'
-      - 'examples/nvoos-service-exchange/scripts/validate-skill-frontmatter.mjs'
-      - 'examples/nvoos-service-exchange/scripts/validate-skill-placement.mjs'
-      - 'examples/nvoos-service-exchange/package.json'
+      - 'scripts/validate-skill-frontmatter.mjs'
+      - 'scripts/validate-skill-placement.mjs'
+      - 'package.json'
       - '.github/workflows/skill-frontmatter.yml'
   pull_request:
     paths:
       - '.agents/skills/**'
-      - 'examples/nvoos-service-exchange/scripts/validate-skill-frontmatter.mjs'
-      - 'examples/nvoos-service-exchange/scripts/validate-skill-placement.mjs'
-      - 'examples/nvoos-service-exchange/package.json'
+      - 'scripts/validate-skill-frontmatter.mjs'
+      - 'scripts/validate-skill-placement.mjs'
+      - 'package.json'
       - '.github/workflows/skill-frontmatter.yml'
 
 jobs:
@@ -41,16 +41,11 @@ jobs:
         with:
           node-version: '22'
 
-      # Install only the validator dependency (the app's full toolchain is
-      # not needed for a frontmatter check).
+      # Install only the validator dependency into scripts/node_modules (Node
+      # ESM resolves bare imports upward from the script's own directory, so
+      # this avoids a full root `npm install` for a frontmatter check).
       - name: Install validator dependency
-        working-directory: examples/nvoos-service-exchange
-        run: npm install --no-save --no-audit --no-fund yaml@^2
+        run: npm install --prefix scripts --no-save --no-package-lock --no-audit --no-fund yaml@^2
 
-      - name: Validate skill frontmatter
-        working-directory: examples/nvoos-service-exchange
+      - name: Validate skill frontmatter + placement guard
         run: npm run validate:skills
-
-      - name: Validate skill placement (no client/project identifiers in repo skills)
-        working-directory: examples/nvoos-service-exchange
-        run: node scripts/validate-skill-placement.mjs

@@ -16,8 +16,7 @@
     "test:server": "node --test \"server/**/*.test.js\"",
     "serve": "node scripts/serve.mjs",
     "start": "node scripts/serve.mjs",
-    "smoke": "node scripts/smoke.mjs",
-    "validate:skills": "node scripts/validate-skill-frontmatter.mjs && node scripts/validate-skill-placement.mjs"
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "react": "19.1.0",

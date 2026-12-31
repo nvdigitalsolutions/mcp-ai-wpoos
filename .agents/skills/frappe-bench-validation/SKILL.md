@@ -1,6 +1,11 @@
 ---
+type: Skill
 name: frappe-bench-validation
 description: "Frappe bench validation and hardening: verify modules, permission/settings matrices, secrets, cache/CSRF, backup/rotation drills, Playwright parity, MCP proxy hardening."
+license: Proprietary. See LICENSE.txt
+metadata:
+  type: Skill
+  plugin: mcp-ai-wpoos
 ---
 
 # Frappe bench validation and hardening

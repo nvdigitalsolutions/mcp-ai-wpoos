@@ -2,6 +2,8 @@
 
 Thanks for taking the time to contribute! This guide summarises the steps you need to get a local environment running, configure API access, run automated checks, and extend the tool registry.
 
+**Before you start:** the [Project Constitution](docs/project/CONSTITUTION.md) lists the non-negotiables (PHP floor, security, licence boundaries, tests before merge, convergence criteria) that apply to every change.
+
 ## Prerequisites
 
 * PHP 8.1 or newer
@@ -145,7 +147,7 @@ Whenever you add or upgrade a third-party library — Composer, npm, or a hand-v
 
 ### GitHub Labels
 
-We use a comprehensive label system to organize issues and PRs. See [LABEL_STRATEGY.md](docs/LABEL_STRATEGY.md) for the complete taxonomy.
+We use a comprehensive label system to organize issues and PRs. See [LABEL_STRATEGY.md](docs/project/LABEL_STRATEGY.md) for the complete taxonomy.
 
 **Key label categories:**
 - **Type:** `type:bug`, `type:feature`, `type:enhancement`, `type:documentation`
@@ -163,7 +165,7 @@ All issues are assigned to milestones for release planning:
 - **vX.0.0** - Major releases (breaking changes)
 - **Backlog** - Approved but not scheduled
 
-See [MILESTONE_STRATEGY.md](docs/MILESTONE_STRATEGY.md) for details.
+See [MILESTONE_STRATEGY.md](docs/project/MILESTONE_STRATEGY.md) for details.
 
 ### Roadmap
 
@@ -171,7 +173,7 @@ Check [ROADMAP.md](docs/ROADMAP.md) for planned features and release dates. Vote
 
 ### Release Process
 
-Maintainers follow [RELEASE_PROCESS.md](docs/RELEASE_PROCESS.md) for all releases.
+Maintainers follow [RELEASE_PROCESS.md](docs/project/releases/RELEASE_PROCESS.md) for all releases.
 
 ---
 

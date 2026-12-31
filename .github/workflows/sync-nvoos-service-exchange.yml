@@ -79,7 +79,8 @@ jobs:
           # The smoke script is dev-only (it writes data-smoke/ and expects
           # the repo layout); tests are not part of the runtime.
           rm -f /tmp/nvoos-service-exchange/scripts/smoke.mjs \
-            /tmp/nvoos-service-exchange/scripts/validate-skill-frontmatter.mjs
+            /tmp/nvoos-service-exchange/scripts/validate-skill-frontmatter.mjs \
+            /tmp/nvoos-service-exchange/scripts/validate-skill-placement.mjs
           find /tmp/nvoos-service-exchange -name '*.test.js' -delete
           cd /tmp/nvoos-service-exchange
           # Zero-dependency runtime: strip deps and no-op the monorepo-only

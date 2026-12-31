@@ -720,6 +720,20 @@ describe( 'designToTokens', () => {
 		expect( tokens[ 'scale-h1' ] ).toBe( '40px' );
 		expect( tokens[ 'space-5' ] ).toBe( '48px' );
 	} );
+
+	it( 'derives accent-hover (accent darkened 8% L) when the source states none', () => {
+		const tokens = designToTokens( design );
+		// #6ec1e4 (hsl 198 66 66) darkened 8% L -> #4cb2de
+		expect( tokens[ 'accent-hover' ] ).toBe( '#4cb2de' );
+	} );
+
+	it( 'keeps a source-stated accent-hover instead of deriving one', () => {
+		const stated: ForgeDesign = {
+			...design,
+			palette: { ...design.palette, roles: { ...design.palette.roles, 'accent-hover': '#5aa9c9' } },
+		};
+		expect( designToTokens( stated )[ 'accent-hover' ] ).toBe( '#5aa9c9' );
+	} );
 } );
 
 describe( 'suggestContrastFixes', () => {

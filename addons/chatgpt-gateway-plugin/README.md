@@ -1,5 +1,7 @@
 # ChatGPT Plugin — NV oOS Gateway
 
+<p align="center"><img src="assets/logo.png" alt="NV oOS ChatGPT Gateway Plugin" width="140"></p>
+
 A **ChatGPT / Codex plugin** that connects OpenAI's agent surfaces (ChatGPT,
 Codex CLI, ChatGPT desktop, and the Agents API) to the **NV oOS MCP Gateway**
 — the public, fleet-scoped MCP endpoint for the NV oOS (Open Operator
@@ -22,6 +24,12 @@ never private client sites.
 > Bridge" bridge, distributed per installation) and `addons/mcp-gateway/`
 > (the gateway server itself). See
 > `docs/project/proposals/101-nvoos-gateway-chatgpt-plugin-implementation-plan.md`.
+
+## Directory listing
+
+Listed in the ChatGPT Plugins directory as **NV oOS Gateway** (publisher: NV Digital Solutions) — search "NV oOS" under **Plugins** in ChatGPT.
+
+![NV oOS Gateway in the ChatGPT Plugins directory](assets/listing-chatgpt-plugins.png)
 
 ## Repo sync & distribution
 

@@ -369,6 +369,42 @@ export function lightnessOf( hex: string ): number {
 	return Math.round( ( 0.2126 * r + 0.7152 * g + 0.0722 * b ) * 100 );
 }
 
+/** HSL (h 0–360, s 0–100, l 0–100) of a hex colour. */
+function hslOf( hex: string ): [ number, number, number ] {
+	const [ r, g, b ] = hexToRgb( hex ).map( ( channel ) => channel / 255 );
+	const max = Math.max( r, g, b );
+	const min = Math.min( r, g, b );
+	const l = ( max + min ) / 2;
+	if ( max === min ) {
+		return [ 0, 0, l * 100 ];
+	}
+	const d = max - min;
+	const s = l > 0.5 ? d / ( 2 - max - min ) : d / ( max + min );
+	let h: number;
+	if ( max === r ) {
+		h = ( g - b ) / d + ( g < b ? 6 : 0 );
+	} else if ( max === g ) {
+		h = ( b - r ) / d + 2;
+	} else {
+		h = ( r - g ) / d + 4;
+	}
+	return [ h * 60, s * 100, l * 100 ];
+}
+
+/**
+ * Darken a colour by deltaL points of HSL lightness — the Proposal 172 §5
+ * Phase 1 accent-hover derivation. Returns a lowercase hex, or undefined
+ * when the value is not a parseable colour.
+ */
+function darkenHex( value: string, deltaL: number ): string | undefined {
+	const hex = normalizeColor( value );
+	if ( ! hex ) {
+		return undefined;
+	}
+	const [ h, s, l ] = hslOf( hex );
+	return hslToHex( h, s, Math.max( 0, l - deltaL ) ).toLowerCase();
+}
+
 /** ΔE on hex colors via CIE76 RGB distance, normalized 0–1 (identical → 0). */
 export function colorDistance( a: string, b: string ): number {
 	const [ r1, g1, b1 ] = hexToRgb( a );
@@ -4807,10 +4843,19 @@ export function designToTokens( design: ForgeDesign ): Record<string, string> {
 		// own. Leaving it unset hands focus styling to the UA default, which on a
 		// dark brand surface can be invisible (WCAG 2.4.11 / 1.4.11).
 		tokens[ 'focus-ring' ] = roles[ 'focus-ring' ] ?? roles.accent;
+		if ( ! roles[ 'accent-hover' ] ) {
+			// Proposal 172 §5 Phase 1 (the remaining derivation): a hover tint of the
+			// accent, 8% L in HSL — visible but quiet. The composition token contract
+			// counts an absent accent-hover as a missing optional role, and the DTCG
+			// semantic layer is the machine-readable design contract importers bind.
+			const hover = darkenHex( roles.accent, 8 );
+			if ( hover ) {
+				tokens[ 'accent-hover' ] = hover;
+			}
+		}
 	}
 	if ( roles[ 'accent-hover' ] ) {
-		// A source that states a hover tint keeps it; otherwise the template's
-		// `filter: brightness()` treatment stands.
+		// A source that states a hover tint keeps it (and profile.tokens still wins).
 		tokens[ 'accent-hover' ] = roles[ 'accent-hover' ];
 	}
 	if ( roles.text ) {

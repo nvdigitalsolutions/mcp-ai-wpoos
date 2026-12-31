@@ -1,6 +1,11 @@
 ---
+type: Skill
 name: nvoos-forge-deploy
 description: Deploy forged Astro sites on Cloudways Velocity — mirror-branch contract (site/<name>, artifact at repo root, force-pushed), static vs managed tiers and deploy.json, app settings (output dir, build command, Entry server.js), pull-after-mirror-push, and WAF/shell-safe build traps. Use when a forge deploy fails, a site serves a stale artifact, or you are wiring a Velocity app to a mirror branch.
+license: Proprietary. See LICENSE.txt
+metadata:
+  type: Skill
+  plugin: mcp-ai-wpoos
 ---
 
 # NV oOS Forge — deploy operations (Cloudways Velocity)

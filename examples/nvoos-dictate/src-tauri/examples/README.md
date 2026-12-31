@@ -36,6 +36,8 @@ None. Each file is a standalone `fn main()` binary.
 | `embed_probe.rs` | `memory` | the pinned granite embedder loads and produces sane vectors |
 | `gesture_probe.rs` | `gestures` | a 21-keypoint ONNX hand model runs on one image |
 | `capture_probe.rs` | — | camera capture residency over a short run |
+| `capture_session.rs` | `capture` | headless Capture Studio session recorder |
+| `builder_profile.rs` | `builder` | one-shot local agent-session profile (read-only) |
 | `keychain_probe.rs` | — | the credential store persists (set → read → delete) |
 | `mic_probe.rs` | — | the default input device delivers buffers for 3 s |
 | `nvoos_polish_probe.rs` | — | the real Stage-2 polish path against the configured site + keychain credential |
@@ -66,4 +68,6 @@ cargo run --example document_probe --features document -- fixture.pdf
 
 - [`../README.md`](../README.md) — crate runtime, features, gates.
 - [`../tests/README.md`](../tests/README.md) — automated suites.
-- [`.agents/skills/mcp-ai-wpoos-dictation-app/SKILL.md`](../../../../.agents/skills/mcp-ai-wpoos-dictation-app/SKILL.md)
+- [`../../AGENTS.md`](../../AGENTS.md) — agent workspace rules.
+- [`../../.context/README.md`](../../.context/README.md) — context library.
+- [`../../.agents/skills/nvoos-cognition-app/SKILL.md`](../../.agents/skills/nvoos-cognition-app/SKILL.md)

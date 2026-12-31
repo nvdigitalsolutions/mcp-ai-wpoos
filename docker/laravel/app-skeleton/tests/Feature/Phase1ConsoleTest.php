@@ -163,7 +163,7 @@ class Phase1ConsoleTest extends TestCase
      * session token. It is gone, so the header must now be inert: Laravel only
      * reads `_token`, `X-CSRF-TOKEN` and `X-XSRF-TOKEN`.
      *
-     * `VerifyCsrfToken::runningUnitTests()` short-circuits validation whenever
+     * `PreventRequestForgery::runningUnitTests()` short-circuits validation whenever
      * the app reports the `testing` environment, so this test flips the env for
      * the duration of the request to exercise the real production path.
      */

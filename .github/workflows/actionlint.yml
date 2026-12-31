@@ -56,17 +56,22 @@ jobs:
 
       - name: Lint changed workflows
         env:
-          GH_TOKEN: ${{ github.token }}
           SHELLCHECK_OPTS: -S warning
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
-          # The PR-files API avoids a merge-base diff: the repo's pack is far
-          # too large for a full fetch, and a two-dot diff against a depth-1
-          # base would lint base-only changes too.
-          changed="$(gh api --paginate \
-            "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" \
-            --jq '.[] | select(.status != "removed") | .filename')" \
-            || { echo "::error title=Actionlint::could not list the pull request's files"; exit 1; }
+          # Enumerate the pull request's changed files from git rather than the
+          # PR-files API: that endpoint answers HTTP 422 "Sorry, this diff is
+          # taking too long to generate." on large sync PRs, failing the job
+          # before actionlint runs. A pull_request checkout is the PR merge
+          # commit, so a two-dot diff against the base SHA is exactly the PR
+          # delta and needs no merge base; the depth-1 clone only lacks the
+          # base tree, which a depth-1 fetch of the base SHA supplies.
+          if ! git fetch --no-tags --depth=1 origin "$BASE_SHA"; then
+            echo "::error title=Actionlint::could not fetch the pull request base ($BASE_SHA)"
+            exit 1
+          fi
+          changed="$(git diff --name-only --no-renames --diff-filter=ACMR "$BASE_SHA" HEAD)"
 
           mapfile -t files < <(printf '%s\n' "$changed" | grep -E '^\.github/workflows/.*\.ya?ml$' || true)
           if [ "${#files[@]}" -eq 0 ]; then

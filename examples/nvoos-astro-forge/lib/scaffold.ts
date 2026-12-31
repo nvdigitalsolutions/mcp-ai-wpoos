@@ -47,6 +47,7 @@ import { resolveManageBundle, type ManageBundle } from './manage-bundle.ts';
 import { normalizeSiteMcp, siteMcpEnvNotes } from './site-mcp-config.ts';
 import { normalizeForgeFeeds } from './feeds.ts';
 import { renderFeedRouteTs, renderFeedPageRoute } from './feeds-runtime.ts';
+import { mediaEndpointRouteFile, normalizeForgeMediaEndpoints, renderMediaEndpointTs } from './media-endpoints.ts';
 import { canonicalFontFamily } from '../templates/blog/src/lib/fonts.ts';
 import { providerFonts } from '../templates/blog/src/lib/font-providers.ts';
 import { renderSiteMcpBuildIntegration, renderSiteMcpBuildLib, renderSiteMcpBuildScript } from './site-mcp-runtime.ts';
@@ -258,6 +259,15 @@ export interface ScaffoldOptions {
 	 * degrades to an empty rail. Absent + no file = the rail’s empty state.
 	 */
 	productsSnapshotDir?: string;
+	/**
+	 * A committed PIXEL-SEAM directory (Proposal 230 §9.6, §8.44 follow-up) —
+	 * `source-<viewport>[-<mode>].png` parity references copied into
+	 * `<target>/verify-artifacts/`. The target's verify-artifacts/ is gitignored
+	 * and CI rebuilds into an ephemeral target, so the source seam must live in
+	 * the repository beside the profile (`sites/<name>.verify/`) or the pixel
+	 * parity gate has nothing to diff against and skips.
+	 */
+	pixelSeamDir?: string;
 	/** Built-in template name ('blog') or a path to a template directory. */
 	template?: string;
 	/**
@@ -892,7 +902,7 @@ function collectionRestBase( collection: WpCollection ): string {
  * rewrites `src/lib/managed.generated.ts` late in the sequence, and a
  * manifest hashed before that reports a phantom drift on every managed site.
  */
-async function writeGeneratedManifest( targetDir: string, feedNames: string[] = [] ): Promise< void > {
+async function writeGeneratedManifest( targetDir: string, feedNames: string[] = [], mediaEndpointFiles: string[] = [] ): Promise< void > {
 	const generatedFiles = [
 		'src/styles/global.css',
 		'src/lib/design.generated.ts',
@@ -922,6 +932,8 @@ async function writeGeneratedManifest( targetDir: string, feedNames: string[] = 
 		'gate.generated.json',
 		// Proposal 223 — one generated route per live feed (only when declared).
 		...( feedNames.length > 0 ? feedNames.map( ( name ) => `src/pages/api/feed/${ name }.ts` ) : [] ),
+		// Proposal 229 §8.45 — one generated route per declared media endpoint.
+		...( mediaEndpointFiles.length > 0 ? mediaEndpointFiles : [] ),
 	];
 	const files: Record<string, string> = {};
 	for ( const file of generatedFiles ) {
@@ -1051,6 +1063,18 @@ export function renderContentConfig(profile: SiteProfile): string {
 	block.push(`\t\t? { type: 'basic', username: import.meta.env.WP_WC_CONSUMER_KEY, password: import.meta.env.WP_WC_CONSUMER_SECRET }`);
 	block.push(`\t\t: undefined;`);
 	block.push('');
+	// Declared same-origin media endpoints (Proposal 229 §8.45) reach the loader
+	// as `mediaEndpoints`, so a products feed that hands back an `/api/...` image
+	// path with no matching endpoint warns at build time (the forged site has no
+	// BFF there — every such image 404s). Absent = byte-identical.
+	const mediaEndpoints = (
+		profile.media as unknown as { endpoints?: ReadonlyArray< { path?: string } > } | undefined
+	)?.endpoints ?? [];
+	const mediaEndpointPaths = mediaEndpoints
+		.map( ( endpoint ) => String( endpoint?.path ?? '' ).trim() )
+		.filter( ( path ) => path !== '' );
+	const mediaEndpointsOption =
+		mediaEndpointPaths.length > 0 ? `, mediaEndpoints: ${ JSON.stringify( mediaEndpointPaths ) }` : '';
 	block.push(`const site: SiteProfile = { url: siteUrl, name: siteName, collections: []${ profile.a11y ? `, a11y: ${ JSON.stringify( profile.a11y ) }` : '' } };`);
 	block.push('');
 	for (const collection of profile.collections) {
@@ -1114,7 +1138,7 @@ export function renderContentConfig(profile: SiteProfile): string {
 		// host that knows nothing about the source still gets a cap that fits it
 		// (eca.directory needs >26s; the fleet runner aborted at 15s).
 		block.push(
-			`\t${collection.slug}: defineCollection({ loader: createWpLoader({ site, collection: ${collection.slug}Collection, auth: ${authVar}${localOption}${localOnlyOption}, userAgent: import.meta.env.WP_USER_AGENT, timeoutMs: ${timeoutExpr} }) }),`
+			`\t${collection.slug}: defineCollection({ loader: createWpLoader({ site, collection: ${collection.slug}Collection, auth: ${authVar}${localOption}${localOnlyOption}${mediaEndpointsOption}, userAgent: import.meta.env.WP_USER_AGENT, timeoutMs: ${timeoutExpr} }) }),`
 		);
 	}
 	block.push(`};`);
@@ -1610,12 +1634,31 @@ export function renderDesignGenerated( profile: SiteProfile, tokens: Record<stri
  */
 export function renderTokensDtcg( profile: SiteProfile, tokens: Record<string, string> ): string {
 	const design = profile.design;
-	const hexOnly = ( value: string | undefined ): string | undefined =>
-		value && /^#[0-9a-f]{3,8}$/i.test( value ) ? value.toLowerCase() : undefined;
+	// A token may ALIAS another: `--forge-cta` defaults to `var(--forge-accent)`
+	// (the CTA follows the accent when the source states no distinct button
+	// fill). DTCG has no var(), so resolve a --forge-* alias against the merged
+	// map (bounded hops) before the hex test — without it the semantic layer
+	// silently dropped `cta` / `cta-ink` on every site that did not state a CTA
+	// colour, and the composition token contract warned about them.
+	const hexOf = ( value: string | undefined, depth = 0 ): string | undefined => {
+		if ( ! value || depth > 4 ) {
+			return undefined;
+		}
+		const trimmed = value.trim();
+		if ( /^#[0-9a-f]{3,8}$/i.test( trimmed ) ) {
+			return trimmed.toLowerCase();
+		}
+		const alias = /^var\(\s*--forge-([a-z0-9-]+)\s*\)$/i.exec( trimmed );
+		if ( ! alias ) {
+			return undefined;
+		}
+		const target = tokens[ alias[ 1 ] ];
+		return target === value ? undefined : hexOf( target, depth + 1 );
+	};
 	const colorGroup = ( names: string[] ): Record<string, unknown> => {
 		const group: Record<string, unknown> = {};
 		for ( const name of names ) {
-			const value = hexOnly( tokens[ name ] );
+			const value = hexOf( tokens[ name ] );
 			if ( value ) {
 				group[ name ] = { $value: value };
 			}
@@ -5361,6 +5404,13 @@ async function scaffoldProject(
 	const feeds = normalizeForgeFeeds( profile, managed, {
 		allowLoopback: process.env.NVOOS_FORGE_ALLOW_LOOPBACK === '1',
 	} );
+	// Proposal 229 §8.45 — same-origin media endpoints (the design's own image
+	// transform paths, e.g. /api/v1/shop/cutout). Validated before any write for
+	// the same reason as feeds: an unchecked path/upstream would become an open
+	// image proxy, and a static tier has no process to answer one.
+	const mediaEndpoints = normalizeForgeMediaEndpoints( profile, managed, {
+		allowLoopback: process.env.NVOOS_FORGE_ALLOW_LOOPBACK === '1',
+	} );
 	const commerceSupport = profile.commerce?.supportUrl;
 	if ( commerceSupport !== undefined && ( ! commerceSupport.startsWith( '/' ) || commerceSupport.startsWith( '//' ) ) ) {
 		throw new Error( 'commerce.supportUrl must be a site-relative path starting with "/" (e.g. /contact/).' );
@@ -5402,7 +5452,7 @@ async function scaffoldProject(
 		}
 		const layout = raw.layout.trim();
 		const feedNames = new Set( feeds.map( ( feed ) => feed.name ) );
-		const band = ( name: 'cover' | 'wire' ): { source: 'feed'; name: string } | undefined => {
+		const band = ( name: 'cover' | 'wire' ): { source: 'feed'; name: string; selection?: 'interleaved' | 'latest' | 'radar' } | undefined => {
 			const entry = raw[ name ];
 			if ( ! entry ) {
 				return undefined;
@@ -5414,7 +5464,10 @@ async function scaffoldProject(
 			if ( ! feedNames.has( feedName ) ) {
 				throw new Error( `home.${ name }: "${ feedName }" is not a declared feed (add it to feeds[] or fix the name).` );
 			}
-			return { source: 'feed', name: feedName };
+			// Proposal 229 §8.43 — the band's selection VARIANT (optional).
+			const sel = entry.selection;
+			const selection = sel === 'interleaved' || sel === 'latest' || sel === 'radar' ? sel : undefined;
+			return { source: 'feed' as const, name: feedName, ...( selection ? { selection } : {} ) };
 		};
 		const cover = band( 'cover' );
 		const wire = band( 'wire' );
@@ -5510,6 +5563,23 @@ async function scaffoldProject(
 		const to = path.join( targetDir, 'public', asset.to );
 		await mkdir( path.dirname( to ), { recursive: true } );
 		await cp( from, to );
+	}
+
+	// Proposal 230 §9.6 — the committed PIXEL SEAM (`source-<viewport>.png`) becomes
+	// verify-artifacts/ so `verify --pixel` has a parity reference in a fresh
+	// target (CI rebuilds an ephemeral target; verify-artifacts/ is gitignored).
+	if ( options.pixelSeamDir ) {
+		const seamRoot = path.resolve( options.pixelSeamDir );
+		if ( existsSync( seamRoot ) ) {
+			const artifactsDir = path.join( targetDir, 'verify-artifacts' );
+			await mkdir( artifactsDir, { recursive: true } );
+			for ( const file of await readdir( seamRoot ) ) {
+				if ( ! /^(?:source|baseline)-.+\.png$/.test( file ) ) {
+					continue;
+				}
+				await cp( path.join( seamRoot, file ), path.join( artifactsDir, file ) );
+			}
+		}
 	}
 
 	// 2. Vendor the forge libs so the customer repo builds standalone.
@@ -6189,6 +6259,14 @@ async function scaffoldProject(
 				}
 			}
 		}
+		// Proposal 229 §8.45 — one runtime route per declared media endpoint. The
+		// design's own BFF path (e.g. /api/v1/shop/cutout) would otherwise fall
+		// through the /api/* commerce proxy to the CMS and answer rest_no_route.
+		for ( const endpoint of mediaEndpoints ) {
+			const routeFile = path.join( targetDir, ...mediaEndpointRouteFile( endpoint ).split( '/' ) );
+			await mkdir( path.dirname( routeFile ), { recursive: true } );
+			await writeFile( routeFile, renderMediaEndpointTs( endpoint ), 'utf8' );
+		}
 		// Proposal 223 — the committed snapshot (a `<feed>.json` per snapshot feed)
 		// becomes the route's zero-state at `src/content/<name>.snapshot.json`.
 		// The build never fetches the upstream; the operator commits the copy.
@@ -6333,7 +6411,11 @@ async function scaffoldProject(
 	//     scripts/check-generated.mjs re-hashes on `npm run check` and fails on
 	//     hand-edits or stale scaffolds.
 	try {
-		await writeGeneratedManifest(targetDir, feeds.map( ( feed ) => feed.name ));
+		await writeGeneratedManifest(
+			targetDir,
+			feeds.map( ( feed ) => feed.name ),
+			mediaEndpoints.map( ( endpoint ) => mediaEndpointRouteFile( endpoint ) )
+		);
 	} catch {
 		// No design module in the template — nothing to manifest.
 	}
@@ -6456,6 +6538,18 @@ async function scaffoldProject(
 									feedHosts: Array.from(
 										new Set( feeds.flatMap( ( feed ) => feed.imageHosts ?? [] ) )
 									),
+							  }
+							: {} ),
+						// Proposal 229 §8.45 — the declared same-origin media endpoints
+						// (path + source hosts only; the upstream URL stays out of the
+						// public manifest, the generated route holds it).
+						...( mediaEndpoints.length > 0
+							? {
+									endpoints: mediaEndpoints.map( ( endpoint ) => ( {
+										path: endpoint.path,
+										hosts: endpoint.hosts,
+										ttl: endpoint.ttl,
+									} ) ),
 							  }
 							: {} ),
 					},

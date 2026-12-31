@@ -227,7 +227,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(static fn (): ?string => null);
 
         // The console sends the raw session token in `X-CSRF-TOKEN`, which
-        // ValidateCsrfToken checks directly. The Phase 0–4 `X-WP-Nonce`
+        // PreventRequestForgery checks directly. The Phase 0–4 `X-WP-Nonce`
         // translation shim (AcceptWpNonce) is gone.
         $middleware->alias([
             'spike.local' => EnsureSpikeEnvironment::class,

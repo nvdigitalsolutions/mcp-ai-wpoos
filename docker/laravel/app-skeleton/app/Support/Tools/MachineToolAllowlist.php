@@ -9,7 +9,7 @@ use Nvoos\Core\Application\Tool\ToolRegistry;
 /**
  * The operator's machine-executable tool allowlist (159 slice 4, 149 §127).
  *
- * Two sources, unioned: the deployment's `oos.machine_tools` config (written by
+ * Two sources, unioned: the deployment's `oos.deployment_machine_tools` config (written by
  * someone with shell access) and the operator-scope `machine_tools` setting
  * (written on `/ops`). The setting can add a tool; it cannot remove one the
  * config names — a panel may widen the list but not narrow what a deploy
@@ -44,7 +44,7 @@ final class MachineToolAllowlist
 
         $slugs = array();
 
-        foreach (array_merge((array) config('oos.machine_tools', array()), (array) $stored) as $candidate) {
+        foreach (array_merge((array) config('oos.deployment_machine_tools', array()), (array) $stored) as $candidate) {
             if (! is_string($candidate)) {
                 continue;
             }

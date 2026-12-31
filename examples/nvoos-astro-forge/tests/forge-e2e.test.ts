@@ -1700,7 +1700,10 @@ describe( 'forge e2e — tracking capture (Proposal 130)', () => {
 			const feedOrigin = `http://127.0.0.1:${feedPort}`;
 			feedFixture = spawn(process.execPath, [FIXTURE_SERVER, '--port', String(feedPort), '--quiet'], {
 				stdio: 'pipe',
-				env: { ...process.env, WP_FIXTURE_FEED: 'on' },
+				// The media-endpoint fixture (Proposal 229 §8.45) rides on the same
+				// hermetic server: the transform answers a 1x1 PNG for an allowlisted
+				// src, so the emitted `/api/v1/cutout` route answers end to end.
+				env: { ...process.env, WP_FIXTURE_FEED: 'on', WP_FIXTURE_MEDIA_ENDPOINT: 'on' },
 			});
 			await waitForHealth(`${feedOrigin}/health`);
 			process.env.NVOOS_FORGE_ALLOW_LOOPBACK = '1';
@@ -1729,6 +1732,19 @@ describe( 'forge e2e — tracking capture (Proposal 130)', () => {
 							imageHosts: ['cdn.example.com'],
 						},
 					],
+					// Proposal 229 §8.45 — a same-origin media endpoint (the design's
+					// image-transform BFF path, e.g. /api/v1/shop/cutout). Loopback is
+					// admitted by the CLI-only env set above; the route's source hosts
+					// are the loopback fixture's.
+					media: {
+						endpoints: [
+							{
+								path: '/api/v1/cutout',
+								upstream: `${feedOrigin}/cutout`,
+								hosts: ['127.0.0.1'],
+							},
+						],
+					},
 				} as SiteProfile,
 				targetDir: feedDir,
 				template: 'blog',
@@ -1739,6 +1755,8 @@ describe( 'forge e2e — tracking capture (Proposal 130)', () => {
 			await expect(stat(path.join(feedDir, 'src', 'pages', 'api', 'feed', 'wire.ts'))).resolves.toBeTruthy();
 			// Proposal 229 §8.22 — the front-pages feed route is emitted too.
 			await expect(stat(path.join(feedDir, 'src', 'pages', 'api', 'feed', 'frontpages.ts'))).resolves.toBeTruthy();
+			// Proposal 229 §8.45 — the media endpoint route is emitted at its path.
+			await expect(stat(path.join(feedDir, 'src', 'pages', 'api', 'v1', 'cutout.ts'))).resolves.toBeTruthy();
 
 			const install = run(feedDir, 'npm', ['install', '--no-audit', '--no-fund']);
 			expect(install.status, `npm install failed:\n${install.stderr}`).toBe(0);
@@ -1792,6 +1810,21 @@ describe( 'forge e2e — tracking capture (Proposal 130)', () => {
 			expect(typeof (fpBody.meta as { country_count?: unknown }).country_count).toBe('number');
 			expect(fpBody.items[0]).toHaveProperty('publication');
 			expect(fpBody.items[0]).toHaveProperty('detail_url');
+
+			// Proposal 229 §8.45 — the media endpoint answers the transform: a 1x1
+			// PNG, the long cache, and the transform marker. It is NOT the WP
+			// `rest_no_route` 404 the /api/* commerce proxy answers for an unknown
+			// path (the 2026-12-26 /shop/ report).
+			const photo = `${feedOrigin}/wp-content/uploads/photo.png`;
+			const cutout = await fetch(`http://127.0.0.1:${port}/api/v1/cutout?src=${encodeURIComponent(photo)}`);
+			expect(cutout.status).toBe(200);
+			expect(cutout.headers.get('content-type')).toBe('image/png');
+			expect(cutout.headers.get('x-media-endpoint')).toBe('transform');
+			expect(cutout.headers.get('cache-control') ?? '').toContain('max-age=604800');
+			expect((await cutout.arrayBuffer()).byteLength).toBeGreaterThan(0);
+			// An off-allowlist source is refused (the route is never an open proxy).
+			const refused = await fetch(`http://127.0.0.1:${port}/api/v1/cutout?src=${encodeURIComponent('https://evil.example.com/x.png')}`);
+			expect(refused.status).toBe(400);
 
 			// The upstream origin must not leak into any built HTML page.
 			const html = await readFile(path.join(feedDir, 'dist', 'client', 'index.html'), 'utf8').catch(() => '');
@@ -2026,6 +2059,12 @@ describe( 'forge e2e — designed home (Proposal 226 §1.2)', () => {
 			expect( homeHtml ).toContain( 'cover cover-wire' );
 			expect( homeHtml ).toContain( 'id="wire"' );
 			expect( homeHtml ).toContain( 'The world, in motion.' );
+			// Proposal 229 §8.43 — the wire band ships a view switcher (the selection variant).
+			expect( homeHtml ).toContain( 'data-wire-view-switch' );
+			// Proposal 229 §8.44 — the shop rail's product quick-view popup markup.
+			expect( homeHtml ).toContain( 'quick-view-dialog' );
+			expect( homeHtml ).toContain( 'data-quick-view-add' );
+			expect( homeHtml ).toContain( 'data-wire-view="latest"' );
 			expect( homeHtml ).toContain( 'From the NUGL Archive' );
 			// The archive band links posts at the flat URL, never the default shape.
 			expect( homeHtml ).toContain( '/fjord-merino-sweater/' );

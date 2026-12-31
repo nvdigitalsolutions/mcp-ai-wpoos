@@ -187,7 +187,7 @@
     },
     {
       "slug": "products",
-      "restBase": "https://nugl.com/api/v1/products",
+      "restBase": "https://nugl.com/api/v1/shop/rail",
       "source": "products-api",
       "kind": "product",
       "fields": [],
@@ -199,18 +199,17 @@
   "feeds": [
     {
       "name": "wire",
-      "url": "https://nugl.ai/api/news",
+      "url": "https://nugl.com/api/v1/wire",
       "ttl": 300,
       "maxItems": 120,
       "shape": "envelope",
       "fields": [
         "id",
-        "content",
+        "source_type",
         "title",
         "category",
         "publisher_name",
         "publisher_url",
-        "source_url",
         "image_url",
         "published_at"
       ],
@@ -222,12 +221,10 @@
         "psychedelics"
       ],
       "imageHosts": [
+        "s3-images.ctmedia.io",
+        "cdn.decrypt.co",
         "images.mktw.net",
-        "cdn.cointelegraph.com",
-        "images.coindesk.com",
-        "ichef.bbci.co.uk",
-        "www.jamaicaobserver.com",
-        "s3-images.ctmedia.io"
+        "www.psymposia.com"
       ]
     },
     {
@@ -660,9 +657,35 @@
       ]
     }
   },
+  "verify": {
+    "pixel": {
+      "baseline": "build"
+    },
+    "gates": {
+      "parity contract": "gate"
+    }
+  },
+  "text": {
+    "capturedAt": "2026-12-26T10:08:32.177Z",
+    "url": "https://nugl.com",
+    "page": "nugl cannabis. culture. what's next. the editbusinessculturewellnessgrowrecipesthe shopnews wire nugl - cannabis. culture. what's next. on the wire · ai & tech tencent claims hy4.1 flash nearly matches deepseek on office work for far less the decoder · 2026-12-26 read at the decoder the world, in motion. claude opus 5.6 takes rule-following too far and silently deletes research data the decoder mistral 5 nano jumps 11 points in coding agent test after vibe update the decoder 10 defining moments for artificial intelligence in 2026 linkedin pope leo warns about artificial intelligence in christmas message 11alive researchers test ai agents on cloning popular open-source software without source code the decoder ai, divine revelation and the future of humanity: can artificial intelligence and spiritual consciousness coexist? newswav from the nugl archive. wellness · nugl original veterans back medical cannabis. the va still says no. a closer look at the gap between veterans' support for medical cannabis and the federal system they rely on. nugl · 2026-11-11 business · nugl original the new hemp definition, explained. thca, delta-8 and total thc: the policy details that businesses need to understand. nugl · 2026-09-04 business · press release tyson 2.0 lands in jamaica. mike tyson's cannabis brand joins forces with kaya herb house in jamaica. nugl · 2024-11-22 wellness · nugl original veterans back medical cannabis. the va still says no. a closer look at the gap between veterans' support for medical cannabis and the federal system they rely on. nugl · 2026-11-11 business · nugl original the new hemp definition, explained. thca, delta-8 and total thc: the policy details that businesses need to understand. nugl · 2026-09-04 wellness · nugl original the next frontier of cannabis. how bioengineering is changing our understanding of a remarkably complex plant. nugl · 2023-06-20 wellness · nugl original cbd vs. thc: what's the difference? two familiar cannabinoids. different effects, uses and questions to explore. nugl · 2023-08-31 business · press release tyson 2.0 lands in jamaica. mike tyson's cannabis brand joins forces with kaya herb house in jamaica. nugl · 2024-11-22 culture · nugl original from seed to flower: the stages of growth. understanding the journey from a seedling to a mature plant. nugl · 2023-06-11 © 2026 nugl, all rights reserved. no copying or scraping of nugl content, code or data without written permission.all storiesadvertiseterms of serviceprivacy policycookie policyfor educational and informational purposes only. must be 18+ (21+ in certain jurisdictions).",
+    "sections": [
+      {
+        "id": "81c7c3f",
+        "text": "the world, in motion. claude opus 5.6 takes rule-following too far and silently deletes research data the decoder mistral 5 nano jumps 11 points in coding agent test after vibe update the decoder 10 defining moments for artificial intelligence in 2026 linkedin pope leo warns about artificial intelligence in christmas message 11alive researchers test ai agents on cloning popular open-source software without source code the decoder ai, divine revelation and the future of humanity: can artificial intelligence and spiritual consciousness coexist? newswav"
+      }
+    ],
+    "skipped": [
+      "4c60c7c",
+      "4d64103"
+    ]
+  },
   "tokens": {
     "muted": "#4b5146",
     "line-strong": "#6c7168",
+    "accent-hover": "#b6ff0d",
+    "cta": "#c2ff36",
+    "cta-ink": "#111111",
     "measure": "82.5rem",
     "scale-h1": "3.25rem",
     "scale-h2": "2.5rem",
@@ -673,6 +696,15 @@
   "media": {
     "hosts": [
       "cdn.shopify.com"
+    ],
+    "endpoints": [
+      {
+        "path": "/api/v1/shop/cutout",
+        "upstream": "https://nugl.com/api/v1/shop/cutout",
+        "hosts": [
+          "cdn.shopify.com"
+        ]
+      }
     ]
   },
   "fetch": {

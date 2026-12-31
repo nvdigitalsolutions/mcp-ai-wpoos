@@ -7,15 +7,16 @@
 
 ## PHP Compatibility Requirements
 
-NV oOS has **two PHP floors**: the WordPress plugin (base + Pro) runs on
-**PHP 8.1**, while the framework-agnostic engine packages in `lib/*` require
-**PHP 8.2** (they use `readonly` classes). On an 8.1 host the plugin loads and
+NV oOS has **two PHP floors**: the base WordPress plugin runs on
+**PHP 8.1**, while the Pro addon (`addons/pro/`, whose vendor deps need it)
+and the framework-agnostic engine packages in `lib/*` require **PHP 8.2**
+(the latter use `readonly` classes). On an 8.1 host the plugin loads and
 the OOS engine is skipped by the bridge guard (`PHP_VERSION_ID < 80200`).
 
 | Distribution | Minimum PHP | Notes |
 |-------------|-------------|-----|
 | **Base plugin** (`includes/`, `mcp-ai-wpoos.php`) | **PHP 8.1+** | WordPress.org compatible; the OOS engine is opt-in and gated at 8.2 |
-| **Pro addon** (`addons/pro/`) | **PHP 8.1+** | Uses enums, fibers, `readonly` properties, named args, intersection types |
+| **Pro addon** (`addons/pro/`) | **PHP 8.2+** | Vendor deps need 8.2 (phpspreadsheet 5.13, TCPDF 7); guarded in the Pro bootstrap |
 | **`lib/*` packages** | **PHP 8.2+** | `nvoos/core`, `nvoos/wordpress-adapter`, and the Laravel/Craft adapters |
 
 ### Practical Rules

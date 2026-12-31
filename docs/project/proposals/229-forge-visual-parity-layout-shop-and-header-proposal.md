@@ -1635,3 +1635,409 @@ known equivalents so `forge review --class-diff` reports only NEW candidates.
 
 **Verified:** `npm run typecheck`; non-e2e suite 210 files / 3160 passed;
 designed-home e2e passed (112s).
+
+
+### 8.41 Thirty-sixth increment — the home wire band topic-mix + the section card formatting (2026-12-26)
+
+The user reported the home wire band "images are not pulling in" and the section
+cards "formatting looks off" (e.g. `Marijuana Grow Guides · 28d ago`). The source's
+algorithm was read from the bundle (`main.a400f807.js`):
+
+- **`ln(e)`** — round-robin interleave by category (`Map<category, items>`; push
+  each group's n-th item per round).
+- **`on(e)`** — one item per category (the first per category).
+- **`cn(e, excludeCover)`** — when `excludeCover`, drop the `on()` items' publisher
+  URLs; `radar = ln(rest).slice(0, 13)`; `news = e.filter(not in radar ∪ on)`.
+- **The home band** (`Ca`, `excludeCover: fresh_cover.mode === "wire"`):
+  `j = cn(w, excludeCover).news` → `k = ln(j)` → `N = k.slice(0, 12)`; `Sa(N,…)`.
+  The **/news page** (`full:true`) is `w.slice(0, 12)` (the raw first 12 — all
+  AI & tech, no images, the same on the source).
+
+The built island took `all.slice(0, maxItems)` — the first 12 wire items are all
+AI & tech and image-less, hence "images not pulling in". The radar panel
+(`WirePanel.astro`) took the first 3 raw items too (all AI & tech) while the
+source shows `on()` again via the same `cn` radar (one per category: AI, Digital
+assets, Cannabis).
+
+Fix: `FeedIsland.astro` gained `interleaveByTopic` (`ln`), `firstPerTopic` (`on`),
+`wireMixList` (`cn`) + `wireMix`/`excludeCover` props; `WireBand.astro` passes
+`wireMix` + `excludeCover`; `NuglWireHome` sets `excludeCover={coverFeed?.name ===
+wireFeed?.name}`; `WirePanel.astro` uses the radar selection (exclude the
+first-per-topic publishers, interleave, first 13, then `limit`).
+
+**Section card formatting** (the source's `.section-feed .news-card` rules):
+
+| Property | Source | Built before | Fix |
+|---|---|---|---|
+| topic label | `publisher`/`label` (“I Love Growing Marijuana”) | `categories[0]` (“Marijuana Grow Guides”) | `label || publisher` for the section feed |
+| date | `Dec 1, 2026` (absolute) | `25d ago` (relative) | absolute date for the section feed |
+| meta | muted, 10px | ink, 12px | muted, 0.625rem |
+| topic colour | `#4d6b1d`, 800 | ink, 700 | `#4d6b1d`, 800 |
+| title | 18px / 1.3, margin 8 0 6 | 18px / 1.25 | margin + 1.3 |
+| card | border-TOP, padding 22/18 (18/16 is-text), min-height 153 | border-bottom, 16px | border-top + paddings + min-height |
+| summary | 14px, margin 0 0 10px | margin 0 | 0 0 10px |
+| source-link | `rgb(85,90,80)` 11px | ink 600 | gray 11px; is-text margin-top 2 |
+
+**Verified:** `npm run typecheck`; non-e2e suite 210 files / 3160 passed;
+designed-home e2e passed (111s).
+
+---
+
+## 8.42 — The wire feed URL: use the design's own API (`nugl.com/api/v1/wire`)
+
+After #9160 merged, the live home band rendered **0 cards** on the forged site.
+Root cause chain (verified against the live endpoints):
+
+1. The profile's `wire` feed pointed at `https://nugl.ai/api/news` — a *different*
+   feed. That endpoint now serves `{ai: 12, international: 29, jamaica: 9}` with
+   only `ichef.bbci.co.uk` images, none of the declared `topics`
+   (`cannabis,crypto,ai,market,psychedelics`) or `imageHosts`.
+2. The emitted `/api/feed/wire` route applies its `topics` allowlist, which
+   dropped `international`/`jamaica` → **only the 12 `ai` items survived**.
+3. `wireMixList(excludeCover=true)` then computed `firstPerTopic` = 1 pin, `rest`
+   = 11, `radar = interleave(rest).slice(0,13)` = 11, **`news` = 0** → empty band.
+
+The design's own home band reads **`https://nugl.com/api/v1/wire`** (found in the
+source bundle's resource timing + `main.*.js`: `cn(w,a).news` → `ln(j)` → `slice(0,12)`).
+That feed serves 109 items with the five balanced topics and four image hosts:
+
+```
+cats  { ai: 21, crypto: 23, cannabis: 24, market: 19, psychedelics: 22 }
+hosts { images.mktw.net 18, s3-images.ctmedia.io 10, cdn.decrypt.co 6, www.psymposia.com 5 }
+```
+
+With `excludeCover=true` the same selection now yields a topic-balanced band:
+`excludeCover=true → out=91, slice12 cats=ai,crypto,market,cannabis,psychedelics,ai,...,
+imgs=5` — images pull in again.
+
+**Shape difference:** `/api/v1/wire` has no `source_url`/`url`/`content` — the
+article link IS `publisher_url`. The island's href chain was `url || source_url ||
+'#'` → the card linked to `#`. Now `url || source_url || publisher_url || '#'`
+(island + `FeedCard.astro`), and `sourceName()` also derives from `publisher_url`.
+
+**Changes:**
+- `sites/nugl.json` `feeds[wire]`: `url → https://nugl.com/api/v1/wire`,
+  `fields → id,source_type,title,category,publisher_name,publisher_url,image_url,published_at`,
+  `imageHosts → s3-images.ctmedia.io,cdn.decrypt.co,images.mktw.net,www.psymposia.com`.
+- `FeedIsland.astro` / `FeedCard.astro`: `publisher_url` added to the link + source-name fallbacks.
+
+**Lesson:** a "feed renders empty / no images" symptom can be the wrong FEED URL,
+not the selection or the island. Verify the endpoint the design actually reads
+before tuning the selection.
+
+---
+
+## 8.43 — The feed band MODEL: full detail, variations, and a switcher
+
+The design's band composer (`Sa` / `pi` / `ln` / `on` / `cn`) lived only inside the
+Astro inline script. This increment makes it a **first-class model** with
+**variations** and a user-facing **switcher**.
+
+### The model (`lib/feed-band-model.ts`)
+
+A pure, documented mirror of the design's React composer, in 3 layers:
+
+| Layer | Function | What it does |
+|---|---|---|
+| SELECTION | `selectWireItems(list, selection, excludeCover)` | `interleaved` = `ln(cn().news)` (home), `latest` = raw newest-first (/news), `radar` = `on()` (one per topic) |
+| COMPOSITION | `composeBands(items, cols, hasImg)` | walk 6 at a time; kind `img`/`text`/`mixed`; `cols=1` → ONE `flat` band; mixed leads with an image and pairs 2 text items |
+| FULL | `composeFeed({items, cols, selection, excludeCover, leadCount, hasImg})` | select → compose, with the section lead band (`pi`) when `leadCount > 0` |
+
+Helpers: `interleaveByTopic`, `firstPerTopic`, `radarSplit`, `columnsForWidth`
+(3/2/1), `visibleCount` (12, or 4 on one column; `full` always 12),
+`WIRE_SELECTIONS`, `WIRE_VARIATION_LABELS`.
+
+`tests/feed-band-model.test.ts` — **12 tests** pin the algorithm's proof by
+numbers (interleave order, radar split, kind inference, flat at cols=1, the
+lead band, the responsive columns/counts).
+
+### Variations (the switcher)
+
+`WireBand.astro` gained a **segmented view switcher** (`data-wire-view-switch`):
+**Topic mix · Latest · One per topic**. Each button is a 2-state toggle
+(`aria-pressed`, the segmented-control pattern), the choice is persisted in
+`localStorage["nvoos-forge-wire-view"]`, and it calls the island's new
+`__feedVariant(selection)` which re-selects from the RAW list (`__feedRaw`) and
+re-renders. The default selection is the profile's `home.wire.selection`
+(`interleaved` on the NUGL home); `FeedIsland` accepts `selection` and defaults
+`wireMix ? 'interleaved' : 'latest'`.
+
+- `sites/nugl.json`: `home.wire.selection` is optional (defaults interleaved).
+- `ForgeHomeFeedBand.selection?: 'interleaved' | 'latest' | 'radar'`; the
+  scaffold keeps a valid value, ignores anything else.
+- `.view-switch` / `.view-switch__btn` CSS (hairline track, active = ink; on the
+  dark wire band it inherits the lime accent like the topic pills; full-width at
+  ≤680px).
+
+**Verified:** `npm run typecheck`; non-e2e 211 files / 3175 passed; the
+designed-home e2e asserts the built home carries `data-wire-view-switch` +
+`data-wire-view="latest"` and passes.
+
+---
+
+## 8.44 — The Shopify product POPUP (quick view)
+
+The rail item opened a thin modal (image / title / price / link). The design
+opens a full **product quick-view dialog** — the source's `dr` component (read
+from `main.*.js`: `.quick-view-dialog` + `.qv`).
+
+### The source popup (measured live + from the bundle)
+
+- `.quick-view-dialog` (1080px, `#f6f6f3`, padding 22/28) with **`.dialog-top`**
+  (h2 "Quick view" + close icon button).
+- `.qv` grid `1.25fr / 1fr`, gap 36.
+- **`.qv-stage`** (min-height 520): `.qv-nav.prev`/`.next` round nav arrows,
+  `.qv-garment.side-front|back` with the hanger `.garment` + `.garment-wire`.
+- **`.qv-info`**: `.qv-count` ("01 / 132"), `.qv-vendor` (#59712a, 10px 800),
+  title 28px 800, `.qv-price` (sale word + `<s>` was-price), `.qv-sides`
+  Front/Back tabs, `.qv-group` Colour + Size radiogroups (`.qv-chip` 20px pill,
+  `.qv-size` 44px round, disabled = unavailable variant), **`.qv-add`**
+  (Add to cart, 52px pill), **`.qv-buy`** (Buy now on shop.nugl.com), the
+  `.qv-bag-link` View bag, `.qv-foot` (title + View product page).
+
+### Data
+
+The popup needs **variants / colours / sizes / front / back / compare_at_price**
+— the forge's `products` feed (`/api/v1/products`) is lean (price_min, image,
+handle). The full data lives on the **rail endpoint** `nugl.com/api/v1/shop/rail`
+(132 items, 100 with `back`, 70 with `colors`, all with `sizes` + `variants`).
+
+- `sites/nugl.json`: `products` `restBase` → `https://nugl.com/api/v1/shop/rail`.
+- `lib/wp-loader.ts` `loadProductsApiEntries` reads BOTH shapes (`price_min` OR
+  `price`, `garment_type` OR `type`, `image` OR `front`) and carries the rail's
+  quick-view fields via the pure `railQuickViewFields(item)` (compareAtPrice,
+  front, back, colors, sizes, variants, blurb) — `tests/wp-loader.test.ts`
+  covers it.
+- `NuglWireHome` / `ShopRail` `Product` carry the fields; each `.rail-item`
+  gets `data-product-qv` (a JSON payload) + vendor/compare/front/back attrs.
+
+### The rebuilt dialog
+
+`ShopRail.astro` `<dialog class="quick-view-dialog">` mirrors the source DOM;
+the inline script paints from `data-product-qv`: prev/next (modular), front/back
+tabs, colour + size radiogroups (default = first available variant), price with
+sale, add-to-cart (`localStorage['nvoos-storefront-cart-v1']` + a
+`nvoos-cart-changed` event), buy-now permalink
+(`<cartBase><variant_id>:1`, the source's `pn()`), View bag → the header cart
+dialog, View product page. `.quick-view-dialog` / `.qv*` CSS reproduces the
+source values (1080px, 1.25fr/1fr, 520px stage, 44px round sizes, 52px add).
+
+**Verified:** `npm run typecheck`; non-e2e 212 files / 3180 passed; the
+designed-home e2e asserts `quick-view-dialog` + `data-quick-view-add` and
+passes; a full `forge.mjs sites/nugl.json` scaffold pulls the rail products.
+
+---
+
+## 8.45 — The live /shop/, section cards, rail foot and boxed newsletter fixes (2026-12-26, after §8.44)
+
+Four defects were reported against the deployed build (`d848b3a832`) after
+§8.44. Each was measured against the source (`nugl.com`) with Playwright +
+computed styles before a line changed.
+
+### 1. `/shop/` had NO product images — the cut-out transform had no route
+
+Every one of the 24 `<img>` on the live `/shop/` was
+`/api/v1/shop/cutout?src=<shopify photo>` (the rail API's `front` field for the
+48 `flat_photo: true` items, a same-origin call to the design's own cut-out
+BFF). On the forged runtime that path fell through the `/api/*` commerce proxy
+to the CMS and answered WP `rest_no_route` **404** — so every grid card was
+broken. The source's `/shop/` does NOT use the cut-out at all: its grid shows
+the plain `cdn.shopify.com` photo (measured: `product-card img` =
+`…jpg?v=…&width=540`); only the hanger RAIL and the quick view use the cut-out.
+
+- **`lib/media-endpoints.ts`** (new) — `media.endpoints[]` on the profile:
+  `{ path, upstream, param? = src, hosts? = media.hosts, ttl? = 604800,
+  fallback? = true }`. `normalizeForgeMediaEndpoints` fails closed: managed
+  tier only, `/api/<segments>` path, not a forge-owned route (`/api/health`,
+  `/api/revalidate`, `/api/forms/submit`, `/api/preview`, `/api/manage/*`), not
+  a declared feed path, https upstream (loopback only via
+  `NVOOS_FORGE_ALLOW_LOOPBACK`), bare hostnames, ttl 60 s–30 d.
+  `renderMediaEndpointTs` emits `src/pages/<path>.ts`: the route validates
+  `src` against the https + host allowlist (loopback http for fixtures),
+  forwards it to the upstream transform, requires `image/*` (an HTML holding
+  page is rejected), keeps an in-process LRU (96 entries) for the ttl and
+  answers `public, max-age=<ttl>, s-maxage=<ttl×30>, stale-while-revalidate=86400`.
+  **Fail-soft:** when the transform fails (rate limit, 5xx, timeout, HTML) it
+  serves the ORIGINAL photo (a 10-minute cache) so an image never 404s because
+  the cut-out service is busy; `x-media-endpoint: transform|fallback` marks it.
+- `lib/scaffold.ts` writes the route on the managed tier, includes it in
+  `nvoos.generated.json`, and records `{path, hosts, ttl}` in `nvoos.json`
+  (the upstream stays out of the public manifest).
+- `sites/nugl.json`: `media.endpoints = [{ path: "/api/v1/shop/cutout",
+  upstream: "https://nugl.com/api/v1/shop/cutout", hosts: ["cdn.shopify.com"] }]`.
+- `lib/wp-loader.ts`: **`unwrapCutoutUrl()`** — `images[0]` is the plain photo
+  (`src` inside the transform) so the `/shop/` GRID matches the source, while
+  `front` keeps the cut-out for the hanger rail + quick view.
+- `ShopRail.astro`: the rail now carries EVERY product (source: 135 — 87 PNGs
+  + 48 flat-photo cut-outs) using `front ?? image`, with `is-cutout` for both
+  PNGs and cut-out URLs (the PNG-only filter is gone — it existed because the
+  cut-out path 404'd).
+- `scripts/wp-fixture-server.mjs`: `/cutout` fixture (`WP_FIXTURE_MEDIA_ENDPOINT`
+  `on`/`html`/`off`), used by the extended feed e2e test.
+- Verified live against the real upstream on a local scaffold: 200 `image/png`
+  127,721 B, `cache-control: public, max-age=604800, s-maxage=18144000,
+  stale-while-revalidate=86400`, `x-media-endpoint: transform`; an off-list
+  `src` answers 400.
+
+### 2. Section wire cards — the unsized `source-link` svg and the hidden thumb
+
+Live `/section/<slug>/` cards were ~650px tall with a 420px black diagonal
+block: `.section-wire-page .source-link svg` had NO size rule (only the home
+band's `.live-section` scope did), so the 24×24 icon stretched to the column
+width. `.section-wire-page .feed-card__media { display: none }` also hid the
+has-img card's photo (the source shows a 16:9 thumb). And the section band KIND
+was wrong: the section page ran the home wire's six-item mixed window instead
+of the source's section chunking.
+
+| Property | Source (measured) | Fixed |
+|---|---|---|
+| source-link | flex, gap 7, 12px, `rgb(85,90,80)`, svg 13×13 | flex + gap 7 + 0.75rem + svg 13px (stroke 1.7) |
+| card thumb | `.wire-thumb` 420×236 (16:9), bg `#f0f2ec`, margin 2/14 | `feed-card__media` block, 16/9, bg, margin 2 0 14; image cover |
+| section bands | wellness `text[3] img[1] text[2]`, business `text[3] text[1] img[2]`, grow `text[2] text[3] text[1]`, recipes `img[3] img[3]` | `composeSectionBands()` (chunk by cols, lead first, kind per chunk) + `FeedIsland` inline mirror |
+
+The home wire band keeps its six-item mixed window (`Sa()`), unchanged.
+`tests/feed-band-model.test.ts` now pins the four measured section shapes; the
+`composeFeed` lead path routes through the section chunking.
+Also fixed a latent control-character bug in `FeedIsland.astro`: the dose-link
+regex carried two `\x08` bytes for `\b` (`/oils?\b|gumm…/`).
+
+### 3. The rail foot — a grid, a travelling thumb, the blurb, the arrow
+
+Live `.rail-foot` was a shrink-wrapped flex row (472px wide, centred): the
+progress track collapsed to 0px, the CTA printed the garment TYPE ("Tees")
+instead of the product blurb, the link had no arrow and the progress fill was a
+width bar (`1%`). The source (measured): `display:grid; grid-template-columns:
+560px 140px 560px; gap:30px; align-items:end`; focus = name (20px) over price
+(14px, `margin-top:5px`); progress = 140×2 track `#cfd3c8` with a 25%-wide
+thumb that TRAVELS `translateX(0 → 300%)` (`300 × index / (n − 1)` — 6.716% at
+index 3 of 135 on the source); CTA `max-width:330px; justify-self:end;
+text-align:right` = blurb (13px) over the underlined link (12px, arrow 16px).
+
+- CSS: the whole `.rail-foot*` block rewritten to those values.
+- `ShopRail.astro`: `data-product-copy` + the SSR copy use `blurb ?? type`;
+  `rail-shop-link` gains the arrow svg; the script sets
+  `progress.style.transform = translateX(ratio × 300%)`.
+
+Local scaffold measurements after the fix: grid `560px 140px 560px`, gap 30,
+end, 1320 measure, margin 60; focus 20px/14px; thumb 35px; CTA 330px.
+
+### 4. The newsletter band is boxed — and the digest links were `#`
+
+`.newsletter-band` rendered full-bleed (1440px) on the home page. The source's
+is `<section class="newsletter wrap">`: 1320 measure, 60px auto margins, 44px
+inner padding, 619/563 columns at a 50px gap. Fixed in `global.css` (base
+`max-width: var(--forge-measure)` + `margin-inline: auto`; the section-page
+override no longer zeroes the band's inline padding). Local measurements now
+equal the source to the pixel: 1320, columns 619.141 / 562.859, gap 50,
+padding 44, margin 60.
+
+The digest items linked to `#` even after hydration: the wire feed's article
+link rides on **`publisher_url`** (the design's wire shape has no
+`source_url`/`url`), which the digest script did not read.
+`NewsletterBand.astro` now falls back `source_url || url || publisher_url`.
+
+### Verification
+
+- `npm run typecheck` clean.
+- Non-e2e suite: 216 files / 3,232 tests pass (incl. new
+  `tests/media-endpoints.test.ts` 17 tests and `tests/media-endpoint-behaviour.test.ts`
+  6 tests — executed route: transform 200, off-list 400, 404/HTML fallback,
+  502, fallback:false; `wp-loader` gains `unwrapCutoutUrl`; feed-band-model
+  gains the measured section shapes).
+- `forge-e2e` live-feed test extended with the media endpoint: route emitted at
+  `src/pages/api/v1/cutout.ts`, `astro check` 0 errors, the route answers 200
+  `image/png` with the long cache + `x-media-endpoint: transform`, 400 off-list.
+- Full `forge.mjs sites/nugl.json` scaffold → `astro check` 0 errors → build →
+  local server: `/api/v1/shop/cutout` 200 image/png (127,721 B) from the real
+  nugl.com transform; `/shop/` renders 24 plain `cdn.shopify.com` photos (0
+  cutout refs); home rail has 135 items (136 `is-cutout`, 48 `is-flat`) and the
+  new foot; `/section/wellness/` bands = `text[3] img[1] text[2]`, source-link
+  svg 13×13; newsletter band = 1320/60/44 boxed; digest links resolve to the
+  publishers after hydration.
+
+---
+
+## 8.46 — The same-origin API asset gate (`assets.unknown-api-asset`) and the loader warning (2026-12-26, after §8.45)
+
+§8.45 fixed the NUGL cut-out path with `media.endpoints`. This closes the
+CLASS: a forged site has no BFF, so any root-relative `/api/...` value in an
+ASSET context that no generated route answers falls through the `/api/*`
+commerce proxy to the CMS and 404s — silently, until a visitor reports a
+broken image.
+
+- `lib/composition.ts`: **`checkSameOriginApiAssets()`** →
+  `assets.unknown-api-asset` (error). Scoped to ASSET contexts like
+  `checkAssetIntegrity` (img/source/video/link-icon/meta-image/CSS `url()`/
+  `srcset`; `<script>` bodies dropped because the `url()` regex is
+  case-insensitive and read `new URL('/api/…')` as an asset, `<a href>` skipped,
+  template literals and percent-encoded paths skipped). Allowed: declared
+  `media.endpoints[].path`, declared feeds (`/api/feed/<name>`), forge-owned
+  routes (`/api/health`, `/api/revalidate`, `/api/forms/submit`, `/api/preview`,
+  `/api/manage/*`, `/api/gate`) and the managed `nvoos-commerce/v1` proxy
+  contract (`/api/products`, `/api/auth/…`, `/api/globals/…`, …); prefixes match
+  on segment boundaries. Wired into `composeReport` (reads
+  `profile.media.endpoints`, `profile.feeds`, `deploy.runtime`).
+- `lib/wp-loader.ts`: **`undeclaredApiImagePaths()`** + a build-time warning in
+  `loadProductsApiEntries` when the products feed hands back `/api/...`
+  `front`/`back`/colour images with no declared endpoint.
+- `lib/scaffold.ts`: `renderContentConfig` passes the declared endpoint paths to
+  `createWpLoader` as `mediaEndpoints` (absent → byte-identical).
+- Skill: `SKILL.md` compose check list + a `gotchas.md` entry.
+- Verified against the deployed build (pre-§8.45): `/shop/` flagged exactly
+  `/api/v1/shop/cutout`; `/`, `/section/wellness/`, `/news/` clean.
+  `tests/composition.test.ts` +10 cases (both directions), `tests/wp-loader.test.ts`
+  `undeclaredApiImagePaths`, `tests/scaffold.test.ts` `mediaEndpoints`.
+  Typecheck clean; unit suite 214 files / 3,219 tests; CI `Astro Forge` green
+  (typecheck, unit, e2e exit gate, secret-scan).
+
+---
+
+## 9. Status — where the parity plan stands (2026-12-26, after §8.44)
+
+**Live contract (source nugl.com vs built nodejs-1695560-6832307): 0 fails.**
+18 front targets + 30 per-page targets (7 pages) checked at desktop + mobile —
+0 fails, 16 advisory `parity.off-scale` warns (genuine source values, left
+advisory by design). CI verify: `✓ Parity contract: every catalogued fact
+matches (48 checked)`.
+
+### The §7 order — all five are shipped
+
+| # | Item | State |
+|---|---|---|
+| 1 | Layout system (measure token, `.band--full`, wire/shop backgrounds) | done (§8.1–§8.5) |
+| 2 | Header (brand mark, two-line tagline, actions, topic nav) | done (§8.6–§8.9, §8.38) |
+| 3 | Shopify adapter + product snapshot | done — and now the rail endpoint (§8.44) |
+| 4 | Shop rail + quick view | done (§8.4, §8.44) |
+| 5 | Story card actions, search/saved panels, `/shop`, `/news?topic=` | done (§8.17–§8.21) |
+
+### Everything through §8.44
+
+Designed home + cover carousel (§8.12), wire band (§8.11, §8.41, §8.42, §8.43),
+section pages + filters (§8.22, §8.24), article template (§8.23), archive sort +
+pagination (§8.23, §8.36), contributors (§8.34), footer (§8.40), 680px breakpoint
++ mobile nav (§8.37, §8.38), class-set diff + ignore list (§8.39, §8.40),
+product quick-view popup (§8.44), feed band model + switcher (§8.43).
+
+### What is NOT done yet (proposal 230 follow-ups, not parity gaps)
+
+These are **loop/tooling** items, not visual parity — the NUGL contract is clean:
+
+1. **Text-parity baseline** — `verify` warns "no baseline on the profile". Record
+   with `analyze <url> --design --text --write <profile>`.
+2. **Pixel-parity baseline** — `verify` warns "no baseline under
+   verify-artifacts". Record with `--pixel-baseline`.
+3. **Band parity skipped** — `design.bandParity` is false (the front page is
+   hand-designed) — expected, not a gap.
+4. **CI wiring of the parity contract** as a blocking step — it runs and reports
+   (✓ 48 checks) but the scorecard is advisory (`::warning`, never failing).
+5. **The AI editor step** (proposal §3.2) — `triageWithModel` + `--llm` exists,
+   advisory only by design; no auto-proposer that applies the CSS edit.
+6. Scorecard: 14/24 applicable gates pass — the missing ones are the two
+   baselines above + expected skips (band parity).
+
+### Next parity increment (if continuing)
+
+Nothing failing. The natural next steps are **tooling**: record the text + pixel
+baselines so `verify` stops warning, and make the parity contract a blocking CI
+gate (it is green today). Any new visual gap should come from the
+`review --loop` / `--class-diff` output, not a manual list.

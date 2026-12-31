@@ -118,6 +118,13 @@ export interface WpLoaderOptions {
 	 * that names the misconfiguration instead of blaming the dead server.
 	 */
 	localOnly?: boolean;
+	/**
+	 * Declared same-origin media endpoints (`profile.media.endpoints[].path`,
+	 * Proposal 229 §8.45). A products feed that hands back an `/api/...` image
+	 * path with NO matching endpoint is warned about at build time: the forged
+	 * site has no BFF at that path, so every such image 404s.
+	 */
+	mediaEndpoints?: readonly string[];
 	/** Test seam — the local loader factory (defaults to astro's glob()). */
 	localLoaderFactory?: (
 		source: HybridLocalSource,
@@ -395,7 +402,7 @@ function a11yOf(site: SiteProfile): SanitizeA11yOptions {
  * Astro content-layer loader over one WordPress/WooCommerce REST collection.
  */
 export function createWpLoader(options: WpLoaderOptions): Loader {
-	const { site, collection, auth, local, localOnly } = options;
+	const { site, collection, auth, local, localOnly, mediaEndpoints } = options;
 	const internalOrigins = internalOriginsOf(site);
 	const a11y = a11yOf(site);
 
@@ -416,7 +423,7 @@ export function createWpLoader(options: WpLoaderOptions): Loader {
 			}
 
 			if (collection.source === 'products-api') {
-				await loadProductsApiEntries(context, collection, internalOrigins, a11y);
+				await loadProductsApiEntries(context, collection, internalOrigins, a11y, mediaEndpoints ?? []);
 				return;
 			}
 
@@ -1440,6 +1447,50 @@ async function loadPayloadEntries(
 }
 
 /**
+ * Same-origin `/api/...` image paths the products feed hands back that NO
+ * declared media endpoint answers (Proposal 229 §8.45).
+ *
+ * The NUGL rail endpoint hands flat photos to the design's cut-out BFF
+ * (`/api/v1/shop/cutout?src=<shopify photo>`). A forged site has no BFF at
+ * that path: on the managed tier the request falls through the `/api/*`
+ * commerce proxy to the CMS and 404s. The loader names the unbacked paths at
+ * build time, before a visitor finds the broken images.
+ */
+export function undeclaredApiImagePaths(
+	items: ReadonlyArray< ProductsApiItem >,
+	endpoints: readonly string[] = []
+): string[] {
+	const declared = new Set(
+		endpoints
+			.map( ( path ) => String( path ?? '' ).trim().replace( /\/+$/, '' ) )
+			.filter( ( path ) => path !== '' )
+	);
+	const missing = new Set< string >();
+	const check = ( value: unknown ): void => {
+		if ( typeof value !== 'string' ) {
+			return;
+		}
+		const raw = value.trim();
+		if ( ! raw.startsWith( '/api/' ) ) {
+			return;
+		}
+		const path = raw.split( /[?#]/, 1 )[ 0 ].replace( /\/+$/, '' );
+		if ( path !== '' && ! declared.has( path ) ) {
+			missing.add( path );
+		}
+	};
+	for ( const item of items ) {
+		check( item.front );
+		check( item.back );
+		for ( const colour of item.colors ?? [] ) {
+			check( colour.front );
+			check( colour.back );
+		}
+	}
+	return [ ...missing ];
+}
+
+/**
  * Load a collection from a normalized product feed (Proposal 229 §4.3) —
  * `{ items, total, has_more, collections, types }` (the design's own
  * `/api/v1/products`). Richer than `/products.json`: each item already carries
@@ -1453,7 +1504,8 @@ async function loadProductsApiEntries(
 	context: LoaderContext,
 	collection: WpCollection,
 	internalOrigins: string[],
-	a11y?: SanitizeA11yOptions
+	a11y?: SanitizeA11yOptions,
+	mediaEndpoints: readonly string[] = []
 ): Promise<void> {
 	const base = (collection.restBase || '').trim();
 	if (!/^https?:\/\//.test(base)) {
@@ -1492,14 +1544,25 @@ async function loadProductsApiEntries(
 		}
 	}
 
+	const unbacked = undeclaredApiImagePaths( items, mediaEndpoints ?? [] );
+	if ( unbacked.length > 0 ) {
+		context.logger.warn(
+			`[nvoos-wp] ${collection.slug}: the products feed hands back same-origin /api/ image paths with no declared media endpoint (${ unbacked.join( ', ' ) }) — the forged site has no route there, so every such image 404s. Declare media.endpoints (Proposal 229 §8.45).`
+		);
+	}
+
 	context.store.clear();
 	for (const item of items) {
 		const slug = String(item.handle ?? item.source_id ?? '');
 		if (!slug || collection.exclude?.includes(slug)) {
 			continue;
 		}
-		const price = typeof item.price_min === 'number' ? item.price_min.toFixed(2) : '';
-		const tags = [item.collection, item.garment_type].filter(
+		// The products feed is `price_min`; the rail endpoint is `price`.
+		const priceValue = typeof item.price_min === 'number' ? item.price_min : typeof item.price === 'number' ? item.price : null;
+		const price = priceValue !== null ? priceValue.toFixed(2) : '';
+		// The rail endpoint names the garment type `type`; the products feed `garment_type`.
+		const garmentType = item.garment_type ?? item.type ?? '';
+		const tags = [item.collection, garmentType].filter(
 			(value): value is string => typeof value === 'string' && value.length > 0
 		);
 		const row: Record<string, unknown> = {
@@ -1510,11 +1573,16 @@ async function loadProductsApiEntries(
 			price,
 			regular_price: price,
 			stock_status: item.available === false ? 'outofstock' : 'instock',
-			type: item.garment_type,
+			type: garmentType,
 			categories: tags,
 			// `extractRaw` reads wc/v3-shaped images (`{ src }` objects) — pass the
 			// feed's URL in that shape so the product card gets its image.
-			images: (item.image ? [item.image] : item.images ?? []).map((src) => ({ src })),
+			// A FLAT product photo rides through the design's cut-out transform
+			// (`/api/v1/shop/cutout?src=<shopify photo>`); the /shop/ GRID shows the
+			// plain photo (as the design does), while `front` keeps the cut-out for
+			// the hanger rail + quick view. Without unwrapping, every grid card
+			// requested the cut-out path — a 404 on a forged site (2026-12-26).
+			images: (item.image ? [item.image] : item.front ? [unwrapCutoutUrl(item.front)] : item.images ?? []).map((src) => ({ src })),
 			vendor: item.vendor,
 			collection: item.collection,
 		};
@@ -1543,6 +1611,8 @@ async function loadProductsApiEntries(
 				shopUrl: item.url,
 				vendor: item.vendor,
 				collection: item.collection,
+				// Proposal 229 §8.44 — the rail endpoint's quick-view data (variants, colours, photos).
+				...railQuickViewFields(item),
 				isNew: item.is_new === true ? true : undefined,
 				truncated: truncated ? true : undefined,
 			},
@@ -1602,6 +1672,86 @@ interface ProductsApiItem {
 	available?: boolean;
 	is_new?: boolean;
 	currency?: string;
+	/** Proposal 229 §8.44 — the rail endpoint's richer shape (`/api/v1/shop/rail`). */
+	type?: string;
+	full_title?: string;
+	price?: number;
+	compare_at_price?: number | null;
+	front?: string;
+	back?: string | null;
+	colors?: Array<{ name: string; front?: string; back?: string }>;
+	sizes?: string[];
+	variants?: Array<{
+		id: number;
+		color?: string | null;
+		size?: string | null;
+		available?: boolean;
+		price?: number | null;
+		compare_at_price?: number | null;
+	}>;
+	blurb?: string;
+}
+
+/**
+ * Unwrap the design's image-transform URL back to its source photo.
+ *
+ * The rail endpoint hands FLAT product photos to the design's cut-out service
+ * (`/api/v1/shop/cutout?src=<encoded shopify URL>`). The design's `/shop/` GRID
+ * shows the plain photo; the hanger rail and the quick view use the cut-out.
+ * Keeping the transform URL in `images[0]` made every grid card request the
+ * cut-out path, which has no route on a forged site (404 rest_no_route — the
+ * 2026-12-26 /shop/ report). A URL that is not a cut-out transform (a plain
+ * CDN photo, a WooCommerce upload) comes back untouched.
+ */
+export function unwrapCutoutUrl( url: string ): string {
+	if ( ! url ) {
+		return url;
+	}
+	try {
+		const parsed = new URL( url, 'https://placeholder.invalid' );
+		if ( /\/cutout$/i.test( parsed.pathname ) ) {
+			const src = parsed.searchParams.get( 'src' );
+			if ( src && /^https?:\/\//i.test( src ) ) {
+				return src;
+			}
+		}
+	} catch {
+		// Not a URL — pass through.
+	}
+	return url;
+}
+
+/**
+ * Proposal 229 §8.44 — the rail endpoint's quick-view fields, as a pure helper
+ * (the loader's mapping is otherwise network-bound and untestable). The rail
+ * shape (`/api/v1/shop/rail`) adds variants / colours / sizes / front-back
+ * photos / compare price / blurb; the lean products feed has none, so the
+ * helper returns `{}` for it.
+ */
+export function railQuickViewFields( item: ProductsApiItem ): Record< string, unknown > {
+	const out: Record< string, unknown > = {};
+	if ( item.compare_at_price ) {
+		out.compareAtPrice = Number( item.compare_at_price ).toFixed( 2 );
+	}
+	if ( item.front ) {
+		out.front = item.front;
+	}
+	if ( item.back ) {
+		out.back = item.back;
+	}
+	if ( Array.isArray( item.colors ) && item.colors.length > 0 ) {
+		out.colors = item.colors;
+	}
+	if ( Array.isArray( item.sizes ) && item.sizes.length > 0 ) {
+		out.sizes = item.sizes;
+	}
+	if ( Array.isArray( item.variants ) && item.variants.length > 0 ) {
+		out.variants = item.variants;
+	}
+	if ( item.blurb ) {
+		out.blurb = item.blurb;
+	}
+	return out;
 }
 
 interface ProductsApiPage {

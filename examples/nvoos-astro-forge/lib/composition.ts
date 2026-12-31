@@ -18,7 +18,7 @@
 // token document with no `accent` role — every one of which passed every
 // existing gate on virtuallysrilanka (2026-11-29).
 //
-// Five deterministic, browser-free checks:
+// Six deterministic, browser-free checks:
 //
 //   1. token contract   — the semantic roles a consumer binds to must exist
 //                         (a missing role renders the template default: the
@@ -30,7 +30,9 @@
 //                         height under its copy;
 //   4. rhythm           — band padding/margins sit on the 4px half-step;
 //   5. lane gutters     — a painted lane declares an inner gutter, so copy
-//                         cannot touch its panel edge.
+//                         cannot touch its panel edge;
+//   6. same-origin API assets — a root-relative `/api/...` image the forge has
+//                         no route for is a 404 (declare `media.endpoints`).
 //
 // Pure: no I/O, no browser. The CLI (`forge compose`) supplies the documents.
 // ---------------------------------------------------------------------------
@@ -151,31 +153,225 @@ export function checkTokenContract( dtcg: unknown ): CompositionFinding[] {
 }
 
 /**
- * 2. Asset integrity — a rebuilt site must not reference the source CMS.
+ * 2. Asset integrity — a rebuilt site must not LOAD the source CMS.
  *
- * `wp-content` / `wp-includes` paths are dead once the domain serves the forge
- * build, and a dead `background-image` fails silently (it renders nothing at
- * all), so only a text scan catches it. virtuallysrilanka shipped 16 of them:
- * two hero photos, seven hardware logos, two brand marks and a favicon.
+ * `wp-content` / `wp-includes` paths on an asset the page loads (img src, a
+ * CSS `url()`, `video[poster]`, a `link[rel=icon]`, `og:image`, JSON-LD image)
+ * are dead once the domain serves the forge build, and a dead `background-image`
+ * fails silently (it renders nothing at all), so only an asset-aware scan
+ * catches it. virtuallysrilanka shipped 16 of them: two hero photos, seven
+ * hardware logos, two brand marks and a favicon.
+ *
+ * The scan is scoped to ASSET contexts — the same set the localizer mirrors
+ * (`collectAssetUrls`: img/source/video/link-icon/meta-social/CSS url()/JSON-LD).
+ * An `<a href="…/wp-content/…">` is an OUTBOUND LINK the author wrote, not an
+ * asset the page loads: the localizer never rewrites anchors, and flagging one
+ * was a false positive on a third-party host (greenbroz.com) and on a stale
+ * old-domain link (nugl.com) — the img was correctly `/media/…` and the CMS
+ * 404 is served as a placeholder by the `/media` route.
  */
+const ASSET_TAG = /<(img|source|video|link)\b[^>]*>/gi;
+const ASSET_ATTR = /\b(?:src|srcset|data-src|data-srcset|poster|href)\s*=\s*("([^"]*)"|'([^']*)')/gi;
+const META_IMAGE_TAG = /<meta\b[^>]*>/gi;
+const META_ATTR = /\b(?:property|name|content)\s*=\s*("([^"]*)"|'([^']*)')/gi;
+const CSS_URL = /url\(\s*(?:'|")?([^'")]+?)(?:'|")?\s*\)/gi;
+const JSON_LD_SCRIPT = /<script\b[^>]*application\/ld\+json[^>]*>[\s\S]*?<\/script>/gi;
+
+/** Every asset URL value in a document that may point at a wp-content path. */
+function assetReferences( html: string ): string[] {
+	const values: string[] = [];
+	const push = ( raw: string | undefined ): void => {
+		if ( raw ) {
+			values.push( raw.trim() );
+		}
+	};
+	for ( const tag of html.matchAll( ASSET_TAG ) ) {
+		const text = tag[ 0 ];
+		const name = tag[ 1 ].toLowerCase();
+		// Only a <link rel~=icon> href is an asset; an <a href> is a link.
+		if ( name === 'link' && ! /\brel\s*=\s*["'][^"']*\bicon\b/i.test( text ) ) {
+			continue;
+		}
+		for ( const attr of text.matchAll( ASSET_ATTR ) ) {
+			push( attr[ 2 ] ?? attr[ 3 ] );
+		}
+	}
+	for ( const tag of html.matchAll( META_IMAGE_TAG ) ) {
+		const text = tag[ 0 ];
+		const isImage =
+			/\bproperty\s*=\s*["']og:image(?::url)?["']/i.test( text ) ||
+			/\bname\s*=\s*["']twitter:image(?::src)?["']/i.test( text );
+		if ( ! isImage ) {
+			continue;
+		}
+		for ( const attr of text.matchAll( META_ATTR ) ) {
+			push( attr[ 2 ] ?? attr[ 3 ] );
+		}
+	}
+	for ( const match of html.matchAll( CSS_URL ) ) {
+		push( match[ 1 ] );
+	}
+	for ( const script of html.matchAll( JSON_LD_SCRIPT ) ) {
+		for ( const url of script[ 0 ].matchAll( /https?:\/\/[^"'\s<>\\]+/gi ) ) {
+			push( url[ 0 ].replace( /\\\//g, '/' ) );
+		}
+	}
+	return values;
+}
+
 export function checkAssetIntegrity( documents: ReadonlyArray< { file: string; html: string } > ): CompositionFinding[] {
 	const findings: CompositionFinding[] = [];
 	const seen = new Set< string >();
 	for ( const { file, html } of documents ) {
-		// Absolute OR root-relative: `/wp-content/...` is just as dead as the
-		// absolute form once the domain serves the rebuild.
-		for ( const match of html.matchAll( /(?:[^"'\s)]*\/)?(wp-content|wp-includes)\/[^"'\s)]*/gi ) ) {
-			const url = match[ 0 ];
-			if ( seen.has( url ) ) {
-				continue;
+		for ( const value of assetReferences( html ) ) {
+			// Absolute OR root-relative: `/wp-content/...` is just as dead as the
+			// absolute form once the domain serves the rebuild.
+			for ( const match of value.matchAll( /(?:[^"'\s)]*\/)?(wp-content|wp-includes)\/[^"'\s)]*/gi ) ) {
+				const url = match[ 0 ];
+				if ( seen.has( url ) ) {
+					continue;
+				}
+				seen.add( url );
+				findings.push( {
+					code: 'assets.dead-cms-path',
+					severity: 'error',
+					subject: url,
+					message: `Dead CMS asset referenced from ${ file } — the source's ${ match[ 1 ] } path is not served by the rebuild. Localize it under /media/.`,
+				} );
 			}
-			seen.add( url );
-			findings.push( {
-				code: 'assets.dead-cms-path',
-				severity: 'error',
-				subject: url,
-				message: `Dead CMS asset referenced from ${ file } — the source's ${ match[ 1 ] } path is not served by the rebuild. Localize it under /media/.`,
-			} );
+		}
+	}
+	return findings;
+}
+
+/**
+ * 6. Same-origin API assets — a root-relative `/api/...` value in an ASSET
+ * context must be answered by a route the forged site actually has.
+ *
+ * The NUGL rail API hands 48 flat products to the design's own cut-out BFF
+ * (`/api/v1/shop/cutout?src=<shopify photo>`). A forged site has no such BFF:
+ * on the managed tier the path falls through the `/api/*` commerce proxy to the
+ * CMS and answers `rest_no_route` 404 — every `/shop/` card was a broken image
+ * (2026-12-26). `media.endpoints[]` (Proposal 229 §8.45) emits a route for ONE
+ * declared path; this check makes the CLASS visible at `forge compose` time for
+ * every site. A same-origin API path in an asset context is allowed only when
+ *   - a declared media endpoint answers it (`profile.media.endpoints[].path`),
+ *   - a declared feed answers it (`/api/feed/<name>`, `profile.feeds[].name`),
+ *   - it is a forge-owned runtime route (`/api/health`, `/api/revalidate`,
+ *     `/api/forms/submit`, `/api/preview`, `/api/manage/*`, `/api/gate`), or
+ *   - it is a `nvoos-commerce/v1` route the `/api/*` proxy forwards on a
+ *     managed profile (`/api/products`, `/api/auth/…`, `/api/globals/…`, …).
+ * Everything else is an ERROR named after the path, pointing at
+ * `media.endpoints`.
+ *
+ * Scoped to ASSET contexts (the `wp-content` scan's set) so a `fetch()` in a
+ * script is never flagged; `<script>` bodies are dropped first because the CSS
+ * `url()` regex is case-insensitive and would read `new URL('/api/…')` in an
+ * inline script as an asset.
+ */
+const FORGE_API_PATHS = [ '/api/health', '/api/revalidate', '/api/forms/submit', '/api/preview', '/api/gate' ];
+const FORGE_API_PREFIXES = [ '/api/manage' ];
+/**
+ * The `nvoos-commerce/v1` bridge contract the generated `/api/*` proxy
+ * forwards (`addons/nvoos-astro-bridge/includes/REST/*Controller.php`
+ * rest_bases). A commerce route answers JSON, not images — an asset here is
+ * still suspicious, but the proxy does answer it, so it is not "unknown".
+ */
+const COMMERCE_PROXY_PREFIXES = [
+	'/api/products',
+	'/api/categories',
+	'/api/brands',
+	'/api/colors',
+	'/api/statuses',
+	'/api/promotions',
+	'/api/promocodes',
+	'/api/globals',
+	'/api/forms',
+	'/api/auth',
+	'/api/media',
+	'/api/managers',
+	'/api/content',
+	'/api/local',
+	'/api/cart',
+	'/api/checkout',
+	'/api/woo-login',
+];
+const SCRIPT_BODY = /<script\b[^>]*>[\s\S]*?<\/script>/gi;
+
+const underSegment = ( path: string, base: string ): boolean => path === base || path.startsWith( base + '/' );
+
+/** One asset value → its root-relative `/api/...` pathname (null when not one). */
+function apiAssetPath( value: string ): string | null {
+	// `srcset` candidates are `<url> [descriptor]`; a CSS `url()` is bare.
+	const token = value.trim().split( /\s+/ )[ 0 ] ?? '';
+	const bare = token.split( /[?#]/, 1 )[ 0 ];
+	if ( ! bare.startsWith( '/api/' ) ) {
+		return null;
+	}
+	// An unexpanded template (`/api/feed/${name}`) or a percent-encoded path
+	// cannot be compared — leave it alone.
+	if ( /[%${}*]/.test( bare ) ) {
+		return null;
+	}
+	return bare.replace( /\/+$/, '' );
+}
+
+export interface SameOriginApiAssetOptions {
+	/** Declared media endpoint paths (`profile.media.endpoints[].path`). */
+	mediaEndpoints?: ReadonlyArray< string >;
+	/** Declared feed names (`profile.feeds[].name`). */
+	feeds?: ReadonlyArray< string >;
+	/** The profile runs on the managed tier (the `/api/*` proxy exists). */
+	managed?: boolean;
+}
+
+export function checkSameOriginApiAssets(
+	documents: ReadonlyArray< { file: string; html: string } >,
+	options: SameOriginApiAssetOptions = {}
+): CompositionFinding[] {
+	const endpoints = new Set(
+		( options.mediaEndpoints ?? [] )
+			.map( ( path ) => String( path ?? '' ).trim().replace( /\/+$/, '' ) )
+			.filter( ( path ) => path !== '' )
+	);
+	const feedPaths = new Set(
+		( options.feeds ?? [] )
+			.map( ( name ) => String( name ?? '' ).trim() )
+			.filter( ( name ) => name !== '' )
+			.map( ( name ) => `/api/feed/${ name }` )
+	);
+	const allowed = ( path: string ): boolean => {
+		if ( endpoints.has( path ) || feedPaths.has( path ) ) {
+			return true;
+		}
+		if ( FORGE_API_PATHS.includes( path ) || FORGE_API_PREFIXES.some( ( prefix ) => underSegment( path, prefix ) ) ) {
+			return true;
+		}
+		return options.managed === true && COMMERCE_PROXY_PREFIXES.some( ( prefix ) => underSegment( path, prefix ) );
+	};
+
+	const findings: CompositionFinding[] = [];
+	const seen = new Set< string >();
+	for ( const { file, html } of documents ) {
+		// Drop script bodies: the CSS `url()` scan is case-insensitive and a
+		// `new URL('/api/…')` in an inline script is a fetch, not an asset.
+		const markup = html.replace( SCRIPT_BODY, '' );
+		for ( const value of assetReferences( markup ) ) {
+			// `srcset` carries a comma-separated candidate list; every candidate
+			// is an asset URL of its own.
+			for ( const candidate of value.split( ',' ) ) {
+				const path = apiAssetPath( candidate );
+				if ( path === null || allowed( path ) || seen.has( path ) ) {
+					continue;
+				}
+				seen.add( path );
+				findings.push( {
+					code: 'assets.unknown-api-asset',
+					severity: 'error',
+					subject: path,
+					message: `Unknown same-origin API asset \`${ path }\` referenced from ${ file } — no generated route answers it, so the request falls through the /api/* proxy and 404s. Declare it under media.endpoints (Proposal 229 §8.45) or point at the asset's real URL.`,
+				} );
+			}
 		}
 	}
 	return findings;
@@ -321,6 +517,20 @@ export function checkLaneGutters( sections: ReadonlyArray< ForgeSection > ): Com
 	return findings;
 }
 
+/**
+ * The profile's declared media endpoint paths (`profile.media.endpoints[]`,
+ * Proposal 229 §8.45). Read structurally so this module compiles whether or
+ * not `ForgeMedia` declares the field.
+ */
+function mediaEndpointPaths( profile: SiteProfile ): string[] {
+	const endpoints = (
+		profile.media as unknown as { endpoints?: ReadonlyArray< { path?: string } > } | undefined
+	)?.endpoints;
+	return ( endpoints ?? [] )
+		.map( ( endpoint ) => String( endpoint?.path ?? '' ).trim() )
+		.filter( ( path ) => path !== '' );
+}
+
 export interface ComposeInput {
 	profile: SiteProfile;
 	/** The parsed tokens.dtcg.json, when one was emitted. */
@@ -336,6 +546,11 @@ export function composeReport( input: ComposeInput ): CompositionReport {
 	const findings = [
 		...( input.dtcg ? checkTokenContract( input.dtcg ) : [] ),
 		...checkAssetIntegrity( input.documents ),
+		...checkSameOriginApiAssets( input.documents, {
+			mediaEndpoints: mediaEndpointPaths( input.profile ),
+			feeds: ( input.profile.feeds ?? [] ).map( ( feed ) => feed.name ),
+			managed: input.profile.deploy?.runtime === 'managed',
+		} ),
 		...checkBandBalance( sections, bandFacts ),
 		...checkRhythm( sections ),
 		...checkLaneGutters( sections ),

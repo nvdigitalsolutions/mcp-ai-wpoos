@@ -1,6 +1,11 @@
 ---
+type: Skill
 name: mcp-ai-wpoos-qb-desktop
 description: Operate the QuickBooks Desktop MCP server (Proposal 113) in examples/qb-desktop-mcp — read tools, the safe write tier (customer/item/vendor adds), the two-step confirm + revert flow, and the QBBRIDGE_WRITE_MODE gate. Use when working with QuickBooks Desktop data, booking to a company file, or re-enabling writes after owner sign-off.
+license: Proprietary. See LICENSE.txt
+metadata:
+  type: Skill
+  plugin: mcp-ai-wpoos
 ---
 
 # QB Desktop MCP — operational guide

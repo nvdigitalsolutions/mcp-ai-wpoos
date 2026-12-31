@@ -69,7 +69,35 @@ const {
 					.then( ( r ) => ( r.ok ? r.json() : null ) )
 					.then( ( data ) => {
 						const items = ( data && ( data.items || data ) ) || [];
-						const all = Array.isArray( items ) ? items : [];
+						const raw = Array.isArray( items ) ? items : [];
+						// Proposal 229 §8.41 — the design’s radar list (`on` → `ln`): drop the
+						// first-per-topic publishers, round-robin interleave the rest, take
+						// the first 13, then the panel shows `limit` (3) — one per topic, not
+						// the raw first 3 (which were all AI & tech).
+						const interleaveByTopic = ( list ) => {
+							const byTopic = new Map();
+							for ( const item of list ) {
+								const k = item.category || item.topic || '';
+								if ( ! byTopic.has( k ) ) byTopic.set( k, [] );
+								byTopic.get( k ).push( item );
+							}
+							const groups = [ ...byTopic.values() ];
+							const out = [];
+							for ( let r = 0; out.length < list.length; r++ ) {
+								for ( const group of groups ) { if ( group[ r ] ) out.push( group[ r ] ); }
+							}
+							return out;
+						};
+						const seenTopics = new Set();
+						const firstPerTopic = raw.filter( ( item ) => {
+							const k = item.category || item.topic || '';
+							if ( seenTopics.has( k ) ) return false;
+							seenTopics.add( k );
+							return true;
+						} );
+						const excludedPublishers = new Set( firstPerTopic.map( ( i ) => i.publisher_url || i.publisher || i.source_url || i.url || '' ) );
+						const radarRest = raw.filter( ( i ) => ! excludedPublishers.has( i.publisher_url || i.publisher || i.source_url || i.url || '' ) );
+						const all = interleaveByTopic( radarRest ).slice( 0, 13 );
 						let shown = Math.max( 1, Number( limit ) || 3 );
 						const render = () => {
 							const slice = all.slice( 0, shown );

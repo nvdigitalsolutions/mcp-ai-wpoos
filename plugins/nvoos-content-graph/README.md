@@ -2,6 +2,22 @@
 
 [![Demo Content Graph](https://img.shields.io/badge/Demo_Content_Graph-Playground-blueviolet?style=for-the-badge&logo=wordpress&logoColor=white)](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/nvdigitalsolutions/mcp-ai-wpoos/alpha-working/plugins/nvoos-content-graph/blueprints/demo.json)
 
+![NV oOS Content Graph](.wordpress-org/assets/banner-1544x500.png)
+
+## Screenshots
+
+**Graph Explorer** — view presets, colour-by-community, degree and edge filters.
+
+![Graph Explorer with view presets](.wordpress-org/assets/screenshot-8.png)
+
+**Lens mode** — full-bleed stage with the admin chrome hidden and a floating Fit/Exit pill.
+
+![Lens mode](.wordpress-org/assets/screenshot-7.png)
+
+**Auto-pilot tour** — focuses top-degree nodes in turn and opens the node-details panel.
+
+![Auto-pilot tour with node details](.wordpress-org/assets/screenshot-9.png)
+
 ## Purpose
 
 Visual knowledge graph for WordPress — maps your content into an interactive, navigable graph using Cytoscape.js, without requiring any API keys.

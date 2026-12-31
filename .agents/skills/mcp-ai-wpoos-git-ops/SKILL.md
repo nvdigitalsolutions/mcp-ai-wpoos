@@ -1,6 +1,11 @@
 ---
+type: Skill
 name: mcp-ai-wpoos-git-ops
-description: "Git/GitHub workflow for the mcp-ai-wpoos repo: PRs against alpha-working, staged commits (no git add -A), stacked-PR rebase for a squash-merged parent, alpha-working → main squash-sync (tree-identity verification), shared-worktree discipline (never reset --hard over other agents' edits, --autostash rebases), and gh CLI gotchas. Use when creating, rebasing, or fixing PRs, resolving conflicts, syncing alpha-working to main, or dispatching workflows."
+description: "Git/GitHub workflow for mcp-ai-wpoos: PRs against alpha-working, staged commits (no git add -A), stacked-PR rebase, alpha-working → main squash-sync, shared-worktree discipline (no reset --hard over other agents' edits, --autostash), worktree cleanup, gh CLI gotchas. Use when creating or fixing PRs, syncing alpha-working to main, or pruning merged worktrees."
+license: Proprietary. See LICENSE.txt
+metadata:
+  type: Skill
+  plugin: mcp-ai-wpoos
 ---
 
 # mcp-ai-wpoos — Git & PR ops
@@ -36,6 +41,11 @@ description: "Git/GitHub workflow for the mcp-ai-wpoos repo: PRs against alpha-w
   artifacts and local state (e.g. `.lighthouseci/`, `test-results/`). Use
   explicit paths, or pathspec exclusions:
   `git add examples/nvoos-astro-velocity ":(exclude)…/test-results"`.
+- **Image assets need `git add -f`.** This clone's `.git/info/exclude` ignores
+  `*.png` and `*.svg`, so new screenshots/banners never appear in `git status`
+  and a plain `git add` skips them. Force-add them and confirm they are in
+  `git diff --cached --name-only` — otherwise a README commit ships image
+  links to files that were never staged.
 - **Never share a file with another open PR.** If an open PR already modifies
   a file, keep that file out of yours and land your edit after the other PR
   merges. Two open PRs touching the same hunks guarantee a conflict; this is
@@ -121,6 +131,26 @@ git fetch origin +refs/heads/alpha-working:refs/remotes/origin/alpha-working
 Never run that fetch and a read of the same ref **in parallel** (two
 `terminal` calls in one block): the read can win the race and report the
 pre-fetch tree. Fetch first, then read in a separate call.
+
+## A push that enumerates the whole tree means the remote base moved (2026-12-31)
+
+A one-commit push from a **shallow** clone hangs in `Compressing objects`
+(`Enumerating objects: 8306`, `Counting objects: 3928`) — instead of the
+`git rev-list --objects origin/alpha-working..HEAD` delta of 8 objects —
+when the remote branch tip moved forward since your last fetch. The client
+does not have the new tip or its ancestry, cannot prove the base is shared,
+and tries to send the whole tree.
+
+Confirm and fix — `ls-remote` shows the remote tip without a fetch:
+
+```sh
+git ls-remote origin refs/heads/alpha-working        # remote moved ahead?
+git fetch origin +refs/heads/alpha-working:refs/remotes/origin/alpha-working
+git push origin feat/x:refs/heads/feat/x
+```
+
+The fetch can itself take minutes when the new commits carry binary build
+artefacts (raise `timeout_ms`); after it the same push sends only the delta.
 
 ## Stacked PRs after a squash merge (the recipe that works)
 
@@ -379,6 +409,15 @@ comm -13 /tmp/staged.txt /tmp/expected.txt   # missing      — must be empty
   changes, so `git rebase origin/<base>` refuses before it starts. Confirm the
   diff holds no insertions, `git checkout HEAD -- .`, then rebase — recipe in
   [`reference/merge-api-and-rebase-traps.md`](reference/merge-api-and-rebase-traps.md).
+- **A full `git worktree add` can exceed the 180 s terminal timeout on this
+  repo and leave an unregistered partial directory (2026-12-31).** The add
+  writes files but dies before writing `<dir>/.git` / registering the
+  worktree, so `git worktree list` does not show it, `git worktree prune`
+  cannot help, and `git -C <dir> rev-parse` silently falls through to the
+  enclosing worktree (it reported the parent's git dir). Check
+  `ls <dir>/.git` before trusting `git -C`; remove the partial dir with
+  `rm -rf` (it is `.gitignore`d via `.wt-*/`) and use the sparse
+  `--no-checkout` recipe, or the shared worktree when it is clean, instead.
 - **If unrecognized dirty files appear mid-task, leave the shared worktree
   (2026-12-02).** Two `git status` calls minutes apart went from clean to 14
   modified files under another agent's scope. Do not switch branches, stage,
@@ -461,7 +500,9 @@ comm -13 /tmp/staged.txt /tmp/expected.txt   # missing      — must be empty
 - **Reap only what is provably disposable.** Before
   `git worktree remove <path>`, require *both*
   `git -C <path> status --porcelain` empty **and**
-  `git -C <path> rev-list --count '@{u}..HEAD'` = 0. A detached HEAD has no
+  `git -C <path> rev-list --count '@{u}..HEAD'` = 0. That count only answers
+  "is the branch pushed" — it is **not** a merge proof in this squash-merge
+  repo; see the PR-state bullet below. A detached HEAD has no
   upstream, so it can never pass — report it and leave it. A branch pushed
   with an explicit refspec (`git push origin <branch>:refs/heads/<branch>`,
   no `-u`) also has no `@{u}` even when the remote ref is current; substitute
@@ -471,6 +512,50 @@ comm -13 /tmp/staged.txt /tmp/expected.txt   # missing      — must be empty
   only to get past genuinely ignored files such as `.env`, never to override a
   dirty status — and **not** for `vendor/`, which is tracked here (see the
   next bullet).
+- **"Merged" is a PR-state question here, never an ancestry question
+  (2026-12-27).** Every PR lands by squash, so a branch's commits are never
+  ancestors of `alpha-working` — `git merge-base --is-ancestor <sha>
+  origin/alpha-working` answering "no" proves nothing. The clone is shallow
+  (`git rev-parse --is-shallow-repository` = true), so
+  `origin/alpha-working..<branch>` is also garbage for branches older than the
+  shallow cut-off: no merge base, and `branch -vv` reports "ahead 76,
+  behind 783" for a branch that is just old `alpha-working`. Decide from PR
+  state and content:
+
+  ```sh
+  gh pr list --repo nvdigitalsolutions/mcp-ai-wpoos --head <branch> --state all \
+    --json number,state,headRefOid \
+    --jq 'map("\(.number):\(.state):\(.headRefOid[0:10])") | join(",")'
+  ```
+
+  `MERGED` + `headRefOid` == local `HEAD` = fully merged. A branch can carry
+  several PRs (list > 1; any matching SHA counts). A rebased or duplicate tip
+  has a different SHA but the same subject —
+  `git log origin/alpha-working --oneline --grep="<subject>" | wc -l` finds
+  it. `gh api repos/<o>/<r>/commits/<sha>` answering **422 "No commit found
+  for SHA"** means the commit was never pushed: unmerged local work, keep
+  the worktree (caught `chore/wpcs-addons-other-cleanup`, 2026-12-27). Patch
+  presence test: `git show <commit> --format='' | git apply --check --reverse -`
+  (exit 0 = patch present; it conflicts when later edits touched the same
+  lines, so fall back to subject grep + file compare).
+- **Every worktree-loop git call needs `git -C "$p"` (2026-12-27).** A loop
+  that ran bare `git merge-base --is-ancestor HEAD origin/alpha-working`
+  resolved `HEAD` in the *main* worktree for all 27 rows and called every
+  entry MERGED. Use `sha=$(git -C "$p" rev-parse HEAD)`. Parse
+  `git worktree list --porcelain` with awk — blank lines break `paste - -`:
+  `awk '/^worktree /{w=substr($0,10)} /^branch /{print w "\t" substr($0,19)}'`
+  (19, not 18 — 18 keeps a leading `/` on the branch name).
+- **Windows leftovers after `git worktree remove` include an empty locked dir
+  (2026-12-27).** `remove` can return **exit 0** while the directory is still
+  on disk (`.wt-okf-fix`), or deregister the tree and leave an empty directory
+  held by another process — `Device or resource busy` from both `rm -rf` and
+  `Remove-Item -Recurse -Force` (`.wt-forge-fp`; an editor watcher). Check
+  `ls -d <path>` and `ls -A <path> | wc -l` first: non-empty clean → `rm -rf`;
+  empty → `rmdir`, and if busy just report it (harmless). Unregistered `.wt-*`
+  leftovers (`.wt-dependabot` empty dirs, `.wt-mwpy-221`) are `.gitignore`d
+  (`.wt-*/`), so they never show in `git status` — `rm -rf` them. Removing
+  multi-GB trees (vendor/node_modules) is slow: a 9-worktree loop timed out
+  the 300 s terminal; run removals one at a time or raise the timeout.
 - **`git worktree remove` can deregister then fail to delete (Windows,
   2026-12-02).** A `Permission denied` while deleting leaves the tree
   half-removed: the worktree is no longer registered (a retry answers
@@ -540,7 +625,10 @@ can appear in the repo root. Two failure modes follow:
   A `python -c "...print(...)"` round-trip of a repo file silently wrote CRLF into
   a workflow, which would have re-broken an unrelated regex. For any file rewrite
   use `sys.stdin.buffer.read()` / `sys.stdout.buffer.write(...)`, then prove it
-  with `grep -c $'\r'` (0 expected).
+  by counting CR bytes with node — `grep -c $'\r'` returned line-count-sized
+  false positives on CR-free files in the 2026-12-31 session (this sh does not
+  expand `$'\r'` the way bash does):
+  `node -e "console.log(require('fs').readFileSync(process.argv[1]).filter(b=>b===13).length)" FILE`.
 
 - The terminal runs **sh, not cmd**: `copy` does not exist — use `cp`;
   `del`/`ren` are `rm`/`mv`.

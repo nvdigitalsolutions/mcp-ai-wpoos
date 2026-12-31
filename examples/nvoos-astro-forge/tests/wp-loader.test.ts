@@ -19,10 +19,13 @@ import {
 	createWpLoader,
 	extractPayloadRaw,
 	extractRaw,
+	railQuickViewFields,
+	unwrapCutoutUrl,
 	localEntryId,
 	payloadRestBase,
 	shopifyProductRow,
 	slugify,
+	undeclaredApiImagePaths,
 } from '../lib/wp-loader.ts';
 import type { SiteProfile, WpCollection } from '../lib/types.ts';
 import type { LoaderContext } from 'astro/loaders';
@@ -1305,5 +1308,91 @@ describe( 'extractRaw — press / sponsored / medical-note derivations (Proposal
 		expect( raw.isPressRelease ).toBeUndefined();
 		expect( raw.isSponsored ).toBeUndefined();
 		expect( raw.tags ).toBeUndefined();
+	} );
+} );
+
+describe( 'railQuickViewFields — the rail endpoint quick-view data (Proposal 229 §8.44)', () => {
+	it( 'maps variants/colors/sizes/front/back/compare/blurb', () => {
+		const out = railQuickViewFields( {
+			title: 'Tee',
+			compare_at_price: 55,
+			front: 'f.png',
+			back: 'b.png',
+			colors: [ { name: 'Black', front: 'f.png', back: 'b.png' } ],
+			sizes: [ 'S', 'M' ],
+			variants: [ { id: 1, color: 'Black', size: 'S', available: true, price: 45 } ],
+			blurb: 'Soft tee.',
+		} );
+		expect( out.compareAtPrice ).toBe( '55.00' );
+		expect( out.front ).toBe( 'f.png' );
+		expect( out.back ).toBe( 'b.png' );
+		expect( out.colors ).toHaveLength( 1 );
+		expect( out.sizes ).toEqual( [ 'S', 'M' ] );
+		expect( out.variants ).toHaveLength( 1 );
+		expect( out.blurb ).toBe( 'Soft tee.' );
+	} );
+
+	it( 'returns an empty object for the lean products feed', () => {
+		const out = railQuickViewFields( { title: 'Tee', price_min: 45, image: 'x.jpg' } );
+		expect( out ).toEqual( {} );
+	} );
+} );
+
+describe( 'unwrapCutoutUrl — the shop grid shows the plain photo (Proposal 229 §8.45)', () => {
+	const shopify = 'https://cdn.shopify.com/s/files/1/0279/9088/4446/files/tee-white-front.jpg?v=1798292826';
+
+	it( 'unwraps the design cut-out transform back to its source photo', () => {
+		const wrapped = `/api/v1/shop/cutout?src=${ encodeURIComponent( shopify ) }`;
+		expect( unwrapCutoutUrl( wrapped ) ).toBe( shopify );
+		// an absolute transform URL on the design host unwraps too
+		expect( unwrapCutoutUrl( `https://nugl.com/api/v1/shop/cutout?src=${ encodeURIComponent( shopify ) }` ) ).toBe( shopify );
+	} );
+
+	it( 'leaves a plain CDN photo, an upload and a non-URL untouched', () => {
+		expect( unwrapCutoutUrl( shopify ) ).toBe( shopify );
+		expect( unwrapCutoutUrl( 'https://cms.example.com/wp-content/uploads/a.png' ) ).toBe( 'https://cms.example.com/wp-content/uploads/a.png' );
+		expect( unwrapCutoutUrl( '/wp-content/uploads/a.png' ) ).toBe( '/wp-content/uploads/a.png' );
+		expect( unwrapCutoutUrl( '' ) ).toBe( '' );
+	} );
+
+	it( 'passes through a cut-out URL whose src is not an http(s) URL', () => {
+		const wrapped = `/api/v1/shop/cutout?src=${ encodeURIComponent( 'javascript:alert(1)' ) }`;
+		expect( unwrapCutoutUrl( wrapped ) ).toBe( wrapped );
+	} );
+} );
+
+describe( 'undeclaredApiImagePaths — products feed /api/ image paths (Proposal 229 §8.45)', () => {
+	const cutout = ( src: string ) => `/api/v1/shop/cutout?src=${ encodeURIComponent( src ) }`;
+
+	it( 'names a same-origin /api/ image path with no declared media endpoint', () => {
+		const items = [ { front: cutout( 'https://cdn.shopify.com/a.jpg' ), back: null } ];
+		expect( undeclaredApiImagePaths( items ) ).toEqual( [ '/api/v1/shop/cutout' ] );
+	} );
+
+	it( 'stays quiet once the endpoint is declared (trailing slash tolerated)', () => {
+		const items = [ { front: cutout( 'https://cdn.shopify.com/a.jpg' ) } ];
+		expect( undeclaredApiImagePaths( items, [ '/api/v1/shop/cutout' ] ) ).toEqual( [] );
+		expect( undeclaredApiImagePaths( items, [ '/api/v1/shop/cutout/' ] ) ).toEqual( [] );
+	} );
+
+	it( 'reads the colour fronts too, and ignores plain CDN photos', () => {
+		const items = [
+			{
+				front: 'https://cdn.shopify.com/a.jpg',
+				back: null,
+				colors: [ { name: 'Black', front: cutout( 'https://cdn.shopify.com/b.jpg' ) } ],
+			},
+		];
+		expect( undeclaredApiImagePaths( items, [ '/api/v1/shop/cutout' ] ) ).toEqual( [] );
+		expect( undeclaredApiImagePaths( items ) ).toEqual( [ '/api/v1/shop/cutout' ] );
+	} );
+
+	it( 'reports each unbacked path once', () => {
+		const items = [
+			{ front: cutout( 'https://cdn.shopify.com/a.jpg' ) },
+			{ front: cutout( 'https://cdn.shopify.com/b.jpg' ) },
+			{ back: '/api/v1/shop/other?src=x' },
+		];
+		expect( undeclaredApiImagePaths( items ) ).toEqual( [ '/api/v1/shop/cutout', '/api/v1/shop/other' ] );
 	} );
 } );

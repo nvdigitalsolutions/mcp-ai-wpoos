@@ -33,6 +33,7 @@ None. Each `*.rs` file is a Cargo integration-test target.
 | `mcp_tools.rs` | `#![cfg(feature = "mcp")]` | the headless MCP tool dispatch |
 | `memory.rs` | — (runtime skip when the embedder is absent) | the memory layer's retrieval seam |
 | `nvoos_validation.rs` | — | the payload validation used before a network call |
+| `builder_pipeline.rs` | `#![cfg(feature = "builder")]` | builder-profile report pipeline on temp fixtures |
 
 ## Fixtures
 
@@ -67,4 +68,6 @@ cargo test --test history                    # one suite
 
 - [`../README.md`](../README.md) — crate runtime and feature matrix.
 - [`../examples/README.md`](../examples/README.md) — manual probes.
-- [`.agents/skills/mcp-ai-wpoos-dictation-app/SKILL.md`](../../../../.agents/skills/mcp-ai-wpoos-dictation-app/SKILL.md)
+- [`../../AGENTS.md`](../../AGENTS.md) — agent workspace rules.
+- [`../../.context/README.md`](../../.context/README.md) — context library.
+- [`../../.agents/skills/nvoos-cognition-app/SKILL.md`](../../.agents/skills/nvoos-cognition-app/SKILL.md)

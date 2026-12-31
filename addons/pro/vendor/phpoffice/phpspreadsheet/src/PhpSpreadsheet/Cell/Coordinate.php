@@ -418,6 +418,10 @@ abstract class Coordinate
             't' => 20, 'u' => 21, 'v' => 22, 'w' => 23, 'x' => 24, 'y' => 25, 'z' => 26,
         ];
 
+        if (isset($columnAddress[0]) && preg_match('/^[a-z]{1,3}$/i', $columnAddress) !== 1) {
+            throw new Exception('Column string index is not valid: ' . $columnAddress);
+        }
+
         //    We also use the language construct isset() rather than the more costly strlen() function to match the
         //       length of $columnAddress for improved performance
         if (isset($columnAddress[0])) {
@@ -522,8 +526,7 @@ abstract class Coordinate
         }
 
         /** @var string[] */
-        $cellList = array_merge(...$cells); //* @phpstan-ignore-line
-        // Unsure how to satisfy phpstan in line above
+        $cellList = array_merge(...$cells); //* @phpstan-ignore argument.type (Unsure how to satisfy phpstan)
 
         $retVal = array_map(
             fn (string $cellAddress) => ($worksheet !== '') ? "{$quoted}{$worksheet}{$quoted}!{$cellAddress}" : $cellAddress,
@@ -647,10 +650,8 @@ abstract class Coordinate
 
             // Range...
             [$rangeStart, $rangeEnd] = $range;
-            [$startColumn, $startRow] = self::coordinateFromString($rangeStart);
-            [$endColumn, $endRow] = self::coordinateFromString($rangeEnd);
-            $startColumnIndex = self::columnIndexFromString($startColumn);
-            $endColumnIndex = self::columnIndexFromString($endColumn);
+            [$startColumnIndex, $startRow] = self::indexesFromString($rangeStart);
+            [$endColumnIndex, $endRow] = self::indexesFromString($rangeEnd);
             ++$endColumnIndex;
 
             // Current data
@@ -661,8 +662,6 @@ abstract class Coordinate
 
             // Loop cells
             while ($currentColumnIndex < $endColumnIndex) {
-                /** @var int $currentRow */
-                /** @var int $endRow */
                 while ($currentRow <= $endRow) {
                     $returnValue[] = self::stringFromColumnIndex($currentColumnIndex) . $currentRow;
                     ++$currentRow;

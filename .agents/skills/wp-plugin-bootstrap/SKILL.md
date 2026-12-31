@@ -1,7 +1,7 @@
 ---
 type: Skill
 name: wp-plugin-bootstrap
-description: "Scaffolds and reviews a WordPress plugin's main PHP file: header (Requires Plugins for 6.5+), ABSPATH guard, path/url/version constants, Composer + PSR-4 with manual autoload fallback, activation requirements check, Plugin instantiation on plugins_loaded, and the WP 6.7+ rule that translations must not run before after_setup_theme. Use when scaffolding or reviewing the main file; triggers: Plugin Name, register_activation_hook, Requires Plugins, composer.json."
+description: "Scaffolds and reviews a WordPress plugin's main PHP file: header (Requires Plugins for 6.5+), ABSPATH guard, path/url/version constants, Composer + PSR-4 with manual autoload fallback, activation requirements check, Plugin instantiation on plugins_loaded, WP 6.7+ translations not before after_setup_theme. Use when scaffolding or reviewing the main file; triggers: Plugin Name, register_activation_hook, Requires Plugins, composer.json."
 license: MIT
 metadata:
   type: Skill

@@ -1,7 +1,7 @@
 # NV oOS Architecture Overview
 
-**Last Updated:** August 2026
-**Version:** 1.1.50
+**Last Updated:** December 2026
+**Version:** 1.2.43
 
 This document provides a high-level architectural overview of the Open Operator System (NV oOS) plugin. For detailed technical documentation, see the main [docs](../) directory. For a step-by-step trace of a chat request, see [REQUEST-FLOW-WALKTHROUGH.md](REQUEST-FLOW-WALKTHROUGH.md).
 
@@ -16,7 +16,7 @@ This document provides a high-level architectural overview of the Open Operator 
 
 ## System Overview
 
-NV oOS is a WordPress plugin that provides an AI Assistant framework integrating with **18 language-model providers** and implementing the Model Context Protocol (MCP) for tool-based AI interactions. The plugin ships **~1,819 tool classes** (~406 base + ~1,413 pro) across 37 REST controllers.
+NV oOS is a WordPress plugin that provides an AI Assistant framework integrating with **19 language-model providers** and implementing the Model Context Protocol (MCP) for tool-based AI interactions. The plugin ships **~1,899 tool classes** (~413 base + ~1,486 Pro) across **37 base + 47 Pro REST controllers**.
 
 ### Component Diagram
 
@@ -50,10 +50,16 @@ graph TD
     K --> L11[Hugging Face]
     K --> L12[LM Studio]
     K --> L13[Ollama]
+    K --> L14[Z.AI (GLM)]
+    K --> L15[Azure]
+    K --> L16[Unsloth]
+    K --> L17[TypeSafe Jev]
+    K --> L18[WebLLM]
+    K --> L19[Embedded]
 
     H --> M[Tool Registry]
-    M --> N[Base Tools ~231]
-    M --> O[Pro Tools ~584]
+    M --> N[Base Tools ~413]
+    M --> O[Pro Tools ~1,486]
 
     N --> P[WordPress Core]
     O --> P
@@ -81,8 +87,8 @@ graph TD
 graph LR
     subgraph "Monorepo"
         BASE[mcp-ai-wpoos.php<br/>Base Plugin<br/>GPLv3 · PHP 8.1+]
-        PRO[addons/pro/<br/>Pro Addon<br/>Proprietary · PHP 8.1+]
-        ADDONS[addons/*/<br/>15 Addons<br/>Various Licenses]
+        PRO[addons/pro/<br/>Pro Addon<br/>Proprietary · PHP 8.2+]
+        ADDONS[addons/*/<br/>37 Addons<br/>Various Licenses]
         CORE[core/<br/>Core Plugin<br/>GPLv3 · Standalone]
         WORKER[addons/cloud-worker/<br/>Cloudflare Worker<br/>Not a WP Plugin]
     end
@@ -115,7 +121,7 @@ graph LR
                                │
                                ▼
 ┌──────────────────────────────────────────────────────────────────────┐
-│                       REST API Layer (34 controllers)                │
+│                       REST API Layer (37 base + 47 Pro controllers)  │
 │  ┌───────────┐  ┌───────────┐  ┌───────────┐  ┌──────────────────┐ │
 │  │ Chat      │  │ MCP       │  │ SSE       │  │ Channel Webhooks │ │
 │  │ /chat-    │  │ JSON-RPC  │  │ Streaming │  │ Slack/Teams/TG   │ │
@@ -134,7 +140,7 @@ graph LR
                                │
                                ▼
 ┌──────────────────────────────────────────────────────────────────────┐
-│                 Language Model Router (9 providers)                   │
+│                 Language Model Router (19 providers)                  │
 │  ┌────────┐ ┌────────┐ ┌────────┐ ┌───────────┐ ┌────────────────┐ │
 │  │ OpenAI │ │ Gemini │ │Anthropic│ │ NVIDIA NIM│ │ Hugging Face   │ │
 │  └────────┘ └────────┘ └────────┘ └───────────┘ └────────────────┘ │
@@ -145,10 +151,10 @@ graph LR
                                │
                                ▼
 ┌──────────────────────────────────────────────────────────────────────┐
-│                     Tool Layer (~1,819 tool classes)                 │
+│                     Tool Layer (~1,899 tool classes)                 │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────────────────┐   │
 │  │ Base Tools   │  │  Pro Tools   │  │  Custom / Third-Party    │   │
-│  │    (~406)    │  │   (~1,413)   │  │     (Extensible)         │   │
+│  │    (~413)    │  │   (~1,486)   │  │     (Extensible)         │   │
 │  └──────────────┘  └──────────────┘  └──────────────────────────┘   │
 └──────────────────────────────────────────────────────────────────────┘
 ```
@@ -177,7 +183,7 @@ graph LR
 - `WP_MCP_AI_Tool_Registry` — Singleton registry (hook: `wp_mcp_ai_register_tools`)
 - `WP_MCP_AI_Tool_Interface` — Interface all tools must implement
 - `WP_MCP_AI_Tool_Capability_Flags_Interface` — Optional capability flags (read-only, write, async, etc.)
-- **~1,819 tool classes** total (~406 base + ~1,413 pro)
+- **~1,899 tool classes** total (~413 base + ~1,486 Pro)
 
 **Tool Categories (highlights):**
 | Category | Base | Pro | Examples |
@@ -202,17 +208,26 @@ graph LR
 | OpenAI | `WP_MCP_AI_OpenAI_Client` | Cloud API |
 | Google Gemini | `WP_MCP_AI_Gemini_Client` | Cloud API |
 | Anthropic (Claude) | `WP_MCP_AI_Anthropic_Client` | Cloud API |
+| DeepSeek | `WP_MCP_AI_DeepSeek_Client` | Cloud API |
+| OpenRouter | `WP_MCP_AI_OpenRouter_Client` | Cloud API |
+| Baseten | `WP_MCP_AI_Baseten_Client` | Cloud API |
+| Kimi (Moonshot) | `WP_MCP_AI_Kimi_Client` | Cloud API |
+| Z.AI (GLM) | `WP_MCP_AI_ZAI_Client` | Cloud API |
+| DigitalOcean | `WP_MCP_AI_DigitalOcean_Client` | Cloud API |
 | NVIDIA NIM | `WP_MCP_AI_Nvidia_Client` | Cloud API |
 | Hugging Face | `WP_MCP_AI_Huggingface_Client` | Cloud API |
 | Cloudflare Workers AI | `WP_MCP_AI_Cloudflare_Client` | Cloud API |
 | Ollama | `WP_MCP_AI_Ollama_Client` | Local |
 | LM Studio | `WP_MCP_AI_LM_Studio_Client` | Local |
+| Unsloth | `WP_MCP_AI_Unsloth_Client` | Local |
 | Embedded | `WP_MCP_AI_Embedded_Client` (Pro) | On-device |
+
+The 19-provider total is the catalog's 18 providers (including Azure, TypeSafe Jev — decision-only, powers `typesafe_decide` — and the browser-side WebLLM engine) plus the runtime-discovered Unsloth provider.
 
 **Infrastructure layer** (`includes/infrastructure/providers/`) provides additional provider-specific adapters for Anthropic, Cloudflare, Gemini, LM Studio, NVIDIA, Ollama, and OpenAI.
 
 **Features:**
-- Unified interface across all 9 providers
+- Unified interface across all 19 providers
 - Automatic model selection and fallback
 - Token counting and budget management
 - Streaming support (SSE)
@@ -222,7 +237,7 @@ graph LR
 
 **Purpose:** Expose AI functionality via REST endpoints.
 
-**37 REST controllers** (17 base + 20 pro):
+**37 base + 47 Pro REST controllers**:
 
 | Controller (Base) | Route(s) | Purpose |
 |-------------------|----------|---------|
@@ -261,7 +276,7 @@ graph LR
 
 **Purpose:** Manage AI workflow execution, resource allocation, and budget enforcement.
 
-**64 service classes** (53 base + 11 pro):
+**119 service classes** (88 base + 31 Pro; `includes/services/` and `addons/pro/includes/services/`):
 
 **Key Classes:**
 - `WP_MCP_AI_Agentic_Workflow_Optimizer` — Optimize multi-step workflows
@@ -308,7 +323,7 @@ See [orchestration/ORCHESTRATION-LAYER-ARCHITECTURE.md](orchestration/ORCHESTRAT
     ↓
  5. Load assistant configuration (CPT / CCT)
     ↓
- 6. Language Model Router selects provider client (9 providers)
+ 6. Language Model Router selects provider client (19 providers)
     ↓
  7. SSE headers sent, streaming begins
     ↓
@@ -568,7 +583,7 @@ See [../features/performance/PERFORMANCE-OPTIMIZATION.md](../../features/perform
 ```text
 tests/
 ├── bootstrap.php              # PHPUnit bootstrap
-├── test-*.php                # Unit tests (60+ files)
+├── test-*.php                # Unit tests (1,270+ files)
 ├── rest/                     # REST API tests
 ├── rest-api/                 # REST integration tests
 ├── memory/                   # Memory handling tests
@@ -590,7 +605,7 @@ See [../../CONTRIBUTING.md](../../CONTRIBUTING.md) for testing guidelines.
 
 ```text
 mcp-ai-wpoos/
-├── includes/                  # Core plugin code (761 PHP files)
+├── includes/                  # Core plugin code (1,443 PHP files)
 │   ├── a2a/                  # Agent-to-Agent protocol
 │   ├── admin/                # Admin UI classes & settings sections
 │   ├── agents/               # Agent role definitions
@@ -612,31 +627,31 @@ mcp-ai-wpoos/
 │   ├── interfaces/           # PHP interfaces
 │   ├── knowledge-base/       # Knowledge base loaders
 │   ├── metaboxes/            # Custom metaboxes
-│   ├── professions/          # 200+ profession definitions
+│   ├── professions/          # Profession CPT, seeder and orchestration classes (catalogue JSON: includes/knowledge-base/professions — 311 professions)
 │   ├── repositories/         # Data access layer
-│   ├── rest/                 # REST API controllers (16)
-│   ├── services/             # Business logic services (53)
+│   ├── rest/                 # REST API controllers (37 base; 40 route-registering files)
+│   ├── services/             # Business logic services (88 concrete classes)
 │   ├── slash-commands/       # /help, /ship, /compact, /context, etc.
 │   ├── teams/                # Multi-agent team management
-│   ├── tools/                # Base tool implementations (227)
+│   ├── tools/                # Base tool implementations (~413 base tool classes)
 │   ├── traits/               # PHP traits
 │   └── validators/           # Input validators
 ├── addons/
-│   ├── pro/                  # Pro addon (PHP 8.1+)
-│   │   ├── includes/         # 945 PHP files
-│   │   │   ├── rest/         # Pro REST controllers (18)
-│   │   │   ├── services/     # Pro services (11)
-│   │   │   ├── tools/        # Pro tool implementations (495)
-│   │   │   └── src/Tools/    # Pro tool classes (111)
+│   ├── pro/                  # Pro addon (PHP 8.2+)
+│   │   ├── includes/         # 2,347 PHP files
+│   │   │   ├── rest/         # Pro REST controllers (47)
+│   │   │   ├── services/     # Pro services (31 concrete classes)
+│   │   │   ├── tools/        # Pro tool implementations (~1,486 Pro tool classes)
+│   │   │   └── src/          # Pro shared source (ChatChannels adapters)
 │   │   └── assets/           # Pro frontend assets
 │   ├── canvas/               # Canvas standalone addon
 │   ├── algorave/             # Algorave standalone addon
 │   └── cornerstone3d/        # Cornerstone3D standalone addon
 ├── assets/                   # Frontend assets
-│   ├── js/                   # JavaScript files (138)
-│   └── css/                  # Stylesheets (77)
-├── tests/                    # Test suite (865 PHP files)
-├── docs/                     # Documentation (1,600+ files)
+│   ├── js/                   # JavaScript files (174)
+│   └── css/                  # Stylesheets (84)
+├── tests/                    # Test suite (1,601 PHP files)
+├── docs/                     # Documentation (2,700+ files)
 ├── bin/                      # Development & build scripts
 ├── languages/                # Translation files
 └── vendor/                   # Composer dependencies
@@ -651,6 +666,13 @@ mcp-ai-wpoos/
 - **[hooks-reference.md](../../reference/hooks/hooks-reference.md)** — 543+ hooks reference (80+ actions, 460+ filters)
 
 ## Version History
+
+- **1.2.43** (2026-12) — December 2026
+  - 19 language-model providers (18 in the model catalog + runtime-discovered Unsloth)
+  - ~1,899 tool classes (~413 base + ~1,486 Pro); the live registry is authoritative
+  - 37 base + 47 Pro REST controllers; 119 service classes (88 base + 31 Pro)
+  - Pro addon PHP floor 8.2 (base plugin stays PHP 8.1)
+  - 37 addons, 103 coding-time skills, 13 security classes; 1,601 test PHP files, 2,700+ documentation files
 
 - **1.1.6** (2026-04) — April 2026
   - 9 language-model providers (added Anthropic, NVIDIA NIM, Hugging Face, Cloudflare, LM Studio, Embedded)
@@ -670,6 +692,6 @@ mcp-ai-wpoos/
 
 ---
 
-**Last Updated:** April 2026
+**Last Updated:** December 2026
 **Maintainer:** NV Digital Solutions
 **License:** GPLv3 or later

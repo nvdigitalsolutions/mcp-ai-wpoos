@@ -1,6 +1,6 @@
 {
   "name": "mcp-ai-wpoos",
-  "version": "1.2.42",
+  "version": "1.2.43",
   "description": "NV oOS — AI assistant and MCP server framework for WordPress (GPL-3.0-or-later) and Laravel (proprietary runtime), with OpenAI, Gemini, Anthropic, DeepSeek, Hugging Face, Cloudflare, OpenRouter and Ollama integrations",
   "private": true,
   "scripts": {
@@ -16,6 +16,7 @@
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage || exit 0",
     "test:verbose": "jest --verbose",
+    "validate:skills": "node scripts/validate-skill-frontmatter.mjs && node scripts/validate-skill-placement.mjs",
     "parity:plugins": "php bin/check-nvoos-plugin-parity.php",
     "credits:check": "node bin/verify-credits.mjs",
     "credits:check:versions": "node bin/verify-credits.mjs --versions",
@@ -147,7 +148,8 @@
     "style-loader": "^4.0.0",
     "ts-jest": "^29.3.0",
     "typescript": "^5.8.0",
-    "uglify-js": "^3.17.4"
+    "uglify-js": "^3.17.4",
+    "yaml": "^2.9.0"
   },
   "overrides": {
     "semver@^7": ">=7.8.6 <8",
@@ -170,9 +172,9 @@
     "zustand": "^4.5.6",
     "minimatch@^3": "3.1.5",
     "minimatch@^5": "5.1.9",
-    "minimatch@^9": ">=11.0.10 <12",
-    "minimatch@^11": ">=11.0.10 <12",
-    "minimatch@^10": ">=11.0.10 <12",
+    "minimatch@^9": ">=11.0.25 <12",
+    "minimatch@^11": ">=11.0.25 <12",
+    "minimatch@^10": ">=11.0.25 <12",
     "serialize-javascript": ">=7.1.3 <8",
     "undici": ">=8.12.2",
     "http-proxy-middleware": ">=4.2.1 <5",
@@ -211,7 +213,7 @@
     "proxy-addr": ">=2.0.8 <3",
     "moment": ">=2.31.0 <3",
     "postcss-selector-parser@^7": ">=7.1.8 <8",
-    "postcss-selector-parser@^6": ">=6.1.5 <7",
+    "postcss-selector-parser@^6": ">=6.1.6 <7",
     "body-parser@^1": ">=1.20.9 <2",
     "body-parser@^2": ">=2.4.0 <3",
     "zod@^4": ">=4.6.6 <5",
