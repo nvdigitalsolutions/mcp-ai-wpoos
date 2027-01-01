@@ -1,0 +1,8 @@
+# Installed as profile-graph/.gitignore in the profile repository by
+# `node tool/sync-profile.mjs --profile <clone>`.
+#
+# Everything the workflow regenerates is ignored except history.json, which the
+# workflow force-adds as the explorer's accumulated time series.
+node_modules/
+site/dist/
+site/public/

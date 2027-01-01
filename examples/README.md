@@ -25,7 +25,8 @@ and follow the repo's GPL-3.0 license.
 The **`nvoos-helpdesk-velocity/`** example is licensed under **MIT** (see
 [`nvoos-helpdesk-velocity/LICENSE`](./nvoos-helpdesk-velocity/LICENSE)). MIT is
 compatible with this repository's GPL-3.0 license; the plugin and Pro toolkit
-are not relicensed by the example.
+are not relicensed by the example. The **`nvoos-profile-graph/`** example is
+likewise **MIT** (see [`nvoos-profile-graph/LICENSE`](./nvoos-profile-graph/LICENSE)).
 
 ## Subdirectories
 
@@ -36,6 +37,7 @@ are not relicensed by the example.
 - **`nvoos-pro-spa-vite/`** — the standalone Pro SPA Vite app (pattern D in the `mcp-ai-wpoos-spa-ui` skill).
 - **`nvoos-vite-demo/`** — the npm-package sample app.
 - **[`nvoos-helpdesk-velocity/`](./nvoos-helpdesk-velocity/)** — the NV oOS Helpdesk: a zero-dependency, Cloudways Velocity deployable support desk (agent inbox, customer portal, business-hours SLAs, assignment rules, knowledge base, saved replies, CSAT and reports) inspired by Frappe Helpdesk. Runbook: [`README.md`](./nvoos-helpdesk-velocity/README.md) and [`docs/velocity-setup.md`](./nvoos-helpdesk-velocity/docs/velocity-setup.md).
+- **[`nvoos-profile-graph/`](./nvoos-profile-graph/)** — the profile living knowledge graph (MIT): one read-only generator over the NV oOS repo facts → `graph.json` → an animated README constellation SVG, a Vite + Cytoscape.js explorer for GitHub Pages, and OKF/JSON/CSV/GraphML exports. Proposal: [236](../docs/project/proposals/236-profile-living-knowledge-graph-proposal.md); guide: [`README.md`](./nvoos-profile-graph/README.md).
 
 ## Assistant Packs
 

@@ -1,0 +1,243 @@
+# NV oOS profile living graph (Proposal 236)
+
+The generator, README artwork and explorer behind
+[`nvdigitalsolutions.github.io/nvdigitalsolutions`](https://nvdigitalsolutions.github.io/nvdigitalsolutions/) —
+an interactive, self-updating map of what is being built in NV oOS.
+
+One read-only generator reads repo facts from `nvdigitalsolutions/mcp-ai-wpoos`
+(plus fail-soft live metrics) into a single `graph.json`; three consumers read
+it: a static animated constellation SVG for the profile README, the Vite +
+Cytoscape.js explorer deployed to GitHub Pages, and an OKF / JSON / CSV /
+GraphML export. They cannot disagree because they share one snapshot.
+
+- **Proposal:** [`docs/project/proposals/236-profile-living-knowledge-graph-proposal.md`](../../docs/project/proposals/236-profile-living-knowledge-graph-proposal.md)
+- **Research:** [`docs/project/proposals/236-profile-living-knowledge-graph-research.md`](../../docs/project/proposals/236-profile-living-knowledge-graph-research.md)
+- **Licence:** MIT (see [`LICENSE`](./LICENSE)) — a separate package, not part of the GPL plugin.
+
+## Layout
+
+```text
+examples/nvoos-profile-graph/
+├── tool/
+│   ├── build-graph.mjs        repo facts + live metrics → site/public/data/*
+│   ├── render-svg.mjs         graph.json + meta.json → assets/graph/<date>/{ecosystem.svg,og.svg,og.png}
+│   ├── serve.mjs              static preview server under /nvdigitalsolutions/
+│   ├── sync-profile.mjs       copies sources + workflow into a profile-repo clone; rewrites the README block
+│   ├── lib/
+│   │   ├── schema.mjs         graph contract (ids, validation, communities, finalisation)
+│   │   ├── collect.mjs        read-only tree collectors, git history (first/last/heat) and full-history birth dates
+│   │   ├── products.mjs       the one curated map: studio → products → repos/packages/toolkits/addons/examples
+│   │   ├── live.mjs           GitHub / npm / WordPress.org fetchers (fail-soft to null)
+│   │   ├── layout.mjs         deterministic d3-force layout (build-time x/y)
+│   │   ├── visual.mjs         visual.json in the Content Graph `Tokens::visual_config` shape
+│   │   ├── svg.mjs            README constellation + 1200×630 share card
+│   │   ├── okf.mjs            OKF v0.1 bundle (markdown concepts + frontmatter)
+│   │   └── history.mjs        one row per UTC day, capped at 180
+│   └── tests/                 node --test suites + fixtures/mini-repo
+├── site/                      the explorer (Vite + TypeScript + Cytoscape.js + nvoos-graph-theme)
+│   ├── index.html             JSON-LD, OG meta, static chrome
+│   └── src/                   main.ts · graph.ts · panels.ts · controls.ts · theme.ts · data.ts · icons.ts
+├── profile/                   files installed into the profile repository
+│   ├── .github/workflows/graph.yml
+│   └── profile-graph.gitignore
+└── assets/graph/<date>/       rendered constellation + share card (gitignored here)
+```
+
+In the profile repository the same code lives under `profile-graph/` next to
+the README it edits; the workflow in `profile/` is the only thing that runs
+there. NV oOS itself only adds one `repository_dispatch` step to its release
+workflow.
+
+## Commands
+
+Run from this directory (Node ≥ 20; the workflow uses Node 24):
+
+```bash
+npm install                                  # tool deps: d3-force, fflate, sharp, nvoos-graph-theme
+npm run graph                                # build site/public/data/* from ../.. (live metrics on)
+node tool/build-graph.mjs --repo ../.. --out site/public/data --no-live   # offline rebuild
+npm run svg                                  # render assets/graph/<date>/{ecosystem.svg,og.svg,og.png}
+npm test                                     # 55 node:test cases against fixtures/mini-repo + temp git repos
+
+cd site && npm install && npm run dev        # http://localhost:5173/nvdigitalsolutions/ (CSP not applied in dev)
+cd site && npm run build                     # tsc --noEmit && vite build → site/dist (JS ≈ 195 kB gzip)
+node tool/serve.mjs --root site/dist --port 4173   # preview the built site at /nvdigitalsolutions/
+
+node tool/sync-profile.mjs --profile /path/to/nvdigitalsolutions-clone   # install sources + workflow, rewrite README
+node tool/sync-profile.mjs --profile /path/to/clone --no-readme          # sources only (after the first publish)
+```
+
+`sync-profile.mjs` copies `tool/`, `site/` (without `node_modules`, `dist` or
+`public/`), both lockfiles, `.gitignore` and the workflow into
+`<profile>/profile-graph/` and `<>/.github/workflows/graph.yml`, then rewrites
+only the text between `<!-- nvoos-graph:start -->` and `<!-- nvoos-graph:end -->`
+(inserting it before `## A strange portfolio` on a fresh README). Running it
+twice in a row is a no-op — `applyBlock` is idempotent. Once the workflow has
+published once, the block carries that run's numbers and commit sha, so sync
+later source changes with `--no-readme`; `--readme-only` rewrites just the
+block.
+
+## Data contract (`site/public/data/`)
+
+| File | Schema | What it is |
+|---|---|---|
+| `graph.json` | `nvoos-profile-graph/v1` | `{ nodes, edges }` — every node has `id` (`type:slug`), `type`, `label`, optional `summary/path/url/status/created_at/updated_at/heat`, computed `degree`, `community`, `x`, `y` |
+| `meta.json` | `nvoos-profile-graph-meta/v1` | counts, source sha/ref, history window, live block (stars, releases, contributors, commit activity, npm weekly, WP.org installs, recent activity) |
+| `history.json` | `nvoos-profile-graph-history/v1` | one row per UTC day — the explorer's sparklines and time series |
+| `tools.json` | `nvoos-profile-graph-tools/v1` | lazy tool catalogue per toolkit (~1,630 parsed tool slugs) |
+| `visual.json` | `Tokens::visual_config` shape | palette, icons, shapes, edge families, themes — consumed by `@nvdigitalsolutions/nvoos-graph-theme` |
+| `nvoos-okf.zip` | OKF v0.1 | one markdown concept per structural node with relative cross-links |
+
+Node types: `studio`, `product`, `repo`, `toolkit`, `addon`, `example`,
+`skill`, `agent`, `package`, `proposal`, `doc-area`, `provider`, `listing`,
+`tool` (tool nodes are catalogued in `tools.json`, not the graph). Edge types:
+`contains`, `owns`, `belongs_to`, `related_to`, `published_as`, `depends_on`,
+`uses`, `implements`, `documents`. Proposals are `contains`ed by
+`doc-area:project` (they live in `docs/project/proposals/`); addons and
+examples `belongs_to` the monorepo and, where the mapping is certain, are
+`contains`ed by their product.
+
+**Providers** mirror `WP_MCP_AI_Model_Config::get_all_provider_slugs()`: every
+provider-client class under `includes/infrastructure/providers/` plus every
+provider configured in `includes/data/model-catalog.json` — 19 today, the same
+count as the docs (Azure, Embedded, WebLLM and TypeSafe Jev have catalog entries
+but no client class, so their node points at the catalog and carries
+`metrics.models`; Unsloth is client-only and runtime-discovered). Slugs are
+normalised to the catalog form (`lm-studio` → `lm_studio` → id `provider:lm-studio`)
+so a class and its catalog rows never produce two nodes.
+
+**Listings** are WordPress.org plugins: a `plugins/<slug>/readme.txt`, or an
+`addons/<folder>/readme.txt` beside a `.wordpress-org/` assets mirror (the
+listing check in marker — `addons/embedded` and `addons/page-agent` ship a
+readme but no listing). The addon listing's slug is the main plugin file's
+`Text Domain` (so `addons/docs-hub` → `listing:nvoos-docs-hub`), falling back to
+the folder name; 5 today.
+
+**Determinism:** node ids are sorted, edges sorted by `(source, target, type)`,
+coordinates rounded to 0.5, communities from deterministic label propagation
+and layout from d3-force (index-seeded, no randomness). The same checkout
+yields byte-identical JSON — a daily rebuild only commits when a fact changed.
+
+**Honesty rules:** counts are measured, never hard-coded; proposal statuses
+and dates are parsed from `**Status:**` / `Date:` / `Created:` / `Introduced`
+declarations (bold, blockquote and table forms) and mapped to `shipped |
+partial | in-progress | proposed | unknown`; `created_at` prefers the
+document's own date, then the full-history birth date (the first commit that
+added the path — `git log --diff-filter=A --no-renames`, commits and trees
+only), then a month hint, and finally the 90-day window (whose earliest commit
+is treated as a boundary, never a birth — and a shallow clone's boundary
+additions are dropped as unknown, never guessed); the only node types without
+a birth date are the curated `studio` and `product` buckets; live metrics fail
+soft to `null` rather than inventing 0.
+
+## Design notes
+
+- **README is static on purpose.** GitHub strips `<script>`/`<style>`/`<iframe>`
+  and disables Mermaid click handlers, so the README gets a CSS-animated
+  `<img src="assets/graph/<date>/ecosystem.svg">` (pulse halos on recently
+  touched nodes, quiet under `prefers-reduced-motion`) and the link to the
+  explorer. The date in the path is what beats Camo's stale-image cache.
+- **The workflow prunes older `assets/graph/<date>/` directories** after
+  rendering: only the referenced generation stays in the profile repo;
+  `history.json` is the running record across rebuilds.
+- **Build-time layout uses d3-force, not cytoscape-fcose.** Headless fcose
+  collapses to a line with `randomize:false` and is nondeterministic with
+  `randomize:true`; the browser still uses fcose for the "re-layout" button.
+- **No visitor-side API calls.** Everything on the page comes from the
+  same-origin JSON snapshot; the production build injects
+  `Content-Security-Policy: default-src 'self'; connect-src 'self'; …` (vite
+  plugin, build only — dev HMR needs its websocket). The only storage is
+  `localStorage['nvoos-graph:last-visit']` for the "since you last visited"
+  diff — no cookies, no analytics.
+- **Read-only over NV oOS.** Collectors parse static text only (tool slugs via
+  regex, frontmatter, package.json, readme.txt, README titles); nothing
+  executes PHP or a config file. Addons and examples are first-class nodes
+  whose label and summary come from the directory's README / manifest — the
+  only files the sparse CI checkout materialises for them (the full repo is
+  ~45 GB), while a local working tree answers the same reads.
+- **Similarity edges stay soft.** `related_to` is built only from explicit
+  `**Related:**` / `See also` declarations (capped at five per proposal) —
+  never from body cross-links, which used to turn 224 proposals into one dense
+  ring — and the layout gives it a long, weak spring so it cannot pull a
+  circle around the hub clusters.
+- **Theme dogfood.** The explorer imports `@nvdigitalsolutions/nvoos-graph-theme`
+  from npm — the first external consumer of the Content Graph theme package.
+
+## The profile workflow
+
+`profile/.github/workflows/graph.yml` (synced to
+`nvdigitalsolutions/nvdigitalsolutions/.github/workflows/graph.yml`):
+
+```text
+on: schedule 06:00 UTC · workflow_dispatch (offline option) · repository_dispatch [nvoos-release]
+
+job rebuild (permissions: contents: write)
+  checkout profile repo → setup-node → blobless clone of the full history + non-cone sparse facts checkout
+  → npm ci (tool + site) → npm test → build-graph.mjs → assert counts and birth dates → render-svg.mjs
+  → prune old date dirs → vite build (BASE_PATH=/<repo>/) → sync-profile --readme-only
+  → commit README.md + assets/graph/<date>/ + history.json → upload-pages-artifact
+
+job deploy (needs: rebuild, environment: github-pages, permissions: pages: write + id-token: write)
+  → deploy-pages
+```
+
+Only the default branch commits and deploys (`PUBLISH` gate, and the deploy job
+re-checks the branch); a manual run on another branch still builds and tests.
+Permissions are least-privilege and job-scoped: `contents: write` for the
+rebuild, `pages: write` + `id-token: write` for the deploy.
+
+The sparse checkout set is exactly what a collector reads — the facts paths
+(`.agents/skills/`, `.github/agents/`, `addons/pro/includes/tools/`, `docs/`,
+`includes/tools/`, `includes/infrastructure/providers/`,
+`includes/data/model-catalog.json`, `packages/`, `plugins/`) plus each addon's
+and example's `README.md` / `package.json` / `composer.json` / readme / own PHP
+header and each addon's `.wordpress-org/` listing marker — and nothing else.
+Non-cone mode is what allows the per-directory metadata patterns; the whole
+checkout is one batched blob fetch. Two failure modes this pipeline hit in its
+first live run are now guarded:
+
+- a `blob:none` partial clone makes `git log --name-only` lazily fetch blobs
+  for rename detection, which hung the build — the collector passes
+  `--no-renames` and a test asserts no pack file appears;
+- a missing sparse path (e.g. `addons/pro/includes/tools`) collapses the counts
+  instead of erroring, and a shallow clone loses the birth dates the time
+  machine reads — the build warns, and the workflow asserts toolkits, Pro
+  tools, addons, examples and ≥ 80 % dated nodes before anything is committed
+  or deployed.
+
+**One-time setup in the profile repository:**
+
+1. **Settings → Pages → Source: GitHub Actions.** Enabling Pages is a human
+   step: `GITHUB_TOKEN` cannot create the Pages site (the API needs a PAT or
+   GitHub App token), and the workflow does not try to.
+2. **Settings → Actions → General → Workflow permissions:** read and write.
+3. Run `node tool/sync-profile.mjs --profile <profile clone>` from this
+   directory and push the result (sources + workflow + README block).
+
+**Optional release fast-path in `mcp-ai-wpoos`:** add a fine-grained PAT scoped
+to `nvdigitalsolutions/nvdigitalsolutions` (Contents: read and write) as the
+`PROFILE_GRAPH_TOKEN` secret. The release workflow then fires
+`repository_dispatch` `nvoos-release` after publishing; without the secret the
+step is a no-op notice and the daily rebuild still picks the release up.
+
+## Tests
+
+`npm test` runs `node --test "tool/tests/*.test.mjs"` — 55 cases, no network:
+
+| Suite | Covers |
+|---|---|
+| `schema.test.mjs` | ids/slugify, validation errors, deterministic finalisation, communities |
+| `collect.test.mjs` | frontmatter, tool parser, status/date normalisers, every collector (providers from classes + catalog, listings from plugins + `.wordpress-org` addons, addons, examples, proposals), git history and birth dates in throwaway repos (full + shallow) |
+| `history.test.mjs` | same-day replace, ordering, cap, malformed rows |
+| `okf.test.mjs` | concept set, relative links, frontmatter cannot be escaped by a label |
+| `svg.test.mjs` | deterministic, script-free, counts from meta, halos, no `NaN` |
+| `sync-profile.test.mjs` | README block fenced/idempotent, inserts before the heading |
+| `layout.test.mjs` | finite, deterministic, spread-out positions, similarity links stay long |
+| `products.test.mjs` | curated edges only join existing nodes (products → repos/addons/examples, proposals → docs area) |
+
+Fixtures live in `tool/tests/fixtures/mini-repo/` — a miniature NV oOS tree
+(skill, agent, two packages with a dependency, three tools across two
+toolkits including a nested one, three providers — two client classes plus a
+catalog-only slug — docs with proposals and companion files, an addon with its
+`.wordpress-org` listing marker, an example, a plugin readme and a model
+catalog).

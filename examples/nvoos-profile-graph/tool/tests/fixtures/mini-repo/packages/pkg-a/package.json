@@ -1,0 +1,9 @@
+{
+  "name": "@nvdigitalsolutions/pkg-a",
+  "version": "1.2.3",
+  "description": "Fixture package A — depends on its sibling.",
+  "dependencies": {
+    "@nvdigitalsolutions/pkg-b": "^1.0.0",
+    "left-pad": "^1.0.0"
+  }
+}

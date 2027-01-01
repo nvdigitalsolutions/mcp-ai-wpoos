@@ -15,6 +15,8 @@ on:
     paths:
       - '.github/workflows/**'
       - '.github/actionlint.yaml'
+      # Workflow templates synced into another repository (Proposal 236).
+      - 'examples/nvoos-profile-graph/profile/.github/workflows/**'
 
 permissions:
   contents: read
@@ -73,7 +75,7 @@ jobs:
           fi
           changed="$(git diff --name-only --no-renames --diff-filter=ACMR "$BASE_SHA" HEAD)"
 
-          mapfile -t files < <(printf '%s\n' "$changed" | grep -E '^\.github/workflows/.*\.ya?ml$' || true)
+          mapfile -t files < <(printf '%s\n' "$changed" | grep -E '^(\.github/workflows/|examples/nvoos-profile-graph/profile/\.github/workflows/).*\.ya?ml$' || true)
           if [ "${#files[@]}" -eq 0 ]; then
             if printf '%s\n' "$changed" | grep -qx '\.github/actionlint\.yaml'; then
               # A config-only change is never parsed without a workflow; lint the
