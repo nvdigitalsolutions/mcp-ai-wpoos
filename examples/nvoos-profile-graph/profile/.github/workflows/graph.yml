@@ -1,0 +1,238 @@
+# graph.yml — Proposal 236: rebuild the NV oOS profile living graph.
+#
+# Installed into the profile repository (nvdigitalsolutions/nvdigitalsolutions)
+# by `node tool/sync-profile.mjs --profile <clone>`; the generator's home is
+# nvdigitalsolutions/mcp-ai-wpoos → examples/nvoos-profile-graph, synced into
+# profile-graph/ here. This file is the only trigger surface: the daily
+# schedule, a manual run, and the `nvoos-release` repository_dispatch that the
+# mcp-ai-wpoos release workflow fires after a release.
+#
+# One run: clone the NV oOS facts it needs (sparse checkout of the full commit
+# history, blobs only where facts live) → build graph.json + meta.json → render
+# the date-versioned README constellation → build the explorer → rewrite the
+# fenced README block → commit README + SVG + history.json → deploy the explorer
+# to GitHub Pages.
+#
+# One-time setup in this repository:
+#   1. Settings → Pages → Source: GitHub Actions. Enabling Pages is a human
+#      step: GITHUB_TOKEN cannot create the Pages site (the API needs a PAT or
+#      GitHub App token), and this workflow does not try to.
+#   2. Settings → Actions → General → Workflow permissions: "Read and write
+#      permissions". The job-level `permissions:` blocks below stay minimal:
+#      the rebuild job gets contents: write, the deploy job pages: write and
+#      id-token: write.
+name: Profile living graph
+
+on:
+  schedule:
+    # 06:00 UTC daily. The README footer promises this time — move both together.
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+    inputs:
+      offline:
+        description: Skip live GitHub / npm / WP.org lookups (repo facts only)
+        type: boolean
+        default: false
+  repository_dispatch:
+    # Fired by mcp-ai-wpoos after a release (secret: PROFILE_GRAPH_TOKEN).
+    types: [nvoos-release]
+
+permissions:
+  contents: read
+
+# One rebuild at a time; never cancel a run mid-commit.
+concurrency:
+  group: profile-graph
+  cancel-in-progress: false
+
+env:
+  SOURCE_REPO: nvdigitalsolutions/mcp-ai-wpoos
+  SOURCE_REF: main
+  NODE_VERSION: '24'
+  # Only the default branch publishes; a manual run on another branch rebuilds
+  # and tests without touching the README or the published site.
+  PUBLISH: ${{ github.ref_name == github.event.repository.default_branch }}
+
+jobs:
+  rebuild:
+    name: Rebuild graph, README block and explorer
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # commit the README block, the constellation and history.json
+    steps:
+      - name: Checkout profile repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            profile-graph/package-lock.json
+            profile-graph/site/package-lock.json
+
+      # Partial clone of the full history: build-graph walks every commit and
+      # tree (never blob content) for birth dates, recency and heat. The non-cone
+      # sparse checkout materialises the facts paths plus each addon's and
+      # example's README/manifest only — the rest of the ~45 GB repo and blobs
+      # are never checked out. One checkout = one batched blob fetch.
+      - name: Check out NV oOS facts and history
+        run: |
+          set -euo pipefail
+          git clone --quiet --filter=blob:none --no-checkout --single-branch \
+            --branch "${SOURCE_REF}" \
+            "https://github.com/${SOURCE_REPO}.git" nvoos
+          git -C nvoos sparse-checkout set --no-cone \
+            '/.agents/skills/' \
+            '/.github/agents/' \
+            '/addons/*/README.md' \
+            '/addons/*/package.json' \
+            '/addons/*/composer.json' \
+            '/addons/*/readme.txt' \
+            '/addons/*/.wordpress-org/' \
+            '/addons/*/*.php' \
+            '/addons/pro/includes/tools/' \
+            '/docs/' \
+            '/examples/*/README.md' \
+            '/examples/*/package.json' \
+            '/examples/*/composer.json' \
+            '/examples/*/readme.txt' \
+            '/examples/*/*.php' \
+            '/includes/tools/' \
+            '/includes/infrastructure/providers/' \
+            '/includes/data/model-catalog.json' \
+            '/packages/' \
+            '/plugins/'
+          git -C nvoos checkout --quiet
+          git -C nvoos log -1 --format='NV oOS checkout %h %cs %s'
+
+      - name: Install generator dependencies
+        working-directory: profile-graph
+        run: npm ci --no-audit --no-fund
+
+      - name: Install explorer dependencies
+        working-directory: profile-graph/site
+        run: npm ci --no-audit --no-fund
+
+      - name: Run generator self-tests
+        working-directory: profile-graph
+        run: npm test
+
+      - name: Build graph snapshot
+        working-directory: profile-graph
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NVOOS_DIR: ${{ github.workspace }}/nvoos
+          OFFLINE: ${{ github.event.inputs.offline == 'true' }}
+        run: |
+          set -euo pipefail
+          args=(--repo "${NVOOS_DIR}" --out site/public/data)
+          if [ "${OFFLINE}" = "true" ]; then
+            args+=(--no-live)
+          fi
+          node tool/build-graph.mjs "${args[@]}"
+
+      # A sparse checkout that lost a facts path (e.g. addons/pro/includes/tools)
+      # does not fail the build — it quietly collapses the counts. A shallow
+      # clone loses the birth dates the time machine reads. Stop before anything
+      # is committed or deployed when either is missing.
+      - name: Assert the graph is not collapsed
+        working-directory: profile-graph
+        run: |
+          node -e '
+            const g = require("./site/public/data/graph.json");
+            const m = require("./site/public/data/meta.json");
+            const dated = g.nodes.filter((n) => n.created_at).length;
+            if (!m.counts.toolkits || !m.counts.tools_pro || !m.counts.addons || !m.counts.examples) {
+              console.error("graph is collapsed:", JSON.stringify(m.counts));
+              process.exit(1);
+            }
+            if (dated < g.nodes.length * 0.8) {
+              console.error("birth dates missing: " + dated + "/" + g.nodes.length + " — is the clone shallow?");
+              process.exit(1);
+            }
+            console.log("facts ok:", m.counts.toolkits, "toolkits,", m.counts.tools_pro, "pro tools,", m.counts.tools, "tools total,", m.counts.addons, "addons,", m.counts.examples, "examples,", dated + "/" + g.nodes.length, "dated");
+          '
+
+      - name: Render README constellation and share card
+        working-directory: profile-graph
+        run: |
+          set -euo pipefail
+          node tool/render-svg.mjs \
+            --data site/public/data \
+            --out ../assets/graph \
+            --site-public site/public
+
+      # Camo caches by URL, so the README points at a date-versioned SVG and a
+      # rebuild must create a new path — but older date directories are never
+      # referenced again. Keep only the current one; history.json carries the
+      # time series for the explorer's sparklines.
+      - name: Keep only the referenced constellation
+        working-directory: profile-graph
+        run: |
+          set -euo pipefail
+          current="$(node -e 'console.log(JSON.parse(require("node:fs").readFileSync("site/public/data/meta.json", "utf8")).generated_at.slice(0, 10))')"
+          for dir in ../assets/graph/*/; do
+            [ -d "${dir}" ] || continue
+            name="$(basename "${dir}")"
+            if [ "${name}" != "${current}" ]; then
+              rm -rf -- "${dir}"
+              echo "pruned assets/graph/${name}"
+            fi
+          done
+
+      - name: Build explorer
+        working-directory: profile-graph/site
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/
+        run: npm run build
+
+      - name: Update README graph block
+        working-directory: profile-graph
+        run: node tool/sync-profile.mjs --profile .. --readme-only --data site/public/data
+
+      - name: Commit README, constellation and history
+        if: env.PUBLISH == 'true'
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md assets/graph
+          # history.json is the only generated file worth keeping between runs:
+          # it is the explorer's time series, force-added past the .gitignore.
+          git add -f profile-graph/site/public/data/history.json
+          if git diff --cached --quiet; then
+            echo "Profile graph unchanged — nothing to commit."
+            exit 0
+          fi
+          git commit -m "chore(profile-graph): rebuild $(date -u +%F)"
+          git push
+
+      - name: Upload Pages artefact
+        if: env.PUBLISH == 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: profile-graph/site/dist
+
+  # Dedicated deploy job: only it holds pages: write + id-token: write, and it
+  # targets the github-pages environment as actions/deploy-pages recommends.
+  deploy:
+    name: Deploy explorer to GitHub Pages
+    needs: rebuild
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

@@ -166,6 +166,7 @@
     "examples/nvoos-helpdesk-velocity": "MIT",
     "examples/nvoos-shed-pilot": "MIT",
     "examples/nvoos-pro-spa-vite": "LicenseRef-Proprietary",
+    "examples/nvoos-profile-graph": "MIT",
     "examples/nvoos-service-exchange": "LicenseRef-Proprietary",
     "examples/nvoos-vite-demo": "LicenseRef-Proprietary",
     "examples/qb-desktop-mcp": "MIT",

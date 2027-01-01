@@ -1186,3 +1186,11 @@ gh api -X PUT repos/OWNER/REPO/pulls/<n>/merge \
 The server deletes the head branch; a following
 `gh api -X DELETE repos/OWNER/REPO/git/refs/heads/<branch>` may answer 422
 because it is already gone.
+
+## Profile repo sync & living-graph rebuild
+
+The profile living graph (`examples/nvoos-profile-graph`, Proposal 236) writes
+into a second repository — `nvdigitalsolutions/nvdigitalsolutions`. The sync
+commands, the profile-repo commit identity, workflow dispatch + live
+verification, and the blobless/sparse-checkout traps that hang or collapse the
+build are in [`reference/profile-repo-sync.md`](reference/profile-repo-sync.md).

@@ -1,0 +1,145 @@
+# Profile repo sync & living-graph rebuild (Proposal 236)
+
+The profile living graph is the one pipeline that writes into a **second
+repository** — `nvdigitalsolutions/nvdigitalsolutions` (the profile README
+repo). Its generator lives here, its output is published from there.
+
+| Piece | Location |
+|---|---|
+| Generator (MIT, own package) | `examples/nvoos-profile-graph/` |
+| Mirror in the profile repo | `profile-graph/` (copied by `sync-profile.mjs`) |
+| Profile workflow | `.github/workflows/graph.yml` in the profile repo |
+| Facts source | `nvdigitalsolutions/mcp-ai-wpoos` @ `main` |
+| Explorer (GitHub Pages) | `https://nvdigitalsolutions.github.io/nvdigitalsolutions/` |
+| Live snapshots | `…/data/meta.json`, `…/data/graph.json` |
+
+The profile workflow clones mcp-ai-wpoos @ `main`, gathers facts, and commits
+the README block, the date-versioned SVG (`assets/graph/<date>/`) and
+`history.json` back to the profile repo. Changes to the collector only reach
+the live graph after they are **merged to `main`** *and* the updated generator
+is synced into the profile repo.
+
+## Local rebuild
+
+The worktree is a **shallow** clone, so `collectBirthDates` returns nothing and
+the time machine is empty locally (expected — the collector drops boundary
+additions instead of guessing). For a faithful rebuild, clone a blobless
+partial copy and sparse-checkout the facts paths:
+
+```sh
+git clone --filter=blob:none --no-checkout --single-branch --branch main \
+  https://github.com/nvdigitalsolutions/mcp-ai-wpoos.git tmp/probe-clone
+MSYS_NO_PATHCONV=1 git -C tmp/probe-clone sparse-checkout set --no-cone \
+  '/.agents/skills/' '/.github/agents/' '/addons/*/README.md' \
+  '/addons/*/package.json' '/addons/*/composer.json' '/addons/*/readme.txt' \
+  '/addons/*/.wordpress-org/' '/addons/*/*.php' '/addons/pro/includes/tools/' \
+  '/docs/' '/examples/*/README.md' '/examples/*/package.json' \
+  '/examples/*/composer.json' '/examples/*/readme.txt' '/examples/*/*.php' \
+  '/includes/tools/' '/includes/infrastructure/providers/' \
+  '/includes/data/model-catalog.json' '/packages/' '/plugins/'
+git -C tmp/probe-clone checkout
+node examples/nvoos-profile-graph/tool/build-graph.mjs \
+  --repo tmp/probe-clone --out examples/nvoos-profile-graph/site/public/data
+npm test --prefix examples/nvoos-profile-graph
+```
+
+- **`MSYS_NO_PATHCONV=1` is required** for `git sparse-checkout set --no-cone`
+  on Windows: MSYS rewrites a leading `/` (`/addons/...` becomes
+  `C:/Program Files/Git/addons/...`) and every pattern silently misses.
+- **Add a sparse pattern whenever a collector reads a new path** (the
+  `.wordpress-org/` listing marker and `includes/data/model-catalog.json` are
+  on the list for exactly that reason). A missing pattern does not error — it
+  collapses counts — so the workflow's "Assert the graph is not collapsed"
+  step fails the run on `toolkits`, `tools_pro`, `addons`, `examples` or
+  `< 80 %` dated nodes.
+- **`--shallow-since` is not an option for the CI clone.** Birth dates need the
+  full history; the blobless clone of this repo measured ~11 s / 30 MB and the
+  sparse checkout ~25 s.
+- **`git log --name-only` on a `blob:none` clone lazily fetches blobs** for
+  rename detection and can hang a run. Every history read passes `--no-renames`
+  with a `--maxBuffer` and a 240 s timeout; a test asserts no pack file is
+  written.
+- Preview the built site: `node examples/nvoos-profile-graph/tool/serve.mjs
+  --root examples/nvoos-profile-graph/site/dist --port 4173` (serves under
+  `/nvdigitalsolutions/`). Start it detached — the terminal tool kills
+  foreground servers when the call returns.
+
+## Sync to the profile repo
+
+```sh
+gh repo clone nvdigitalsolutions/nvdigitalsolutions tmp/profile-repo
+node examples/nvoos-profile-graph/tool/sync-profile.mjs --profile tmp/profile-repo --no-readme
+```
+
+- `--no-readme` after the first publish: the README's fenced block carries the
+  live run's counts and commit sha, and `sync-profile.mjs` would overwrite
+  them with the local (shallow, incomplete) snapshot. `--readme-only` rewrites
+  just the block; a fresh profile repo takes the full sync (sources + workflow
+  + block).
+- `sync-profile.mjs` copies `tool/`, `site/` (without `node_modules`, `dist`,
+  `public/`), both lockfiles, `.gitignore` and the workflow into
+  `<profile>/profile-graph/` and `<profile>/.github/workflows/graph.yml`.
+- **Commit identity in the profile repo**:
+  `NV Digital Solutions <85486977+nvdigitalsolutions@users.noreply.github.com>`
+  with `git -c commit.gpgsign=false commit …`.
+- The daily workflow pushes bot commits
+  (`chore(profile-graph): rebuild YYYY-MM-DD`). Before pushing your sync,
+  `git fetch origin main` and rebase/merge the bot commit — a stale local tip
+  is rejected non-fast-forward.
+- Stage explicitly — `git add` the tracked profile files and the new
+  `profile-graph/` tree; never `git add -A`.
+
+## Dispatch and verify
+
+```sh
+gh workflow run graph.yml -R nvdigitalsolutions/nvdigitalsolutions --ref main
+gh run list -R nvdigitalsolutions/nvdigitalsolutions --workflow graph.yml --limit 3
+gh run view <run-id> -R nvdigitalsolutions/nvdigitalsolutions
+```
+
+- The workflow **only commits and deploys from the default branch** (`PUBLISH`
+  gate; the deploy job re-checks the branch). A manual run on another branch
+  still runs `npm test` and the build.
+- Verify the **live** artefacts, not the run's log alone:
+
+```sh
+curl -s https://nvdigitalsolutions.github.io/nvdigitalsolutions/data/meta.json
+curl -s https://raw.githubusercontent.com/nvdigitalsolutions/nvdigitalsolutions/main/README.md
+```
+
+`meta.json` should carry a `generated_at` inside the last day, the source sha of
+the mcp-ai-wpoos `main` commit it read, and counts that match the workflow
+log's `facts ok:` line. The profile README block sits between
+`<!-- nvoos-graph:start -->` and `<!-- nvoos-graph:end -->`.
+- Pages must be enabled once by a human (Settings → Pages → Source: GitHub
+  Actions): `GITHUB_TOKEN` cannot create the Pages site. Workflow permissions
+  are repo-level read + job-level `contents: write` (rebuild) and
+  `pages: write` + `id-token: write` (deploy).
+
+## Facts the collectors read (keep in sync with the docs)
+
+- **Providers = 19** — the client classes under
+  `includes/infrastructure/providers/` plus `models[].provider` in
+  `includes/data/model-catalog.json`; this mirrors
+  `WP_MCP_AI_Model_Config::get_all_provider_slugs()` (catalog 18 + runtime
+  `unsloth`). Azure, Embedded, WebLLM and TypeSafe Jev are catalog-only (no
+  class file; the node's `path` is the catalog). Normalise class slugs to the
+  catalog form (`lm-studio` → `lm_studio` → `provider:lm-studio`) so the two
+  sources never produce two nodes. `nv_hosted` (Pro's filter-registered NV
+  oOS Cloud adapter in `addons/pro/includes/providers/`) is deliberately **not**
+  in the 19.
+- **WP.org listings = 5** — a `plugins/<slug>/readme.txt`, or an
+  `addons/<folder>/readme.txt` beside a `.wordpress-org/` assets mirror. The
+  addon listing's slug is the main plugin file's `Text Domain`
+  (`addons/docs-hub` → `nvoos-docs-hub`). `addons/embedded` and
+  `addons/page-agent` have a readme but no listing; folder names never imply
+  one. See the `mcp-ai-wpoos-wporg-submission` skill for the live slug table.
+- **Proposal relations only from declarations** — `related_to` reads
+  `**Related:**` / `See also` lines (max five targets, directed low → high
+  number); markdown body links are ignored because they turned every proposal
+  into one ring. Proposals are `contains`ed by `doc-area:project` and
+  `related_to` gets a long weak spring in `layout.mjs`.
+- **Time machine** — `collectBirthDates` reads full-history first adds
+  (`--diff-filter=A --no-renames`); the explorer's date slider skips `repo`
+  nodes (the 2021 repo creation date skewed the range) and floors the window
+  at max − 550 days.
