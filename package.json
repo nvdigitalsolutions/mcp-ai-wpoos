@@ -147,7 +147,7 @@
     "react-cosmos-plugin-webpack": "^7.5.0",
     "style-loader": "^4.0.0",
     "ts-jest": "^29.3.0",
-    "typescript": "^5.8.0",
+    "typescript": "^7.1.2",
     "uglify-js": "^3.17.4",
     "yaml": "^2.9.0"
   },
