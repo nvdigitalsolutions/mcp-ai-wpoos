@@ -33,6 +33,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Registers CPT meta fields with JetEngine's field registry and WordPress core.
+ */
 class WP_MCP_AI_JetEngine_Meta_Helper {
 
 	/**
@@ -145,6 +148,11 @@ class WP_MCP_AI_JetEngine_Meta_Helper {
 	 * Called on `init` at priority 100 so all post types are registered.
 	 * register_post_meta with show_in_rest => true is what exposes values
 	 * in REST API JSON responses (used by Table Builder, Block Editor, etc.).
+	 *
+	 * Registered type and sanitize_callback follow the schema type: using
+	 * sanitize_text_field() for every key silently discarded array/object
+	 * values (it returns '' for non-scalars), so structured meta such as
+	 * _mcp_ai_quiz_questions never persisted.
 	 */
 	public static function on_init_register_meta() {
 		if ( empty( self::$pending_meta ) ) {
@@ -161,32 +169,179 @@ class WP_MCP_AI_JetEngine_Meta_Helper {
 					continue;
 				}
 
-				$meta_key = $def['meta_key'];
-				$type     = isset( $def['type'] ) ? $def['type'] : 'string';
-				$label    = isset( $def['label'] ) ? $def['label'] : $meta_key;
-
-				$args = array(
-					'show_in_rest'      => true,
-					'single'            => true,
-					'type'              => self::schema_type_to_wp_type( $type ),
-					'description'       => $label,
-					'sanitize_callback' => 'sanitize_text_field',
-				);
-
-				// Auth callback: only allow users with edit capability to write.
-				$args['auth_callback'] = function () use ( $cpt_slug ) {
-					$post_type_obj = get_post_type_object( $cpt_slug );
-					if ( ! $post_type_obj ) {
-						return false;
-					}
-					return current_user_can( $post_type_obj->cap->edit_posts );
-				};
-
-				register_post_meta( $cpt_slug, $meta_key, $args );
+				register_post_meta( $cpt_slug, $def['meta_key'], self::build_meta_args( $cpt_slug, $def ) );
 			}
 		}
 
 		self::$pending_meta = array();
+	}
+
+	/**
+	 * Build the register_post_meta() arguments for one schema field.
+	 *
+	 * @param string $cpt_slug Post type the meta key belongs to.
+	 * @param array  $def      Schema field definition.
+	 * @return array register_post_meta() arguments.
+	 */
+	private static function build_meta_args( $cpt_slug, array $def ) {
+		$meta_key = $def['meta_key'];
+		$type     = isset( $def['type'] ) ? $def['type'] : 'string';
+		$label    = isset( $def['label'] ) ? $def['label'] : $meta_key;
+
+		return array(
+			'type'              => self::schema_type_to_wp_type( $type ),
+			'description'       => $label,
+			'single'            => true,
+			'show_in_rest'      => self::get_show_in_rest_arg( $type, $def ),
+			'sanitize_callback' => self::get_sanitize_callback( $type ),
+			// Auth callback: only allow users with edit capability to write.
+			'auth_callback'     => function () use ( $cpt_slug ) {
+				$post_type_obj = get_post_type_object( $cpt_slug );
+				if ( ! $post_type_obj ) {
+					return false;
+				}
+				return current_user_can( $post_type_obj->cap->edit_posts );
+			},
+		);
+	}
+
+	/**
+	 * Build the show_in_rest argument for a schema type.
+	 *
+	 * WordPress requires show_in_rest.schema.items for array meta — without it
+	 * register_meta() calls _doing_it_wrong() and refuses the registration.
+	 *
+	 * @param string $schema_type Schema type (string, integer, number, boolean, array, object).
+	 * @param array  $def         Schema field definition.
+	 * @return bool|array show_in_rest argument.
+	 */
+	private static function get_show_in_rest_arg( $schema_type, array $def ) {
+		if ( 'array' === $schema_type ) {
+			return array(
+				'schema' => array(
+					'type'  => 'array',
+					'items' => ! empty( $def['items'] ) && is_array( $def['items'] )
+						? $def['items']
+						: self::get_default_items_schema(),
+				),
+			);
+		}
+
+		if ( 'object' === $schema_type ) {
+			return array(
+				'schema' => array(
+					'type'                 => 'object',
+					'additionalProperties' => true,
+				),
+			);
+		}
+
+		return true;
+	}
+
+	/**
+	 * Permissive item schema for array fields whose definition does not
+	 * describe its items.
+	 *
+	 * Array meta in the CPT schema is heterogeneous (IDs, slugs, URLs, question
+	 * objects), so accept any JSON value. The order matters:
+	 * rest_handle_multi_type_schema() picks the first matching type, and
+	 * rest_is_array()/rest_is_object() treat scalar strings and lists loosely,
+	 * so string must be tested before array/object.
+	 *
+	 * @return array JSON Schema for array items.
+	 */
+	private static function get_default_items_schema() {
+		return array(
+			'type' => array( 'string', 'boolean', 'integer', 'number', 'array', 'object', 'null' ),
+		);
+	}
+
+	/**
+	 * Pick the sanitize callback matching a schema type.
+	 *
+	 * @param string $schema_type Schema type.
+	 * @return callable Sanitize callback.
+	 */
+	private static function get_sanitize_callback( $schema_type ) {
+		switch ( $schema_type ) {
+			case 'boolean':
+				return 'rest_sanitize_boolean';
+			case 'integer':
+				return 'absint';
+			case 'number':
+				return array( __CLASS__, 'sanitize_number' );
+			case 'array':
+			case 'object':
+				return array( __CLASS__, 'sanitize_structured_meta' );
+			case 'string':
+			default:
+				return 'sanitize_text_field';
+		}
+	}
+
+	/**
+	 * Sanitize a number meta value.
+	 *
+	 * @param mixed $value Raw value.
+	 * @return float
+	 */
+	public static function sanitize_number( $value ) {
+		return is_numeric( $value ) ? (float) $value : 0.0;
+	}
+
+	/**
+	 * Sanitize an array or object meta value while preserving its structure.
+	 *
+	 * Leaf strings are sanitized with sanitize_textarea_field() so multi-line
+	 * content (quiz questions, prompts) keeps its line breaks; integers,
+	 * floats, booleans and null are preserved as-is; keys are preserved so
+	 * associative maps keep their meaning.
+	 *
+	 * @param mixed $value Raw value.
+	 * @return array Sanitized array (empty for non-array values).
+	 */
+	public static function sanitize_structured_meta( $value ) {
+		if ( is_object( $value ) ) {
+			$value = get_object_vars( $value );
+		}
+
+		if ( ! is_array( $value ) ) {
+			return array();
+		}
+
+		return self::sanitize_structured_value( $value );
+	}
+
+	/**
+	 * Recursively sanitize the scalars of a structured meta value.
+	 *
+	 * @param mixed $value Raw value.
+	 * @return mixed
+	 */
+	private static function sanitize_structured_value( $value ) {
+		if ( is_object( $value ) ) {
+			return self::sanitize_structured_value( get_object_vars( $value ) );
+		}
+
+		if ( is_array( $value ) ) {
+			$clean = array();
+			foreach ( $value as $key => $item ) {
+				$clean[ $key ] = self::sanitize_structured_value( $item );
+			}
+			return $clean;
+		}
+
+		if ( is_string( $value ) ) {
+			return sanitize_textarea_field( $value );
+		}
+
+		if ( null === $value || is_int( $value ) || is_float( $value ) || is_bool( $value ) ) {
+			return $value;
+		}
+
+		// Drop resources and other non-scalar values that cannot be stored safely.
+		return null;
 	}
 
 	/**
@@ -270,6 +425,10 @@ class WP_MCP_AI_JetEngine_Meta_Helper {
 	/**
 	 * Map schema type to WordPress register_meta type string.
 	 *
+	 * WordPress supports array and object meta types since 5.3; they must be
+	 * registered as such so REST schema validation and sanitization match the
+	 * stored shape.
+	 *
 	 * @param string $schema_type Schema type (string, integer, number, boolean, array, object).
 	 * @return string WordPress meta type.
 	 */
@@ -282,8 +441,9 @@ class WP_MCP_AI_JetEngine_Meta_Helper {
 			case 'number':
 				return 'number';
 			case 'array':
+				return 'array';
 			case 'object':
-				return 'string'; // Serialised storage; store as string for REST.
+				return 'object';
 			default:
 				return 'string';
 		}
