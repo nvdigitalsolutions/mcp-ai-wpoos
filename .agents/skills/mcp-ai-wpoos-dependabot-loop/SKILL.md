@@ -450,6 +450,23 @@ vulnerable until alpha-working merges — call that out and recommend the merge.
 
 ## References
 
+- PR #9202 — executed 2026-12-31 sweep: 33 open alerts across 13 trees,
+  ws 8.23.1→8.23.4 (floor ≥8.23.2 <9; GHSA-w7p6-25gg-jppr +
+  GHSA-rx28-c24h-x234), js-yaml 4.3.2→4.3.3 (new `js-yaml@^4`
+  ≥4.3.3 <5 in media-worker/schedule-anything-spa/complete-velocity;
+  GHSA-2xrw-5p2q-h55j), glob 14.0.6/14.0.7→15.0.20 across 6 trees
+  (GHSA-hp5p-9wvv-f553, GHSA-c2rc-mfgr-7g6v, GHSA-ph72-6qx5-m2gq — the
+  last covers `>=10.4.0 <=15.0.4`, so only 15.0.5+ clears it). glob
+  14→15 proof: consumers use only `glob.sync`/`globSync`/`glob()` (the
+  stream exports were removed in 15), 20-case parity harness differs
+  only on the two fixed behaviours, engines Node 20+ match tree
+  engines. `glob@^10`/`^11` range-keyed overrides still fail npm 10
+  `ci` (`Missing: glob@10.5.0 from lock file`) — switched to the plain
+  `glob` key in pro/media-worker/gateway (root's range-keyed keys stay
+  because they leave the glob 7 copies alone). Media-worker regen kept
+  a stale `mjml-cli/node_modules/glob@14.0.6` node — prune it from the
+  lock and re-run the regen. No tracked bundle embeds the moved
+  packages (cg-pro's generate-excel bundle carries old glob 7).
 - PR #7360 — executed 2026-11-01 sweep: follow-redirects floor
   `>=1.16.1 <2` → `>=1.16.2 <2` in 5 manifests (GHSA-mrwp-f3q8-3g9p,
   alerts 1582/1586/1589/1592/1600, dismissed `fix_started`). minimatch

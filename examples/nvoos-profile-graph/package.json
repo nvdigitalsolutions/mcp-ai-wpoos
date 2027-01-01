@@ -1,0 +1,23 @@
+{
+  "name": "nvoos-profile-graph",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Proposal 236 — the NV oOS profile living knowledge graph: repo-fact generator, README constellation renderer, OKF export, and the GitHub Pages explorer.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "graph": "node tool/build-graph.mjs --repo ../.. --out site/public/data",
+    "svg": "node tool/render-svg.mjs --data site/public/data --out assets/graph",
+    "test": "node --test \"tool/tests/*.test.mjs\"",
+    "sync": "node tool/sync-profile.mjs"
+  },
+  "dependencies": {
+    "@nvdigitalsolutions/nvoos-graph-theme": "^1.1.0",
+    "d3-force": "^3.0.1",
+    "fflate": "^0.8.2",
+    "sharp": "^0.35.6"
+  }
+}

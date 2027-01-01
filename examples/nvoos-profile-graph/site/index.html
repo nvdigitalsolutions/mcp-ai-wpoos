@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>NV oOS — the living graph</title>
+		<meta name="description" content="An interactive, self-updating map of what is being built in NV oOS: tools, skills, proposals, packages, toolkits, providers and repositories." />
+		<meta name="color-scheme" content="dark" />
+		<meta property="og:type" content="website" />
+		<meta property="og:title" content="NV oOS — the living graph" />
+		<meta property="og:description" content="What is being built, right now — an interactive knowledge graph of NV oOS." />
+		<meta property="og:url" content="https://nvdigitalsolutions.github.io/nvdigitalsolutions/" />
+		<meta property="og:image" content="https://nvdigitalsolutions.github.io/nvdigitalsolutions/og.png" />
+		<meta name="twitter:card" content="summary_large_image" />
+		<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f0f1a'/%3E%3Ccircle cx='12' cy='14' r='4' fill='%2356B4E9'/%3E%3Ccircle cx='21' cy='20' r='3' fill='%23E69F00'/%3E%3Cline x1='12' y1='14' x2='21' y2='20' stroke='%237c9ff2' stroke-width='1.5'/%3E%3C/svg%3E" />
+		<script type="application/ld+json">
+			{
+				"@context": "https://schema.org",
+				"@type": "WebSite",
+				"name": "NV oOS — the living graph",
+				"url": "https://nvdigitalsolutions.github.io/nvdigitalsolutions/",
+				"description": "An interactive, self-updating knowledge graph of NV oOS.",
+				"author": { "@type": "Organization", "name": "NV Digital Solutions", "url": "https://nvdigitalsolutions.com" },
+				"about": {
+					"@type": "SoftwareSourceCode",
+					"name": "NV oOS",
+					"codeRepository": "https://github.com/nvdigitalsolutions/mcp-ai-wpoos"
+				}
+			}
+		</script>
+	</head>
+	<body>
+		<a class="skip-link" href="#cy">Skip to graph</a>
+
+		<header class="topbar">
+			<button id="rail-toggle" class="icon-button" type="button" aria-expanded="false" aria-controls="rail" aria-label="Toggle controls">☰</button>
+			<div class="brand"><span class="brand-dot" aria-hidden="true"></span>NV oOS <em>living graph</em></div>
+			<div class="stats" id="stats"></div>
+			<div class="fresh" id="fresh"></div>
+		</header>
+
+		<div class="layout">
+			<aside class="rail" id="rail" aria-label="Explorer controls">
+				<section>
+					<h2>View</h2>
+					<div class="chips" id="views" role="group" aria-label="View presets"></div>
+				</section>
+				<section>
+					<h2>Colour by</h2>
+					<div class="chips" id="basis" role="group" aria-label="Colour basis"></div>
+				</section>
+				<section>
+					<h2>Types</h2>
+					<div class="chips" id="types" role="group" aria-label="Node types"></div>
+				</section>
+				<section>
+					<h2>Search</h2>
+					<input id="search" class="input" type="search" placeholder="Search nodes…  ( / )" autocomplete="off" aria-label="Search nodes" />
+					<div class="muted small" id="search-meta" aria-live="polite"></div>
+				</section>
+				<section class="row">
+					<button id="random" class="button" type="button">Surprise me</button>
+					<button id="tour" class="button" type="button" aria-pressed="false">Tour</button>
+					<button id="lens" class="button" type="button" aria-pressed="false">Lens</button>
+				</section>
+				<section>
+					<h2>Six degrees</h2>
+					<div class="path">
+						<input id="path-a" class="input" list="node-list" placeholder="From…" aria-label="From node" autocomplete="off" />
+						<input id="path-b" class="input" list="node-list" placeholder="To…" aria-label="To node" autocomplete="off" />
+						<datalist id="node-list"></datalist>
+						<button id="path-go" class="button" type="button">Find path</button>
+					</div>
+					<div class="muted small" id="path-result" aria-live="polite"></div>
+				</section>
+				<section>
+					<h2>Export</h2>
+					<div class="row">
+						<button class="button" id="ex-json" type="button">JSON</button>
+						<button class="button" id="ex-csv" type="button">CSV</button>
+						<button class="button" id="ex-graphml" type="button">GraphML</button>
+						<a class="button" id="ex-okf" href="data/nvoos-okf.zip" download>OKF zip</a>
+					</div>
+				</section>
+				<section>
+					<h2>Legend</h2>
+					<div id="legend" class="legend"></div>
+				</section>
+				<section>
+					<details id="pulse" class="pulse">
+						<summary>Live pulse</summary>
+						<div id="pulse-since" class="since-last small" aria-live="polite"></div>
+						<div id="pulse-body" class="small"></div>
+					</details>
+				</section>
+			</aside>
+
+			<main id="stage">
+				<div id="cy" tabindex="0" role="application" aria-label="NV oOS knowledge graph. Use the search box, or the node list in the detail panel, to explore."></div>
+				<div id="toast" class="toast" role="status" aria-live="polite"></div>
+				<canvas id="minimap" width="180" height="120" aria-hidden="true"></canvas>
+				<div id="timeline" class="timeline" hidden>
+					<label for="time">Time machine</label>
+					<input id="time" type="range" min="0" max="1000" value="1000" step="1" />
+					<output id="time-out" for="time"></output>
+					<button id="time-play" class="button small-button" type="button" aria-pressed="false">Play</button>
+					<button id="time-reset" class="button small-button" type="button">Live</button>
+				</div>
+			</main>
+
+			<aside id="drawer" class="drawer" hidden aria-label="Node details"></aside>
+		</div>
+
+		<details id="table-view" class="table-view">
+			<summary>Table view <span id="table-count" class="muted"></span></summary>
+			<div id="table-wrap" class="table-wrap"></div>
+		</details>
+
+		<div id="load-error" class="load-error" hidden></div>
+		<script type="module" src="/src/main.ts"></script>
+	</body>
+</html>
