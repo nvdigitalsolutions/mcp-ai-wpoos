@@ -12,15 +12,16 @@ name: Sync nvoos-laravel-adapter
 # enough; the monorepo pack is tens of GiB, so fetch-depth: 0 (git subtree
 # split) makes Checkout stall.
 #
-# A Composer VCS repository resolves the package constraint only from a
-# version tag, never from a branch, so this also force-pushes tag 1.0.0
-# (proposal 003 §B.2).
+# Release tags are NOT pushed here. Tag 1.0.0 used to be force-pushed on every
+# sync so Composer could resolve a version, but moving a published tag changes
+# its source/dist reference, which package registries treat as immutable.
+# Cut a new release tag deliberately; never force-move an existing tag.
 #
 # Activation (owner steps, one-time):
 #   1. Create the repo nvdigitalsolutions/nvoos-laravel-adapter.
 #   2. Add a repo-scoped deploy token as the repository secret
 #      NVOOS_LARAVEL_ADAPTER_REPO_TOKEN.
-#   3. Run once via workflow_dispatch (backfills main + the tag).
+#   3. Run once via workflow_dispatch (backfills main).
 #   4. Verify: git ls-remote --tags git@github.com:nvdigitalsolutions/nvoos-laravel-adapter.git
 
 on:
@@ -53,7 +54,7 @@ jobs:
             echo "configured=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Mirror the subtree with a flat snapshot commit + version tag
+      - name: Mirror the subtree with a flat snapshot commit
         if: steps.gate.outputs.configured == 'true'
         env:
           TOKEN: ${{ secrets.NVOOS_LARAVEL_ADAPTER_REPO_TOKEN }}
@@ -71,5 +72,4 @@ jobs:
 
           SYNC_COMMIT="$(printf '%s\n' "$MSG" | git commit-tree "$TREE")"
           git push --quiet --force "$MIRROR_URL" "$SYNC_COMMIT:refs/heads/main"
-          git push --quiet --force "$MIRROR_URL" "$SYNC_COMMIT:refs/tags/1.0.0"
-          echo "Pushed ${SYNC_COMMIT} to nvoos-laravel-adapter:main + tag 1.0.0"
+          echo "Pushed ${SYNC_COMMIT} to nvoos-laravel-adapter:main"
