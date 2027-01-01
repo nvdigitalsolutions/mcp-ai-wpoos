@@ -1086,6 +1086,37 @@ Layout mirrors `plugins/nvoos-content-graph/.wordpress-org/`:
   skill. Assets-only SVN commits do NOT change plugin visibility — the
   plugin goes public on the first `trunk/` code commit.
 
+### Live listings — the canonical five (verified 2027-01-01)
+
+| WP.org slug | In-repo source | Folder has `readme.txt` + `.wordpress-org/` | Live version |
+|---|---|---|---|
+| `nvoos-content-graph` | `plugins/nvoos-content-graph/` | `readme.txt` only (a `plugins/` dir is its own listing) | 1.1.0 |
+| `nvoos-forge-bridge` | `plugins/nvoos-forge-bridge/` | `readme.txt` only | 0.9.0 |
+| `nvoos-design-system` | `addons/nvoos-design-system/` | ✅ | 1.0.3 |
+| `nvoos-media-studio` | `addons/media-studio/` | ✅ | 1.0.3 |
+| `nvoos-docs-hub` | `addons/docs-hub/` | ✅ | 0.17.2 |
+
+- **The in-repo marker of a published addon listing is `readme.txt` plus a
+  `.wordpress-org/` assets mirror** (the SVN `assets/` folder). `addons/embedded`
+  and `addons/page-agent` ship a WordPress-format `readme.txt` but no
+  `.wordpress-org/` directory and are **not** listed — the API returns 404 for
+  `nvoos-embedded` and `nvoos-page-agent`. Never infer a listing from a folder
+  name: `plugins/nvoos-content-graph-ai`, `-ai-platform` and `-pro` have no
+  `readme.txt` and 404 too.
+- **The WP.org slug is the main plugin file's `Text Domain`**, which is not
+  always the folder name: `addons/docs-hub` → `nvoos-docs-hub`,
+  `addons/media-studio` → `nvoos-media-studio`,
+  `addons/nvoos-design-system` → `nvoos-design-system`. The profile living
+  graph (`examples/nvoos-profile-graph`, Proposal 236) derives the listing slug
+  exactly this way from `readme.txt` + `.wordpress-org/` presence.
+- **Confirm a slug against the API before claiming a listing exists** — the
+  `plugin_information` 1.2 endpoint returns 200 with `name`/`version` for a
+  live listing and 404 otherwise:
+  `curl -s "https://api.wordpress.org/plugins/info/1.2/?action=plugin_information&request%5Bslug%5D=<slug>"`
+  (URL-encode the `request[slug]` brackets; adding
+  `request[fields][active_installs]=1` returns the install count alongside the
+  version.)
+
 ### What the directory actually reads (verified 2026-12-06)
 
 - **The live page's readme is the one in the stable tag, not `trunk`.** A

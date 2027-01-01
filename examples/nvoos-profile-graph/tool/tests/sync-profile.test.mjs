@@ -1,0 +1,87 @@
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview README-block tests for Proposal 236: the fenced block is the
+ * only text `sync-profile.mjs` may touch, and applying it twice is a no-op.
+ */
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { applyBlock, buildBlock } from '../sync-profile.mjs';
+
+const START = '<!-- nvoos-graph:start -->';
+const END = '<!-- nvoos-graph:end -->';
+
+const meta = {
+  generated_at: '2027-01-01T06:05:00.000Z',
+  source: { repo: 'nvdigitalsolutions/mcp-ai-wpoos', sha: '0123456789abcdef' },
+  counts: { tools: 1632, skills: 103, proposals: 224, packages: 30, toolkits: 58, addons: 37, examples: 20, docs: 2529 },
+};
+
+function readme() {
+  return [
+    '# Hi, I am NV Digital Solutions',
+    '',
+    '## How we work',
+    '',
+    'Some text.',
+    '',
+    '## A strange portfolio',
+    '',
+    'Old portfolio text.',
+    '',
+  ].join('\n');
+}
+
+test('buildBlock points at the date-versioned SVG and the Pages explorer', () => {
+  const block = buildBlock(meta, '2027-01-01');
+  assert.ok(block.startsWith(START));
+  assert.ok(block.endsWith(END));
+  assert.ok(block.includes('![NV oOS living graph — 1,632 tools, 103 skills, 224 proposals, 30 packages, 58 toolkits, 37 addons, 20 examples, 2,529 docs](assets/graph/2027-01-01/ecosystem.svg)'));
+  assert.ok(block.includes('(https://nvdigitalsolutions.github.io/nvdigitalsolutions/)'));
+  assert.ok(block.includes('Rebuilt 2027-01-01 06:05 UTC'));
+  assert.ok(block.includes('<code>nvdigitalsolutions/mcp-ai-wpoos@0123456</code>'));
+});
+
+test('buildBlock falls back to the ref when there is no commit sha', () => {
+  const block = buildBlock({ ...meta, source: { repo: 'nvdigitalsolutions/mcp-ai-wpoos', ref: 'main' } }, '2027-01-01');
+  assert.ok(block.includes('<code>nvdigitalsolutions/mcp-ai-wpoos@main</code>'));
+});
+
+test('applyBlock inserts the block before the portfolio heading', () => {
+  const block = buildBlock(meta, '2027-01-01');
+  const original = readme();
+  const next = applyBlock(original, block);
+
+  assert.ok(next.includes(block));
+  assert.ok(next.indexOf(START) < next.indexOf('## A strange portfolio'));
+  assert.ok(next.indexOf('## How we work') < next.indexOf(START));
+  assert.ok(next.includes('Old portfolio text.'));
+  assert.equal(next.split(START).length, 2, 'exactly one start marker');
+  assert.equal(next.split(END).length, 2, 'exactly one end marker');
+});
+
+test('applyBlock is idempotent and replaces an existing block in place', () => {
+  const first = buildBlock(meta, '2027-01-01');
+  const once = applyBlock(readme(), first);
+  assert.equal(applyBlock(once, first), once, 'second run changes nothing');
+
+  const nextDay = buildBlock({ ...meta, generated_at: '2027-01-02T06:05:00.000Z' }, '2027-01-02');
+  const twice = applyBlock(once, nextDay);
+  assert.ok(twice.includes(nextDay));
+  assert.ok(!twice.includes('2027-01-01/ecosystem.svg'));
+  assert.equal(twice.split(START).length, 2);
+  assert.equal(twice.split(END).length, 2);
+  assert.ok(twice.indexOf(START) < twice.indexOf('## A strange portfolio'));
+});
+
+test('applyBlock honours a custom heading and appends when no heading matches', () => {
+  const block = buildBlock(meta, '2027-01-01');
+  const custom = applyBlock(readme(), block, '## How we work');
+  assert.ok(custom.indexOf(START) < custom.indexOf('## How we work'));
+
+  const headless = '# Just a title\n\nSome text.   \n\n';
+  const appended = applyBlock(headless, block, '## Missing heading');
+  assert.ok(appended.endsWith(`${block}\n`));
+  assert.ok(appended.startsWith('# Just a title\n\nSome text.\n\n'));
+});

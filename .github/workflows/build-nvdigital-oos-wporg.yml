@@ -416,3 +416,30 @@ jobs:
           draft: false
           prerelease: false
           token: ${{ secrets.OOS_RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+
+      # Proposal 236 — wake the profile living-graph rebuild within minutes of a
+      # release instead of waiting for the daily 06:00 UTC schedule.
+      #
+      # Secret: PROFILE_GRAPH_TOKEN — fine-grained PAT scoped to
+      # nvdigitalsolutions/nvdigitalsolutions with Contents: read and write
+      # (repository_dispatch is a write call). When the secret is absent the
+      # step is a no-op notice and the daily rebuild still picks the release up.
+      - name: Dispatch profile living-graph rebuild
+        env:
+          PROFILE_GRAPH_TOKEN: ${{ secrets.PROFILE_GRAPH_TOKEN }}
+          TAG: nvdigital-oos-v${{ steps.version.outputs.version }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if [ -z "${PROFILE_GRAPH_TOKEN}" ]; then
+            echo "::notice title=Profile graph dispatch skipped::PROFILE_GRAPH_TOKEN is not set — the daily 06:00 UTC rebuild picks this release up."
+            exit 0
+          fi
+          STATUS=$(curl -sS -o /dev/null -w "%{http_code}" -X POST \
+            -H "Authorization: Bearer ${PROFILE_GRAPH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/nvdigitalsolutions/nvdigitalsolutions/dispatches" \
+            -d "{\"event_type\":\"nvoos-release\",\"client_payload\":{\"tag\":\"${TAG}\",\"version\":\"${VERSION}\"}}")
+          echo "repository_dispatch HTTP ${STATUS}"
+          if [ "${STATUS}" != "204" ]; then
+            echo "::warning title=Profile graph dispatch failed::repository_dispatch returned HTTP ${STATUS}; the daily rebuild still runs."
+          fi
