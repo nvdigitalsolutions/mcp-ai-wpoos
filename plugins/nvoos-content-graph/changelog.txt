@@ -1,6 +1,9 @@
 == Changelog ==
 
 
+= 1.3.1 — 2027-01-02 =
+* Changed: the 3D lens snapshot sync (sync3D) is a leading + trailing throttle (120 ms) like the profile explorer's scheduleScene3D — the first change updates the 3D scene at once and bursts coalesce into one trailing update
+
 = 1.3.0 — 2027-01-02 =
 * Added: opt-in 3D lens in the admin explorer — a lazy-loaded local 3d-force-graph + three.js (WebGL 2) view of the same graph: 3D Force and Depth-layers layouts, Iso / Top / Side camera presets, shaded spheres and fog, zoom-adaptive node sizes, collision-free sprite labels with zoom-depth bands, hover tooltip + ego highlight, selection ring and a webglcontextlost fallback
 * Added: C key and sidebar "Centre on" button — turns the 2D camera / 3D orbit target to a node without moving the 3D camera; fixes the 2D focus pan bug
