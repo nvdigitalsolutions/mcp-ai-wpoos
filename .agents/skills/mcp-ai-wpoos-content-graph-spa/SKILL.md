@@ -202,8 +202,13 @@ debounce — the same contract as the profile explorer's `scheduleScene3D`.
   `@fileoverview` as the first docblock line, or Docs Contract / Licence
   Boundary fail on the PR (`scripts/3d-vendor-entry.mjs`, `build-3d-vendor.mjs`,
   `verify-3d-lens.js` hit this on #9234). `node scripts/verify-3d-lens.js`
-  (64 checks), `scripts/verify-theme-engine.js`, the Unit suite (218 tests)
-  and PCP severity 5 all pass.
+  (65 checks), `scripts/verify-theme-engine.js`, the Unit suite (218 tests)
+  and PCP severity 5 all pass. **PCP profile is 0 findings since 1.3.1
+  (PR #9247)** — table names go through `%i` in `Db`/`Analyzer`/`Builder`/
+  `Exporter`/`RemoteAdmin`/`ResolveExternal`, `Db.php`'s class-level
+  `DirectQuery`/`NoCaching` disable is no longer reset by bare
+  `phpcs:enable`, and `DbTest`'s wpdb mock emulates `prepare()` (see the
+  wporg-submission skill's triage table for the warning families).
 - **Version bump checklist (1.3.1).** A plugin change bumps `Version:` and
   `NVOOS_CONTENT_GRAPH_VERSION` in `nvoos-content-graph.php`, `package.json`,
   `readme.txt` (Stable tag; the Upgrade Notice section must hold **only** the

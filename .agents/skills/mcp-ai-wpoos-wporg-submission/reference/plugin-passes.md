@@ -108,11 +108,17 @@ carries its own review-artifact convention next to the docs-hub one:
   validate_guest_token()`). Validation: PHPUnit Unit 164/743 + Integration
   29/80 green on WP 6.9 AND 7.1; PCP exit 0, 0 ERRORs, 171 WARNINGs
   (unchanged profile); POT regen 0 lost / 0 new msgids.
-- **Local PCP for content-graph:** no `bin/` runner exists — build the ZIP
-  with `bin/build-nvoos-content-graph.sh` (WSL-rerun path on Windows; runs
-  `composer install --no-dev`), extract it with Python `zipfile` using a
-  WINDOWS path (`F:/...` — msys `/f/...` resolves to `F:\f\...`), then
-  reuse the docs-hub heredoc runner with
+- **Local PCP for content-graph:** the generic runner now covers it —
+  `sh bin/run-wporg-plugin-check.sh nvoos-content-graph --severity=5`
+  (stages the `.distignore`-mirrored tree, runs `wp plugin check` at
+  severity 5 in a one-off `wordpress:cli-php8.2` container, writes
+  `F:/GITHUB/tmp-pcp-nvoos-content-graph/pcp-report.json`, exits 0 on
+  0 blocking ERRORs; the report is `FILE: …` lines + JSON arrays —
+  parse with a small node script). Legacy 1.0.x path (when no `bin/`
+  runner existed): build the ZIP with `bin/build-nvoos-content-graph.sh`
+  (WSL-rerun path on Windows; runs `composer install --no-dev`), extract
+  it with Python `zipfile` using a WINDOWS path (`F:/...` — msys `/f/...`
+  resolves to `F:\f\...`), then reuse the docs-hub heredoc runner with
   `cp -r /plugin-src/nvoos-content-graph` and the grep gate WITHOUT the
   OffloadedContent allowlist (content-graph needs none).
 - **Build-script side effect:** `bin/build-nvoos-content-graph.sh` runs
@@ -126,6 +132,31 @@ carries its own review-artifact convention next to the docs-hub one:
   fires on an empty catch even WITH a comment inside (comments count as
   empty tokens). The `phpcs:ignore` must sit on the line ABOVE the
   `} catch (...)` line — the error reports at the `T_CATCH` token.
+- **1.3.1 PCP warning cleanup (PR #9247, 2027-01-02): 172 WARNINGs → 0
+  findings.** Was: DirectQuery/NoCaching 93, UnescapedDBParameter 46,
+  DynamicHooknameFound 24, SlowDBQuery 4, NonPrefixed* 5. Fixes: `%i`
+  table placeholders across `Graph/{Db,Analyzer,Builder,Exporter}`,
+  `Admin/RemoteAdmin.php`, `Tools/ResolveExternal.php`; bare
+  `phpcs:enable` scoping bug in `Db.php`'s class-level
+  `DirectQuery`/`NoCaching` disable; scoped annotations only for dynamic
+  IN() lists / conditional fragments; `uninstall.php` locals prefixed;
+  inline autoloader check (no global `$autoload`); `DbTest` wpdb mock
+  emulates `prepare()` substitution. Validation: PCP gate 0 findings,
+  plugin `phpcs.xml.dist` clean, PHPUnit Unit 184/842 + Integration
+  34/89 (WP 7.2 + MySQL 8), `verify-3d-lens.js` 65/65 + theme engine.
+  Version stays 1.3.1 (wp.org dir is still 1.1.0 — pre-upload).
+- **Local PHPUnit without CI (host path, 2027-01-02):** the plugin's
+  own `vendor/bin/phpunit` (PHPUnit 9.6 + wp-phpunit 7.0.2, after
+  `composer install` in the plugin dir) runs from the host PHP (needs
+  `mysqli`): download WP core into a temp dir (wp-cli container
+  `wp core download --path=/wp --skip-content`), write a
+  `wp-tests-config.php` there with ABSPATH = that dir and
+  `DB_HOST 127.0.0.1:3306` (the `oos-wp-db` port is published), grant
+  a scratch DB to the `wordpress` user, then from
+  `plugins/nvoos-content-graph`:
+  `WP_PHPUNIT__TESTS_CONFIG=<abs path> php vendor/bin/phpunit -c phpunit.xml.dist --testsuite=Unit --no-coverage`
+  (Unit ~9 s, Integration ~18 s). The vendored `wp-tests-config.php`
+  shim reads `WP_PHPUNIT__TESTS_CONFIG` and re-exports `$table_prefix`.
 
 ## forge-bridge — first pre-submission pass (PR #7388, 2026-11-02)
 
