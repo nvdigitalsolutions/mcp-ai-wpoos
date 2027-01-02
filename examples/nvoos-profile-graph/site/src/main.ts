@@ -14,9 +14,9 @@ import type cytoscape from 'cytoscape';
 
 import { buildCsv, buildGraphml, createMinimap, dateRange, edgeIdsAlong, matchNodes, shortestPath } from './controls';
 import { loadAll } from './data';
-import { createExplorer, type Explorer } from './graph';
+import { createExplorer, type Explorer, type LayoutMode } from './graph';
 import { createTableView, renderDrawer, renderFresh, renderLegend, renderPulse, renderSinceLastVisit, renderStats, typeLabel } from './panels';
-import { BASIS_OPTIONS, themeTokens, typeColor } from './theme';
+import { BASIS_OPTIONS, LABEL_MODES, themeTokens, typeColor, type LabelMode } from './theme';
 import type { Basis, GraphNode, VisualConfig } from './types';
 import { debounce, download, el, prefersReducedMotion } from './util';
 
@@ -61,6 +61,35 @@ const VIEWS: ViewPreset[] = [
 	{ id: 'everything', label: 'Everything', types: [...ALL_TYPES], basis: 'community' },
 ];
 
+const LAYOUT_OPTIONS: { id: LayoutMode; label: string; hint: string }[] = [
+	{ id: 'map', label: 'Map', hint: 'Curated positions from the builder — Spread sets the gap between community clusters.' },
+	{ id: 'clusters', label: 'Clusters', hint: 'Force layout — linked nodes pull together, unrelated groups separate.' },
+	{ id: 'rings', label: 'Rings', hint: 'Concentric — one ring per node type, studio at the centre.' },
+	{ id: 'grid', label: 'Grid', hint: 'Sorted grid — rows by node type, biggest nodes first.' },
+];
+
+const FAMILY_LABELS: Record<string, string> = {
+	hierarchical: 'Structure',
+	similarity: 'Similarity',
+	reference: 'Reference',
+	authorship: 'Authorship',
+	other: 'Other',
+};
+
+const SPREAD_MIN = 0.5;
+const SPREAD_MAX = 2.5;
+const SCALE_MIN = 0.6;
+const SCALE_MAX = 1.6;
+
+function clamp(value: number, min: number, max: number): number {
+	return Math.min(max, Math.max(min, value));
+}
+
+function relationLabel(type: string): string {
+	const words = type.replace(/_/g, ' ');
+	return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 interface State {
 	view: string;
 	types: Set<NodeTypeLike>;
@@ -68,6 +97,11 @@ interface State {
 	query: string;
 	selected: string | null;
 	time: number;
+	hiddenRelations: Set<string>;
+	layout: LayoutMode;
+	spread: number;
+	nodeScale: number;
+	labels: LabelMode;
 }
 
 function must<T extends HTMLElement>(id: string): T {
@@ -89,6 +123,24 @@ async function boot(): Promise<void> {
 	const { graph, meta, visual, tools, history: historyData } = data;
 	const nodesById = new Map(graph.nodes.map((node) => [node.id, node]));
 
+	// ── Relationship index (families come from the visual config) ────────
+	const families = (visual.edge_families || {}) as Record<string, string[]>;
+	const familyOf = new Map<string, string>();
+	for (const [family, members] of Object.entries(families)) {
+		for (const relation of members) familyOf.set(relation, family);
+	}
+	const relationCounts = new Map<string, number>();
+	for (const edge of graph.edges) relationCounts.set(edge.type, (relationCounts.get(edge.type) || 0) + 1);
+	const orderedRelations: string[] = [];
+	for (const members of Object.values(families)) {
+		for (const relation of members) {
+			if (relationCounts.has(relation) && !orderedRelations.includes(relation)) orderedRelations.push(relation);
+		}
+	}
+	for (const relation of relationCounts.keys()) {
+		if (!orderedRelations.includes(relation)) orderedRelations.push(relation);
+	}
+
 	// ── Static chrome ─────────────────────────────────────────────────────
 	renderStats(must('stats'), meta);
 	renderFresh(must('fresh'), meta);
@@ -107,6 +159,14 @@ async function boot(): Promise<void> {
 		.map((value) => value.trim())
 		.filter((value): value is NodeTypeLike => (ALL_TYPES as string[]).includes(value));
 	const requestedTime = params.has('t') ? Number(params.get('t')) : NaN;
+	const requestedHidden = (params.get('rel') || '')
+		.split(',')
+		.map((value) => value.trim())
+		.filter((value) => relationCounts.has(value));
+	const requestedSpread = Number(params.get('sp'));
+	const requestedScale = Number(params.get('ns'));
+	const requestedLayout = LAYOUT_OPTIONS.find((option) => option.id === params.get('lay'))?.id || 'map';
+	const requestedLabels = LABEL_MODES.find((option) => option.id === params.get('lbl'))?.id || 'auto';
 
 	const state: State = {
 		view: params.has('types') ? 'custom' : requestedView.id,
@@ -115,6 +175,11 @@ async function boot(): Promise<void> {
 		query: params.get('q') || '',
 		selected: params.get('n') || null,
 		time: Number.isFinite(requestedTime) && requestedTime >= 0 && requestedTime <= 1 ? requestedTime : 1,
+		hiddenRelations: new Set(requestedHidden),
+		layout: requestedLayout,
+		spread: Number.isFinite(requestedSpread) && requestedSpread > 0 ? clamp(requestedSpread, SPREAD_MIN, SPREAD_MAX) : 1,
+		nodeScale: Number.isFinite(requestedScale) && requestedScale > 0 ? clamp(requestedScale, SCALE_MIN, SCALE_MAX) : 1,
+		labels: requestedLabels,
 	};
 
 	// ── Explorer ─────────────────────────────────────────────────────────
@@ -172,12 +237,165 @@ async function boot(): Promise<void> {
 		typesBox.append(button);
 	}
 
+	// ── Relationships: edge-family and per-relation visibility ───────────
+	const relFamiliesBox = must('relation-families');
+	const relTypesBox = must('relations');
+	const relMeta = must('relation-meta');
+	const tokens = themeTokens(visual);
+
+	const familyGroups: { id: string; members: string[] }[] = [];
+	for (const [family, members] of Object.entries(families)) {
+		const present = members.filter((relation) => relationCounts.has(relation));
+		if (present.length) familyGroups.push({ id: family, members: present });
+	}
+	const ungrouped = orderedRelations.filter((relation) => !familyOf.has(relation));
+	if (ungrouped.length) familyGroups.push({ id: 'other', members: ungrouped });
+
+	const familyChips: { members: string[]; button: HTMLButtonElement }[] = [];
+	for (const group of familyGroups) {
+		const count = group.members.reduce((sum, relation) => sum + (relationCounts.get(relation) || 0), 0);
+		const color = edgeFamilyColor(group.members[0], tokens, visual) as string;
+		const button = el('button', { class: 'chip', type: 'button', title: `Toggle ${FAMILY_LABELS[group.id] || group.id} relationships` });
+		button.append(
+			el('span', { class: 'chip-dot', style: `background:${color}` }),
+			el('span', { text: `${FAMILY_LABELS[group.id] || group.id} ${count}` })
+		);
+		button.addEventListener('click', () => toggleFamily(group.members));
+		familyChips.push({ members: group.members, button });
+		relFamiliesBox.append(button);
+	}
+
+	const relationButtons = new Map<string, HTMLButtonElement>();
+	for (const relation of orderedRelations) {
+		const color = edgeFamilyColor(relation, tokens, visual) as string;
+		const button = el('button', { class: 'chip', type: 'button' });
+		button.append(
+			el('span', { class: 'chip-dot', style: `background:${color}` }),
+			el('span', { text: relationLabel(relation) }),
+			el('span', { class: 'chip-count', text: String(relationCounts.get(relation) || 0) })
+		);
+		button.addEventListener('click', () => toggleRelation(relation));
+		relationButtons.set(relation, button);
+		relTypesBox.append(button);
+	}
+
+	function toggleRelation(relation: string): void {
+		if (state.hiddenRelations.has(relation)) state.hiddenRelations.delete(relation);
+		else state.hiddenRelations.add(relation);
+		clearPath();
+		refresh();
+	}
+
+	function toggleFamily(members: string[]): void {
+		const allHidden = members.every((relation) => state.hiddenRelations.has(relation));
+		for (const relation of members) {
+			if (allHidden) state.hiddenRelations.delete(relation);
+			else state.hiddenRelations.add(relation);
+		}
+		clearPath();
+		refresh();
+	}
+
+	function updateRelationMeta(): void {
+		const edges = cy.edges();
+		const drawn = edges.filter((ele) => !ele.hasClass('cg-hidden') && !ele.hasClass('cg-rel-hidden')).length;
+		const hidden = state.hiddenRelations.size;
+		relMeta.textContent = `Showing ${drawn} of ${edges.length} relationships${hidden ? ` · ${hidden} type${hidden === 1 ? '' : 's'} hidden` : ''}`;
+	}
+
+	// ── Layout: grouping, spread, node size, labels ──────────────────────
+	const layoutsBox = must('layouts');
+	const labelsBox = must('labels');
+	const spreadSlider = must<HTMLInputElement>('spread');
+	const spreadOut = must<HTMLOutputElement>('spread-out');
+	const scaleSlider = must<HTMLInputElement>('node-scale');
+	const scaleOut = must<HTMLOutputElement>('node-scale-out');
+	const layoutHint = must('layout-hint');
+	spreadSlider.value = String(Math.round(state.spread * 100));
+	scaleSlider.value = String(Math.round(state.nodeScale * 100));
+
+	const layoutButtons = new Map<LayoutMode, HTMLButtonElement>();
+	for (const option of LAYOUT_OPTIONS) {
+		const button = el('button', { class: 'chip', type: 'button', text: option.label });
+		button.addEventListener('click', () => {
+			state.layout = option.id;
+			applyLayout();
+			syncLayoutReadout();
+			syncChips();
+			writeHash();
+		});
+		layoutButtons.set(option.id, button);
+		layoutsBox.append(button);
+	}
+
+	const labelButtons = new Map<LabelMode, HTMLButtonElement>();
+	for (const option of LABEL_MODES) {
+		const button = el('button', { class: 'chip', type: 'button', text: option.label });
+		button.addEventListener('click', () => {
+			state.labels = option.id;
+			explorer.applyLabelMode(state.labels);
+			syncChips();
+			writeHash();
+		});
+		labelButtons.set(option.id, button);
+		labelsBox.append(button);
+	}
+
+	function syncLayoutReadout(): void {
+		spreadOut.textContent = `${state.spread.toFixed(1)}×`;
+		spreadSlider.setAttribute('aria-valuetext', `${state.spread.toFixed(1)} times`);
+		scaleOut.textContent = `${state.nodeScale.toFixed(1)}×`;
+		scaleSlider.setAttribute('aria-valuetext', `${state.nodeScale.toFixed(1)} times`);
+		const option = LAYOUT_OPTIONS.find((item) => item.id === state.layout);
+		layoutHint.textContent = option ? option.hint : '';
+	}
+
+	const runLayoutDebounced = debounce(() => {
+		explorer.runLayout({ mode: state.layout, spread: state.spread }, currentVisible);
+	}, 160);
+
+	function applyLayout(): void {
+		if (state.layout === 'map') {
+			explorer.runLayout({ mode: 'map', spread: state.spread });
+			fitVisible();
+		} else {
+			runLayoutDebounced();
+		}
+	}
+
+	spreadSlider.addEventListener('input', () => {
+		state.spread = clamp(Number(spreadSlider.value) / 100, SPREAD_MIN, SPREAD_MAX);
+		syncLayoutReadout();
+		writeHash();
+		applyLayout();
+	});
+	scaleSlider.addEventListener('input', () => {
+		state.nodeScale = clamp(Number(scaleSlider.value) / 100, SCALE_MIN, SCALE_MAX);
+		explorer.applySizeScale(state.nodeScale);
+		syncLayoutReadout();
+		writeHash();
+	});
+	must('layout-reset').addEventListener('click', () => {
+		state.layout = 'map';
+		state.spread = 1;
+		state.nodeScale = 1;
+		spreadSlider.value = '100';
+		scaleSlider.value = '100';
+		explorer.applySizeScale(1);
+		explorer.runLayout({ mode: 'map', spread: 1 });
+		fitVisible();
+		syncLayoutReadout();
+		syncChips();
+		writeHash();
+	});
+
 	function toggleType(type: NodeTypeLike): void {
 		if (state.types.has(type)) state.types.delete(type);
 		else state.types.add(type);
 		state.view = 'custom';
 		clearPath();
 		refresh();
+		if (state.layout !== 'map') runLayoutDebounced();
 	}
 
 	function applyView(view: ViewPreset): void {
@@ -187,13 +405,23 @@ async function boot(): Promise<void> {
 		explorer.applyBasis(state.basis);
 		clearPath();
 		refresh();
-		fitVisible();
+		if (state.layout === 'map') fitVisible();
+		else runLayoutDebounced();
 	}
 
 	function syncChips(): void {
 		for (const [id, button] of viewButtons) button.setAttribute('aria-pressed', state.view === id ? 'true' : 'false');
 		for (const [id, button] of basisButtons) button.setAttribute('aria-pressed', state.basis === id ? 'true' : 'false');
 		for (const [type, button] of typeButtons) button.setAttribute('aria-pressed', state.types.has(type) ? 'true' : 'false');
+		for (const chip of familyChips) {
+			const anyVisible = chip.members.some((relation) => !state.hiddenRelations.has(relation));
+			chip.button.setAttribute('aria-pressed', anyVisible ? 'true' : 'false');
+		}
+		for (const [relation, button] of relationButtons) {
+			button.setAttribute('aria-pressed', state.hiddenRelations.has(relation) ? 'false' : 'true');
+		}
+		for (const [id, button] of layoutButtons) button.setAttribute('aria-pressed', state.layout === id ? 'true' : 'false');
+		for (const [id, button] of labelButtons) button.setAttribute('aria-pressed', state.labels === id ? 'true' : 'false');
 	}
 
 	// ── Time machine ─────────────────────────────────────────────────────
@@ -277,13 +505,17 @@ async function boot(): Promise<void> {
 			pathResult.textContent = 'Pick two nodes — suggestions appear as you type.';
 			return;
 		}
-		const path = shortestPath(explorer.adjacency, from.id, to.id, currentVisible);
+		const acceptEdge = state.hiddenRelations.size
+			? (relation: string) => !state.hiddenRelations.has(relation)
+			: undefined;
+		const path = shortestPath(explorer.adjacency, from.id, to.id, currentVisible, acceptEdge);
 		if (!path) {
 			explorer.clearPath();
-			pathResult.textContent = `No path between “${from.label}” and “${to.label}” in this view — try Everything.`;
+			const hiddenNote = state.hiddenRelations.size ? ' Hidden relationships may be blocking it.' : '';
+			pathResult.textContent = `No path between “${from.label}” and “${to.label}” in this view — try Everything.${hiddenNote}`;
 			return;
 		}
-		const edgeIds = edgeIdsAlong(graph, path);
+		const edgeIds = edgeIdsAlong(graph, path, acceptEdge);
 		explorer.showPath(path, edgeIds);
 		pathResult.textContent = `${path.length - 1} hop${path.length - 1 === 1 ? '' : 's'}: ${path
 			.map((id) => lookup.get(id)?.label || id)
@@ -349,6 +581,7 @@ async function boot(): Promise<void> {
 					color,
 					icon: '',
 					shape: 'ellipse',
+					baseSize: 15,
 					size: 15,
 				},
 				position: { x: node.x, y: node.y },
@@ -368,7 +601,10 @@ async function boot(): Promise<void> {
 				},
 			});
 		});
-		if (elements.length) cy.add(elements);
+		if (elements.length) {
+			cy.add(elements);
+			explorer.rememberBase();
+		}
 		expandedTools.set(toolkitId, ids);
 	}
 
@@ -478,11 +714,13 @@ async function boot(): Promise<void> {
 		const { visible, hot } = computeVisible();
 		currentVisible = visible;
 		explorer.applyVisibility(visible);
+		explorer.applyRelationVisibility(state.hiddenRelations);
 		explorer.applyHot(hot);
 		applySearch();
 		syncChips();
 		renderLegend(legendBox, presentTypes, visual, state.types, (type) => toggleType(type));
 		refreshTable();
+		updateRelationMeta();
 		timeOut.textContent = timeLabel();
 		writeHash();
 	}
@@ -495,6 +733,11 @@ async function boot(): Promise<void> {
 		if (state.query) next.set('q', state.query);
 		if (state.selected) next.set('n', state.selected);
 		if (state.time < 0.999) next.set('t', state.time.toFixed(3));
+		if (state.hiddenRelations.size) next.set('rel', [...state.hiddenRelations].join(','));
+		if (state.layout !== 'map') next.set('lay', state.layout);
+		if (Math.abs(state.spread - 1) > 0.0001) next.set('sp', state.spread.toFixed(2));
+		if (Math.abs(state.nodeScale - 1) > 0.0001) next.set('ns', state.nodeScale.toFixed(2));
+		if (state.labels !== 'auto') next.set('lbl', state.labels);
 		const hash = next.toString();
 		const url = hash ? `#${hash}` : `${location.pathname}${location.search}`;
 		window.history.replaceState(null, '', url);
@@ -697,7 +940,14 @@ async function boot(): Promise<void> {
 
 	// ── Initial paint ────────────────────────────────────────────────────
 	refresh();
-	fitVisible();
+	syncLayoutReadout();
+	explorer.applySizeScale(state.nodeScale);
+	if (state.layout === 'map') {
+		if (Math.abs(state.spread - 1) > 0.0001) explorer.runLayout({ mode: 'map', spread: state.spread });
+		fitVisible();
+	} else {
+		runLayoutDebounced();
+	}
 	if (state.selected) selectNode(state.selected, false);
 }
 

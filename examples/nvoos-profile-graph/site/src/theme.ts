@@ -49,6 +49,15 @@ export const STATUS_LABELS: Record<string, string> = {
 	unknown: 'Unknown',
 };
 
+export type LabelMode = 'auto' | 'all' | 'key' | 'off';
+
+export const LABEL_MODES: { id: LabelMode; label: string }[] = [
+	{ id: 'auto', label: 'Auto' },
+	{ id: 'all', label: 'All' },
+	{ id: 'key', label: 'Key' },
+	{ id: 'off', label: 'Off' },
+];
+
 type Tokens = Record<string, string>;
 
 export function themeTokens(visual: VisualConfig): Tokens {
@@ -116,6 +125,7 @@ export function extraStyles(visual: VisualConfig): unknown[] {
 	return [
 		{ selector: 'node.cg-hidden', style: { display: 'none' } },
 		{ selector: 'edge.cg-hidden', style: { display: 'none' } },
+		{ selector: 'edge.cg-rel-hidden', style: { display: 'none' } },
 		{
 			selector: 'node.hot',
 			style: {
@@ -144,17 +154,25 @@ export function extraStyles(visual: VisualConfig): unknown[] {
 	];
 }
 
-/** Zoom-aware label thinning: hubs and products always, leaves on zoom. */
-function labelFn(cy: { zoom?: () => number } | null): (ele: { data: (key: string) => unknown }) => string {
+/** Label density: auto thins labels by zoom; the other modes are fixed. */
+function labelFn(
+	cy: { zoom?: () => number } | null,
+	getMode: () => LabelMode
+): (ele: { data: (key: string) => unknown }) => string {
 	return (ele) => {
 		const label = String(ele.data('label') || '');
 		if (!label) return '';
-		const zoom = typeof cy?.zoom === 'function' ? cy.zoom() : 1;
+		const mode = getMode();
+		if (mode === 'off') return '';
+		if (mode === 'all') return label;
 		const type = String(ele.data('type') || '');
 		const degree = Number(ele.data('degree')) || 0;
-		if (type === 'studio' || type === 'product') return label;
-		// The big hubs (repo, docs area) anchor whole lobes, so name them even at fit zoom.
-		if (degree >= 80) return label;
+		// Studios, products and the big hubs (repo, docs area) anchor whole lobes,
+		// so they are named even at fit zoom.
+		const key = type === 'studio' || type === 'product' || degree >= 80;
+		if (mode === 'key') return key ? label : '';
+		if (key) return label;
+		const zoom = typeof cy?.zoom === 'function' ? cy.zoom() : 1;
 		if (zoom < 1.4) return '';
 		if (zoom < 2.4) return degree >= 10 ? label : '';
 		if (zoom < 3.4) return degree >= 3 ? label : '';
@@ -162,11 +180,11 @@ function labelFn(cy: { zoom?: () => number } | null): (ele: { data: (key: string
 	};
 }
 
-export function composeStylesheet(visual: VisualConfig, cy: unknown): unknown[] {
+export function composeStylesheet(visual: VisualConfig, cy: unknown, getLabelMode: () => LabelMode = () => 'auto'): unknown[] {
 	const sheet = [...(buildStylesheet(visual, { cy }) as unknown[]), ...extraStyles(visual)] as Array<Record<string, unknown>>;
 	const nodeRule = sheet.find((rule) => rule.selector === 'node');
 	if (nodeRule && nodeRule.style && typeof nodeRule.style === 'object') {
-		(nodeRule.style as Record<string, unknown>).label = labelFn(cy as { zoom?: () => number });
+		(nodeRule.style as Record<string, unknown>).label = labelFn(cy as { zoom?: () => number }, getLabelMode);
 	}
 	return sheet;
 }

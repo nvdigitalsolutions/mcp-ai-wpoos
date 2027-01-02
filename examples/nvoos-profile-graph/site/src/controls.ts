@@ -28,7 +28,8 @@ export function shortestPath(
 	adjacency: Map<string, Relation[]>,
 	from: string,
 	to: string,
-	allowed?: Set<string>
+	allowed?: Set<string>,
+	acceptEdge?: (relation: string) => boolean
 ): string[] | null {
 	if (from === to) return [from];
 	const previous = new Map<string, string>();
@@ -40,6 +41,7 @@ export function shortestPath(
 			const next = relation.other;
 			if (seen.has(next)) continue;
 			if (allowed && !allowed.has(next)) continue;
+			if (acceptEdge && !acceptEdge(relation.edge.type)) continue;
 			seen.add(next);
 			previous.set(next, current);
 			if (next === to) {
@@ -58,15 +60,16 @@ export function shortestPath(
 }
 
 /** Edge element ids for a node path (element id format: `source|target|type`). */
-export function edgeIdsAlong(graph: Graph, nodeIds: string[]): string[] {
+export function edgeIdsAlong(graph: Graph, nodeIds: string[], acceptEdge?: (relation: string) => boolean): string[] {
 	const ids: string[] = [];
 	for (let i = 0; i < nodeIds.length - 1; i++) {
 		const a = nodeIds[i];
 		const b = nodeIds[i + 1];
 		const edge = graph.edges.find(
 			(candidate) =>
-				(candidate.source === a && candidate.target === b) ||
-				(candidate.source === b && candidate.target === a)
+				((candidate.source === a && candidate.target === b) ||
+					(candidate.source === b && candidate.target === a)) &&
+				(!acceptEdge || acceptEdge(candidate.type))
 		);
 		if (edge) ids.push(`${edge.source}|${edge.target}|${edge.type}`);
 	}
