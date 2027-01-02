@@ -40,6 +40,7 @@
 	var hoverNode = null;
 	var tooltipEl = null;
 	var containerEl = null;
+	var detailRequestSeq = 0;
 
 	// Search state (debounced highlight + match count + Enter-to-focus).
 	var searchTimer = null;
@@ -49,6 +50,22 @@
 	var edgeFlowOn = false;
 	var edgeFlowRaf = null;
 	var edgeFlowOffset = 0;
+
+	// 3D lens state (Proposal 238) — the WebGL bundle loads only when pressed.
+	var dim3d = config.dim3d || {};
+	var dim3dOn = false;
+	var scene3d = null;
+	var scene3dBusy = false;
+	var scene3dLost = null;
+	var layout3d = '3d-force';
+	var cy2dLayout = 'fcose-balanced';
+	var sync3DTimer = null;
+	var restore3DOnContext = false;
+	var explorerObserver = null;
+
+	// Node list / table view (accessible equivalent of the graph, 2D + 3D).
+	var nodeListOpen = false;
+	var nodeListSort = { key: 'label', dir: 1 };
 
 	/**
 	 * Humanize a slug ("shop_order" -> "Shop order").
@@ -142,6 +159,7 @@
 		renderLegend();
 		markMinimapDirty();
 		scheduleLabelLod();
+		sync3D();
 	}
 
 	/**
@@ -190,6 +208,7 @@
 
 		// Directional dash flow follows the active edge style.
 		startEdgeFlow();
+		sync3D();
 	}
 
 	/**
@@ -256,6 +275,11 @@
 		var $container = $( '#nvoos-content-graph-explorer' );
 		if ( ! $container.length || ! theme ) {
 			return;
+		}
+
+		// A rebuild replaces the Cytoscape instance: tear the 3D lens down first.
+		if ( scene3d || scene3dLost || dim3dOn ) {
+			exit3D( true );
 		}
 
 		$container.html(
@@ -402,6 +426,10 @@
 		cy.style( theme.buildStylesheet( visual, { cy: cy } ) );
 		scheduleLabelLod = theme.bindLabelLod( cy, visual );
 
+		// Tag the Cytoscape stage div (the script's own render container) so 3D
+		// mode can hide it without touching the legend, minimap or HUD.
+		$container.children( 'div' ).first().addClass( 'nvoos-cg-cy-stage' );
+
 		applyEdgeStyle();
 		applyEdgeLabels();
 
@@ -429,6 +457,11 @@
 		bindCytoscapeEvents();
 		startEdgeFlow();
 		restoreView();
+		if ( threeDEnabled() ) {
+			ensure3DHud();
+		}
+		renderNodeList();
+		markNodeListSelection();
 	}
 
 	/**
@@ -445,8 +478,11 @@
 				cy.elements().removeClass( 'faded highlighted hover-dimmed hover-focus hover-strong' );
 				clearDepthFocus();
 				cy.edges().removeClass( 'edge-label-on' );
+				detailRequestSeq++;
 				$( '#nvoos-content-graph-sidebar' ).hide();
 				scheduleLabelLod();
+				sync3D( true );
+				markNodeListSelection();
 			}
 		} );
 
@@ -456,6 +492,8 @@
 			applyDepthFocus( e.target );
 			loadNodeDetails( e.target.id() );
 			scheduleLabelLod();
+			sync3D( true );
+			markNodeListSelection();
 		} );
 
 		// Hover focus (Bloom-style): spotlight the node's closed
@@ -484,6 +522,9 @@
 		}
 
 		cy.on( 'zoom pan', function () {
+			if ( is3DActive() ) {
+				return; // The 3D camera reports through its own zoom callback.
+			}
 			$( '#nvoos-content-graph-zoom-badge' ).text( Math.round( cy.zoom() * 100 ) + '%' );
 			hideTooltip();
 			markMinimapDirty();
@@ -499,6 +540,7 @@
 			// Only restore once (first layout).
 			restorePendingView();
 			scheduleLabelLod();
+			sync3D();
 		} );
 	}
 
@@ -506,11 +548,15 @@
 	 * Load a node's details and neighbors, show sidebar, highlight connections.
 	 */
 	function loadNodeDetails( nodeId ) {
+		var seq = ++detailRequestSeq;
 		$.ajax( {
 			url:     config.rest_url + '/nodes/' + encodeURIComponent( nodeId ),
 			method:  'GET',
 			headers: { 'X-WP-Nonce': config.nonce }
 		} ).done( function ( data ) {
+			if ( seq !== detailRequestSeq ) {
+				return; // A newer selection or a cleared sidebar superseded this response.
+			}
 			var n    = data.node;
 			var nbrs = data.neighbors || [];
 			var $sb  = $( '#nvoos-content-graph-sidebar' );
@@ -569,13 +615,23 @@
 				nbrHtml += '<li><strong>' + $( '<span>' ).text( nbr.label ).html() + '</strong> <em>' + $( '<span>' ).text( nbr.relation ).html() + '</em></li>';
 			} );
 
+			var centreTpl = ( dim3d.i18n && dim3d.i18n.centre_on ) || 'Centre on “%s”';
+			var centreLabel = centreTpl.replace( '%s', String( n.label || nodeId ) );
+			var centreHtml = '<p class="nvoos-cg-sidebar-actions"><button type="button" class="button nvoos-cg-centre-btn" data-node-id="' + escapeHtml( nodeId ) + '">' + escapeHtml( centreLabel ) + '</button></p>';
+
 			$sb.html(
 				'<h3>' + $( '<span>' ).text( n.label ).html() + '</h3>' +
 				'<p><em>' + $( '<span>' ).text( n.type ).html() + '</em> &bull; ' + parseInt( n.degree, 10 ) + ' ' + ( i18n.connections || 'connections' ) + '</p>' +
 				( n.community_id ? '<p>' + ( i18n.community || 'Community' ) + ': <code>' + $( '<span>' ).text( n.community_id ).html() + '</code></p>' : '' ) +
+				centreHtml +
 				urlHtml +
 				( nbrHtml ? '<h4>' + ( i18n.neighbors || 'Neighbors' ) + '</h4><ul>' + nbrHtml + '</ul>' : '' )
 			).show();
+
+			// Neighbours may have been added to the model: refresh the list + 3D.
+			renderNodeList();
+			markNodeListSelection();
+			sync3D();
 		} );
 	}
 
@@ -621,6 +677,22 @@
 	}
 
 	/**
+	 * Shared quick-info tooltip markup for a node-like data object.
+	 */
+	function tooltipHtml( data ) {
+		var i18n = config.i18n || {};
+		var type = ( config.type_labels && config.type_labels[ data.type ] ) || humanizeSlug( data.type );
+		var html = '<strong>' + escapeHtml( data.label || data.id ) + '</strong>' +
+			'<span class="nvoos-cg-tooltip-meta">' + escapeHtml( type ) +
+			' &bull; ' + ( parseInt( data.degree, 10 ) || 0 ) + ' ' + escapeHtml( i18n.connections || 'connections' ) + '</span>';
+		if ( data.community ) {
+			html += '<span class="nvoos-cg-tooltip-meta">' + escapeHtml( i18n.community || 'Community' ) +
+				': ' + escapeHtml( data.community ) + '</span>';
+		}
+		return html;
+	}
+
+	/**
 	 * Show the quick-info tooltip for a node.
 	 */
 	function showTooltip( node, e ) {
@@ -628,18 +700,33 @@
 		if ( ! el ) {
 			return;
 		}
-		var d    = node.data();
-		var i18n = config.i18n || {};
-		var type = ( config.type_labels && config.type_labels[ d.type ] ) || humanizeSlug( d.type );
-		var html = '<strong>' + escapeHtml( d.label || d.id ) + '</strong>' +
-			'<span class="nvoos-cg-tooltip-meta">' + escapeHtml( type ) +
-			' &bull; ' + ( parseInt( d.degree, 10 ) || 0 ) + ' ' + escapeHtml( i18n.connections || 'connections' ) + '</span>';
-		if ( d.community_id ) {
-			html += '<span class="nvoos-cg-tooltip-meta">' + escapeHtml( i18n.community || 'Community' ) +
-				': ' + escapeHtml( d.community_id ) + '</span>';
-		}
-		el.innerHTML = html;
+		var d = node.data();
+		el.innerHTML = tooltipHtml( {
+			label: d.label || d.id,
+			type: d.type,
+			degree: d.degree,
+			community: d.community_id
+		} );
 		positionTooltip( e );
+		el.hidden = false;
+	}
+
+	/**
+	 * Show the tooltip from the 3D lens (controller node data + pointer offset).
+	 */
+	function show3DTooltip( data, pointer ) {
+		var el = tooltipElement();
+		if ( ! el ) {
+			return;
+		}
+		el.innerHTML = tooltipHtml( {
+			label: data.label,
+			type: data.type,
+			degree: data.degree,
+			community: data.community
+		} );
+		el.style.left = Math.round( pointer.x ) + 'px';
+		el.style.top = Math.round( pointer.y ) + 'px';
 		el.hidden = false;
 	}
 
@@ -693,47 +780,78 @@
 	}
 
 	/**
-	 * Animate the viewport (zoom/pan) with easing, or jump instantly when
-	 * the OS requests reduced motion or animation is disabled.
+	 * Centre the 2D camera on a node (centre + zoom) — the same focal move the
+	 * 3D lens uses, with the 2D camera glide. Fixes the old focusNode() pan bug
+	 * (Proposal 237 G2): the viewport centres on the element, not on a model point.
 	 */
-	function animateCamera( zoom, pan, duration ) {
-		if ( ! cy ) {
+	function animateCentre( node ) {
+		if ( ! cy || ! node || ! node.length ) {
 			return;
 		}
-		var dur = ( typeof duration === 'number' ) ? duration : 280;
-		if ( ! theme.motionAllowed( visual ) ) {
-			if ( typeof zoom === 'number' && zoom > 0 ) {
-				cy.zoom( { level: zoom } );
-			}
-			if ( pan ) {
-				cy.pan( pan );
-			}
-			return;
+		var targetZoom = Math.max( cy.zoom(), 1.4 );
+		if ( theme.motionAllowed( visual ) ) {
+			cy.stop();
+			cy.animate(
+				{ center: { eles: node }, zoom: targetZoom },
+				{ duration: 280, easing: 'ease-out-cubic' }
+			);
+		} else {
+			cy.zoom( targetZoom );
+			cy.center( node );
 		}
-		cy.stop();
-		var opts = { duration: dur, easing: 'ease-out-cubic' };
-		if ( typeof zoom === 'number' && zoom > 0 ) {
-			opts.zoom = zoom;
-		}
-		if ( pan ) {
-			opts.pan = pan;
-		}
-		cy.animate( opts );
 	}
 
 	/**
-	 * Select a node, glide the camera onto it, and open its details.
+	 * Select a node in the Cytoscape model (source of truth for both renderers).
+	 */
+	function selectCyNode( id ) {
+		if ( ! cy || ! id ) {
+			return null;
+		}
+		var node = cy.$( '#' + id );
+		if ( ! node.length ) {
+			return null;
+		}
+		cy.elements().unselect();
+		node.select();
+		return node;
+	}
+
+	/**
+	 * Select a node, glide the camera onto it (or re-aim the 3D orbit target),
+	 * and open its details.
 	 */
 	function focusNode( node, openDetails ) {
 		if ( ! node ) {
 			return;
 		}
+		var id = node.id ? node.id() : String( node );
+		if ( is3DActive() ) {
+			var selected = selectCyNode( id );
+			if ( ! selected ) {
+				return;
+			}
+			applyDepthFocus( selected );
+			if ( scene3d ) {
+				scene3d.recentreOn( id, theme.motionAllowed( visual ) );
+			}
+			if ( openDetails !== false ) {
+				loadNodeDetails( id );
+			}
+			markNodeListSelection();
+			sync3D( true );
+			return;
+		}
+		if ( ! cy ) {
+			return;
+		}
 		cy.elements().removeClass( 'faded highlighted' );
 		node.select();
-		animateCamera( Math.max( cy.zoom(), 1.4 ), node.position() );
+		animateCentre( node );
 		if ( openDetails !== false ) {
 			loadNodeDetails( node.id() );
 		}
+		markNodeListSelection();
 	}
 
 	/**
@@ -754,6 +872,7 @@
 				$badge.attr( 'hidden', true ).text( '' );
 			}
 			scheduleLabelLod();
+			sync3D();
 			return;
 		}
 
@@ -763,6 +882,7 @@
 		cy.elements().addClass( 'faded' );
 		searchMatches.removeClass( 'faded' ).addClass( 'highlighted' );
 		scheduleLabelLod();
+		sync3D();
 
 		if ( $badge.length ) {
 			var i18n = config.i18n || {};
@@ -835,8 +955,14 @@
 	$( document ).on( 'visibilitychange', function () {
 		if ( document.hidden ) {
 			stopEdgeFlow();
+			if ( is3DActive() ) {
+				scene3d.pause();
+			}
 		} else {
 			startEdgeFlow();
+			if ( is3DActive() ) {
+				scene3d.resume();
+			}
 		}
 	} );
 
@@ -862,6 +988,7 @@
 		} else if ( cid ) {
 			cy.nodes().filter( function ( n ) { return n.data( 'community_id' ) === cid; } ).removeClass( 'faded' ).addClass( 'highlighted' );
 		}
+		sync3D();
 	} );
 
 	function markMinimapDirty() {
@@ -969,6 +1096,10 @@
 	// -------------------------------------------------------------------------
 
 	$( document ).on( 'click', '#nvoos-content-graph-fit-btn', function () {
+		if ( is3DActive() ) {
+			scene3d.fit( theme.motionAllowed( visual ) );
+			return;
+		}
 		if ( ! cy ) {
 			return;
 		}
@@ -985,12 +1116,20 @@
 	} );
 
 	$( document ).on( 'click', '#nvoos-content-graph-zoom-in-btn', function () {
+		if ( is3DActive() ) {
+			scene3d.zoomBy( 1.25 );
+			return;
+		}
 		if ( cy ) {
 			cy.zoom( { level: cy.zoom() * 1.25, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } } );
 		}
 	} );
 
 	$( document ).on( 'click', '#nvoos-content-graph-zoom-out-btn', function () {
+		if ( is3DActive() ) {
+			scene3d.zoomBy( 0.8 );
+			return;
+		}
 		if ( cy ) {
 			cy.zoom( { level: cy.zoom() * 0.8, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } } );
 		}
@@ -1009,16 +1148,38 @@
 	} );
 
 	$( document ).on( 'fullscreenchange', function () {
+		if ( is3DActive() ) {
+			scene3d.resize( true );
+			return;
+		}
 		if ( cy ) {
 			cy.resize();
 			cy.fit( undefined, 20 );
 		}
 	} );
 
-	// Layout preset selector (populated from the theme engine).
+	// Layout preset selector. In 3D the selector lists the two 3D layouts;
+	// in 2D it lists the Cytoscape presets plus the 3D layouts (choosing one
+	// enters the 3D lens with that layout — no silent no-op).
 	$( document ).on( 'change', '#nvoos-content-graph-layout-select', function () {
-		var preset = theme.layoutPresets( visual )[ $( this ).val() ];
-		if ( cy && preset ) {
+		var value = $( this ).val();
+		if ( value === '3d-force' || value === '3d-layers' ) {
+			layout3d = value;
+			if ( is3DActive() ) {
+				sync3D( true );
+				return;
+			}
+			if ( threeDEnabled() ) {
+				enter3D();
+			}
+			return;
+		}
+		if ( ! cy ) {
+			return;
+		}
+		cy2dLayout = value;
+		var preset = theme.layoutPresets( visual )[ value ];
+		if ( preset ) {
 			cy.layout( preset.options ).run();
 		}
 	} );
@@ -1120,6 +1281,10 @@
 			clearTimeout( settleViewport._t );
 		}
 		settleViewport._t = setTimeout( function () {
+			if ( is3DActive() ) {
+				scene3d.resize( true );
+				return;
+			}
 			if ( ! cy ) {
 				return;
 			}
@@ -1171,9 +1336,15 @@
 			setLensMode( false );
 			return;
 		}
-		if ( action === 'fit' && cy ) {
-			cy.fit( undefined, 24 );
-			markMinimapDirty();
+		if ( action === 'fit' ) {
+			if ( is3DActive() ) {
+				scene3d.fit( theme.motionAllowed( visual ) );
+				return;
+			}
+			if ( cy ) {
+				cy.fit( undefined, 24 );
+				markMinimapDirty();
+			}
 		}
 	} );
 
@@ -1188,6 +1359,7 @@
 			return;
 		}
 		if ( visual.depth_focus === false || cy.nodes().length <= 30 ) {
+			sync3D();
 			return;
 		}
 		var near = node.closedNeighborhood();
@@ -1196,6 +1368,7 @@
 			near.removeClass( 'cg-dim' ).addClass( 'cg-near' );
 			node.addClass( 'cg-focus' );
 		} );
+		sync3D();
 	}
 
 	function clearDepthFocus() {
@@ -1205,6 +1378,7 @@
 		cy.batch( function () {
 			cy.elements().removeClass( 'cg-dim cg-near cg-focus' );
 		} );
+		sync3D();
 	}
 
 	// -------------------------------------------------------------------------
@@ -1269,6 +1443,16 @@
 		if ( view.layout ) {
 			applyLayout( view.layout );
 		}
+		if ( is3DActive() ) {
+			// View presets carry a sensible 3D layout (communities -> depth layers,
+			// explore/density -> 3D force); fall back by slug for addon views.
+			var nextLayout = view.layout3d || ( slug === 'communities' ? '3d-layers' : '3d-force' );
+			if ( nextLayout === '3d-layers' || nextLayout === '3d-force' ) {
+				layout3d = nextLayout;
+			}
+			syncLayoutOptionsForMode();
+			sync3D( true );
+		}
 	}
 
 	/**
@@ -1295,8 +1479,12 @@
 			var layout = cy.layout( preset.options );
 			layout.run();
 		}
+		if ( slug && slug.indexOf( '3d-' ) !== 0 && presets[ slug ] ) {
+			cy2dLayout = slug;
+		}
 		$( '#nvoos-content-graph-layout-select' ).val( slug );
 		scheduleViewSave();
+		sync3D();
 	}
 
 	$( document ).on( 'change', '#nvoos-content-graph-view-select', function () {
@@ -1318,6 +1506,15 @@
 		visual.color_by = basis;
 		$( '#nvoos-content-graph-color-by' ).val( basis );
 		restyleNodes();
+		if ( is3DActive() ) {
+			// Community basis pairs naturally with the depth-layers z bands.
+			if ( basis === 'community' && layout3d !== '3d-layers' ) {
+				layout3d = '3d-layers';
+				syncLayoutOptionsForMode();
+			}
+			sync3D( true );
+			return;
+		}
 		// Degree and community bases also re-run the layout where it helps.
 		if ( basis === 'degree' || basis === 'community' ) {
 			applyLayout( 'concentric' );
@@ -1376,7 +1573,8 @@
 	var tourState = { active: false, timer: null, index: 0, nodes: [] };
 
 	function tourAllowed() {
-		return visual.tour_enabled === true && theme && theme.motionAllowed( visual );
+		// No auto-tour in the 3D lens (Proposal 238 §3.3).
+		return visual.tour_enabled === true && theme && theme.motionAllowed( visual ) && ! is3DActive();
 	}
 
 	function tourStop() {
@@ -1463,6 +1661,21 @@
 			case 'ArrowLeft':
 			case 'ArrowRight':
 				e.preventDefault();
+				if ( is3DActive() ) {
+					// Screen-direction nearest node (the 3D twin of nearestNode).
+					var fromId = focused.length ? focused.id() : null;
+					var nextId = scene3d.nearest( fromId, e.key );
+					if ( nextId ) {
+						var nextNode = selectCyNode( nextId );
+						if ( nextNode ) {
+							applyDepthFocus( nextNode );
+							loadNodeDetails( nextId );
+							markNodeListSelection();
+							sync3D( true );
+						}
+					}
+					break;
+				}
 				target = nearestNode( focused, e.key );
 				if ( target ) {
 					focusNode( target );
@@ -1476,6 +1689,21 @@
 				}
 				break;
 			case 'Escape':
+				if ( is3DActive() ) {
+					if ( focused.length ) {
+						cy.elements().unselect();
+						cy.elements().removeClass( 'faded highlighted hover-dimmed hover-focus hover-strong' );
+						clearDepthFocus();
+						hideTooltip();
+						detailRequestSeq++;
+						$( '#nvoos-content-graph-sidebar' ).hide();
+						markNodeListSelection();
+						sync3D( true );
+					} else {
+						exit3D();
+					}
+					break;
+				}
 				if ( lensActive ) {
 					setLensMode( false );
 					break;
@@ -1484,19 +1712,45 @@
 				clearDepthFocus();
 				cy.elements().unselect();
 				hideTooltip();
+				detailRequestSeq++;
 				$( '#nvoos-content-graph-sidebar' ).hide();
+				markNodeListSelection();
 				break;
 			case '+':
 			case '=':
 				e.preventDefault();
-				cy.zoom( { level: cy.zoom() * 1.25 } );
+				if ( is3DActive() ) {
+					scene3d.zoomBy( 1.25 );
+				} else {
+					cy.zoom( { level: cy.zoom() * 1.25 } );
+				}
 				break;
 			case '-':
 				e.preventDefault();
-				cy.zoom( { level: cy.zoom() * 0.8 } );
+				if ( is3DActive() ) {
+					scene3d.zoomBy( 0.8 );
+				} else {
+					cy.zoom( { level: cy.zoom() * 0.8 } );
+				}
 				break;
 			case '0':
-				cy.fit( undefined, 20 );
+				if ( is3DActive() ) {
+					scene3d.fit( theme.motionAllowed( visual ) );
+				} else {
+					cy.fit( undefined, 20 );
+				}
+				break;
+			case 'c':
+			case 'C':
+				e.preventDefault();
+				centreOnSelected();
+				break;
+			case 'd':
+			case 'D':
+				if ( threeDEnabled() ) {
+					e.preventDefault();
+					toggle3D();
+				}
 				break;
 			case 'f':
 			case 'F':
@@ -1631,6 +1885,7 @@
 
 		if ( ! agent && ! wing ) {
 			cy.elements().removeClass( 'faded highlighted' );
+			sync3D();
 			return;
 		}
 
@@ -1669,6 +1924,7 @@
 			}
 			return false;
 		} ).removeClass( 'faded' ).addClass( 'highlighted' );
+		sync3D();
 	} );
 
 	$( document ).on( 'click', '#nvoos-content-graph-memory-clear-btn', function () {
@@ -1678,7 +1934,870 @@
 		$( '#nvoos-content-graph-agent-filter' ).val( '' );
 		$( '#nvoos-content-graph-wing-filter' ).val( '' );
 		cy.elements().removeClass( 'faded highlighted' );
+		sync3D();
 	} );
+
+	// -------------------------------------------------------------------------
+	// Node list / table view (accessible equivalent of the graph, 2D + 3D).
+	// -------------------------------------------------------------------------
+
+	/**
+	 * Node rows for the list view, ordered by the active sort.
+	 */
+	function nodeListItems() {
+		var items = [];
+		if ( ! cy ) {
+			return items;
+		}
+		var labels = config.type_labels || {};
+		cy.nodes().forEach( function ( n ) {
+			var d = n.data();
+			var type = String( d.type || '' );
+			items.push( {
+				id: n.id(),
+				label: String( d.label || n.id() ),
+				type: type,
+				typeLabel: labels[ type ] || humanizeSlug( type ),
+				degree: parseInt( d.degree, 10 ) || 0,
+				community: String( d.community_id || '' )
+			} );
+		} );
+		var key = nodeListSort.key;
+		var dir = nodeListSort.dir;
+		items.sort( function ( a, b ) {
+			var cmp;
+			if ( key === 'degree' ) {
+				cmp = a.degree - b.degree;
+			} else if ( key === 'type' ) {
+				cmp = a.typeLabel.localeCompare( b.typeLabel );
+			} else if ( key === 'community' ) {
+				cmp = a.community.localeCompare( b.community );
+			} else {
+				cmp = a.label.localeCompare( b.label );
+			}
+			if ( cmp === 0 ) {
+				cmp = a.label.localeCompare( b.label );
+			}
+			return cmp * dir;
+		} );
+		return items;
+	}
+
+	/**
+	 * Reflect the active sort on the table headers (aria-sort).
+	 */
+	function syncSortHeaders() {
+		$( '.nvoos-cg-sort-btn' ).each( function () {
+			var $th = $( this ).closest( 'th' );
+			if ( $( this ).data( 'sort' ) === nodeListSort.key ) {
+				$th.attr( 'aria-sort', nodeListSort.dir === 1 ? 'ascending' : 'descending' );
+			} else {
+				$th.removeAttr( 'aria-sort' );
+			}
+		} );
+	}
+
+	/**
+	 * Rebuild the node list table (no-op while the panel is closed).
+	 */
+	function renderNodeList() {
+		if ( ! nodeListOpen ) {
+			return;
+		}
+		var tbody = document.getElementById( 'nvoos-content-graph-nodelist-body' );
+		if ( ! tbody || ! cy ) {
+			return;
+		}
+		// Keep keyboard focus on the same row when the list re-renders (for
+		// example after Enter selects a node and loadNodeDetails() refreshes it).
+		var activeRow = document.activeElement;
+		var focusId = ( activeRow && activeRow.tagName === 'TR' && activeRow.parentNode === tbody )
+			? activeRow.getAttribute( 'data-node-id' )
+			: null;
+		var items = nodeListItems();
+		var selected = selectedNodeId();
+		var html = '';
+		for ( var i = 0; i < items.length; i++ ) {
+			var it = items[ i ];
+			var isSel = !! selected && it.id === selected;
+			html += '<tr class="nvoos-cg-nodelist-row' + ( isSel ? ' is-selected' : '' ) + '" tabindex="0" data-node-id="' +
+				escapeHtml( it.id ) + '"' + ( isSel ? ' aria-current="true"' : '' ) + '>' +
+				'<td class="nvoos-cg-nodelist-label">' + escapeHtml( it.label ) + '</td>' +
+				'<td>' + escapeHtml( it.typeLabel ) + '</td>' +
+				'<td class="nvoos-cg-nodelist-num">' + it.degree + '</td>' +
+				'<td>' + ( it.community ? escapeHtml( it.community ) : '—' ) + '</td>' +
+				'</tr>';
+		}
+		tbody.innerHTML = html;
+		if ( focusId ) {
+			var rows = tbody.rows;
+			for ( var r = 0; r < rows.length; r++ ) {
+				if ( rows[ r ].getAttribute( 'data-node-id' ) === focusId ) {
+					rows[ r ].focus();
+					break;
+				}
+			}
+		}
+		var count = document.getElementById( 'nvoos-content-graph-nodelist-count' );
+		if ( count ) {
+			var tpl = ( config.i18n && config.i18n.node_list_count ) || '%d nodes';
+			count.textContent = tpl.replace( '%d', String( items.length ) );
+		}
+		syncSortHeaders();
+	}
+
+	/**
+	 * Toggle the node list panel (toolbar List button).
+	 */
+	function setNodeListOpen( on ) {
+		nodeListOpen = !! on;
+		var $panel = $( '#nvoos-content-graph-nodelist-panel' );
+		var $btn = $( '#nvoos-content-graph-nodelist-btn' );
+		$panel.prop( 'hidden', ! nodeListOpen );
+		$btn.attr( 'aria-expanded', nodeListOpen ? 'true' : 'false' );
+		if ( nodeListOpen ) {
+			renderNodeList();
+		}
+	}
+
+	$( document ).on( 'click', '#nvoos-content-graph-nodelist-btn', function () {
+		setNodeListOpen( ! nodeListOpen );
+	} );
+
+	$( document ).on( 'click', '.nvoos-cg-sort-btn', function () {
+		var key = $( this ).data( 'sort' );
+		if ( nodeListSort.key === key ) {
+			nodeListSort.dir = -nodeListSort.dir;
+		} else {
+			nodeListSort.key = key;
+			nodeListSort.dir = key === 'degree' ? -1 : 1;
+		}
+		renderNodeList();
+	} );
+
+	$( document ).on( 'click', '#nvoos-content-graph-nodelist tbody tr', function () {
+		activateNode( $( this ).attr( 'data-node-id' ) );
+	} );
+
+	$( document ).on( 'keydown', '#nvoos-content-graph-nodelist tbody tr', function ( e ) {
+		var $row = $( this );
+		if ( e.key === 'Enter' || e.key === ' ' ) {
+			e.preventDefault();
+			activateNode( $row.attr( 'data-node-id' ) );
+			return;
+		}
+		if ( e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End' ) {
+			e.preventDefault();
+			var $rows = $( '#nvoos-content-graph-nodelist tbody tr' );
+			var idx = $rows.index( $row );
+			var next = idx;
+			if ( e.key === 'ArrowDown' ) {
+				next = Math.min( $rows.length - 1, idx + 1 );
+			} else if ( e.key === 'ArrowUp' ) {
+				next = Math.max( 0, idx - 1 );
+			} else if ( e.key === 'Home' ) {
+				next = 0;
+			} else if ( e.key === 'End' ) {
+				next = $rows.length - 1;
+			}
+			$rows.eq( next ).trigger( 'focus' );
+		}
+	} );
+
+	// -------------------------------------------------------------------------
+	// 3D lens (Proposal 238): opt-in, lazily loaded WebGL view of the same model.
+	// `cy` stays the source of truth — the renderer receives a plain snapshot.
+	// -------------------------------------------------------------------------
+
+	/**
+	 * Whether the 3D lens is available on this page (setting + filter + URL).
+	 */
+	function threeDEnabled() {
+		return !! ( dim3d && dim3d.enabled && dim3d.url && window.nvoosContentGraph3D );
+	}
+
+	/**
+	 * Whether the 3D lens is currently mounted.
+	 */
+	function is3DActive() {
+		return dim3dOn && !! scene3d;
+	}
+
+	/**
+	 * Announce a one-off state change to assistive tech (never per camera frame).
+	 */
+	function announce( text ) {
+		var el = document.getElementById( 'nvoos-content-graph-status' );
+		if ( ! el ) {
+			return;
+		}
+		el.textContent = '';
+		setTimeout( function () {
+			el.textContent = text || '';
+		}, 30 );
+	}
+
+	function show3DNotice( text ) {
+		var el = document.getElementById( 'nvoos-content-graph-3d-notice' );
+		if ( ! el ) {
+			return;
+		}
+		el.textContent = text || '';
+		el.hidden = ! text;
+	}
+
+	function hide3DNotice() {
+		show3DNotice( '' );
+	}
+
+	function updateCapNotice( snap ) {
+		var el = document.getElementById( 'nvoos-content-graph-3d-cap' );
+		if ( ! el || ! snap ) {
+			return;
+		}
+		if ( snap.truncated ) {
+			var tpl = ( dim3d.i18n && dim3d.i18n.truncated ) || '3D shows the top %1$d of %2$d nodes — narrow the view in 2D to see the rest.';
+			el.textContent = tpl.replace( '%1$d', String( snap.nodes.length ) ).replace( '%2$d', String( snap.total ) );
+			el.hidden = false;
+		} else {
+			el.hidden = true;
+			el.textContent = '';
+		}
+	}
+
+	function set3DHudVisible( on ) {
+		var hud = document.getElementById( 'nvoos-content-graph-3d-hud' );
+		if ( hud ) {
+			hud.hidden = ! on;
+		}
+	}
+
+	var overlayIsolationTypes = [ 'mousedown', 'mouseup', 'mousemove', 'touchstart', 'pointerdown' ];
+
+	/**
+	 * Stop interaction-start events from bubbling out of explorer overlays
+	 * (legend, HUD) to Cytoscape, which binds them on the explorer container.
+	 * Click events still bubble so delegated overlay handlers keep working.
+	 */
+	function isolateExplorerOverlay( el ) {
+		if ( ! el || el.__nvoosCgIsolated ) {
+			return;
+		}
+		var stop = function ( event ) {
+			event.stopPropagation();
+		};
+		for ( var i = 0; i < overlayIsolationTypes.length; i++ ) {
+			el.addEventListener( overlayIsolationTypes[ i ], stop, false );
+		}
+		el.__nvoosCgIsolated = stop;
+	}
+
+	function releaseExplorerOverlay( el ) {
+		if ( ! el || ! el.__nvoosCgIsolated ) {
+			return;
+		}
+		var stop = el.__nvoosCgIsolated;
+		for ( var i = 0; i < overlayIsolationTypes.length; i++ ) {
+			el.removeEventListener( overlayIsolationTypes[ i ], stop, false );
+		}
+		el.__nvoosCgIsolated = null;
+	}
+
+	function isolate3DOverlays() {
+		isolateExplorerOverlay( document.getElementById( 'nvoos-content-graph-legend' ) );
+	}
+
+	function release3DOverlays() {
+		releaseExplorerOverlay( document.getElementById( 'nvoos-content-graph-legend' ) );
+	}
+
+	/**
+	 * Create the 3D HUD (camera presets) and status regions inside the explorer.
+	 * They live beside the legend/minimap, which initCytoscape() re-adds after the
+	 * Cytoscape instance takes over the container.
+	 */
+	function ensure3DHud() {
+		var explorer = document.getElementById( 'nvoos-content-graph-explorer' );
+		if ( ! explorer || ! threeDEnabled() || document.getElementById( 'nvoos-content-graph-3d-hud' ) ) {
+			return;
+		}
+		var t = dim3d.i18n || {};
+		var hud = document.createElement( 'div' );
+		hud.id = 'nvoos-content-graph-3d-hud';
+		hud.className = 'nvoos-cg-3d-hud';
+		hud.hidden = true;
+		hud.innerHTML =
+			'<span class="nvoos-cg-3d-hud-label" id="nvoos-content-graph-3d-camera-label">' + escapeHtml( t.camera || 'Camera' ) + '</span>' +
+			'<span class="nvoos-cg-3d-presets" role="group" aria-labelledby="nvoos-content-graph-3d-camera-label">' +
+				'<button type="button" class="nvoos-cg-3d-preset" data-3d-preset="iso" aria-pressed="true">' + escapeHtml( t.iso || 'Iso' ) + '</button>' +
+				'<button type="button" class="nvoos-cg-3d-preset" data-3d-preset="top" aria-pressed="false">' + escapeHtml( t.top || 'Top' ) + '</button>' +
+				'<button type="button" class="nvoos-cg-3d-preset" data-3d-preset="side" aria-pressed="false">' + escapeHtml( t.side || 'Side' ) + '</button>' +
+			'</span>';
+		isolateExplorerOverlay( hud );
+		explorer.appendChild( hud );
+
+		var notice = document.createElement( 'div' );
+		notice.id = 'nvoos-content-graph-3d-notice';
+		notice.className = 'nvoos-cg-3d-notice';
+		notice.setAttribute( 'role', 'status' );
+		notice.hidden = true;
+		explorer.appendChild( notice );
+
+		var cap = document.createElement( 'div' );
+		cap.id = 'nvoos-content-graph-3d-cap';
+		cap.className = 'nvoos-cg-3d-cap';
+		cap.setAttribute( 'role', 'status' );
+		cap.hidden = true;
+		explorer.appendChild( cap );
+	}
+
+	/**
+	 * Snapshot of what the 2D explorer currently shows, for the 3D renderer.
+	 * Respects the visible elements, node cap (min(max_display_nodes, 800)),
+	 * active colour basis, node sizes, search/filter dimming and depth focus.
+	 *
+	 * @return {Object|null} Scene snapshot.
+	 */
+	function build3DSnapshot() {
+		if ( ! cy ) {
+			return null;
+		}
+		var resolved = theme.resolveTheme( visual );
+		var cap = Math.min( config.max_nodes || 300, 800 );
+		var allNodes = cy.nodes().filter( function ( n ) {
+			return ! n.hasClass( 'cg-hidden' );
+		} );
+		var total = allNodes.length;
+		var truncated = total > cap;
+		var list = allNodes;
+		if ( truncated ) {
+			list = allNodes.sort( function ( a, b ) {
+				return ( parseInt( b.data( 'degree' ), 10 ) || 0 ) - ( parseInt( a.data( 'degree' ), 10 ) || 0 );
+			} ).slice( 0, cap );
+		}
+		var nodes = [];
+		var ids = {};
+		var hoveredId = hoverNode ? hoverNode.id() : null;
+		list.forEach( function ( n ) {
+			var d = n.data();
+			var id = n.id();
+			var selected = n.selected();
+			var highlight = n.hasClass( 'highlighted' ) || n.hasClass( 'cg-near' ) || n.hasClass( 'hover-focus' );
+			var dim = n.hasClass( 'faded' ) || n.hasClass( 'cg-dim' ) || n.hasClass( 'hover-dimmed' );
+			var degree = parseInt( d.degree, 10 ) || 0;
+			var p = n.position();
+			ids[ id ] = true;
+			nodes.push( {
+				id: id,
+				label: String( d.label || id ),
+				type: String( d.type || '' ),
+				degree: degree,
+				community: String( d.community_id || '' ),
+				color: String( d.color || tokens.muted || '#8b8fa3' ),
+				size: Math.max( 4, Number( d.size ) || 14 ),
+				x: isFinite( p.x ) ? p.x : 0,
+				y: isFinite( p.y ) ? p.y : 0,
+				z: 0,
+				selected: selected,
+				highlight: highlight,
+				dim: dim,
+				label3d: selected || highlight || degree >= 10 || id === hoveredId
+			} );
+		} );
+		var links = [];
+		cy.edges().forEach( function ( e ) {
+			if ( e.hasClass( 'cg-hidden' ) ) {
+				return;
+			}
+			var d = e.data();
+			var source = String( d.source );
+			var target = String( d.target );
+			if ( ! ids[ source ] || ! ids[ target ] ) {
+				return;
+			}
+			links.push( {
+				id: e.id(),
+				source: source,
+				target: target,
+				relation: String( d.relation || '' ),
+				color: String( d.edgeColor || tokens.edge || '#5b6478' ),
+				arrow: d.arrow === 'triangle',
+				dim: e.hasClass( 'faded' ) || e.hasClass( 'cg-dim' ) || e.hasClass( 'hover-dimmed' )
+			} );
+		} );
+		return {
+			nodes: nodes,
+			links: links,
+			layout: layout3d === '3d-layers' ? 'layers' : 'force',
+			zBasis: ( visual.color_by === 'community' ) ? 'community' : 'type',
+			selected: selectedNodeId(),
+			background: String( tokens.canvas || '#0f0f1a' ),
+			labelColor: String( tokens.node_label || '#e0e0ff' ),
+			muted: String( tokens.muted || '#8b8fa3' ),
+			selection: String( tokens.selection || '#ffffff' ),
+			dark: resolved !== 'light',
+			minLabelZoom: ( typeof visual.min_label_zoom === 'number' ) ? visual.min_label_zoom : 0.35,
+			animate: theme.motionAllowed( visual ),
+			hoverFocus: visual.hover_focus !== false,
+			edgeOpacity: resolved === 'light' ? 0.55 : 0.42,
+			truncated: truncated,
+			total: total
+		};
+	}
+
+	/**
+	 * Push the current 2D state into the 3D scene (debounced; immediate on demand).
+	 */
+	function sync3D( immediate ) {
+		if ( ! is3DActive() ) {
+			return;
+		}
+		var run = function () {
+			if ( ! is3DActive() ) {
+				return;
+			}
+			var snap = build3DSnapshot();
+			if ( snap ) {
+				scene3d.update( snap );
+				updateCapNotice( snap );
+			}
+		};
+		if ( immediate ) {
+			if ( sync3DTimer ) {
+				clearTimeout( sync3DTimer );
+				sync3DTimer = null;
+			}
+			run();
+			return;
+		}
+		if ( sync3DTimer ) {
+			clearTimeout( sync3DTimer );
+		}
+		sync3DTimer = setTimeout( function () {
+			sync3DTimer = null;
+			run();
+		}, 120 );
+	}
+
+	function selectedNodeId() {
+		if ( ! cy ) {
+			return null;
+		}
+		var sel = cy.nodes( ':selected' );
+		return sel.length ? sel[ 0 ].id() : null;
+	}
+
+	function markNodeListSelection() {
+		if ( ! nodeListOpen ) {
+			return;
+		}
+		var selected = selectedNodeId();
+		$( '#nvoos-content-graph-nodelist tbody tr' ).each( function () {
+			var on = !! selected && $( this ).attr( 'data-node-id' ) === selected;
+			$( this ).toggleClass( 'is-selected', on );
+			if ( on ) {
+				$( this ).attr( 'aria-current', 'true' );
+			} else {
+				$( this ).removeAttr( 'aria-current' );
+			}
+		} );
+	}
+
+	/**
+	 * Activate a node from the list: select it, open details, centre in 2D
+	 * (the 3D lens never moves the camera on select).
+	 */
+	function activateNode( id ) {
+		if ( ! cy || ! id ) {
+			return;
+		}
+		var node = selectCyNode( id );
+		if ( ! node ) {
+			return;
+		}
+		hideTooltip();
+		applyDepthFocus( node );
+		if ( is3DActive() ) {
+			loadNodeDetails( id );
+			sync3D( true );
+		} else {
+			animateCentre( node );
+			loadNodeDetails( id );
+		}
+		markNodeListSelection();
+	}
+
+	/**
+	 * Turn the orbit target (3D) / camera centre (2D) to a node — the focal
+	 * action (`C`, list Enter, sidebar "Centre on «label»"). Never changes the
+	 * 3D camera position or distance (Proposal 237 model).
+	 */
+	function centreOnNode( id ) {
+		if ( ! cy || ! id ) {
+			return;
+		}
+		var node = selectCyNode( id );
+		if ( ! node ) {
+			return;
+		}
+		var label = node.data( 'label' ) || id;
+		var allowMotion = theme.motionAllowed( visual );
+		if ( is3DActive() ) {
+			scene3d.recentreOn( id, allowMotion );
+		} else {
+			animateCentre( node );
+		}
+		var tpl = ( dim3d.i18n && dim3d.i18n.centred ) || 'Centred on “%s”';
+		announce( tpl.replace( '%s', label ) );
+		markNodeListSelection();
+		sync3D( true );
+	}
+
+	function centreOnSelected() {
+		if ( ! cy ) {
+			return;
+		}
+		var sel = cy.nodes( ':selected' );
+		if ( ! sel.length ) {
+			return;
+		}
+		centreOnNode( sel[ 0 ].id() );
+	}
+
+	$( document ).on( 'click', '.nvoos-cg-centre-btn', function () {
+		centreOnNode( $( this ).attr( 'data-node-id' ) );
+	} );
+
+	/**
+	 * Layout selector options: the two 3D layouts while 3D is active; the 2D
+	 * presets plus the 3D layouts while 2D is active (and 3D is enabled).
+	 */
+	function layoutOptionHtml( slug, label ) {
+		return '<option value="' + escapeHtml( slug ) + '">' + escapeHtml( label ) + '</option>';
+	}
+
+	function syncLayoutOptionsForMode() {
+		var $layout = $( '#nvoos-content-graph-layout-select' );
+		if ( ! $layout.length || ! theme ) {
+			return;
+		}
+		var t = dim3d.i18n || {};
+		var forceLabel = t.layout_force || '3D Force';
+		var layersLabel = t.layout_layers || '3D Layers';
+		var html = '';
+		if ( is3DActive() ) {
+			html += layoutOptionHtml( '3d-force', forceLabel );
+			html += layoutOptionHtml( '3d-layers', layersLabel );
+			$layout.html( html ).val( layout3d );
+			return;
+		}
+		$.each( theme.layoutPresets( visual ), function ( slug, preset ) {
+			html += layoutOptionHtml( slug, preset.label );
+		} );
+		if ( threeDEnabled() ) {
+			html += layoutOptionHtml( '3d-force', forceLabel );
+			html += layoutOptionHtml( '3d-layers', layersLabel );
+		}
+		$layout.html( html ).val( cy2dLayout || 'fcose-balanced' );
+	}
+
+	/**
+	 * 3D lens click → shared selection: select the `cy` node, apply depth focus
+	 * and open the existing sidebar. Select never moves the 3D camera.
+	 */
+	function handle3DSelect( id ) {
+		if ( ! cy ) {
+			return;
+		}
+		hideTooltip();
+		cy.elements().unselect();
+		if ( id ) {
+			var node = selectCyNode( id );
+			if ( node ) {
+				applyDepthFocus( node );
+				loadNodeDetails( id );
+			}
+		} else {
+			clearDepthFocus();
+			cy.elements().removeClass( 'faded highlighted hover-dimmed hover-focus hover-strong' );
+			detailRequestSeq++;
+			$( '#nvoos-content-graph-sidebar' ).hide();
+		}
+		markNodeListSelection();
+		sync3D( true );
+	}
+
+	function handle3DHover( node, pointer ) {
+		var explorer = document.getElementById( 'nvoos-content-graph-explorer' );
+		if ( node && pointer ) {
+			show3DTooltip( node, pointer );
+		} else {
+			hideTooltip();
+		}
+		if ( explorer ) {
+			explorer.classList.toggle( 'nvoos-cg-node-hover', !! node );
+		}
+	}
+
+	function handle3DZoom( ratio ) {
+		if ( ! is3DActive() ) {
+			return;
+		}
+		var pct = Math.round( ( isFinite( ratio ) ? ratio : 1 ) * 100 );
+		if ( pct > 100000 ) {
+			pct = 100000;
+		}
+		$( '#nvoos-content-graph-zoom-badge' ).text( pct + '%' );
+	}
+
+	/**
+	 * Context lost: fall back to the 2D canvas and keep the paused handle so a
+	 * restored context can resume without a reload.
+	 */
+	function handle3DContextLost() {
+		restore3DOnContext = true;
+		if ( scene3d ) {
+			try {
+				scene3d.pause();
+			} catch ( err ) {
+				/* noop */
+			}
+			scene3dLost = scene3d;
+			scene3d = null;
+		}
+		dim3dOn = false;
+		var explorer = document.getElementById( 'nvoos-content-graph-explorer' );
+		if ( explorer ) {
+			explorer.classList.remove( 'nvoos-cg-mode-3d' );
+		}
+		$( '#nvoos-content-graph-3d-btn' ).attr( 'aria-pressed', 'false' );
+		$( '#nvoos-content-graph-tour-btn' ).prop( 'disabled', false ).removeAttr( 'aria-disabled' );
+		set3DHudVisible( false );
+		release3DOverlays();
+		syncLayoutOptionsForMode();
+		if ( cy ) {
+			cy.resize();
+			markMinimapDirty();
+		}
+		show3DNotice( ( dim3d.i18n && dim3d.i18n.context_lost ) || '3D graphics context was lost — switched back to 2D.' );
+	}
+
+	/**
+	 * Context restored: rebuild the 3D view if it was on when the context dropped.
+	 */
+	function handle3DContextRestored() {
+		if ( ! restore3DOnContext || ! scene3dLost ) {
+			return;
+		}
+		restore3DOnContext = false;
+		scene3d = scene3dLost;
+		scene3dLost = null;
+		dim3dOn = true;
+		var explorer = document.getElementById( 'nvoos-content-graph-explorer' );
+		if ( explorer ) {
+			explorer.classList.add( 'nvoos-cg-mode-3d' );
+		}
+		$( '#nvoos-content-graph-3d-btn' ).attr( 'aria-pressed', 'true' );
+		$( '#nvoos-content-graph-tour-btn' ).prop( 'disabled', true ).attr( 'aria-disabled', 'true' );
+		set3DHudVisible( true );
+		isolate3DOverlays();
+		syncLayoutOptionsForMode();
+		hide3DNotice();
+		try {
+			scene3d.update( build3DSnapshot() );
+			scene3d.resume();
+			scene3d.fit( theme.motionAllowed( visual ) );
+		} catch ( err ) {
+			exit3D( true );
+			return;
+		}
+		announce( ( dim3d.i18n && dim3d.i18n.context_restored ) || '3D graphics restored.' );
+	}
+
+	/**
+	 * First press: WebGL 2 probe BEFORE requesting the bundle, then lazy-load.
+	 */
+	function enter3D() {
+		if ( is3DActive() || ! cy || ! threeDEnabled() || scene3dBusy ) {
+			return;
+		}
+		var api = window.nvoosContentGraph3D;
+		if ( ! api.isSupported() ) {
+			show3DNotice( ( dim3d.i18n && dim3d.i18n.no_webgl ) || '3D needs WebGL 2 — staying in 2D.' );
+			$( '#nvoos-content-graph-3d-btn' ).attr( 'aria-disabled', 'true' ).prop( 'disabled', true );
+			return;
+		}
+		if ( scene3dLost ) {
+			try {
+				scene3dLost.dispose();
+			} catch ( err ) {
+				/* noop */
+			}
+			scene3dLost = null;
+		}
+		scene3dBusy = true;
+		api.load(
+			dim3d.url,
+			function () {
+				scene3dBusy = false;
+				mount3D();
+			},
+			function () {
+				scene3dBusy = false;
+				if ( window.console && console.warn ) {
+					console.warn( 'NV oOS Content Graph: the 3D bundle failed to load — staying in 2D.' );
+				}
+				show3DNotice( ( dim3d.i18n && dim3d.i18n.load_error ) || 'The 3D view failed to load — staying in 2D.' );
+			}
+		);
+	}
+
+	/**
+	 * Mount the 3D lens on the explorer stage and wire every callback.
+	 */
+	function mount3D() {
+		if ( dim3dOn || ! cy || ! window.nvoosContentGraph3D ) {
+			return;
+		}
+		var explorer = document.getElementById( 'nvoos-content-graph-explorer' );
+		if ( ! explorer ) {
+			return;
+		}
+		if ( tourState.active ) {
+			tourStop();
+		}
+		var curLayout = $( '#nvoos-content-graph-layout-select' ).val();
+		if ( curLayout && curLayout.indexOf( '3d-' ) !== 0 ) {
+			cy2dLayout = curLayout;
+		}
+		hide3DNotice();
+		ensure3DHud();
+		explorer.classList.add( 'nvoos-cg-mode-3d' );
+		dim3dOn = true;
+		isolate3DOverlays();
+		var snap = build3DSnapshot();
+		try {
+			scene3d = window.nvoosContentGraph3D.mount( explorer, snap, {
+				onSelect: handle3DSelect,
+				onHover: handle3DHover,
+				onZoom: handle3DZoom,
+				onContextLost: handle3DContextLost,
+				onContextRestored: handle3DContextRestored
+			} );
+		} catch ( err ) {
+			scene3d = null;
+			dim3dOn = false;
+			explorer.classList.remove( 'nvoos-cg-mode-3d' );
+			if ( window.console && console.warn ) {
+				console.warn( 'NV oOS Content Graph: the 3D view failed to start', err );
+			}
+			show3DNotice( ( dim3d.i18n && dim3d.i18n.start_error ) || 'The 3D view could not start — staying in 2D.' );
+			return;
+		}
+		$( '#nvoos-content-graph-3d-btn' ).attr( 'aria-pressed', 'true' ).removeAttr( 'aria-disabled' ).prop( 'disabled', false );
+		$( '#nvoos-content-graph-tour-btn' ).prop( 'disabled', true ).attr( 'aria-disabled', 'true' );
+		$( '.nvoos-cg-3d-preset' ).attr( 'aria-pressed', 'false' );
+		$( '.nvoos-cg-3d-preset[data-3d-preset="iso"]' ).attr( 'aria-pressed', 'true' );
+		set3DHudVisible( true );
+		syncLayoutOptionsForMode();
+		handle3DZoom( scene3d.getZoomRatio() );
+		updateCapNotice( snap );
+		markNodeListSelection();
+		if ( explorerObserver ) {
+			explorerObserver.observe( explorer );
+		}
+		announce( ( dim3d.i18n && dim3d.i18n.enabled ) || '3D view enabled' );
+	}
+
+	/**
+	 * Tear the 3D lens down (dispose + drop context) and restore the 2D view.
+	 */
+	function exit3D( silent ) {
+		var wasOn = dim3dOn;
+		if ( scene3d ) {
+			try {
+				scene3d.dispose();
+			} catch ( err ) {
+				/* noop */
+			}
+			scene3d = null;
+		}
+		if ( scene3dLost ) {
+			try {
+				scene3dLost.dispose();
+			} catch ( err ) {
+				/* noop */
+			}
+			scene3dLost = null;
+		}
+		dim3dOn = false;
+		restore3DOnContext = false;
+		var explorer = document.getElementById( 'nvoos-content-graph-explorer' );
+		if ( explorer ) {
+			explorer.classList.remove( 'nvoos-cg-mode-3d' );
+		}
+		$( '#nvoos-content-graph-explorer' ).removeClass( 'nvoos-cg-node-hover' );
+		$( '#nvoos-content-graph-3d-btn' ).attr( 'aria-pressed', 'false' );
+		$( '#nvoos-content-graph-tour-btn' ).prop( 'disabled', false ).removeAttr( 'aria-disabled' );
+		set3DHudVisible( false );
+		release3DOverlays();
+		hide3DNotice();
+		var cap = document.getElementById( 'nvoos-content-graph-3d-cap' );
+		if ( cap ) {
+			cap.hidden = true;
+			cap.textContent = '';
+		}
+		syncLayoutOptionsForMode();
+		if ( cy ) {
+			$( '#nvoos-content-graph-zoom-badge' ).text( Math.round( cy.zoom() * 100 ) + '%' );
+		}
+		if ( wasOn && ! silent ) {
+			announce( ( dim3d.i18n && dim3d.i18n.disabled ) || '3D view disabled' );
+		}
+	}
+
+	function toggle3D() {
+		if ( is3DActive() ) {
+			exit3D();
+		} else {
+			enter3D();
+		}
+	}
+
+	$( document ).on( 'click', '#nvoos-content-graph-3d-btn', function () {
+		toggle3D();
+	} );
+
+	$( document ).on( 'click', '.nvoos-cg-3d-preset', function () {
+		if ( ! is3DActive() ) {
+			return;
+		}
+		var preset = $( this ).attr( 'data-3d-preset' );
+		$( '.nvoos-cg-3d-preset' ).attr( 'aria-pressed', 'false' );
+		$( this ).attr( 'aria-pressed', 'true' );
+		scene3d.setPreset( preset, theme.motionAllowed( visual ) );
+	} );
+
+	/**
+	 * Pause the 3D render loop while the explorer is scrolled out of view.
+	 */
+	function ensureExplorerObserver() {
+		if ( explorerObserver || typeof window.IntersectionObserver !== 'function' ) {
+			return;
+		}
+		explorerObserver = new window.IntersectionObserver( function ( entries ) {
+			if ( ! is3DActive() ) {
+				return;
+			}
+			for ( var i = 0; i < entries.length; i++ ) {
+				if ( entries[ i ].isIntersecting ) {
+					scene3d.resume();
+				} else {
+					scene3d.pause();
+				}
+			}
+		}, { threshold: 0.01 } );
+	}
 
 	// -------------------------------------------------------------------------
 	// Appearance tab: color pickers + presets
@@ -1791,15 +2910,10 @@
 	$( function () {
 		// Explorer.
 		if ( $( '#nvoos-content-graph-explorer' ).length ) {
-			// Populate the layout selector from the theme engine.
-			var $layout = $( '#nvoos-content-graph-layout-select' );
-			if ( $layout.length && theme ) {
-				var html = '';
-				$.each( theme.layoutPresets( visual ), function ( slug, preset ) {
-					html += '<option value="' + slug + '">' + preset.label + '</option>';
-				} );
-				$layout.html( html );
-			}
+			// Populate the layout selector: 2D presets (+ the 3D layouts when the 3D
+			// lens is enabled). Switching to 3D swaps the list to the 3D layouts.
+			syncLayoutOptionsForMode();
+			ensureExplorerObserver();
 
 			// Live-preview controls start from the saved Appearance settings.
 			$( '#nvoos-content-graph-color-by' ).val( visual.color_by || 'type' );

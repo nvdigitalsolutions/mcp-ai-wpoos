@@ -108,6 +108,26 @@ class AppearanceSectionTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The opt-in 3D lens checkbox is declared (default on) and sanitized as 0|1.
+	 *
+	 * @return void
+	 */
+	public function test_sanitize_3d_lens_setting(): void {
+		$fields = $this->section->get_fields();
+		$this->assertArrayHasKey( 'visual_3d_enabled', $fields, 'Appearance must expose the 3D lens checkbox.' );
+		$this->assertSame( 1, $fields['visual_3d_enabled']['default'], 'The 3D lens button is available by default (nothing loads until pressed).' );
+
+		$on = $this->section->sanitize( array( 'visual_3d_enabled' => '1' ) );
+		$this->assertSame( 1, $on['visual_3d_enabled'] );
+
+		$off = $this->section->sanitize( array( 'visual_3d_enabled' => '0' ) );
+		$this->assertSame( 0, $off['visual_3d_enabled'] );
+
+		$junk = $this->section->sanitize( array( 'visual_3d_enabled' => 'yes please' ) );
+		$this->assertSame( 1, $junk['visual_3d_enabled'] );
+	}
+
+	/**
 	 * Empty input still yields sanitized empty grids (no notices, no
 	 * accidental wiping of unrelated settings).
 	 *
