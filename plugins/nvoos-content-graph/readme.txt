@@ -5,7 +5,7 @@ Tags: knowledge graph, content visualization, cytoscape, content strategy, seman
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.2.0
+Stable tag: 1.3.0
 License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -13,45 +13,48 @@ Map your WordPress content into an interactive knowledge graph. See relationship
 
 == Description ==
 
-NV oOS Content Graph turns your WordPress content into a visual, searchable knowledge graph. Every post, page, category, tag, and author becomes a node; every relationship becomes an edge.
+NV oOS Content Graph turns your WordPress content into a visual, searchable knowledge graph. Every post, page, term and author becomes a node; every relationship becomes an edge.
 
-**No API keys. No AI required.** The core engine runs entirely on your server using existing content. Optional remote sources (e.g. Wikidata) are opt-in — see External services.
+**No API keys. No AI required.** The core engine runs on your server. Optional remote sources (e.g. Wikidata) are opt-in — see External services.
 
 ### What You Get
 
 = One-Click Graph Builder =
-Click "Build Graph" and in ~10-30 seconds your site becomes a visual graph. Supports incremental rebuilds and scheduled cron updates.
+Build Graph turns your site into a visual graph in ~10-30 seconds, with incremental rebuilds and scheduled cron updates.
 
 = Interactive Graph Explorer =
-Explore with Cytoscape.js — search by label, click for details, zoom and pan. Colour-coded by content type. Labels level-of-detail automatically: only labels that fit the view without overlapping stay on screen, selected nodes always keep theirs, and they hide below the label-zoom threshold.
+Explore with Cytoscape.js — search by label, click for details, zoom and pan. Labels use screen-space level-of-detail: only labels that fit without overlapping stay visible.
 
-= Focused Exploration (1.0.14) =
-A full-bleed **Lens mode** hides admin chrome (F toggles; Esc exits) with a floating pill. **Depth-field focus** keeps a selected node's neighbourhood bright and fades the rest. **View presets** (Explore / Communities / Density) switch layout and encoding in one click. **Basis chips** re-colour by Type, Community or Degree. **Cluster level-of-detail** dims community members when zoomed out. An optional **auto-pilot tour** (reduced-motion-gated) walks the top-degree nodes.
+= 3D Lens and Node List (1.3.0) =
+An opt-in **3D lens** (3D button or D) renders the same graph with WebGL 2: 3D Force and Depth-layer layouts, oblique camera presets (Iso / Top / Side), shaded spheres and fog, zoom-adaptive sizes, collision-free labels. Loads only when pressed; falls back to 2D without WebGL 2; node dragging stays disabled. **Node list** (List button) is a keyboard-operable table of the same nodes in 2D and 3D.
+
+= Focused Exploration =
+Full-bleed **Lens mode** (F; Esc exits), **depth-field focus**, **view presets** (Explore / Communities / Density), **basis chips** (Type / Community / Degree), **cluster level-of-detail**, and a reduced-motion-gated **auto-pilot tour**.
 
 = Visual Theming =
-Style the graph from the Appearance tab: dark/light/auto/admin themes; per-type colours and icons (WCAG 2.2 contrast-safe); legend, edge and layout presets; minimap; keyboard navigation; tooltips; edge-flow animation; PNG export. See `docs/visual-theming.md`.
+Dark/light/auto/admin themes; WCAG 2.2 contrast-safe per-type colours and icons; legend, edge and layout presets; minimap; keyboard navigation; tooltips; edge-flow animation; PNG export. See `docs/visual-theming.md`.
 
 = Content Gap Analysis =
-Find orphan content, thin clusters and missing link opportunities, with content-strategy recommendations.
+Find orphan content, thin clusters and missing links.
 
 = Six Export Formats =
-JSON (NetworkX), GraphML (Gephi/yEd), CSV, Neo4j Cypher, Obsidian vault, and standalone HTML.
+JSON (NetworkX), GraphML (Gephi/yEd), CSV, Neo4j Cypher, Obsidian and standalone HTML.
 
 = Schema.org JSON-LD =
-Structured data for SEO — terms as `about`, internal links as `relatedLink`.
+Terms as `about`, internal links as `relatedLink`.
 
 = Related Content Widget =
 Appends graph-neighbour posts by knowledge-graph proximity.
 
 = REST API =
-19 endpoints. Read routes require the `read` capability, an assistant credential (`Authorization: Bearer cred_XXXXX.SECRET`, from the NV oOS base plugin), or a guest token; write routes require `manage_options`.
+19 endpoints. Read routes accept `read`, an assistant credential (`Authorization: Bearer cred_XXXXX.SECRET`) or a guest token; writes need `manage_options`.
 
 = Extensible Tool System =
 14 built-in tools for query, search, traverse, analyse and export. Addons can register more.
 
 ### Addon Ecosystem (all optional)
 
-- **nvoos-content-graph-ai** — AI chat assistant, AI tools, embeddings, RAG and agent memory
+- **nvoos-content-graph-ai** — AI chat, AI tools, embeddings, RAG and memory
 - **nvoos-content-graph-ai-platform** — agents, skills, slash-commands, A2A, ACP and federation
 
 == Installation ==
@@ -109,6 +112,10 @@ Cron schedules are cleared. Your data stays intact — reactivate at any time.
 
 All custom tables and options are removed (see `uninstall.php`). Export your graph first if you want to keep it.
 
+= Does the 3D lens load on every admin page? =
+
+No. The 3D renderer is one local file under `assets/vendor/3d-force-graph/` that is requested only when you press the 3D button (or D). It never loads on the front end, from a CDN, or before the toggle is pressed. Browsers without WebGL 2 get a notice and stay in 2D. Hide the toggle entirely with the Appearance setting "3D lens" or the `nvoos_content_graph/enable_3d` filter.
+
 == Privacy Notice ==
 
 This plugin does not collect, store, or transmit any personal data by default. The core graph engine runs entirely on your WordPress server using your existing content.
@@ -153,7 +160,47 @@ This plugin bundles the following open-source libraries:
 * **layout-base** v2.0.1 — MIT License — https://github.com/iVis-at-Bilkent/layout-base
 * **cose-base** v2.2.0 — MIT License — https://github.com/iVis-at-Bilkent/cose-base
 
-All libraries are served locally from `assets/vendor/` and never loaded from third-party CDNs. Each library's license text ships alongside it (`assets/vendor/<name>/LICENSE`).
+The optional 3D lens bundle (`assets/vendor/3d-force-graph/3d-force-graph.min.js`, built by `scripts/build-3d-vendor.mjs` in the public repository) additionally bundles:
+
+* **3d-force-graph** v1.82.0 — MIT License — https://github.com/vasturiano/3d-force-graph
+* **three.js** v0.188.0 — MIT License — https://github.com/mrdoob/three.js
+* **three-forcegraph** v1.45.4 — MIT License — https://github.com/vasturiano/three-forcegraph
+* **three-render-objects** v1.46.1 — MIT License — https://github.com/vasturiano/three-render-objects
+* **kapsule** v1.16.3 — MIT License — https://github.com/vasturiano/kapsule
+* **accessor-fn** v1.5.3 — MIT License — https://github.com/vasturiano/accessor-fn
+* **d3-force-3d** v3.0.9 — MIT License — https://github.com/vasturiano/d3-force-3d
+* **d3-array** v3.2.5 — ISC License — https://github.com/d3/d3-array
+* **d3-color** v3.1.1 — ISC License — https://github.com/d3/d3-color
+* **d3-dispatch** v3.0.2 — ISC License — https://github.com/d3/d3-dispatch
+* **d3-format** v3.1.3 — ISC License — https://github.com/d3/d3-format
+* **d3-interpolate** v3.0.2 — ISC License — https://github.com/d3/d3-interpolate
+* **d3-quadtree** v3.0.2 — ISC License — https://github.com/d3/d3-quadtree
+* **d3-scale** v4.0.3 — ISC License — https://github.com/d3/d3-scale
+* **d3-scale-chromatic** v3.1.1 — ISC License — https://github.com/d3/d3-scale-chromatic
+* **d3-selection** v3.0.1 — ISC License — https://github.com/d3/d3-selection
+* **d3-time** v3.1.1 — ISC License — https://github.com/d3/d3-time
+* **d3-time-format** v4.1.1 — ISC License — https://github.com/d3/d3-time-format
+* **d3-timer** v3.0.2 — ISC License — https://github.com/d3/d3-timer
+* **internmap** v2.0.3 — ISC License — https://github.com/mbostock/internmap
+* **d3-binarytree** v1.0.4 — MIT License — https://github.com/vasturiano/d3-binarytree
+* **d3-octree** v1.1.2 — MIT License — https://github.com/vasturiano/d3-octree
+* **data-bind-mapper** v1.0.4 — MIT License — https://github.com/vasturiano/data-bind-mapper
+* **index-array-by** v1.4.2 — MIT License — https://github.com/vasturiano/index-array-by
+* **float-tooltip** v1.8.1 — MIT License — https://github.com/vasturiano/float-tooltip
+* **ngraph.events** v1.4.0 — BSD-3-Clause License — https://github.com/anvaka/ngraph.events
+* **ngraph.graph** v20.1.2 — BSD-3-Clause License — https://github.com/anvaka/ngraph.graph
+* **ngraph.random** v1.2.0 — BSD-3-Clause License — https://github.com/anvaka/ngraph.random
+* **ngraph.forcelayout** v4.0.0 — MIT License — https://github.com/anvaka/ngraph.forcelayout
+* **ngraph.merge** v1.0.0 — MIT License — https://github.com/anvaka/ngraph.merge
+* **@babel/runtime** v7.29.20 — MIT License — https://github.com/babel/babel
+* **@tweenjs/tween.js** v25.0.0 — MIT License — https://github.com/tweenjs/tween.js
+* **dompurify** v3.5.3 — Apache-2.0 OR MPL-2.0 — https://github.com/cure53/DOMPurify
+* **polished** v4.3.1 — MIT License — https://github.com/styled-components/polished
+* **preact** v11.3.0 — MIT License — https://github.com/preactjs/preact
+* **lodash-es** v4.18.1 — MIT License — https://github.com/lodash/lodash
+* **tinycolor2** v1.6.0 — MIT License — https://github.com/bgrins/TinyColor
+
+All libraries are served locally from `assets/vendor/` and never loaded from third-party CDNs. Each library's license text ships alongside it (`assets/vendor/<name>/LICENSE`; the 3D bundle's dependencies ship as `assets/vendor/3d-force-graph/LICENSE-<package>.txt`). `ngraph` and `three/webgpu` are stubbed out of the 3D build (d3-force only, WebGL renderer only).
 
 == Screenshots ==
 
@@ -166,8 +213,23 @@ All libraries are served locally from `assets/vendor/` and never loaded from thi
 7. Lens mode — a full-bleed stage with the admin chrome hidden and a floating Fit/Exit pill
 8. View presets and basis chips — switch layout and encoding, re-colour by Type, Community or Degree
 9. Auto-pilot tour — focuses top-degree nodes in turn with the neighbourhood brightened and a depth-field focus
+10. 3D lens — opt-in WebGL view of the same graph with Iso / Top / Side camera presets and depth-shaded nodes
+11. Node list — keyboard-operable table of the graph's nodes (Node, Type, Connections, Community)
+
+== Upgrade Notice ==
+
+= 1.3.0 =
+Adds an opt-in 3D lens (loads only when pressed; needs WebGL 2) and an accessible Node list view. Existing 2D behaviour is unchanged. New setting: Appearance → 3D lens.
 
 == Changelog ==
+
+= 1.3.0 — 2027-01-02 =
+* Added: opt-in 3D lens in the admin explorer — a WebGL 2 view of the same graph (3D Force seeded from the 2D layout; deterministic Depth layers with z bands by community or type), lazy-loaded from a local 3d-force-graph + three.js bundle only when the 3D button (or D) is pressed, with Iso / Top / Side camera presets, shaded spheres and fog, zoom-adaptive node sizes, collision-free sprite labels with zoom-depth bands and a per-viewport budget, hover tooltip + ego highlight, a selection ring and a webglcontextlost fallback
+* Added: C key and sidebar "Centre on" button — turns the 2D camera / 3D orbit target to a node without moving the 3D camera; also fixes the 2D focus pan bug
+* Added: accessible Node list / table view (List button) — sortable Node / Type / Connections / Community columns, keyboard-operable rows and a live count; works in 2D and 3D
+* Added: visual_3d_enabled setting (Appearance → 3D lens) and nvoos_content_graph/enable_3d filter; when disabled the toggle is absent and no 3D URL is localized
+* Added: layout3d on view presets (Explore/Density → 3D Force, Communities → 3D Layers); the layout selector gains 3D Force and 3D Layers
+* No new outbound call, no new CDN; the 3D bundle is served locally from assets/vendor/3d-force-graph/ with licence files for every bundled library
 
 = 1.2.0 — 2027-01-02 =
 * Added: zoom-aware label level-of-detail in the admin explorer and the front-end embed — a throttled screen-space pass keeps only labels that are inside the viewport and do not overlap (selected, highlighted and hovered nodes always keep theirs; hubs win collisions by degree; ordinary labels are capped per viewport area)

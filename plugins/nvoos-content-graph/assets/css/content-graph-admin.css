@@ -1006,3 +1006,222 @@
 	border-color: var( --nvoos-cg-accent, #7c9ff2 );
 	box-shadow: inset 0 0 0 1px var( --nvoos-cg-accent, #7c9ff2 );
 }
+
+/* ---- 3D lens stage (Proposal 238) ---- */
+.nvoos-cg-3d-stage {
+	position: absolute;
+	inset: 0;
+	z-index: 5;
+}
+
+.nvoos-cg-3d-stage canvas {
+	display: block;
+}
+
+/* The 2D Cytoscape stage stays mounted (model + viewport untouched) but is
+   hidden while the 3D lens renders on top of it. */
+#nvoos-content-graph-explorer.nvoos-cg-mode-3d .nvoos-cg-cy-stage {
+	visibility: hidden;
+}
+
+#nvoos-content-graph-explorer.nvoos-cg-mode-3d #nvoos-content-graph-minimap {
+	display: none;
+}
+
+.nvoos-cg-3d-hud {
+	position: absolute;
+	top: 10px;
+	right: 10px;
+	z-index: 12;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	background: var( --nvoos-cg-surface, #1a1a2e );
+	color: var( --nvoos-cg-label, #e0e0ff );
+	border: 1px solid var( --nvoos-cg-border, #2a2a4a );
+	border-radius: 999px;
+	padding: 3px 8px;
+	font-size: 11px;
+	box-shadow: 0 2px 10px rgba( 0, 0, 0, 0.3 );
+}
+
+.nvoos-cg-3d-hud[hidden] {
+	display: none;
+}
+
+.nvoos-cg-3d-hud-label {
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+	font-size: 10px;
+	opacity: 0.75;
+}
+
+.nvoos-cg-3d-presets {
+	display: inline-flex;
+	gap: 2px;
+}
+
+.nvoos-cg-3d-preset {
+	background: transparent;
+	border: 1px solid var( --nvoos-cg-border, #2a2a4a );
+	color: inherit;
+	border-radius: 999px;
+	padding: 2px 9px;
+	font-size: 11px;
+	cursor: pointer;
+}
+
+.nvoos-cg-3d-preset[aria-pressed="true"] {
+	border-color: var( --nvoos-cg-accent, #7c9ff2 );
+	color: var( --nvoos-cg-accent, #7c9ff2 );
+}
+
+.nvoos-cg-3d-preset:hover,
+.nvoos-cg-3d-preset:focus-visible {
+	border-color: var( --nvoos-cg-accent, #7c9ff2 );
+	outline: none;
+}
+
+.nvoos-cg-3d-notice,
+.nvoos-cg-3d-cap {
+	position: absolute;
+	z-index: 14;
+	max-width: 70%;
+	background: var( --nvoos-cg-surface, #1a1a2e );
+	color: var( --nvoos-cg-label, #e0e0ff );
+	border: 1px solid var( --nvoos-cg-border, #2a2a4a );
+	border-radius: 6px;
+	padding: 6px 10px;
+	font-size: 11px;
+	line-height: 1.4;
+	box-shadow: 0 4px 16px rgba( 0, 0, 0, 0.35 );
+	pointer-events: none;
+}
+
+.nvoos-cg-3d-notice {
+	bottom: 12px;
+	left: 50%;
+	transform: translateX( -50% );
+}
+
+.nvoos-cg-3d-cap {
+	bottom: 12px;
+	left: 12px;
+}
+
+.nvoos-cg-3d-notice[hidden],
+.nvoos-cg-3d-cap[hidden] {
+	display: none;
+}
+
+.nvoos-cg-sidebar-actions {
+	margin: 8px 0;
+}
+
+/* ---- Accessible node list / table view (works in 2D and 3D) ---- */
+.nvoos-cg-nodelist-panel {
+	margin-top: 12px;
+	background: #fff;
+	border: 1px solid #dcdcde;
+	border-radius: 8px;
+	overflow: hidden;
+}
+
+.nvoos-cg-nodelist-panel[hidden] {
+	display: none;
+}
+
+.nvoos-cg-nodelist-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 8px 12px;
+	border-bottom: 1px solid #f0f0f1;
+}
+
+.nvoos-cg-nodelist-title {
+	margin: 0;
+	font-size: 13px;
+}
+
+.nvoos-cg-nodelist-count {
+	font-size: 12px;
+	color: #646970;
+}
+
+.nvoos-cg-nodelist-scroll {
+	max-height: 320px;
+	overflow: auto;
+}
+
+.nvoos-cg-nodelist {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 12px;
+}
+
+.nvoos-cg-nodelist th {
+	position: sticky;
+	top: 0;
+	background: #f6f7f7;
+	text-align: left;
+	padding: 0;
+	border-bottom: 1px solid #dcdcde;
+	z-index: 1;
+}
+
+.nvoos-cg-nodelist th[aria-sort="ascending"] .nvoos-cg-sort-btn::after {
+	content: ' ▲';
+}
+
+.nvoos-cg-nodelist th[aria-sort="descending"] .nvoos-cg-sort-btn::after {
+	content: ' ▼';
+}
+
+.nvoos-cg-sort-btn {
+	background: none;
+	border: 0;
+	padding: 6px 10px;
+	font: inherit;
+	font-weight: 600;
+	color: #1d2327;
+	cursor: pointer;
+	width: 100%;
+	text-align: left;
+}
+
+.nvoos-cg-sort-btn:hover,
+.nvoos-cg-sort-btn:focus-visible {
+	color: #2271b1;
+	outline: none;
+	box-shadow: inset 0 0 0 2px #2271b1;
+}
+
+.nvoos-cg-nodelist-row {
+	cursor: pointer;
+}
+
+.nvoos-cg-nodelist-row td {
+	padding: 6px 10px;
+	border-bottom: 1px solid #f0f0f1;
+}
+
+.nvoos-cg-nodelist-row:hover {
+	background: #f6f7f7;
+}
+
+.nvoos-cg-nodelist-row:focus-visible {
+	outline: 2px solid #2271b1;
+	outline-offset: -2px;
+}
+
+.nvoos-cg-nodelist-row.is-selected {
+	background: #e7f1fb;
+}
+
+.nvoos-cg-nodelist-num {
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}

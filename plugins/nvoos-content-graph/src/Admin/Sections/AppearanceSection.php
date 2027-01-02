@@ -213,6 +213,12 @@ class AppearanceSection extends Section {
 				'description' => __( 'Show the explorer full-bleed with the admin chrome hidden (press F to toggle, Esc to exit). A floating pill keeps fit and exit reachable.', 'nvoos-content-graph' ),
 				'default'     => 1,
 			),
+			'visual_3d_enabled'             => array(
+				'type'        => 'checkbox',
+				'label'       => __( '3D lens', 'nvoos-content-graph' ),
+				'description' => __( 'Offer an opt-in 3D (WebGL 2) view from the explorer toolbar (press D to toggle). Nothing loads until the visitor presses 3D; browsers without WebGL 2 stay in 2D with a notice. The 2D explorer remains the default and the accessible baseline (the Node list is its keyboard/screen-reader equivalent).', 'nvoos-content-graph' ),
+				'default'     => 1,
+			),
 			'visual_depth_focus'            => array(
 				'type'        => 'checkbox',
 				'label'       => __( 'Depth-field focus', 'nvoos-content-graph' ),

@@ -332,6 +332,44 @@ class TokensTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The 3D lens setting defaults on, can be turned off, and the
+	 * nvoos_content_graph/enable_3d filter can hide it; views carry a 3D layout.
+	 *
+	 * @return void
+	 */
+	public function test_3d_lens_config_and_filter(): void {
+		$defaults = Tokens::visual_defaults();
+		$this->assertSame( 1, $defaults['visual_3d_enabled'] );
+
+		$config = Tokens::visual_config( array() );
+		$this->assertTrue( $config['enable_3d'] );
+
+		$off = Tokens::visual_config( array( 'visual_3d_enabled' => 0 ) );
+		$this->assertFalse( $off['enable_3d'] );
+
+		$views = (array) $config['views'];
+		$this->assertSame( '3d-force', $views['explore']['layout3d'] );
+		$this->assertSame( '3d-layers', $views['communities']['layout3d'] );
+		$this->assertSame( '3d-force', $views['density']['layout3d'] );
+
+		$clean = Tokens::sanitize_view( array( 'layout3d' => '3d-layers' ) );
+		$this->assertSame( '3d-layers', $clean['layout3d'] );
+		$fallback = Tokens::sanitize_view( array( 'layout3d' => 'nope' ) );
+		$this->assertSame( '3d-force', $fallback['layout3d'] );
+
+		$filter = static function (): bool {
+			return false;
+		};
+		add_filter( Schema::FILTER_ENABLE_3D, $filter );
+		try {
+			$filtered = Tokens::visual_config( array( 'visual_3d_enabled' => 1 ) );
+			$this->assertFalse( $filtered['enable_3d'] );
+		} finally {
+			remove_filter( Schema::FILTER_ENABLE_3D, $filter );
+		}
+	}
+
+	/**
 	 * The type_palette and visual_config filters are applied.
 	 *
 	 * @return void

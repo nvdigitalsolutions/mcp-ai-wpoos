@@ -227,6 +227,8 @@ class SettingsPage {
 		$last_build = Db::getMeta( 'last_build_completed', __( 'Never', 'nvoos-content-graph' ) );
 		$status     = Db::getMeta( 'build_status', 'idle' );
 		$settings   = Settings::all();
+		$visual_cfg = \NvoosContentGraph\Visual\Tokens::visual_config( $settings );
+		$enable_3d  = ! empty( $visual_cfg['enable_3d'] );
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$current_tab = isset( $_GET['tab'] ) ? sanitize_key( $_GET['tab'] ) : 'general';
@@ -317,6 +319,7 @@ class SettingsPage {
 				<div class="nvoos-content-graph-explorer-toolbar">
 					<input type="text" id="nvoos-content-graph-search" placeholder="<?php esc_attr_e( 'Search nodes…', 'nvoos-content-graph' ); ?>">
 					<span id="nvoos-content-graph-search-count" class="nvoos-cg-search-count" aria-live="polite" hidden></span>
+					<button type="button" id="nvoos-content-graph-nodelist-btn" class="button" aria-expanded="false" aria-controls="nvoos-content-graph-nodelist-panel" title="<?php esc_attr_e( 'Show an accessible node list / table view of the graph', 'nvoos-content-graph' ); ?>"><?php esc_html_e( 'List', 'nvoos-content-graph' ); ?></button>
 					<select id="nvoos-content-graph-type-filter">
 						<option value=""><?php esc_html_e( 'All types', 'nvoos-content-graph' ); ?></option>
 					</select>
@@ -368,9 +371,13 @@ class SettingsPage {
 					</select>
 					<button id="nvoos-content-graph-export-png-btn" class="button"><?php esc_html_e( 'Export PNG', 'nvoos-content-graph' ); ?></button>
 					<button id="nvoos-content-graph-lens-btn" class="button" aria-expanded="false" title="<?php esc_attr_e( 'Toggle lens (present) mode — F', 'nvoos-content-graph' ); ?>"><?php esc_html_e( 'Lens', 'nvoos-content-graph' ); ?></button>
+					<?php if ( $enable_3d ) : ?>
+						<button type="button" id="nvoos-content-graph-3d-btn" class="button" aria-pressed="false" title="<?php esc_attr_e( 'Toggle the 3D lens (lazy-loaded; needs WebGL 2) — D', 'nvoos-content-graph' ); ?>"><?php esc_html_e( '3D', 'nvoos-content-graph' ); ?></button>
+					<?php endif; ?>
 					<button id="nvoos-content-graph-tour-btn" class="button" aria-pressed="false" title="<?php esc_attr_e( 'Auto-pilot tour (reduced-motion gated)', 'nvoos-content-graph' ); ?>"><?php esc_html_e( 'Tour', 'nvoos-content-graph' ); ?></button>
-					<button id="nvoos-content-graph-fullscreen-btn" class="button" title="<?php esc_attr_e( 'Toggle fullscreen', 'nvoos-content-graph' ); ?>">⛶</button>
+					<button type="button" id="nvoos-content-graph-fullscreen-btn" class="button" title="<?php esc_attr_e( 'Toggle fullscreen', 'nvoos-content-graph' ); ?>">⛶</button>
 				</div>
+				<span id="nvoos-content-graph-status" class="screen-reader-text" role="status" aria-live="polite"></span>
 				<div class="nvoos-cg-explorer-body">
 					<div id="nvoos-content-graph-explorer"
 						style="height:<?php echo esc_attr( $settings['cytoscape_height'] ); ?>;"
@@ -385,6 +392,27 @@ class SettingsPage {
 						<span class="nvoos-cg-lens-pill-label"><?php esc_html_e( 'Lens', 'nvoos-content-graph' ); ?></span>
 						<button type="button" class="nvoos-cg-lens-pill-btn" data-lens-action="fit" title="<?php esc_attr_e( 'Fit graph to view', 'nvoos-content-graph' ); ?>"><?php esc_html_e( 'Fit', 'nvoos-content-graph' ); ?></button>
 						<button type="button" class="nvoos-cg-lens-pill-btn" data-lens-action="exit" title="<?php esc_attr_e( 'Exit lens mode — Esc', 'nvoos-content-graph' ); ?>"><?php esc_html_e( 'Exit', 'nvoos-content-graph' ); ?></button>
+					</div>
+				</div>
+
+				<?php /* Accessible node list / table view (works in 2D and 3D) */ ?>
+				<div id="nvoos-content-graph-nodelist-panel" class="nvoos-cg-nodelist-panel" hidden>
+					<div class="nvoos-cg-nodelist-head">
+						<h3 id="nvoos-content-graph-nodelist-title" class="nvoos-cg-nodelist-title"><?php esc_html_e( 'Node list', 'nvoos-content-graph' ); ?></h3>
+						<span id="nvoos-content-graph-nodelist-count" class="nvoos-cg-nodelist-count" role="status" aria-live="polite"></span>
+					</div>
+					<div class="nvoos-cg-nodelist-scroll">
+						<table id="nvoos-content-graph-nodelist" class="nvoos-cg-nodelist" aria-labelledby="nvoos-content-graph-nodelist-title">
+							<thead>
+								<tr>
+									<th scope="col"><button type="button" class="nvoos-cg-sort-btn" data-sort="label" title="<?php esc_attr_e( 'Sort by this column', 'nvoos-content-graph' ); ?>"><?php esc_html_e( 'Node', 'nvoos-content-graph' ); ?></button></th>
+									<th scope="col"><button type="button" class="nvoos-cg-sort-btn" data-sort="type" title="<?php esc_attr_e( 'Sort by this column', 'nvoos-content-graph' ); ?>"><?php esc_html_e( 'Type', 'nvoos-content-graph' ); ?></button></th>
+									<th scope="col"><button type="button" class="nvoos-cg-sort-btn" data-sort="degree" title="<?php esc_attr_e( 'Sort by this column', 'nvoos-content-graph' ); ?>"><?php esc_html_e( 'Connections', 'nvoos-content-graph' ); ?></button></th>
+									<th scope="col"><button type="button" class="nvoos-cg-sort-btn" data-sort="community" title="<?php esc_attr_e( 'Sort by this column', 'nvoos-content-graph' ); ?>"><?php esc_html_e( 'Community', 'nvoos-content-graph' ); ?></button></th>
+								</tr>
+							</thead>
+							<tbody id="nvoos-content-graph-nodelist-body"></tbody>
+						</table>
 					</div>
 				</div>
 			</div>
@@ -480,10 +508,21 @@ class SettingsPage {
 			true
 		);
 
+		// 3D lens controller (Proposal 238): the probe + lazy loader only. The
+		// WebGL bundle itself lives in assets/vendor/3d-force-graph/ and is
+		// requested by the controller only after the visitor presses 3D.
+		\wp_enqueue_script(
+			'nvoos-content-graph-3d',
+			NVOOS_CONTENT_GRAPH_URL . 'assets/js/content-graph-3d.js',
+			array(),
+			Schema::assetVersion( 'assets/js/content-graph-3d.js' ),
+			true
+		);
+
 		\wp_enqueue_script(
 			'nvoos-content-graph-admin',
 			NVOOS_CONTENT_GRAPH_URL . 'assets/js/content-graph-admin.js',
-			array( 'jquery', 'nvoos-content-graph-cytoscape', 'nvoos-content-graph-cytoscape-fcose', 'nvoos-content-graph-theme' ),
+			array( 'jquery', 'nvoos-content-graph-cytoscape', 'nvoos-content-graph-cytoscape-fcose', 'nvoos-content-graph-theme', 'nvoos-content-graph-3d' ),
 			Schema::assetVersion( 'assets/js/content-graph-admin.js' ),
 			true
 		);
@@ -511,7 +550,35 @@ class SettingsPage {
 			Schema::assetVersion( 'assets/css/content-graph-admin.css' )
 		);
 
-		$settings = Settings::all();
+		$settings   = Settings::all();
+		$visual_cfg = \NvoosContentGraph\Visual\Tokens::visual_config( $settings );
+		$enable_3d  = ! empty( $visual_cfg['enable_3d'] );
+
+		$dim3d = array( 'enabled' => $enable_3d );
+		if ( $enable_3d ) {
+			$dim3d['url']  = NVOOS_CONTENT_GRAPH_URL . 'assets/vendor/3d-force-graph/3d-force-graph.min.js?ver=' . Schema::assetVersion( 'assets/vendor/3d-force-graph/3d-force-graph.min.js' );
+			$dim3d['i18n'] = array(
+				'enabled'          => __( '3D view enabled', 'nvoos-content-graph' ),
+				'disabled'         => __( '3D view disabled', 'nvoos-content-graph' ),
+				'no_webgl'         => __( '3D needs WebGL 2 — staying in 2D.', 'nvoos-content-graph' ),
+				'load_error'       => __( 'The 3D view failed to load — staying in 2D.', 'nvoos-content-graph' ),
+				'start_error'      => __( 'The 3D view could not start — staying in 2D.', 'nvoos-content-graph' ),
+				'context_lost'     => __( '3D graphics context was lost — switched back to 2D.', 'nvoos-content-graph' ),
+				'context_restored' => __( '3D graphics restored.', 'nvoos-content-graph' ),
+				/* translators: 1: nodes shown in 3D, 2: total visible nodes. */
+				'truncated'        => __( '3D shows the top %1$d of %2$d nodes — narrow the view in 2D to see the rest.', 'nvoos-content-graph' ),
+				'camera'           => __( 'Camera', 'nvoos-content-graph' ),
+				'iso'              => __( 'Iso', 'nvoos-content-graph' ),
+				'top'              => __( 'Top', 'nvoos-content-graph' ),
+				'side'             => __( 'Side', 'nvoos-content-graph' ),
+				/* translators: %s: node label. */
+				'centre_on'        => __( 'Centre on “%s”', 'nvoos-content-graph' ),
+				/* translators: %s: node label. */
+				'centred'          => __( 'Centred on “%s”', 'nvoos-content-graph' ),
+				'layout_force'     => __( '3D Force', 'nvoos-content-graph' ),
+				'layout_layers'    => __( '3D Layers', 'nvoos-content-graph' ),
+			);
+		}
 
 		\wp_localize_script(
 			'nvoos-content-graph-admin',
@@ -523,31 +590,35 @@ class SettingsPage {
 				'ajax_nonce' => wp_create_nonce( 'nvoos_content_graph_admin' ),
 				'height'     => esc_js( $settings['cytoscape_height'] ),
 				'max_nodes'  => absint( $settings['max_display_nodes'] ),
-				'visual'     => \NvoosContentGraph\Visual\Tokens::visual_config( $settings ),
+				'visual'     => $visual_cfg,
 				'presets'    => \NvoosContentGraph\Visual\Tokens::presets(),
+				'dim3d'      => $dim3d,
 				'i18n'       => array(
-					'all_types'      => __( 'All types', 'nvoos-content-graph' ),
-					'loading'        => __( 'Loading graph…', 'nvoos-content-graph' ),
-					'load_error'     => __( 'Failed to load graph data. Ensure the graph has been built.', 'nvoos-content-graph' ),
-					'cy_missing'     => __( 'Cytoscape.js did not load. Check your network connection.', 'nvoos-content-graph' ),
-					'legend'         => __( 'Legend', 'nvoos-content-graph' ),
-					'zoom_in'        => __( 'Zoom in', 'nvoos-content-graph' ),
-					'zoom_out'       => __( 'Zoom out', 'nvoos-content-graph' ),
-					'fit'            => __( 'Fit', 'nvoos-content-graph' ),
-					'fullscreen'     => __( 'Fullscreen', 'nvoos-content-graph' ),
-					'export_png'     => __( 'Export PNG', 'nvoos-content-graph' ),
-					'bg_theme'       => __( 'Background: theme', 'nvoos-content-graph' ),
-					'bg_transparent' => __( 'Background: transparent', 'nvoos-content-graph' ),
-					'bg_white'       => __( 'Background: white', 'nvoos-content-graph' ),
-					'scale'          => __( 'Scale', 'nvoos-content-graph' ),
-					'color_by'       => __( 'Color by', 'nvoos-content-graph' ),
-					'layout'         => __( 'Layout', 'nvoos-content-graph' ),
-					'node'           => __( 'Node', 'nvoos-content-graph' ),
-					'connections'    => __( 'connections', 'nvoos-content-graph' ),
-					'community'      => __( 'Community', 'nvoos-content-graph' ),
-					'view_post'      => __( 'View post ↗', 'nvoos-content-graph' ),
-					'neighbors'      => __( 'Neighbors', 'nvoos-content-graph' ),
-					'a11y_hint'      => __( 'Graph explorer. Use arrow keys to move between nodes, Enter to open details, Escape to clear, + and - to zoom.', 'nvoos-content-graph' ),
+					'all_types'       => __( 'All types', 'nvoos-content-graph' ),
+					'loading'         => __( 'Loading graph…', 'nvoos-content-graph' ),
+					'load_error'      => __( 'Failed to load graph data. Ensure the graph has been built.', 'nvoos-content-graph' ),
+					'cy_missing'      => __( 'Cytoscape.js did not load. Check your network connection.', 'nvoos-content-graph' ),
+					'legend'          => __( 'Legend', 'nvoos-content-graph' ),
+					'zoom_in'         => __( 'Zoom in', 'nvoos-content-graph' ),
+					'zoom_out'        => __( 'Zoom out', 'nvoos-content-graph' ),
+					'fit'             => __( 'Fit', 'nvoos-content-graph' ),
+					'fullscreen'      => __( 'Fullscreen', 'nvoos-content-graph' ),
+					'export_png'      => __( 'Export PNG', 'nvoos-content-graph' ),
+					'bg_theme'        => __( 'Background: theme', 'nvoos-content-graph' ),
+					'bg_transparent'  => __( 'Background: transparent', 'nvoos-content-graph' ),
+					'bg_white'        => __( 'Background: white', 'nvoos-content-graph' ),
+					'scale'           => __( 'Scale', 'nvoos-content-graph' ),
+					'color_by'        => __( 'Color by', 'nvoos-content-graph' ),
+					'layout'          => __( 'Layout', 'nvoos-content-graph' ),
+					'node'            => __( 'Node', 'nvoos-content-graph' ),
+					'connections'     => __( 'connections', 'nvoos-content-graph' ),
+					'community'       => __( 'Community', 'nvoos-content-graph' ),
+					'list'            => __( 'List', 'nvoos-content-graph' ),
+					/* translators: %d: number of nodes in the list. */
+					'node_list_count' => __( '%d nodes', 'nvoos-content-graph' ),
+					'view_post'       => __( 'View post ↗', 'nvoos-content-graph' ),
+					'neighbors'       => __( 'Neighbors', 'nvoos-content-graph' ),
+					'a11y_hint'       => __( 'Graph explorer. Use arrow keys to move between nodes, Enter to open details, Escape to clear, + and - to zoom.', 'nvoos-content-graph' ),
 				),
 			)
 		);

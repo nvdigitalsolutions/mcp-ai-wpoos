@@ -60,6 +60,15 @@ final class Schema {
 	public const FILTER_TYPE_ICONS    = 'nvoos_content_graph/type_icons';
 	public const FILTER_VISUAL_CONFIG = 'nvoos_content_graph/visual_config';
 
+	/**
+	 * Filter whether the opt-in 3D lens is offered in the admin explorer.
+	 *
+	 * Returning false hides the 3D toggle and localizes no 3D bundle URL.
+	 *
+	 * @since 1.3.0
+	 */
+	public const FILTER_ENABLE_3D = 'nvoos_content_graph/enable_3d';
+
 	// ─── Commerce ─────────────────────────────────────────────
 	public const PRODUCT_AI_ADDON = 'nvoos-content-graph-ai';
 

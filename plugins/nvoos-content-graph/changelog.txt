@@ -1,6 +1,14 @@
 == Changelog ==
 
 
+= 1.3.0 — 2027-01-02 =
+* Added: opt-in 3D lens in the admin explorer — a lazy-loaded local 3d-force-graph + three.js (WebGL 2) view of the same graph: 3D Force and Depth-layers layouts, Iso / Top / Side camera presets, shaded spheres and fog, zoom-adaptive node sizes, collision-free sprite labels with zoom-depth bands, hover tooltip + ego highlight, selection ring and a webglcontextlost fallback
+* Added: C key and sidebar "Centre on" button — turns the 2D camera / 3D orbit target to a node without moving the 3D camera; fixes the 2D focus pan bug
+* Added: accessible Node list / table view (List button) — sortable Node / Type / Connections / Community columns, keyboard-operable rows and a live count; works in 2D and 3D
+* Added: visual_3d_enabled setting (Appearance → 3D lens) and nvoos_content_graph/enable_3d filter; when disabled the toggle is absent and no 3D URL is localized
+* Added: layout3d on view presets; layout selector gains 3D Force and 3D Layers
+* No new outbound call, no new CDN; the 3D bundle is served locally from assets/vendor/3d-force-graph/ with licence files for every bundled library
+
 = 1.2.0 — 2027-01-02 =
 * Added: zoom-aware label level-of-detail in the admin explorer and the front-end embed — a throttled screen-space pass keeps only labels that are inside the viewport and do not overlap (selected, highlighted and hovered nodes always keep theirs; hubs win collisions by degree; ordinary labels are capped per viewport area)
 * Fixed: labels now hide and return as soon as you zoom across the label-zoom threshold — the threshold is applied by the same pass instead of waiting for the next style re-evaluation

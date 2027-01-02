@@ -1,15 +1,21 @@
 {
   "name": "nvoos-content-graph",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Visual knowledge graph for WordPress — maps your content into an interactive, navigable graph. Zero API keys required.",
   "private": true,
   "license": "GPL-3.0-or-later",
   "scripts": {
     "postinstall": "node scripts/copy-vendor.js",
-    "install:vendor": "node scripts/copy-vendor.js"
+    "install:vendor": "node scripts/copy-vendor.js",
+    "build:3d": "node scripts/build-3d-vendor.mjs"
   },
   "dependencies": {
     "cytoscape": "^3.28.1",
     "cytoscape-fcose": "^2.2.0"
+  },
+  "devDependencies": {
+    "3d-force-graph": "^1.82.0",
+    "three": "^0.188.0",
+    "vite": "^6.0.0"
   }
 }

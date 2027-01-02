@@ -315,6 +315,7 @@ final class Tokens {
 			'visual_hover_focus'            => 1,
 			'visual_edge_flow'              => 0,
 			'visual_lens_enabled'           => 1,
+			'visual_3d_enabled'             => 1,
 			'visual_depth_focus'            => 1,
 			'visual_cluster_mode'           => 'off',
 			'visual_cluster_collapse_below' => 0.5,
@@ -341,6 +342,7 @@ final class Tokens {
 			'explore'     => array(
 				'label'          => __( 'Explore', 'nvoos-content-graph' ),
 				'layout'         => 'fcose-balanced',
+				'layout3d'       => '3d-force',
 				'color_by'       => 'type',
 				'edge_style'     => 'plain',
 				'show_legend'    => true,
@@ -350,6 +352,7 @@ final class Tokens {
 			'communities' => array(
 				'label'          => __( 'Communities', 'nvoos-content-graph' ),
 				'layout'         => 'concentric',
+				'layout3d'       => '3d-layers',
 				'color_by'       => 'community',
 				'edge_style'     => 'plain',
 				'show_legend'    => true,
@@ -359,6 +362,7 @@ final class Tokens {
 			'density'     => array(
 				'label'          => __( 'Density', 'nvoos-content-graph' ),
 				'layout'         => 'fcose-compact',
+				'layout3d'       => '3d-force',
 				'color_by'       => 'type',
 				'edge_style'     => 'density',
 				'show_legend'    => true,
@@ -382,12 +386,14 @@ final class Tokens {
 		$colorBy   = isset( $raw['color_by'] ) ? sanitize_key( (string) $raw['color_by'] ) : 'type';
 		$edgeStyle = isset( $raw['edge_style'] ) ? sanitize_key( (string) $raw['edge_style'] ) : 'plain';
 		$layout    = isset( $raw['layout'] ) ? sanitize_key( (string) $raw['layout'] ) : 'fcose-balanced';
+		$layout3d  = isset( $raw['layout3d'] ) ? sanitize_key( (string) $raw['layout3d'] ) : '3d-force';
 		$minZoom   = isset( $raw['min_label_zoom'] ) ? (float) $raw['min_label_zoom'] : 0.35;
 
 		return array(
 			'id'             => isset( $raw['id'] ) ? sanitize_key( (string) $raw['id'] ) : '',
 			'label'          => isset( $raw['label'] ) ? sanitize_text_field( (string) $raw['label'] ) : '',
 			'layout'         => $layout,
+			'layout3d'       => in_array( $layout3d, array( '3d-force', '3d-layers' ), true ) ? $layout3d : '3d-force',
 			'color_by'       => in_array( $colorBy, array( 'type', 'community', 'degree', 'monochrome' ), true ) ? $colorBy : 'type',
 			'edge_style'     => in_array( $edgeStyle, array( 'plain', 'arrows', 'tapered', 'density', 'auto' ), true ) ? $edgeStyle : 'plain',
 			'show_legend'    => ! empty( $raw['show_legend'] ),
@@ -626,6 +632,7 @@ final class Tokens {
 		$hoverFocus  = isset( $settings['visual_hover_focus'] ) ? $settings['visual_hover_focus'] : $defaults['visual_hover_focus'];
 		$edgeFlow    = isset( $settings['visual_edge_flow'] ) ? $settings['visual_edge_flow'] : $defaults['visual_edge_flow'];
 		$lensEnabled = isset( $settings['visual_lens_enabled'] ) ? $settings['visual_lens_enabled'] : $defaults['visual_lens_enabled'];
+		$enable3d    = isset( $settings['visual_3d_enabled'] ) ? $settings['visual_3d_enabled'] : $defaults['visual_3d_enabled'];
 		$depthFocus  = isset( $settings['visual_depth_focus'] ) ? $settings['visual_depth_focus'] : $defaults['visual_depth_focus'];
 
 		$clusterMode = isset( $settings['visual_cluster_mode'] ) && is_string( $settings['visual_cluster_mode'] ) ? sanitize_key( $settings['visual_cluster_mode'] ) : $defaults['visual_cluster_mode'];
@@ -662,6 +669,7 @@ final class Tokens {
 			'hover_focus'            => ! empty( $hoverFocus ),
 			'edge_flow'              => ! empty( $edgeFlow ),
 			'lens_enabled'           => ! empty( $lensEnabled ),
+			'enable_3d'              => (bool) apply_filters( Schema::FILTER_ENABLE_3D, ! empty( $enable3d ), $settings ),
 			'depth_focus'            => ! empty( $depthFocus ),
 			'cluster_mode'           => $clusterMode,
 			'cluster_collapse_below' => $collapseBelow,
