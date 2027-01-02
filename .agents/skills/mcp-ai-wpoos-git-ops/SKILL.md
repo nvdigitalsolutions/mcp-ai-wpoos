@@ -93,8 +93,12 @@ metadata:
   `git commit-tree <tree> -p <base> -F msg`, and
   `git update-ref refs/heads/<branch> <new> <base>` (refuses if the branch moved).
   Used for both commit-identity PRs; no checkout, no stash, no index race.
-  Run commits with `GIT_EDITOR=true git commit …`; read-only git with
-  `--no-pager`; prefer `git --no-optional-locks status`.
+  New files stay **untracked** in the shared worktree after the push, so a
+  concurrent `git pull`/clean can remove them (2027-01-02: two new lib files and
+  their tests vanished mid-session and had to be re-written). Keep the blobs or
+  a copy in `/tmp`, or recover them from the pushed branch, before touching the
+  tree again. Run commits with `GIT_EDITOR=true git commit …`; read-only git
+  with `--no-pager`; prefer `git --no-optional-locks status`.
 
 - **Cut every branch from `origin/<base>`, never from the local base**
   (2026-12-02). In a shared worktree the local `alpha-working` can carry

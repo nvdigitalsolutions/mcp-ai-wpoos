@@ -13,11 +13,14 @@ repo). Its generator lives here, its output is published from there.
 | Explorer (GitHub Pages) | `https://nvdigitalsolutions.github.io/nvdigitalsolutions/` |
 | Live snapshots | `…/data/meta.json`, `…/data/graph.json` |
 
-The profile workflow clones mcp-ai-wpoos @ `main`, gathers facts, and commits
-the README block, the date-versioned SVG (`assets/graph/<date>/`) and
-`history.json` back to the profile repo. Changes to the collector only reach
-the live graph after they are **merged to `main`** *and* the updated generator
-is synced into the profile repo.
+The profile workflow clones mcp-ai-wpoos @ `main` (`SOURCE_REF` in
+`graph.yml`), gathers facts, and commits the README block, the date-versioned
+SVG (`assets/graph/<date>/`) and `history.json` back to the profile repo.
+Generator and explorer changes live in `profile-graph/{tool,site}` (copied by
+`sync-profile.mjs`), so they go live as soon as the sync lands and the
+workflow is dispatched — even before the PR reaches `main`. Fact changes (new
+skills, proposals, addons, examples) only reach the live graph after they are
+merged to `main`, because that is the ref the workflow clones.
 
 ## Local rebuild
 
@@ -86,8 +89,20 @@ node examples/nvoos-profile-graph/tool/sync-profile.mjs --profile tmp/profile-re
   (`chore(profile-graph): rebuild YYYY-MM-DD`). Before pushing your sync,
   `git fetch origin main` and rebase/merge the bot commit — a stale local tip
   is rejected non-fast-forward.
-- Stage explicitly — `git add` the tracked profile files and the new
-  `profile-graph/` tree; never `git add -A`.
+- Never `git add -A` here: on Windows the clone has `core.autocrlf=true` and
+  `git status` shows every file as modified (stat-only CRLF noise). The real
+  change set is `git diff --numstat | awk '$1 != 0 || $2 != 0'` plus
+  `git status --porcelain | grep '^??'`.
+- **Build the sync commit with a temp index**, so LF blobs are stored instead
+  of CRLF-worktree ones: `git hash-object -w --path=<relpath> <relpath>` per
+  changed/new file (`--path` applies the clean filter, so the stored blob stays
+  LF and matches the monorepo blob sha), then
+  `GIT_INDEX_FILE=<abs>/.git/tmp-idx git read-tree origin/main`,
+  `git update-index --add --cacheinfo 100644,<blob>,<path>` for each,
+  `git write-tree`, check `git diff-tree -r --name-status origin/main <tree>`
+  lists only your files, then `commit-tree` with the bot identity below,
+  `git update-ref refs/heads/main <commit>`, `git read-tree <commit>`,
+  `git push origin main`; `rm` the temp index afterwards.
 
 ## Dispatch and verify
 
@@ -110,7 +125,12 @@ curl -s https://raw.githubusercontent.com/nvdigitalsolutions/nvdigitalsolutions/
 `meta.json` should carry a `generated_at` inside the last day, the source sha of
 the mcp-ai-wpoos `main` commit it read, and counts that match the workflow
 log's `facts ok:` line. The profile README block sits between
-`<!-- nvoos-graph:start -->` and `<!-- nvoos-graph:end -->`.
+`<!-- nvoos-graph:start -->` and `<!-- nvoos-graph:end -->`. For a generator
+change, also check the deployed shell for the new control (e.g.
+`curl -s https://nvdigitalsolutions.github.io/nvdigitalsolutions/ | grep -o 'wing-filter'`)
+and the published `data/graph.json` for the new fields/edges. Poll the run with
+`gh run view <id> -R nvdigitalsolutions/nvdigitalsolutions --json status,conclusion,jobs --jq '{status,conclusion,jobs:[.jobs[]|{name,status,conclusion}]}'`
+in short sleeps rather than `gh run watch`.
 - Pages must be enabled once by a human (Settings → Pages → Source: GitHub
   Actions): `GITHUB_TOKEN` cannot create the Pages site. Workflow permissions
   are repo-level read + job-level `contents: write` (rebuild) and
@@ -139,6 +159,23 @@ log's `facts ok:` line. The profile README block sits between
   number); markdown body links are ignored because they turned every proposal
   into one ring. Proposals are `contains`ed by `doc-area:project` and
   `related_to` gets a long weak spring in `layout.mjs`.
+- **Cross-links are evidence-only** (`tool/lib/cross-links.mjs`) — a proposal
+  or skill document naming another node's repo path (bounded match: not
+  mid-path, not a longer slug) links the artifact: `example/addon/package/
+  listing/agent implements proposal`, `skill documents proposal`,
+  `skill documents <node>`, `skill related_to skill`. A skill, agent, example,
+  addon or package whose own top-level files cite `Proposal NNN` gets
+  `documents` (skill) or `implements` (rest). `addons/pro` (container of every
+  Pro toolkit) and listings sharing their addon folder path are never
+  path-mention targets; no fuzzy name matching.
+- **Wing / room (MemPalace naming)** (`tool/lib/wings.mjs`) — every node gets
+  `wing` (the curated product that `contains`/`published_as`/`uses` it, or its
+  `belongs_to` repo/addon, or a proposal's doc area; `studio` for the studio,
+  its products and unclaimed repos) and `room` (plural type: `proposals`,
+  `skills`, `docs`, …) — the same vocabulary as the agent-memory `wing`/`room`
+  scope and Graphify's `wing:*`/`room:*` nodes. The explorer colours by Wing
+  (`by=wing`), filters with **Wing & room** selects (`w=` / `r=` in the hash)
+  and shows both in the detail drawer.
 - **Time machine** — `collectBirthDates` reads full-history first adds
   (`--diff-filter=A --no-renames`); the explorer's date slider skips `repo`
   nodes (the 2021 repo creation date skewed the range) and floors the window
