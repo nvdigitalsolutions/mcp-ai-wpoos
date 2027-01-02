@@ -228,6 +228,12 @@ addons/pro/bin/*.bundle.js.map
 !addons/graphify/assets/vendor/**/*.js
 !addons/graphify/assets/vendor/**/*.css
 
+# Keep the Content Graph plugin's vendor production files (cytoscape, fcose,
+# 3d-force-graph 3D lens bundle) — served locally for WordPress.org compliance
+# (no CDN). The 3D bundle was silently ignored by `*.min.js` until 2027-01-02.
+!plugins/nvoos-content-graph/assets/vendor/**/*.min.js
+!plugins/nvoos-content-graph/assets/vendor/**/*.js
+
 # Exclude source maps from vendor directories (not needed in production; reduces repo size)
 addons/pro/assets/vendor/**/*.map
 

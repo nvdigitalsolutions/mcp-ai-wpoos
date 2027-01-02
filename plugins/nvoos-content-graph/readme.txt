@@ -153,54 +153,54 @@ After purchase the Complete ZIP is offered for manual install via **Plugins → 
 
 == Third-Party Libraries ==
 
-This plugin bundles the following open-source libraries:
+All bundled locally under `assets/vendor/` (no CDN). Licence texts ship beside each library (`assets/vendor/<name>/LICENSE`; 3D bundle deps: `assets/vendor/3d-force-graph/LICENSE-<package>.txt`). Repository paths are `github.com/<owner>/<repo>`.
 
-* **Cytoscape.js** v3.28.1 — MIT License — https://github.com/cytoscape/cytoscape.js
-* **cytoscape-fcose** v2.2.0 — MIT License — https://github.com/iVis-at-Bilkent/cytoscape.js-fcose
-* **layout-base** v2.0.1 — MIT License — https://github.com/iVis-at-Bilkent/layout-base
-* **cose-base** v2.2.0 — MIT License — https://github.com/iVis-at-Bilkent/cose-base
+2D explorer:
+- Cytoscape.js 3.28.1 (MIT) cytoscape/cytoscape.js
+- cytoscape-fcose 2.2.0 (MIT) iVis-at-Bilkent/cytoscape.js-fcose
+- layout-base 2.0.1 (MIT) iVis-at-Bilkent/layout-base
+- cose-base 2.2.0 (MIT) iVis-at-Bilkent/cose-base
 
-The optional 3D lens bundle (`assets/vendor/3d-force-graph/3d-force-graph.min.js`, built by `scripts/build-3d-vendor.mjs` in the public repository) additionally bundles:
+3D lens bundle (`scripts/build-3d-vendor.mjs`):
+- 3d-force-graph 1.82.0 (MIT) vasturiano/3d-force-graph
+- three.js 0.188.0 (MIT) mrdoob/three.js
+- three-forcegraph 1.45.4 (MIT) vasturiano/three-forcegraph
+- three-render-objects 1.46.1 (MIT) vasturiano/three-render-objects
+- kapsule 1.16.3 (MIT) vasturiano/kapsule
+- accessor-fn 1.5.3 (MIT) vasturiano/accessor-fn
+- d3-force-3d 3.0.9 (MIT) vasturiano/d3-force-3d
+- d3-array 3.2.5 (ISC) d3/d3-array
+- d3-color 3.1.1 (ISC) d3/d3-color
+- d3-dispatch 3.0.2 (ISC) d3/d3-dispatch
+- d3-format 3.1.3 (ISC) d3/d3-format
+- d3-interpolate 3.0.2 (ISC) d3/d3-interpolate
+- d3-quadtree 3.0.2 (ISC) d3/d3-quadtree
+- d3-scale 4.0.3 (ISC) d3/d3-scale
+- d3-scale-chromatic 3.1.1 (ISC) d3/d3-scale-chromatic
+- d3-selection 3.0.1 (ISC) d3/d3-selection
+- d3-time 3.1.1 (ISC) d3/d3-time
+- d3-time-format 4.1.1 (ISC) d3/d3-time-format
+- d3-timer 3.0.2 (ISC) d3/d3-timer
+- internmap 2.0.3 (ISC) mbostock/internmap
+- d3-binarytree 1.0.4 (MIT) vasturiano/d3-binarytree
+- d3-octree 1.1.2 (MIT) vasturiano/d3-octree
+- data-bind-mapper 1.0.4 (MIT) vasturiano/data-bind-mapper
+- index-array-by 1.4.2 (MIT) vasturiano/index-array-by
+- float-tooltip 1.8.1 (MIT) vasturiano/float-tooltip
+- ngraph.events 1.4.0 (BSD-3-Clause) anvaka/ngraph.events
+- ngraph.graph 20.1.2 (BSD-3-Clause) anvaka/ngraph.graph
+- ngraph.random 1.2.0 (BSD-3-Clause) anvaka/ngraph.random
+- ngraph.forcelayout 4.0.0 (MIT) anvaka/ngraph.forcelayout
+- ngraph.merge 1.0.0 (MIT) anvaka/ngraph.merge
+- @babel/runtime 7.29.20 (MIT) babel/babel
+- @tweenjs/tween.js 25.0.0 (MIT) tweenjs/tween.js
+- dompurify 3.5.3 (Apache-2.0 OR MPL-2.0) cure53/DOMPurify
+- polished 4.3.1 (MIT) styled-components/polished
+- preact 11.3.0 (MIT) preactjs/preact
+- lodash-es 4.18.1 (MIT) lodash/lodash
+- tinycolor2 1.6.0 (MIT) bgrins/TinyColor
 
-* **3d-force-graph** v1.82.0 — MIT License — https://github.com/vasturiano/3d-force-graph
-* **three.js** v0.188.0 — MIT License — https://github.com/mrdoob/three.js
-* **three-forcegraph** v1.45.4 — MIT License — https://github.com/vasturiano/three-forcegraph
-* **three-render-objects** v1.46.1 — MIT License — https://github.com/vasturiano/three-render-objects
-* **kapsule** v1.16.3 — MIT License — https://github.com/vasturiano/kapsule
-* **accessor-fn** v1.5.3 — MIT License — https://github.com/vasturiano/accessor-fn
-* **d3-force-3d** v3.0.9 — MIT License — https://github.com/vasturiano/d3-force-3d
-* **d3-array** v3.2.5 — ISC License — https://github.com/d3/d3-array
-* **d3-color** v3.1.1 — ISC License — https://github.com/d3/d3-color
-* **d3-dispatch** v3.0.2 — ISC License — https://github.com/d3/d3-dispatch
-* **d3-format** v3.1.3 — ISC License — https://github.com/d3/d3-format
-* **d3-interpolate** v3.0.2 — ISC License — https://github.com/d3/d3-interpolate
-* **d3-quadtree** v3.0.2 — ISC License — https://github.com/d3/d3-quadtree
-* **d3-scale** v4.0.3 — ISC License — https://github.com/d3/d3-scale
-* **d3-scale-chromatic** v3.1.1 — ISC License — https://github.com/d3/d3-scale-chromatic
-* **d3-selection** v3.0.1 — ISC License — https://github.com/d3/d3-selection
-* **d3-time** v3.1.1 — ISC License — https://github.com/d3/d3-time
-* **d3-time-format** v4.1.1 — ISC License — https://github.com/d3/d3-time-format
-* **d3-timer** v3.0.2 — ISC License — https://github.com/d3/d3-timer
-* **internmap** v2.0.3 — ISC License — https://github.com/mbostock/internmap
-* **d3-binarytree** v1.0.4 — MIT License — https://github.com/vasturiano/d3-binarytree
-* **d3-octree** v1.1.2 — MIT License — https://github.com/vasturiano/d3-octree
-* **data-bind-mapper** v1.0.4 — MIT License — https://github.com/vasturiano/data-bind-mapper
-* **index-array-by** v1.4.2 — MIT License — https://github.com/vasturiano/index-array-by
-* **float-tooltip** v1.8.1 — MIT License — https://github.com/vasturiano/float-tooltip
-* **ngraph.events** v1.4.0 — BSD-3-Clause License — https://github.com/anvaka/ngraph.events
-* **ngraph.graph** v20.1.2 — BSD-3-Clause License — https://github.com/anvaka/ngraph.graph
-* **ngraph.random** v1.2.0 — BSD-3-Clause License — https://github.com/anvaka/ngraph.random
-* **ngraph.forcelayout** v4.0.0 — MIT License — https://github.com/anvaka/ngraph.forcelayout
-* **ngraph.merge** v1.0.0 — MIT License — https://github.com/anvaka/ngraph.merge
-* **@babel/runtime** v7.29.20 — MIT License — https://github.com/babel/babel
-* **@tweenjs/tween.js** v25.0.0 — MIT License — https://github.com/tweenjs/tween.js
-* **dompurify** v3.5.3 — Apache-2.0 OR MPL-2.0 — https://github.com/cure53/DOMPurify
-* **polished** v4.3.1 — MIT License — https://github.com/styled-components/polished
-* **preact** v11.3.0 — MIT License — https://github.com/preactjs/preact
-* **lodash-es** v4.18.1 — MIT License — https://github.com/lodash/lodash
-* **tinycolor2** v1.6.0 — MIT License — https://github.com/bgrins/TinyColor
-
-All libraries are served locally from `assets/vendor/` and never loaded from third-party CDNs. Each library's license text ships alongside it (`assets/vendor/<name>/LICENSE`; the 3D bundle's dependencies ship as `assets/vendor/3d-force-graph/LICENSE-<package>.txt`). `ngraph` and `three/webgpu` are stubbed out of the 3D build (d3-force only, WebGL renderer only).
+`ngraph` and `three/webgpu` are stubbed out of the 3D build (d3-force + WebGL renderer only).
 
 == Screenshots ==
 

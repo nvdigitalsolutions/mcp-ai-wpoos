@@ -109,6 +109,12 @@ jobs:
         working-directory: plugins/nvoos-content-graph
         run: composer install --no-dev --no-interaction --prefer-dist
 
+      - name: Verify the 3D lens assets
+        # Fails the build when the vendored 3d-force-graph bundle, its licence
+        # files, the version sweep or the readme caps drift (the bundle was
+        # missing from the 1.3.0/1.3.1 ZIPs after `*.min.js` ignored it).
+        run: node plugins/nvoos-content-graph/scripts/verify-3d-lens.js
+
       - name: Assemble plugin directory for ZIP
         run: |
           ARTIFACT="${{ steps.version.outputs.artifact }}"

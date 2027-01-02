@@ -280,7 +280,9 @@ check( 'licence files exist for every bundled package', missingLicences.length =
 
 const readme = fs.readFileSync( path.join( ROOT, 'readme.txt' ), 'utf8' );
 check( 'readme Stable tag is 1.3.1', /Stable tag: 1\.3\.1/.test( readme ) );
-check( 'readme lists 3d-force-graph + three with licences', readme.includes( '**3d-force-graph**' ) && readme.includes( '**three.js**' ) && readme.includes( 'MIT License' ) );
+const thirdParty = ( readme.match( /== Third-Party Libraries ==([\s\S]*?)\n== / ) || [ '', '' ] )[ 1 ];
+check( 'readme lists 3d-force-graph + three with licences', thirdParty.includes( '3d-force-graph' ) && thirdParty.includes( 'three.js' ) && /\(MIT\)/.test( thirdParty ) );
+check( 'readme Third-Party Libraries stays within the 2,500-char cap', thirdParty.trim().length <= 2500 );
 check( 'readme Description stays within 2,500 chars', ( () => {
 	const m = readme.match( /== Description ==\n\n([\s\S]*?)\n== Installation ==/ );
 	return !! m && m[ 1 ].trim().length <= 2500;
