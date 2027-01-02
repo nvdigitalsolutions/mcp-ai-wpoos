@@ -28,7 +28,7 @@ final class CredentialTest extends TestCase
             secret: '$2y$10$hashed_secret_value_here_very_long',
             assistantId: 42,
             createdAt: new DateTimeImmutable('2026-01-01T00:00:00Z'),
-            expiresAt: new DateTimeImmutable('2027-01-01T00:00:00Z'),
+            expiresAt: new DateTimeImmutable('2099-01-01T00:00:00Z'),
             capabilities: array( 'read', 'chat' ),
         );
     }
@@ -115,7 +115,7 @@ final class CredentialTest extends TestCase
         $this->assertSame(42, $json['assistant_id']);
         $this->assertSame(array( 'read', 'chat' ), $json['capabilities']);
         $this->assertStringContainsString('2026-01-01', $json['created_at']);
-        $this->assertStringContainsString('2027-01-01', $json['expires_at']);
+        $this->assertStringContainsString('2099-01-01', $json['expires_at']);
 
         // The secret must NEVER appear in serialized output.
         $this->assertArrayNotHasKey('secret', $json);
