@@ -361,6 +361,8 @@ version. Re-checked against guidelines 1–18 before upload:
   no debug.log. `php -l` clean on PHP 8.4 (104 files). `verify-3d-lens.js`
   65/65; `verify-theme-engine.js` pass.
 - **Packaging:** `.distignore`, the workflow rsync and
-  `bin/build-nvoos-content-graph.sh` exclusion lists tri-synced; the rebuilt
-  1.3.1 ZIP must include `assets/vendor/3d-force-graph/3d-force-graph.min.js`
-  (verify after the workflow runs).
+  `bin/build-nvoos-content-graph.sh` exclusion lists tri-synced. The rebuilt
+  `build/nvoos-content-graph-v1.3.1.zip` (commit `7e45afa72a`, 841,027 bytes)
+  was verified: 198 files, `assets/vendor/3d-force-graph/3d-force-graph.min.js`
+  present (898,394 bytes, 37 licence files beside it), no dev/test files, and
+  the SHA-256 matches the CI build artifact (`e4ee903d…`).
