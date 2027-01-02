@@ -84,14 +84,14 @@ function fitPositions(positions, rect) {
 
 const BASE_CSS = `
   .ng-font { font-family: ${FONT}; }
-  .ng-title { font-size: 30px; font-weight: 700; fill: #ecebff; letter-spacing: -0.01em; }
+  .ng-title { font-size: 30px; font-weight: 700; fill: #e9f7f4; letter-spacing: -0.01em; }
   .ng-kicker { font-size: 11px; font-weight: 700; letter-spacing: .16em; fill: #7c9ff2; }
-  .ng-sub { font-size: 13px; fill: #b8bcd4; }
-  .ng-muted { font-size: 11px; fill: #8b8fa3; }
-  .ng-count { font-size: 13px; fill: #d9d9f5; }
+  .ng-sub { font-size: 13px; fill: #a9c4c0; }
+  .ng-muted { font-size: 11px; fill: #8aa9a5; }
+  .ng-count { font-size: 13px; fill: #d6ece8; }
   .ng-count-num { font-weight: 700; fill: #ffffff; }
-  .ng-label { font-size: 10px; fill: #cfd0ea; }
-  .ng-legend { font-size: 10px; fill: #9a9cc0; }
+  .ng-label { font-size: 10px; fill: #c9e2de; }
+  .ng-legend { font-size: 10px; fill: #95b8b4; }
   @keyframes ng-pulse { 0%, 100% { opacity: .08; } 50% { opacity: .38; } }
   .ng-halo { animation: ng-pulse 2.8s ease-in-out infinite; }
   @media (prefers-reduced-motion: reduce) { .ng-halo { animation: none; opacity: .16; } }
@@ -292,7 +292,7 @@ export function renderOgSvg({ graph, visual, meta, width = 1200, height = 630 })
     .filter(([value]) => Number.isFinite(Number(value)))
     .map(
       ([value, label], index) =>
-        `<text class="ng-font" x="${48 + index * 160}" y="206" font-size="24" font-weight="700" fill="#ffffff">${num(value)}<tspan font-size="13" font-weight="400" fill="#b8bcd4"> ${esc(label)}</tspan></text>`
+        `<text class="ng-font" x="${48 + index * 160}" y="206" font-size="24" font-weight="700" fill="#ffffff">${num(value)}<tspan font-size="13" font-weight="400" fill="#a9c4c0"> ${esc(label)}</tspan></text>`
     )
     .join('');
 
@@ -308,7 +308,7 @@ export function renderOgSvg({ graph, visual, meta, width = 1200, height = 630 })
   </defs>
   <rect width="${width}" height="${height}" fill="url(#og-bg)"/>
   <text class="ng-kicker ng-font" x="48" y="72">NV DIGITAL SOLUTIONS · LIVING GRAPH</text>
-  <text class="ng-font" x="48" y="132" font-size="48" font-weight="700" fill="#ecebff">What is being built — right now.</text>
+  <text class="ng-font" x="48" y="132" font-size="48" font-weight="700" fill="#e9f7f4">What is being built — right now.</text>
   ${stats}
   ${markup}
   <text class="ng-muted ng-font" x="48" y="${height - 26}">Rebuilt ${esc(built)} · nvdigitalsolutions.github.io/nvdigitalsolutions</text>

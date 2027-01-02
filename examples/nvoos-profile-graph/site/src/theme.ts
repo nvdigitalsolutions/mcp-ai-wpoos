@@ -38,7 +38,7 @@ export const STATUS_COLORS: Record<string, string> = {
 	partial: '#F0E442',
 	'in-progress': '#E69F00',
 	proposed: '#56B4E9',
-	unknown: '#8b8fa3',
+	unknown: '#8aa9a5',
 };
 
 export const STATUS_LABELS: Record<string, string> = {
@@ -77,7 +77,7 @@ export function colorForBasis(
 			if ((node.heat || 0) > 0) {
 				return degreeColor(node.heat || 0, Math.max(1, maxHeat), visual) as string;
 			}
-			return ensureContrast('#3f4560', t.canvas, 1.5) as string;
+			return ensureContrast('#3a5250', t.canvas, 1.5) as string;
 		case 'status':
 			if (node.type === 'proposal') {
 				const key = node.status || 'unknown';
