@@ -225,6 +225,17 @@ debounce — the same contract as the profile explorer's `scheduleScene3D`.
   live repo stays on the previous version until the sync completes — check
   `Version:` in `nvoos-content-graph.php` and `assets/js/content-graph-3d.js`
   on the live repo, not just the merged PR.
+- **A workflow-only change does not rebuild the ZIP.** The build workflow
+  filters on `plugins/nvoos-content-graph/**`, so a merge that only edits
+  `.github/workflows/build-nvoos-content-graph.yml` (e.g. #9250's
+  clean-PCP-report parser fix) leaves the tracked
+  `build/nvoos-content-graph-v<ver>.zip` stale — still the previous build,
+  possibly even before the PCP cleanup. Trigger it by hand:
+  `gh workflow run "Build NV oOS Content Graph Plugin" --ref alpha-working`
+  (no inputs → the version is read from the plugin header). The publish
+  job's `fetch-depth: 0` checkout takes ~20–25 min; verify the committed
+  ZIP before uploading (`FROM %i` in `src/Graph/Db.php`, 3D bundle +
+  licences present, `sha256` matches the run artifact).
 
 ## Standalone-plugin PHPUnit in Docker (no vendor in the container)
 

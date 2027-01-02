@@ -1033,12 +1033,12 @@ Layout mirrors `plugins/nvoos-content-graph/.wordpress-org/`:
   skill. Assets-only SVN commits do NOT change plugin visibility — the
   plugin goes public on the first `trunk/` code commit.
 
-### Live listings — the canonical five (verified 2027-01-01)
+### Live listings — the canonical five (verified 2027-01-02)
 
 | WP.org slug | In-repo source | Folder has `readme.txt` + `.wordpress-org/` | Live version |
 |---|---|---|---|
-| `nvoos-content-graph` | `plugins/nvoos-content-graph/` | `readme.txt` only (a `plugins/` dir is its own listing) | 1.1.0 |
-| `nvoos-forge-bridge` | `plugins/nvoos-forge-bridge/` | `readme.txt` only | 0.9.0 |
+| `nvoos-content-graph` | `plugins/nvoos-content-graph/` | `readme.txt` only (a `plugins/` dir is its own listing) | 1.3.1 |
+| `nvoos-forge-bridge` | `plugins/nvoos-forge-bridge/` | `readme.txt` only | 0.9.1 |
 | `nvoos-design-system` | `addons/nvoos-design-system/` | ✅ | 1.0.3 |
 | `nvoos-media-studio` | `addons/media-studio/` | ✅ | 1.0.3 |
 | `nvoos-docs-hub` | `addons/docs-hub/` | ✅ | 0.17.2 |
