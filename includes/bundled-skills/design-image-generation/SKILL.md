@@ -361,6 +361,7 @@ WRONG:
   ● Skipping provider comparison — using DALL·E for photorealism when Flux would produce better results at lower cost
   ● Generating images without checking existing Media Library — duplicates assets already available
   ● Forgetting to verify spoke site connectivity via remote_wp_connection before attempting cross-site image generation
+  ● AI-generating a timeline or infographic whose dates and version numbers must be exact
 
 RIGHT:
   ✅ Search your tool list for "generate_gemini" to find the correct agent-prefixed tool name before generating
@@ -369,6 +370,7 @@ RIGHT:
   ✅ Match provider to purpose: Gemini for fast creative, Flux for photorealism, Ideogram for text-in-image
   ✅ Run semantic_content_search or search_attachments first to check for existing usable assets
   ✅ Call remote_wp_connection { action: "list_connections" } before any cross-site image operations
+  ✅ Hand-build the SVG/HTML and rasterise it in a headless browser when labels must be exact — AI images for the art, not the copy
 ```
 
 ## Critical rules
@@ -381,6 +383,7 @@ RIGHT:
 - **Auto-detect provider from model name** — when using the media worker, just pass `model`, the worker finds the right provider.
 - **Firefly is commercial-safe** — trained on licensed Adobe Stock; ideal for client work.
 - **Ideogram for text** — if your image needs legible text, use Ideogram or DALL·E 3 via media worker.
+- **Exact text? Don't AI-generate it** — for infographics, timelines and diagrams whose labels must be correct (dates, version numbers, product names), hand-build the SVG/HTML at the exact target pixel size and rasterise it with a headless browser (Playwright); measure each `<text>` with `getBBox()` to catch overflow and OCR-verify the raster. Ideogram / DALL·E 3 is only for short display copy.
 - **Flux for photorealism** — best quality-to-speed ratio via media worker.
 - **Verify spoke sites before cross-site ops** — use `remote_wp_connection` to list connections and test connectivity before targeting remote sites.
 - **Research before prompting** — use the web search tool available in your tool list to gather visual references for more accurate prompts.

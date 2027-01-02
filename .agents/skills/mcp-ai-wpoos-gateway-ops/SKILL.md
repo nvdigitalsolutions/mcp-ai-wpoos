@@ -1,7 +1,7 @@
 ---
 type: Skill
 name: mcp-ai-wpoos-gateway-ops
-description: "NV oOS MCP Gateway (addons/mcp-gateway → nvoos-mcp-gateway mirror → Cloudways Velocity at mcp.nvoos.pro): public-key management, the upstream-401 token re-mint loop, deploy verification, the OAuth 2.1 / ChatGPT connector track (Auth0, DCR, PKCE), registry publishing via mcp-publisher, and directory submissions. Use when operating the gateway, debugging auth/upstream errors, deploying to Velocity, or continuing MCP directory submissions."
+description: "NV oOS MCP Gateway (addons/mcp-gateway → nvoos-mcp-gateway mirror → Cloudways Velocity at mcp.nvoos.pro): public-key management, the upstream-401 token re-mint loop, deploy verification, the OAuth 2.1 / ChatGPT connector track (Auth0, DCR, PKCE), registry publishing via mcp-publisher and directory submissions. Use when operating the gateway, debugging auth/upstream errors, or continuing submissions."
 license: Proprietary. See LICENSE.txt
 metadata:
   type: Skill
