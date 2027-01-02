@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace NvoosContentGraph\Graph;
 
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- Hook names are read from the prefixed Schema constants (nvoos_content_graph/*); WPCS cannot resolve class constants to their string values.
+
 use NvoosContentGraph\Schema;
 use NvoosContentGraph\Settings;
 use WP_Post;
@@ -209,14 +211,18 @@ class Builder {
 		$nodesTable = Db::nodesTable();
 		$edgesTable = Db::edgesTable();
 
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Dedicated data-access layer for the plugin's custom graph tables.
 		$wpdb->query(
-			"UPDATE {$nodesTable} n
+			$wpdb->prepare(
+				'UPDATE %i n
              SET n.degree = (
-                 SELECT COUNT(*) FROM {$edgesTable} e
+                 SELECT COUNT(*) FROM %i e
                  WHERE e.source_node_id = n.node_id OR e.target_node_id = n.node_id
-             )"
+             )',
+				$nodesTable,
+				$edgesTable
+			)
 		);
-        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 	}
 }

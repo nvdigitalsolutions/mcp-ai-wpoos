@@ -194,9 +194,9 @@ class RemoteAdmin {
 	public static function renderEmbeddingsPanel(): void {
 		global $wpdb;
 		$emb_table = \NvoosContentGraph\Graph\Db::embeddingsTable();
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$count = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$emb_table}" );
-        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Dedicated data-access layer for the plugin's custom graph tables.
+		$count = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $emb_table ) );
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		$settings = \NvoosContentGraph\Settings::all();
 		$model    = isset( $settings['embeddings_model'] ) ? $settings['embeddings_model'] : 'text-embedding-3-small';
@@ -246,7 +246,7 @@ class RemoteAdmin {
 		$driver  = sanitize_key( isset( $_POST['driver'] ) ? wp_unslash( $_POST['driver'] ) : '' );
 		$label   = sanitize_text_field( isset( $_POST['label'] ) ? wp_unslash( $_POST['label'] ) : '' );
 		$enabled = ! empty( $_POST['enabled'] ) ? 1 : 0;
-		// phpcs:enable
+		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 		$config = $this->sanitizeConfigInput();
 
@@ -308,7 +308,7 @@ class RemoteAdmin {
 				// Non-string, non-array values from crafted requests are dropped.
 			}
 		}
-		// phpcs:enable
+		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 		return $config;
 	}
@@ -351,7 +351,7 @@ class RemoteAdmin {
 		// phpcs:disable WordPress.Security.NonceVerification.Missing -- checked above.
 		$slug     = sanitize_key( isset( $_POST['slug'] ) ? wp_unslash( $_POST['slug'] ) : '' );
 		$driverId = sanitize_key( isset( $_POST['driver'] ) ? wp_unslash( $_POST['driver'] ) : '' );
-		// phpcs:enable
+		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 		$registry = Plugin::instance()->getRemoteRegistry();
 

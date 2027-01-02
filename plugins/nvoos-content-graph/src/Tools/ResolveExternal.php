@@ -284,11 +284,11 @@ class ResolveExternal extends AbstractTool {
 	private function findNodeByUrl( string $url ) {
 		global $wpdb;
 		$table = \NvoosContentGraph\Graph\Db::nodesTable();
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Dedicated data-access layer for the plugin's custom graph tables.
 		return $wpdb->get_row(
-			$wpdb->prepare( "SELECT * FROM {$table} WHERE url = %s LIMIT 1", esc_url_raw( $url ) )
+			$wpdb->prepare( 'SELECT * FROM %i WHERE url = %s LIMIT 1', $table, esc_url_raw( $url ) )
 		);
-        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 	}
 
 	/**

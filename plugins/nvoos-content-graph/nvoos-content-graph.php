@@ -29,9 +29,8 @@ define( 'NVOOS_CONTENT_GRAPH_URL', plugin_dir_url( __FILE__ ) );
 define( 'NVOOS_CONTENT_GRAPH_DB_VERSION', '2' );
 
 // ─── Autoloader ────────────────────────────────────────────────
-$autoload = NVOOS_CONTENT_GRAPH_PATH . 'vendor/autoload.php';
-if ( file_exists( $autoload ) ) {
-	require_once $autoload;
+if ( file_exists( NVOOS_CONTENT_GRAPH_PATH . 'vendor/autoload.php' ) ) {
+	require_once NVOOS_CONTENT_GRAPH_PATH . 'vendor/autoload.php';
 }
 
 spl_autoload_register(

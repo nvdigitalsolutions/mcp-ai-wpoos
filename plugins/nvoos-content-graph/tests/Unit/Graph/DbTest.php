@@ -36,7 +36,24 @@ class DbTest extends TestCase {
 		// Mock global $wpdb.
 		$this->mockWpdb         = $this->createMock( \wpdb::class );
 		$this->mockWpdb->prefix = 'wp_';
-		$GLOBALS['wpdb']        = $this->mockWpdb;
+
+		// Emulate wpdb::prepare() so prepared queries reach the mocked readers
+		// as substituted SQL strings (identifiers wrapped in backticks).
+		$this->mockWpdb->method( 'prepare' )->willReturnCallback(
+			static function ( $query, ...$args ) {
+				$index = 0;
+				return preg_replace_callback(
+					'/%[idsf]/',
+					static function ( $match ) use ( $args, &$index ) {
+						$value = $args[ $index ] ?? '';
+						++$index;
+						return '%i' === $match[0] ? '`' . $value . '`' : (string) $value;
+					},
+					(string) $query
+				);
+			}
+		);
+		$GLOBALS['wpdb'] = $this->mockWpdb;
 	}
 
 	/**

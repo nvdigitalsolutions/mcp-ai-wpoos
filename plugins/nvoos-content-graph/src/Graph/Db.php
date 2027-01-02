@@ -230,11 +230,9 @@ class Db {
 			'expires_at'   => isset( $node['expires_at'] ) ? sanitize_text_field( $node['expires_at'] ) : null,
 		);
 
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$existingId = $wpdb->get_var(
-			$wpdb->prepare( "SELECT id FROM {$table} WHERE node_id = %s LIMIT 1", $data['node_id'] )
+			$wpdb->prepare( 'SELECT id FROM %i WHERE node_id = %s LIMIT 1', $table, $data['node_id'] )
 		);
-        // phpcs:enable
 
 		if ( $existingId ) {
 			$updateData    = array(
@@ -298,24 +296,26 @@ class Db {
 	public static function getNode( string $nodeId ) {
 		global $wpdb;
 		$table = self::nodesTable();
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		return $wpdb->get_row(
-			$wpdb->prepare( "SELECT * FROM {$table} WHERE node_id = %s LIMIT 1", sanitize_text_field( $nodeId ) )
+			$wpdb->prepare( 'SELECT * FROM %i WHERE node_id = %s LIMIT 1', $table, sanitize_text_field( $nodeId ) )
 		);
-        // phpcs:enable
 	}
 
 	/** @return array<int,array<string,mixed>> */
 	public static function getAllNodes( int $limit = 0 ): array {
 		global $wpdb;
 		$table = self::nodesTable();
-		$sql   = "SELECT * FROM {$table}";
 		if ( $limit > 0 ) {
-			$sql .= $wpdb->prepare( ' LIMIT %d', absint( $limit ) );
+			$rows = $wpdb->get_results(
+				$wpdb->prepare( 'SELECT * FROM %i LIMIT %d', $table, absint( $limit ) ),
+				ARRAY_A
+			);
+		} else {
+			$rows = $wpdb->get_results(
+				$wpdb->prepare( 'SELECT * FROM %i', $table ),
+				ARRAY_A
+			);
 		}
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared
-		$rows = $wpdb->get_results( $sql, ARRAY_A );
-        // phpcs:enable
 		return is_array( $rows ) ? $rows : array();
 	}
 
@@ -323,11 +323,9 @@ class Db {
 	public static function getNodeByPostId( int $postId ) {
 		global $wpdb;
 		$table = self::nodesTable();
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		return $wpdb->get_row(
-			$wpdb->prepare( "SELECT * FROM {$table} WHERE post_id = %d LIMIT 1", absint( $postId ) )
+			$wpdb->prepare( 'SELECT * FROM %i WHERE post_id = %d LIMIT 1', $table, absint( $postId ) )
 		);
-        // phpcs:enable
 	}
 
 	/** @return array<int,object> */
@@ -337,11 +335,11 @@ class Db {
 		$limit = max( 1, min( 200, absint( $limit ) ) );
 		$like  = '%' . $wpdb->esc_like( sanitize_text_field( $search ) ) . '%';
 
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		if ( $type ) {
 			$results = $wpdb->get_results(
 				$wpdb->prepare(
-					"SELECT * FROM {$table} WHERE label LIKE %s AND type = %s ORDER BY degree DESC LIMIT %d",
+					'SELECT * FROM %i WHERE label LIKE %s AND type = %s ORDER BY degree DESC LIMIT %d',
+					$table,
 					$like,
 					sanitize_text_field( $type ),
 					$limit
@@ -351,12 +349,12 @@ class Db {
 		}
 		$results = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT * FROM {$table} WHERE label LIKE %s ORDER BY degree DESC LIMIT %d",
+				'SELECT * FROM %i WHERE label LIKE %s ORDER BY degree DESC LIMIT %d',
+				$table,
 				$like,
 				$limit
 			)
 		);
-        // phpcs:enable
 		return is_array( $results ) ? $results : array();
 	}
 
@@ -391,32 +389,32 @@ class Db {
 		$params[] = $limit;
 		$params[] = $offset;
 
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $table is escaped via %i; $whereSql is assembled from fixed 'column = %s' fragments; $orderBy is validated against $allowedOrderBy and $order is ASC|DESC; $params is spread into prepare().
 		$results = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT * FROM {$table} {$whereSql} ORDER BY {$orderBy} {$order} LIMIT %d OFFSET %d",
+				"SELECT * FROM %i {$whereSql} ORDER BY {$orderBy} {$order} LIMIT %d OFFSET %d",
+				$table,
 				...$params
 			)
 		);
-        // phpcs:enable
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		return is_array( $results ) ? $results : array();
 	}
 
 	/** @return void */
 	public static function recalculateDegree( string $nodeId ): void {
 		global $wpdb;
-		$nodes = self::nodesTable();
-		$edges = self::edgesTable();
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$nodes  = self::nodesTable();
+		$edges  = self::edgesTable();
 		$degree = (int) $wpdb->get_var(
 			$wpdb->prepare(
-				"SELECT COUNT(*) FROM {$edges} WHERE source_node_id = %s OR target_node_id = %s",
+				'SELECT COUNT(*) FROM %i WHERE source_node_id = %s OR target_node_id = %s',
+				$edges,
 				$nodeId,
 				$nodeId
 			)
 		);
 		$wpdb->update( $nodes, array( 'degree' => $degree ), array( 'node_id' => $nodeId ), array( '%d' ), array( '%s' ) );
-        // phpcs:enable
 	}
 
 	/** @return void */
@@ -475,11 +473,11 @@ class Db {
 		$typePh      = implode( ',', array_fill( 0, count( $types ), '%s' ) );
 		$postIdGuard = $postsOnly ? ' AND post_id > 0' : '';
 
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $nodesTable is escaped via %i; $typePh is a generated %s placeholder list; $postIdGuard is a fixed SQL fragment; $types is spread into prepare().
 		$nodeIds = $wpdb->get_col(
-			$wpdb->prepare( "SELECT node_id FROM {$nodesTable} WHERE type IN ({$typePh}){$postIdGuard}", ...$types )
+			$wpdb->prepare( "SELECT node_id FROM %i WHERE type IN ({$typePh}){$postIdGuard}", $nodesTable, ...$types )
 		);
-        // phpcs:enable
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		if ( empty( $nodeIds ) || ! is_array( $nodeIds ) ) {
 			return array(
 				'nodes' => 0,
@@ -494,14 +492,14 @@ class Db {
 			$chunkPh  = implode( ',', array_fill( 0, count( $chunk ), '%s' ) );
 			$edgeArgs = array_merge( $chunk, $chunk );
 
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Tables are escaped via %i and $chunkPh is a generated %s placeholder list; args are spread into prepare().
 			$edgesDeleted += (int) $wpdb->query(
-				$wpdb->prepare( "DELETE FROM {$edgesTable} WHERE source_node_id IN ({$chunkPh}) OR target_node_id IN ({$chunkPh})", ...$edgeArgs )
+				$wpdb->prepare( "DELETE FROM %i WHERE source_node_id IN ({$chunkPh}) OR target_node_id IN ({$chunkPh})", $edgesTable, ...$edgeArgs )
 			);
 			$nodesDeleted += (int) $wpdb->query(
-				$wpdb->prepare( "DELETE FROM {$nodesTable} WHERE node_id IN ({$chunkPh})", ...$chunk )
+				$wpdb->prepare( "DELETE FROM %i WHERE node_id IN ({$chunkPh})", $nodesTable, ...$chunk )
 			);
-        // phpcs:enable
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 		}
 
 		return array(
@@ -513,8 +511,7 @@ class Db {
 	/** @return int */
 	public static function countNodes(): int {
 		global $wpdb;
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		return (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . self::nodesTable() );
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', self::nodesTable() ) );
 	}
 
 	// ─── Edge CRUD ─────────────────────────────────────────────
@@ -531,16 +528,15 @@ class Db {
 		$provenance = sanitize_text_field( $edge['provenance'] ?? 'EXTRACTED' );
 		$properties = wp_json_encode( $edge['properties'] ?? array() );
 
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$existing = $wpdb->get_row(
 			$wpdb->prepare(
-				"SELECT id, confidence FROM {$table} WHERE source_node_id = %s AND target_node_id = %s AND relation = %s LIMIT 1",
+				'SELECT id, confidence FROM %i WHERE source_node_id = %s AND target_node_id = %s AND relation = %s LIMIT 1',
+				$table,
 				$source,
 				$target,
 				$relation
 			)
 		);
-        // phpcs:enable
 
 		if ( $existing ) {
 			$wpdb->update(
@@ -591,11 +587,11 @@ class Db {
 		$table = self::edgesTable();
 		$limit = max( 1, min( 2000, absint( $limit ) ) );
 
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		if ( $relation ) {
 			$results = $wpdb->get_results(
 				$wpdb->prepare(
-					"SELECT * FROM {$table} WHERE (source_node_id = %s OR target_node_id = %s) AND relation = %s ORDER BY confidence DESC LIMIT %d",
+					'SELECT * FROM %i WHERE (source_node_id = %s OR target_node_id = %s) AND relation = %s ORDER BY confidence DESC LIMIT %d',
+					$table,
 					$nodeId,
 					$nodeId,
 					sanitize_text_field( $relation ),
@@ -606,13 +602,13 @@ class Db {
 		}
 		$results = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT * FROM {$table} WHERE source_node_id = %s OR target_node_id = %s ORDER BY confidence DESC LIMIT %d",
+				'SELECT * FROM %i WHERE source_node_id = %s OR target_node_id = %s ORDER BY confidence DESC LIMIT %d',
+				$table,
 				$nodeId,
 				$nodeId,
 				$limit
 			)
 		);
-        // phpcs:enable
 		return is_array( $results ) ? $results : array();
 	}
 
@@ -644,28 +640,26 @@ class Db {
 		$offset = isset( $args['offset'] ) ? max( 0, absint( $args['offset'] ) ) : 0;
 
 		if ( ! empty( $args['relation'] ) ) {
-			// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			$results = $wpdb->get_results(
 				$wpdb->prepare(
-					"SELECT * FROM {$table} WHERE relation = %s ORDER BY confidence DESC, id ASC LIMIT %d OFFSET %d",
+					'SELECT * FROM %i WHERE relation = %s ORDER BY confidence DESC, id ASC LIMIT %d OFFSET %d',
+					$table,
 					sanitize_text_field( $args['relation'] ),
 					$limit,
 					$offset
 				)
 			);
-			// phpcs:enable
 			return is_array( $results ) ? $results : array();
 		}
 
-		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$results = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT * FROM {$table} ORDER BY confidence DESC, id ASC LIMIT %d OFFSET %d",
+				'SELECT * FROM %i ORDER BY confidence DESC, id ASC LIMIT %d OFFSET %d',
+				$table,
 				$limit,
 				$offset
 			)
 		);
-		// phpcs:enable
 		return is_array( $results ) ? $results : array();
 	}
 
@@ -679,8 +673,7 @@ class Db {
 	/** @return int */
 	public static function countEdges(): int {
 		global $wpdb;
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		return (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . self::edgesTable() );
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', self::edgesTable() ) );
 	}
 
 	// ─── Graph stats ───────────────────────────────────────────
@@ -691,14 +684,12 @@ class Db {
 		$nodes = self::nodesTable();
 		$edges = self::edgesTable();
 
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$nodeCount      = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$nodes}" );
-		$edgeCount      = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$edges}" );
-		$commCount      = (int) $wpdb->get_var( "SELECT COUNT(DISTINCT community_id) FROM {$nodes} WHERE community_id != ''" );
-		$nodesByType    = $wpdb->get_results( "SELECT type, COUNT(*) AS cnt FROM {$nodes} GROUP BY type ORDER BY cnt DESC", ARRAY_A );
-		$edgesByRel     = $wpdb->get_results( "SELECT relation, COUNT(*) AS cnt FROM {$edges} GROUP BY relation ORDER BY cnt DESC", ARRAY_A );
-		$confidenceDist = $wpdb->get_results( "SELECT ROUND(confidence,1) AS bucket, COUNT(*) AS cnt FROM {$edges} GROUP BY bucket ORDER BY bucket", ARRAY_A );
-        // phpcs:enable
+		$nodeCount      = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $nodes ) );
+		$edgeCount      = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $edges ) );
+		$commCount      = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(DISTINCT community_id) FROM %i WHERE community_id != ''", $nodes ) );
+		$nodesByType    = $wpdb->get_results( $wpdb->prepare( 'SELECT type, COUNT(*) AS cnt FROM %i GROUP BY type ORDER BY cnt DESC', $nodes ), ARRAY_A );
+		$edgesByRel     = $wpdb->get_results( $wpdb->prepare( 'SELECT relation, COUNT(*) AS cnt FROM %i GROUP BY relation ORDER BY cnt DESC', $edges ), ARRAY_A );
+		$confidenceDist = $wpdb->get_results( $wpdb->prepare( 'SELECT ROUND(confidence,1) AS bucket, COUNT(*) AS cnt FROM %i GROUP BY bucket ORDER BY bucket', $edges ), ARRAY_A );
 
 		return array(
 			'node_count'        => $nodeCount,
@@ -716,11 +707,9 @@ class Db {
 	public static function getMeta( string $key, $default = null ) {
 		global $wpdb;
 		$table = self::metaTable();
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$value = $wpdb->get_var(
-			$wpdb->prepare( "SELECT meta_value FROM {$table} WHERE meta_key = %s LIMIT 1", sanitize_text_field( $key ) )
+			$wpdb->prepare( 'SELECT meta_value FROM %i WHERE meta_key = %s LIMIT 1', $table, sanitize_text_field( $key ) )
 		);
-        // phpcs:enable
 		if ( null === $value ) {
 			return $default;
 		}
@@ -734,13 +723,11 @@ class Db {
 		$table      = self::metaTable();
 		$serialized = wp_json_encode( $value );
 
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$exists = $wpdb->get_var(
-			$wpdb->prepare( "SELECT id FROM {$table} WHERE meta_key = %s LIMIT 1", sanitize_text_field( $key ) )
+			$wpdb->prepare( 'SELECT id FROM %i WHERE meta_key = %s LIMIT 1', $table, sanitize_text_field( $key ) )
 		);
-        // phpcs:enable
 
-		// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Targeting plugin's custom nvoos_content_graph_meta table, not wp_postmeta.
+		// phpcs:disable WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Targeting the plugin's custom nvoos_content_graph_meta table, not wp_postmeta.
 		if ( $exists ) {
 			$wpdb->update( $table, array( 'meta_value' => $serialized ), array( 'meta_key' => sanitize_text_field( $key ) ), array( '%s' ), array( '%s' ) );
 		} else {
@@ -753,6 +740,7 @@ class Db {
 				array( '%s', '%s' )
 			);
 		}
+		// phpcs:enable WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value
 	}
 
 	// ─── External IDs ──────────────────────────────────────────
@@ -761,11 +749,9 @@ class Db {
 	public static function getNodeByExternalId( string $externalId ) {
 		global $wpdb;
 		$table = self::nodesTable();
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		return $wpdb->get_row(
-			$wpdb->prepare( "SELECT * FROM {$table} WHERE external_id = %s LIMIT 1", sanitize_text_field( $externalId ) )
+			$wpdb->prepare( 'SELECT * FROM %i WHERE external_id = %s LIMIT 1', $table, sanitize_text_field( $externalId ) )
 		);
-        // phpcs:enable
 	}
 
 	/** @return bool */
@@ -814,11 +800,9 @@ class Db {
 
 		$configJson = wp_json_encode( $safeConfig );
 
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$exists = $wpdb->get_var(
-			$wpdb->prepare( "SELECT id FROM {$table} WHERE slug = %s LIMIT 1", $slug )
+			$wpdb->prepare( 'SELECT id FROM %i WHERE slug = %s LIMIT 1', $table, $slug )
 		);
-        // phpcs:enable
 
 		if ( $exists ) {
 			$wpdb->update(
@@ -853,26 +837,22 @@ class Db {
 	public static function getRemoteSource( string $slug ) {
 		global $wpdb;
 		$table = self::remoteSourcesTable();
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		return $wpdb->get_row(
-			$wpdb->prepare( "SELECT * FROM {$table} WHERE slug = %s LIMIT 1", sanitize_key( $slug ) )
+			$wpdb->prepare( 'SELECT * FROM %i WHERE slug = %s LIMIT 1', $table, sanitize_key( $slug ) )
 		);
-        // phpcs:enable
 	}
 
 	/** @return array<int,object> */
 	public static function listRemoteSources( array $args = array() ): array {
 		global $wpdb;
 		$table = self::remoteSourcesTable();
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		if ( isset( $args['enabled'] ) ) {
 			$results = $wpdb->get_results(
-				$wpdb->prepare( "SELECT * FROM {$table} WHERE enabled = %d ORDER BY label ASC", absint( $args['enabled'] ) )
+				$wpdb->prepare( 'SELECT * FROM %i WHERE enabled = %d ORDER BY label ASC', $table, absint( $args['enabled'] ) )
 			);
 			return is_array( $results ) ? $results : array();
 		}
-		$results = $wpdb->get_results( "SELECT * FROM {$table} ORDER BY label ASC" );
-        // phpcs:enable
+		$results = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i ORDER BY label ASC', $table ) );
 		return is_array( $results ) ? $results : array();
 	}
 
@@ -910,11 +890,9 @@ class Db {
 		$dim    = absint( $data['dim'] ?? 0 );
 		$vector = $data['vector'] ?? '';
 
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$existingId = $wpdb->get_var(
-			$wpdb->prepare( "SELECT id FROM {$table} WHERE node_id = %s AND model = %s LIMIT 1", $nodeId, $model )
+			$wpdb->prepare( 'SELECT id FROM %i WHERE node_id = %s AND model = %s LIMIT 1', $table, $nodeId, $model )
 		);
-        // phpcs:enable
 
 		if ( $existingId ) {
 			$wpdb->update(
@@ -946,22 +924,18 @@ class Db {
 	public static function getEmbedding( string $nodeId, string $model = 'text-embedding-3-small' ) {
 		global $wpdb;
 		$table = self::embeddingsTable();
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		return $wpdb->get_row(
-			$wpdb->prepare( "SELECT * FROM {$table} WHERE node_id = %s AND model = %s LIMIT 1", sanitize_text_field( $nodeId ), sanitize_text_field( $model ) )
+			$wpdb->prepare( 'SELECT * FROM %i WHERE node_id = %s AND model = %s LIMIT 1', $table, sanitize_text_field( $nodeId ), sanitize_text_field( $model ) )
 		);
-        // phpcs:enable
 	}
 
 	/** @return array<int,object> */
 	public static function getAllEmbeddings( string $model = 'text-embedding-3-small' ): array {
 		global $wpdb;
-		$table = self::embeddingsTable();
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$table   = self::embeddingsTable();
 		$results = $wpdb->get_results(
-			$wpdb->prepare( "SELECT node_id, embedding_vector FROM {$table} WHERE model = %s", sanitize_text_field( $model ) )
+			$wpdb->prepare( 'SELECT node_id, embedding_vector FROM %i WHERE model = %s', $table, sanitize_text_field( $model ) )
 		);
-        // phpcs:enable
 		return is_array( $results ) ? $results : array();
 	}
 }
