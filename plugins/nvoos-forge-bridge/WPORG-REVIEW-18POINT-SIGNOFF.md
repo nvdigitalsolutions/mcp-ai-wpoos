@@ -456,7 +456,7 @@ verification, team invitations and owner appeals, brand link queue,
 
 ---
 
-## 0.9.0 pre-upload — PCP warning cleanup (2027-01-02)
+## 0.9.1 pre-upload — PCP warning cleanup (2027-01-02)
 
 The 0.6.0 → 0.8.0 pass recorded 26 WARNINGs (25 `UnescapedDBParameter`
 on constant-derived table names, 1 dynamic-hook indirection) with no
@@ -484,7 +484,7 @@ at PCP severity 5, without allowlisting.
   header and `readme.txt`, plus `minimum_supported_wp_version` in
   `phpcs.xml.dist`. `%i` is a WP 6.2 placeholder; on 6.0/6.1
   `wpdb::prepare()` would leave it unsubstituted. PHP floor stays 7.4.
-  Changelog entry added under `= 0.9.0 =`.
+  Changelog entry added under `= 0.9.1 =`.
 
 ### Validation run (2027-01-02)
 
@@ -495,4 +495,4 @@ at PCP severity 5, without allowlisting.
 | `php -l` on every changed PHP | clean |
 | PHPUnit suite (`phpunit.xml.dist`, WP 7.2 + MySQL 8) | **214 tests, 625 assertions, OK** |
 
-Version stays 0.9.0 (un-uploaded; the directory is live at 0.6.0).
+Ships as **0.9.1**: the directory is live at 0.9.0 (uploaded 2026-12-25 with the pre-cleanup code), so the cleanup needs a new version — replacing the existing `tags/0.9.0` would change files without notifying installs.

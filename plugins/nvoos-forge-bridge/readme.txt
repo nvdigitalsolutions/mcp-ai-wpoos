@@ -4,7 +4,7 @@ Tags: headless, rebuild, webhook, forms, redirects
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.9.0
+Stable tag: 0.9.1
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -97,10 +97,17 @@ The uncompiled source of this plugin lives in the public repository at https://g
 4. Optional revalidation for managed frontends — a revalidate endpoint and its write-only bearer token; the hop is disabled until both are saved.
 5. The "Get NV oOS Complete" upsell card on the settings screen — the vendor checkout is optional; the plugin is complete without it.
 
+== Upgrade Notice ==
+
+= 0.9.1 =
+Requires WordPress 6.2 or newer. Database queries now pass table names through the `%i` identifier placeholder in `$wpdb->prepare()`, so identifiers are escaped by WordPress.
+
 == Changelog ==
 
-= 0.9.0 =
+= 0.9.1 =
 * Compatibility: requires WordPress 6.2 or newer (was 6.0). The plugin's database queries now pass their table names through the `%i` identifier placeholder in `$wpdb->prepare()`, so identifiers are escaped by WordPress.
+
+= 0.9.0 =
 * New: optional NV oOS Complete purchase card on the Forge Bridge settings page (vendor checkout API; no Stripe keys ship in the plugin).
 * New: standalone MCP endpoint (`/mcp`) exposing a read-only `health_status` status tool, plus `/.well-known/mcp` discovery documents.
 

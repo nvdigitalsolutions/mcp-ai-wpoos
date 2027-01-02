@@ -1,4 +1,4 @@
-# Copyright (C) 2026 NV Digital Solutions
+# Copyright (C) 2027 NV Digital Solutions
 # This file is distributed under the GPLv3 or later.
 msgid ""
 msgstr ""
@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-25T09:09:55+00:00\n"
-"Project-Id-Version: NV oOS Forge Bridge 0.9.0\n"
+"POT-Creation-Date: 2027-01-02T14:16:17+00:00\n"
+"Project-Id-Version: NV oOS Forge Bridge 0.9.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nvoos-forge-bridge\n"
 "X-Domain: nvoos-forge-bridge\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -40,95 +40,95 @@ msgid "https://nvdigitalsolutions.com"
 msgstr ""
 
 #. translators: %s: error message.
-#: includes/checkout/class-nvoos-forge-bridge-checkout-client.php:88
-#: includes/checkout/class-nvoos-forge-bridge-checkout-client.php:168
+#: includes/checkout/class-nvoos-forge-bridge-checkout-client.php:90
+#: includes/checkout/class-nvoos-forge-bridge-checkout-client.php:170
 #, php-format
 msgid "Could not reach the checkout service: %s"
 msgstr ""
 
 #. translators: %d: HTTP status code.
-#: includes/checkout/class-nvoos-forge-bridge-checkout-client.php:103
-#: includes/checkout/class-nvoos-forge-bridge-checkout-client.php:183
+#: includes/checkout/class-nvoos-forge-bridge-checkout-client.php:105
+#: includes/checkout/class-nvoos-forge-bridge-checkout-client.php:185
 #, php-format
 msgid "The checkout service returned an error (HTTP %d)."
 msgstr ""
 
-#: includes/checkout/class-nvoos-forge-bridge-checkout-installer.php:144
+#: includes/checkout/class-nvoos-forge-bridge-checkout-installer.php:146
 msgid "NV oOS Complete is already installed and active."
 msgstr ""
 
 #. translators: %s: existing plugin folder.
-#: includes/checkout/class-nvoos-forge-bridge-checkout-installer.php:154
+#: includes/checkout/class-nvoos-forge-bridge-checkout-installer.php:156
 #, php-format
 msgid "You already have the NV oOS plugin installed (%s). Installing the Complete bundle alongside it would create a second copy and break both plugins. Update your existing plugin from the Plugins screen instead — your purchase is recorded."
 msgstr ""
 
 #. translators: %s: error message.
-#: includes/checkout/class-nvoos-forge-bridge-checkout-installer.php:178
+#: includes/checkout/class-nvoos-forge-bridge-checkout-installer.php:180
 #, php-format
 msgid "Could not download the NV oOS Complete package: %s"
 msgstr ""
 
 #. translators: %s: error message.
-#: includes/checkout/class-nvoos-forge-bridge-checkout-installer.php:201
+#: includes/checkout/class-nvoos-forge-bridge-checkout-installer.php:203
 #, php-format
 msgid "Could not install the NV oOS Complete package: %s"
 msgstr ""
 
-#: includes/checkout/class-nvoos-forge-bridge-checkout-installer.php:215
+#: includes/checkout/class-nvoos-forge-bridge-checkout-installer.php:217
 msgid "The WordPress upgrader could not install the NV oOS Complete package."
 msgstr ""
 
-#: includes/checkout/class-nvoos-forge-bridge-checkout-installer.php:227
+#: includes/checkout/class-nvoos-forge-bridge-checkout-installer.php:229
 msgid "The package was installed but its main plugin file is missing. The package may be incomplete."
 msgstr ""
 
 #. translators: %s: error message.
-#: includes/checkout/class-nvoos-forge-bridge-checkout-installer.php:246
+#: includes/checkout/class-nvoos-forge-bridge-checkout-installer.php:248
 #, php-format
 msgid "NV oOS Complete was installed but could not be activated automatically: %s Activate it on the Plugins screen."
 msgstr ""
 
-#: includes/checkout/class-nvoos-forge-bridge-checkout-installer.php:255
+#: includes/checkout/class-nvoos-forge-bridge-checkout-installer.php:257
 msgid "NV oOS Complete installed and activated."
 msgstr ""
 
-#: includes/checkout/class-nvoos-forge-bridge-checkout-rest.php:131
+#: includes/checkout/class-nvoos-forge-bridge-checkout-rest.php:133
 msgid "Administrator access required."
 msgstr ""
 
-#: includes/checkout/class-nvoos-forge-bridge-checkout-rest.php:158
-#: includes/checkout/class-nvoos-forge-bridge-checkout-rest.php:299
+#: includes/checkout/class-nvoos-forge-bridge-checkout-rest.php:160
+#: includes/checkout/class-nvoos-forge-bridge-checkout-rest.php:301
 msgid "NV oOS Complete is already licensed and active on this site."
 msgstr ""
 
-#: includes/checkout/class-nvoos-forge-bridge-checkout-rest.php:166
+#: includes/checkout/class-nvoos-forge-bridge-checkout-rest.php:168
 msgid "Too many checkout attempts. Please wait a few minutes and try again."
 msgstr ""
 
-#: includes/checkout/class-nvoos-forge-bridge-checkout-rest.php:174
-#: includes/checkout/class-nvoos-forge-bridge-checkout-rest.php:232
-#: includes/checkout/class-nvoos-forge-bridge-checkout-rest.php:307
+#: includes/checkout/class-nvoos-forge-bridge-checkout-rest.php:176
+#: includes/checkout/class-nvoos-forge-bridge-checkout-rest.php:234
+#: includes/checkout/class-nvoos-forge-bridge-checkout-rest.php:309
 msgid "Checkout is not available on this build. Please contact the plugin vendor."
 msgstr ""
 
-#: includes/checkout/class-nvoos-forge-bridge-checkout-rest.php:189
+#: includes/checkout/class-nvoos-forge-bridge-checkout-rest.php:191
 msgid "The checkout service did not return a payment session. Please try again."
 msgstr ""
 
-#: includes/checkout/class-nvoos-forge-bridge-checkout-rest.php:257
+#: includes/checkout/class-nvoos-forge-bridge-checkout-rest.php:259
 msgid "The checkout service is reachable."
 msgstr ""
 
-#: includes/checkout/class-nvoos-forge-bridge-checkout-rest.php:281
+#: includes/checkout/class-nvoos-forge-bridge-checkout-rest.php:283
 msgid "Too many attempts. Please wait a few minutes and try again."
 msgstr ""
 
-#: includes/checkout/class-nvoos-forge-bridge-checkout-rest.php:322
+#: includes/checkout/class-nvoos-forge-bridge-checkout-rest.php:324
 msgid "The checkout service did not issue a license. Please contact support."
 msgstr ""
 
-#: includes/checkout/class-nvoos-forge-bridge-checkout-rest.php:372
+#: includes/checkout/class-nvoos-forge-bridge-checkout-rest.php:374
 msgid "Your license is recorded — you can also download the NV oOS Complete ZIP manually and upload it on the Plugins screen."
 msgstr ""
 
@@ -260,7 +260,7 @@ msgstr ""
 #: includes/rest/class-nvoos-forge-bridge-claims.php:466
 #: includes/rest/class-nvoos-forge-bridge-claims.php:521
 #: includes/rest/class-nvoos-forge-bridge-claims.php:741
-#: includes/rest/class-nvoos-forge-bridge-claims.php:836
+#: includes/rest/class-nvoos-forge-bridge-claims.php:838
 #: includes/rest/class-nvoos-forge-bridge-listings.php:189
 #: includes/rest/class-nvoos-forge-bridge-listings.php:233
 #: includes/rest/class-nvoos-forge-bridge-listings.php:367
@@ -848,75 +848,75 @@ msgstr ""
 msgid "Learn more"
 msgstr ""
 
-#: includes/mcp/class-nvoos-forge-bridge-mcp-discovery.php:92
-#: includes/mcp/class-nvoos-forge-bridge-mcp-discovery.php:97
-#: includes/mcp/class-nvoos-forge-bridge-mcp.php:75
+#: includes/mcp/class-nvoos-forge-bridge-mcp-discovery.php:94
+#: includes/mcp/class-nvoos-forge-bridge-mcp-discovery.php:99
+#: includes/mcp/class-nvoos-forge-bridge-mcp.php:77
 msgid "Not found."
 msgstr ""
 
-#: includes/mcp/class-nvoos-forge-bridge-mcp-tools.php:53
+#: includes/mcp/class-nvoos-forge-bridge-mcp-tools.php:55
 msgid "Forge Bridge status"
 msgstr ""
 
-#: includes/mcp/class-nvoos-forge-bridge-mcp-tools.php:54
+#: includes/mcp/class-nvoos-forge-bridge-mcp-tools.php:56
 msgid "Report the Forge Bridge configuration status: rebuild, forms, redirects and media flags plus counts. Never returns tokens or secrets."
 msgstr ""
 
 #. translators: %s: tool name
-#: includes/mcp/class-nvoos-forge-bridge-mcp-tools.php:83
+#: includes/mcp/class-nvoos-forge-bridge-mcp-tools.php:85
 #, php-format
 msgid "Unknown tool: %s"
 msgstr ""
 
-#: includes/mcp/class-nvoos-forge-bridge-mcp.php:80
+#: includes/mcp/class-nvoos-forge-bridge-mcp.php:82
 msgid "Request body is too large."
 msgstr ""
 
-#: includes/mcp/class-nvoos-forge-bridge-mcp.php:88
+#: includes/mcp/class-nvoos-forge-bridge-mcp.php:90
 msgid "Rate limit exceeded. Please try again later."
 msgstr ""
 
-#: includes/mcp/class-nvoos-forge-bridge-mcp.php:97
+#: includes/mcp/class-nvoos-forge-bridge-mcp.php:99
 msgid "Parse error: invalid JSON."
 msgstr ""
 
-#: includes/mcp/class-nvoos-forge-bridge-mcp.php:105
+#: includes/mcp/class-nvoos-forge-bridge-mcp.php:107
 msgid "Invalid Request: jsonrpc must be \"2.0\"."
 msgstr ""
 
-#: includes/mcp/class-nvoos-forge-bridge-mcp.php:108
+#: includes/mcp/class-nvoos-forge-bridge-mcp.php:110
 msgid "Invalid Request: method is required."
 msgstr ""
 
 #. translators: %s: protocol version
-#: includes/mcp/class-nvoos-forge-bridge-mcp.php:205
+#: includes/mcp/class-nvoos-forge-bridge-mcp.php:207
 #, php-format
 msgid "Unsupported protocol version: %s"
 msgstr ""
 
-#: includes/mcp/class-nvoos-forge-bridge-mcp.php:212
+#: includes/mcp/class-nvoos-forge-bridge-mcp.php:214
 msgid "Header mismatch: Mcp-Method does not match the body method."
 msgstr ""
 
-#: includes/mcp/class-nvoos-forge-bridge-mcp.php:222
+#: includes/mcp/class-nvoos-forge-bridge-mcp.php:224
 msgid "Header mismatch: Mcp-Name does not match the request."
 msgstr ""
 
-#: includes/mcp/class-nvoos-forge-bridge-mcp.php:323
+#: includes/mcp/class-nvoos-forge-bridge-mcp.php:325
 msgid "Invalid params: tool name is required."
 msgstr ""
 
 #. translators: %s: JSON-RPC method name
-#: includes/mcp/class-nvoos-forge-bridge-mcp.php:359
+#: includes/mcp/class-nvoos-forge-bridge-mcp.php:361
 #, php-format
 msgid "Method not found: %s"
 msgstr ""
 
-#: includes/mcp/class-nvoos-forge-bridge-mcp.php:432
+#: includes/mcp/class-nvoos-forge-bridge-mcp.php:443
 msgid "Invalid origin."
 msgstr ""
 
-#: includes/mcp/class-nvoos-forge-bridge-mcp.php:515
+#: includes/mcp/class-nvoos-forge-bridge-mcp.php:526
 msgid "Method not found: the MCP endpoint accepts POST only."
 msgstr ""
 
@@ -942,7 +942,7 @@ msgstr ""
 
 #: includes/rest/class-nvoos-forge-bridge-claims.php:375
 #: includes/rest/class-nvoos-forge-bridge-claims.php:680
-#: includes/rest/class-nvoos-forge-bridge-claims.php:954
+#: includes/rest/class-nvoos-forge-bridge-claims.php:956
 msgid "That claim does not exist."
 msgstr ""
 
@@ -1021,32 +1021,32 @@ msgstr ""
 msgid "You cannot view that history."
 msgstr ""
 
-#: includes/rest/class-nvoos-forge-bridge-claims.php:823
+#: includes/rest/class-nvoos-forge-bridge-claims.php:825
 msgid "Only staff can resolve a dispute."
 msgstr ""
 
-#: includes/rest/class-nvoos-forge-bridge-claims.php:829
+#: includes/rest/class-nvoos-forge-bridge-claims.php:831
 msgid "That claim is not disputed."
 msgstr ""
 
-#: includes/rest/class-nvoos-forge-bridge-claims.php:856
+#: includes/rest/class-nvoos-forge-bridge-claims.php:858
 msgid "The challenger has not completed verification yet."
 msgstr ""
 
-#: includes/rest/class-nvoos-forge-bridge-claims.php:958
+#: includes/rest/class-nvoos-forge-bridge-claims.php:960
 msgid "Only a rejected claim can be appealed."
 msgstr ""
 
-#: includes/rest/class-nvoos-forge-bridge-claims.php:964
+#: includes/rest/class-nvoos-forge-bridge-claims.php:966
 msgid "Tell us why the decision should be reviewed."
 msgstr ""
 
-#: includes/rest/class-nvoos-forge-bridge-claims.php:984
+#: includes/rest/class-nvoos-forge-bridge-claims.php:986
 msgid "A claim decision was appealed"
 msgstr ""
 
 #. translators: 1: listing title, 2: reason, 3: admin URL.
-#: includes/rest/class-nvoos-forge-bridge-claims.php:987
+#: includes/rest/class-nvoos-forge-bridge-claims.php:989
 #, php-format
 msgid "A rejected claim on \"%1$s\" was appealed. Reason: %2$s. Review it in wp-admin: %3$s"
 msgstr ""
