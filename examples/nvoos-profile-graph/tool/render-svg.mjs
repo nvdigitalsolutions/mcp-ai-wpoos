@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 /**
  * @fileoverview CLI: graph.json + meta.json → date-versioned constellation SVG,
- * OG share card (PNG via sharp) and the site's public og.png.
+ * request-flow SVG, OG share card (PNG via sharp) and the site's public og.png.
  *
- * Invariant: the output path is date-versioned (Camo-safe: a new path always
- * means a new image URL); the SVG is static with CSS-only motion. Does not
- * touch the README — `sync-profile.mjs` owns the fenced block.
+ * Invariant: the output paths are date-versioned (Camo-safe: a new path always
+ * means a new image URL); the SVGs are static with CSS-only motion. Does not
+ * touch the README — `sync-profile.mjs` owns both fenced blocks.
  */
 
 import { mkdir, readFile, writeFile, copyFile } from 'node:fs/promises';
@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
 import { renderConstellation, renderOgSvg } from './lib/svg.mjs';
+import { renderFlow } from './lib/flow.mjs';
 
 const TOOL_DIR = path.dirname(fileURLToPath(import.meta.url));
 
@@ -59,6 +60,10 @@ async function main() {
   const svgFile = path.join(outDir, 'ecosystem.svg');
   await writeFile(svgFile, svg, 'utf8');
 
+  const flow = renderFlow({ graph, visual, meta });
+  const flowFile = path.join(outDir, 'flow.svg');
+  await writeFile(flowFile, flow, 'utf8');
+
   const ogSvg = renderOgSvg({ graph, visual, meta });
   await writeFile(path.join(outDir, 'og.svg'), ogSvg, 'utf8');
   const ogPng = path.join(outDir, 'og.png');
@@ -67,6 +72,7 @@ async function main() {
 
   const sizeKb = (value) => `${Math.round(value / 1024)} KB`;
   console.log(`constellation → ${path.relative(process.cwd(), svgFile)} (${sizeKb(Buffer.byteLength(svg))})`);
+  console.log(`request flow  → ${path.relative(process.cwd(), flowFile)} (${sizeKb(Buffer.byteLength(flow))})`);
   console.log(`share card    → ${path.relative(process.cwd(), ogPng)} · og.png copied to site/public/`);
 }
 
