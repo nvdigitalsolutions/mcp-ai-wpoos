@@ -73,7 +73,7 @@ export function buildBlock(meta, date) {
 		START,
 		'<div align="center">',
 		'',
-		`![${alt}](assets/graph/${date}/ecosystem.svg)`,
+		`[![${alt}](assets/graph/${date}/ecosystem.svg)](${PAGES_URL} "Tip: middle-click or Ctrl/⌘-click to open in a new tab")`,
 		'',
 		`**[Explore the live graph →](${PAGES_URL} "Tip: middle-click or Ctrl/⌘-click to open in a new tab")**`,
 		'',

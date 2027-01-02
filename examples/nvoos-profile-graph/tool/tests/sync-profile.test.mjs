@@ -43,6 +43,7 @@ test('buildBlock points at the date-versioned SVG and the Pages explorer', () =>
   assert.ok(block.startsWith(START));
   assert.ok(block.endsWith(END));
   assert.ok(block.includes('![NV oOS living graph — 1,632 tools, 103 skills, 224 proposals, 30 packages, 58 toolkits, 37 addons, 20 examples, 2,529 docs](assets/graph/2027-01-01/ecosystem.svg)'));
+  assert.ok(block.includes('](assets/graph/2027-01-01/ecosystem.svg)](https://nvdigitalsolutions.github.io/nvdigitalsolutions/ "Tip: middle-click or Ctrl/⌘-click to open in a new tab")'));
   assert.ok(block.includes('(https://nvdigitalsolutions.github.io/nvdigitalsolutions/ "Tip: middle-click or Ctrl/⌘-click to open in a new tab")'));
   assert.ok(block.includes('Rebuilt 2027-01-01 06:05 UTC'));
   assert.ok(block.includes('<code>nvdigitalsolutions/mcp-ai-wpoos@0123456</code>'));
