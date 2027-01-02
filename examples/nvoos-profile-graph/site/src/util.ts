@@ -67,6 +67,42 @@ export function debounce<A extends unknown[]>(fn: (...args: A) => void, wait: nu
 	};
 }
 
+/**
+ * Leading + trailing throttle: at most one call per `wait` ms, and the last
+ * arguments always land. A trailing-only debounce never fires while the caller
+ * is driven by `requestAnimationFrame` (the time-machine Play loop calls
+ * `refresh()` every frame, resetting the timer forever), so throttling keeps
+ * continuous streams — Play, a continuous slider drag — updating a few times a
+ * second instead of freezing until the stream stops.
+ */
+export function throttle<A extends unknown[]>(fn: (...args: A) => void, wait: number): (...args: A) => void {
+	let last = 0;
+	let timer: number | undefined;
+	let pending: A | null = null;
+	const run = (args: A): void => {
+		last = Date.now();
+		pending = null;
+		fn(...args);
+	};
+	return (...args: A) => {
+		pending = args;
+		const elapsed = Date.now() - last;
+		if (elapsed >= wait) {
+			if (timer) {
+				window.clearTimeout(timer);
+				timer = undefined;
+			}
+			run(args);
+			return;
+		}
+		if (timer) return;
+		timer = window.setTimeout(() => {
+			timer = undefined;
+			if (pending) run(pending);
+		}, wait - elapsed);
+	};
+}
+
 export function prefersReducedMotion(): boolean {
 	return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }

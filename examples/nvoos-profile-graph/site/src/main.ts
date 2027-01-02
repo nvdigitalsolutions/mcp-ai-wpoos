@@ -19,7 +19,7 @@ import type { NudgeDirection, Scene3DHandle, Scene3DLink, Scene3DNode, Scene3DSn
 import { createTableView, renderDrawer, renderFresh, renderLegend, renderPulse, renderSinceLastVisit, renderStats, typeLabel } from './panels';
 import { BASIS_OPTIONS, LABEL_MODES, themeTokens, typeColor, type LabelMode } from './theme';
 import type { Basis, GraphNode, VisualConfig } from './types';
-import { debounce, download, el, prefersReducedMotion, webglAvailable } from './util';
+import { debounce, download, el, prefersReducedMotion, throttle, webglAvailable } from './util';
 
 interface ViewPreset {
 	id: string;
@@ -1150,7 +1150,10 @@ async function boot(): Promise<void> {
 		};
 	}
 
-	const scheduleScene3D = debounce(() => {
+	// Throttled, not debounced: the time machine drives refresh() every frame while
+	// playing (and on every slider input while dragging), so a trailing debounce
+	// would be reset forever and the 3D scene would stay frozen until it stopped.
+	const scheduleScene3D = throttle(() => {
 		if (scene3d && state.dim3d) scene3d.update(buildSceneSnapshot());
 	}, 120);
 

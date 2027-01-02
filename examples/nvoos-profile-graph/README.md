@@ -303,6 +303,13 @@ soft to `null` rather than inventing 0.
   builds) takes its root-commit date from the full-history birth pass, so
   both disappear when the scrubber sits before their birth. The base toolkit
   belongs to NV oOS core (`product:nv-oos`), not to the Pro Toolkit.
+- **The time machine drives both views.** Playback calls `refresh()` on every
+  animation frame (and a slider drag fires `input` continuously), so the 3D
+  scene sync is **throttled** (leading + trailing, 120 ms) rather than
+  debounced — a trailing debounce is reset forever by a per-frame caller and
+  the 3D scene would stay frozen until playback stopped. Scrubbing and Play
+  now update the 3D snapshot a few times a second, always with the same node
+  set the 2D explorer shows.
 - **No visitor-side API calls.** Everything on the page comes from the
   same-origin JSON snapshot; the production build injects
   `Content-Security-Policy: default-src 'self'; connect-src 'self'; …` (vite
