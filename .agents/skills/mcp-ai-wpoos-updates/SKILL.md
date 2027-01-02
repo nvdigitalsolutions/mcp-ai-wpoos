@@ -299,6 +299,20 @@ weekly (or on demand), independent of any release.
   `package.json` with a sibling `package-lock.json` must agree on the dependency
   spec (a script comparing both root dependency maps is enough; the 1.2.21 pass
   found zero drift across 36 projects).
+- **Version equality is not content sync — use the remediation runbook.**
+  The 2027-01-02 pass found **21 published tarballs stale with matching
+  versions** (missing `"type": "module"`, old `adapt-for-npm.js` build
+  script, missing `peerDependencies`/SPDX/`LICENSE` copy), fixed by an alpha
+  bump PR + `npm-publish.yml` dispatch. `reference/distribution-sync.md`
+  holds the full playbook: the tarball content diff, the `packages`/`version`
+  /`--ref` dispatch rules, `nvoos-mcp-bridge`'s `sync -- --check` gate,
+  `npm dist-tag add … latest` (publish `--tag alpha` never moves `latest`),
+  why `NPM_TOKEN` must be a **classic Automation token** (permission failures
+  come back as E404; EOTP = no 2FA bypass; `npm whoami` succeeds anyway),
+  the web-OTP `libnpmpublish` fallback, registry read lag, the
+  `nvoos-astro-forge` OIDC Trusted Publisher prerequisite, and the Composer
+  `tag-nvoos-release.yml` → Packagist flow (mirror tree must match; verify
+  tags via the commits endpoint).
 - **An introducing PR may pre-stage the readme.txt release entry.** A feature
   PR can add a `= X.Y.Z - Unreleased =` changelog paragraph before the
   catch-up runs (the v1.1.87 window's #6780 did) — the catch-up converts it
@@ -646,7 +660,8 @@ and wipes it.
   `nvoos-helpdesk-velocity` and `nvoos-service-exchange` targets return 404
   (no repo exists).
 
-Full reference: `docs/project/releases/MIRROR_RELEASES.md`.
+Full reference: `docs/project/releases/MIRROR_RELEASES.md`. Composer
+(Packagist) mirror tags: `reference/distribution-sync.md` §4.
 
 ---
 
@@ -1156,6 +1171,8 @@ previous window — the user will usually want it back-dated.
   ("uncovered PR", superseded build set, bundled-notes re-sync, ...).
 - Standing open items: `docs/project/plans/docs-catch-up-open-items.md`
 - Standalone mirror releases: `docs/project/releases/MIRROR_RELEASES.md`
+- Distribution sync remediation (npm alpha.6, token/OTP mechanics, Composer
+  tags): `reference/distribution-sync.md`
 - Executed PR deferred-item sweep (2026-09-17): issues #6646–#6655; closed
   #6389 as complete
 - Model process: `docs/reference/models/model-update-process-2026-07.md`,

@@ -243,6 +243,14 @@ Common issues:
 - **Package Name Conflict**: Package name might already exist on NPM
 - **Permissions Error**: NPM token needs "Automation" or "Publish" permissions
 - **Organization Not Found**: `@nvdigitalsolutions` org must exist on NPM
+- **404 on `PUT /@nvdigitalsolutions%2f<pkg>` is a permission failure, not a missing package.** npm masks a 403 as E404, and `npm whoami` succeeds even with a token that cannot publish. Use a **classic Automation token** on the `nvdigital` account with publish rights for the `@nvdigitalsolutions` scope, and rotate **both** places: local `~/.npmrc` (`//registry.npmjs.org/:_authToken=...`) and the repo secret (`gh secret set NPM_TOKEN -R nvdigitalsolutions/mcp-ai-wpoos`); confirm `gh secret list` shows a fresh `updatedAt`.
+- **`EOTP` / "Upgrade your client to npm@latest"** means the token has no 2FA bypass (granular or publish-only token). Publish through CI with the automation token (`gh workflow run npm-publish.yml --ref <branch> -f version=X.Y.Z-alpha.N -f packages="nvoos-a nvoos-b"`) — always pass `version` (blank reads the first package's version) and `--ref` when the bump is on a PR branch. The interactive web-OTP flow needs TTY stdin and stdout and does not work from the Zed terminal.
+- **Version matches `npm view` but consumers see stale metadata** — version bump is not content sync. Verify the published tarball (`npm pack @nvdigitalsolutions/<pkg>@<version>`): it must carry `"type": "module"`, the current `scripts.build` (`adapt-for-npm.cjs`), current `peerDependencies`, SPDX headers and `LICENSE`. Republish with a new alpha version.
+- **`npm publish --tag alpha` never moves `latest`.** Move it with `npm dist-tag add @nvdigitalsolutions/<pkg>@X.Y.Z-alpha.N latest` or `npm-maintenance.yml` (`operation=dist-tag-add`). Dist-tags read immediately from `https://registry.npmjs.org/-/package/@nvdigitalsolutions%2f<pkg>/dist-tags`; packument reads can lag minutes after a publish.
+- **`@nvdigitalsolutions/nvoos-astro-forge` 404 on publish** — `publish-astro-forge.yml` uses OIDC Trusted Publishing (no `NPM_TOKEN`). The package needs a Trusted Publisher entry on npmjs.com (Settings → Trusted Publisher: GitHub Actions, org `nvdigitalsolutions`, repo `mcp-ai-wpoos`, workflow `publish-astro-forge.yml`).
+- **Licence Boundary fails on `Check npm metadata parity`** — `packages/nvoos-mcp-bridge/server.json` (`version` and `packages[0].version`) must equal the package version; bump it in the same commit as `package.json` and run `php bin/check-npm-parity.php` locally.
+
+Full sync/troubleshooting runbook: `.agents/skills/mcp-ai-wpoos-updates/reference/distribution-sync.md`.
 
 ### GitHub Packages Publishing Fails
 
