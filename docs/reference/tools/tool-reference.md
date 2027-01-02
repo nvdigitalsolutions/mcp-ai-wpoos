@@ -1,8 +1,8 @@
 # Built-in tool reference
 
-**Status:** ✅ UPDATED - January 2027 (v1.2.44)
-**Tool Count:** ~413 base tools + ~1,486 Pro tools = ~1,899 total (live count via `WP_MCP_AI_Tool_Registry::get_tools()` is authoritative; **no count change in v1.2.44** — the window registers no tool on either side. `lib/core/resources/toolkit-parity-decisions.json` remains the authority for slugs intentionally not served (**declined** subtracted, **deferred** blocked on a named prerequisite); `bin/toolkit-parity.php` fails only when a served slug disappears.
-**Last Updated:** January 2, 2027 (v1.2.44 — **no count change**: ~413 base + ~1,486 Pro, ~1,899 total; meta-sanitization and OKF index fixes only, no new slugs)
+**Status:** ✅ UPDATED - January 2027 (v1.2.45)
+**Tool Count:** ~413 base tools + ~1,486 Pro tools = ~1,899 total (live count via `WP_MCP_AI_Tool_Registry::get_tools()` is authoritative; **no count change in v1.2.45** — `includes/` and `addons/` have zero diff and the window registers no tool on either side; the sub-project 3D lens and PCP cleanups add no slugs. `lib/core/resources/toolkit-parity-decisions.json` remains the authority for slugs intentionally not served (**declined** subtracted, **deferred** blocked on a named prerequisite); `bin/toolkit-parity.php` fails only when a served slug disappears.
+**Last Updated:** January 2, 2027 (v1.2.45 — **no count change**: ~413 base + ~1,486 Pro, ~1,899 total; Content Graph 1.3.1 3D lens, Forge Bridge 0.9.1 PCP cleanup, profile-graph explorer, npm alpha.6 only)
 
 ## CRM DND, association and workspace snapshot tools (v1.2.34, +4 Pro)
 

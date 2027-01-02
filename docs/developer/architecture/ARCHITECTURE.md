@@ -1,7 +1,7 @@
 # NV oOS Architecture Overview
 
 **Last Updated:** January 2027
-**Version:** 1.2.44
+**Version:** 1.2.45
 
 This document provides a high-level architectural overview of the Open Operator System (NV oOS) plugin. For detailed technical documentation, see the main [docs](../) directory. For a step-by-step trace of a chat request, see [REQUEST-FLOW-WALKTHROUGH.md](REQUEST-FLOW-WALKTHROUGH.md).
 
@@ -666,6 +666,10 @@ mcp-ai-wpoos/
 - **[hooks-reference.md](../../reference/hooks/hooks-reference.md)** — 543+ hooks reference (80+ actions, 460+ filters)
 
 ## Version History
+
+- **1.2.45** (2027-01) — January 2027
+  - Counts unchanged from 1.2.44: 19 providers, ~1,899 tools, 37 base + 47 Pro controllers, 119 services, 37 addons, 103 skills
+  - Zero diff in `includes/` and `addons/`: all work is sub-projects and examples — Content Graph 1.1.0 → 1.3.1 (opt-in 3D lens + node list, label LOD, PCP cleanup), Forge Bridge 0.9.0 → 0.9.1 (PCP cleanup, WordPress 6.2 floor), profile-graph explorer 3D view + focal navigation, 21 npm packages → 0.1.0-alpha.6
 
 - **1.2.44** (2027-01) — January 2027
   - Counts unchanged from 1.2.43: 19 providers, ~1,899 tools, 37 base + 47 Pro controllers, 119 services, 37 addons, 103 skills
