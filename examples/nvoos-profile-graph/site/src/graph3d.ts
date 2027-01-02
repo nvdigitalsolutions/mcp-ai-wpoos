@@ -158,6 +158,8 @@ const ZOOM_MAX_DISTANCE = 10;
 // Grab mode: clicking the selected ball again arms it for dragging; a press may
 // travel this many pixels and still count as the click that lets it go again.
 const DRAG_SLOP_PX = 4;
+// How long the view takes to turn to a grabbed ball (or to where it was dropped).
+const FOCAL_ANIMATION_MS = 320;
 // Sprite labels use screen-space scale (sizeAttenuation off): the scale is a
 // fraction of the viewport height, so text stays a readable constant size at
 // any zoom (0.022 ≈ 18 px pill on an 810 px stage).
@@ -626,6 +628,11 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 				node.fx = node.x;
 				node.fy = node.y;
 				node.fz = node.z;
+				// Arming takes over from any running fit, but leaves the camera where it
+				// is: the ball must stay under the pointer that is about to drag it. The
+				// view turns to the ball on drop (see onGrabEnd).
+				interacted = true;
+				cancelFit();
 			}
 		}
 		canvas.classList.toggle('cg-grab-ready', Boolean(grabbedId));
@@ -736,8 +743,17 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 		}
 		if (controls) controls.enabled = true;
 		canvas.classList.remove('cg-grab-active');
-		// A press that never moved is a click: it lets the ball go again.
-		if (!finished.moved && event.type === 'pointerup') setGrabbed(null);
+		if (finished.moved) {
+			// Dropped at a new spot: turn the view to it, so the ball's new position
+			// is the new focal point the orbit and zoom pivot on. The camera itself
+			// stays put — only the orbit target moves — so the drop does not zoom.
+			const node = finished.node;
+			aimAt(node.x, node.y, node.z, animate ? FOCAL_ANIMATION_MS : 0);
+			options.onZoom?.(zoomRatio());
+		} else if (event.type === 'pointerup') {
+			// A press that never moved is a click: it lets the ball go again.
+			setGrabbed(null);
+		}
 		scheduleLabelPass();
 	}
 
@@ -1064,9 +1080,24 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 		scheduleLabelPass();
 	}
 
+	/**
+	 * Recentre the orbit on a point: the camera keeps its position and turns to
+	 * face the point, making it the pivot for orbiting and zooming. A zero
+	 * duration applies the change at once (reduced motion).
+	 */
+	function aimAt(x: number, y: number, z: number, duration: number): void {
+		const camera = graph.camera() as THREE.PerspectiveCamera;
+		graph.cameraPosition(
+			{ x: camera.position.x, y: camera.position.y, z: camera.position.z },
+			{ x, y, z },
+			duration
+		);
+	}
+
 	/** Drop the orbit target back to the scene centre and frame the whole cloud. */
 	function recenter(animateRecenter = true): void {
 		interacted = false;
+		setGrabbed(null);
 		measureScene();
 		if (controls?.target instanceof THREE.Vector3) controls.target.copy(sceneCentre);
 		scheduleFit(animateRecenter);
@@ -1287,6 +1318,7 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 
 	function fit(animateFit = true): void {
 		interacted = false;
+		setGrabbed(null);
 		// A force layout that is still running will frame itself from onEngineStop.
 		if (currentLayout === 'force' && !engineSettled) return;
 		scheduleFit(animateFit);
