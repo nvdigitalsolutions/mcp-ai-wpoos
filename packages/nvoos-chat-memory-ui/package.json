@@ -11,6 +11,11 @@
   },
   "author": "NV Digital Solutions <hello@nvdigitalsolutions.com>",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nvdigitalsolutions/mcp-ai-wpoos.git",
+    "directory": "packages/nvoos-chat-memory-ui"
+  },
   "peerDependencies": {
     "@nvdigitalsolutions/nvoos-chat-memory": ">=0.1.0-alpha.1"
   },
