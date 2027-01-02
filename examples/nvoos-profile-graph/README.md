@@ -148,8 +148,9 @@ soft to `null` rather than inventing 0.
 - **README is static on purpose.** GitHub strips `<script>`/`<style>`/`<iframe>`
   and disables Mermaid click handlers, so the README gets a CSS-animated
   `<img src="assets/graph/<date>/ecosystem.svg">` (pulse halos on recently
-  touched nodes, quiet under `prefers-reduced-motion`) and the link to the
-  explorer. The date in the path is what beats Camo's stale-image cache.
+  touched nodes, quiet under `prefers-reduced-motion`), wrapped in the link to
+  the explorer so clicking the constellation also opens the live graph, plus
+  the text link. The date in the path is what beats Camo's stale-image cache.
 - **The README link opens in the same tab — GitHub strips `target`.** GitHub's
   README sanitizer removes `target` from raw-HTML anchors (and `<base>`), so
   the generated `**[Explore the live graph →](…)**` link cannot force a new
