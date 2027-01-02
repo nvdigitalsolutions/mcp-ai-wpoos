@@ -27,6 +27,7 @@ configure({ icons: { catalog: ICON_CATALOG as unknown as Record<string, string> 
 
 export const BASIS_OPTIONS: { id: Basis; label: string }[] = [
 	{ id: 'type', label: 'Type' },
+	{ id: 'wing', label: 'Wing' },
 	{ id: 'community', label: 'Community' },
 	{ id: 'degree', label: 'Degree' },
 	{ id: 'recency', label: 'Recency' },
@@ -78,6 +79,8 @@ export function colorForBasis(
 ): string {
 	const t = themeTokens(visual);
 	switch (basis) {
+		case 'wing':
+			return communityColor(node.wing || 'studio', visual) as string;
 		case 'community':
 			return communityColor(node.community || 'c1', visual) as string;
 		case 'degree':

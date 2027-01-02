@@ -23,7 +23,7 @@ export type NodeType =
 	| 'listing'
 	| 'tool';
 
-export type Basis = 'type' | 'community' | 'degree' | 'recency' | 'status';
+export type Basis = 'type' | 'wing' | 'community' | 'degree' | 'recency' | 'status';
 
 export interface GraphNode {
 	id: string;
@@ -38,6 +38,8 @@ export interface GraphNode {
 	heat?: number;
 	degree: number;
 	community?: string;
+	wing?: string;
+	room?: string;
 	metrics?: Record<string, unknown>;
 	x: number;
 	y: number;

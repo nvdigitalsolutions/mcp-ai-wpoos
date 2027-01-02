@@ -86,7 +86,7 @@ later source changes with `--no-readme`; `--readme-only` rewrites just the block
 
 | File | Schema | What it is |
 |---|---|---|
-| `graph.json` | `nvoos-profile-graph/v1` | `{ nodes, edges }` — every node has `id` (`type:slug`), `type`, `label`, optional `summary/path/url/status/created_at/updated_at/heat`, computed `degree`, `community`, `x`, `y` |
+| `graph.json` | `nvoos-profile-graph/v1` | `{ nodes, edges }` — every node has `id` (`type:slug`), `type`, `label`, optional `summary/path/url/status/created_at/updated_at/heat`, computed `degree`, `community`, `wing`, `room`, `x`, `y` |
 | `meta.json` | `nvoos-profile-graph-meta/v1` | counts, source sha/ref, history window, live block (stars, releases, contributors, commit activity, npm weekly, WP.org installs, recent activity) |
 | `history.json` | `nvoos-profile-graph-history/v1` | one row per UTC day — the explorer's sparklines and time series |
 | `tools.json` | `nvoos-profile-graph-tools/v1` | lazy tool catalogue per toolkit (~1,630 parsed tool slugs) |
@@ -100,7 +100,10 @@ Node types: `studio`, `product`, `repo`, `toolkit`, `addon`, `example`,
 `uses`, `implements`, `documents`. Proposals are `contains`ed by
 `doc-area:project` (they live in `docs/project/proposals/`); addons and
 examples `belongs_to` the monorepo and, where the mapping is certain, are
-`contains`ed by their product.
+`contains`ed by their product. Every node also carries a MemPalace-style
+`wing` (owning scope: a product slug, or `studio` for the studio, its products
+and repos no product claims) and `room` (kind inside the wing — `proposals`,
+`skills`, `docs`, …).
 
 **Providers** mirror `WP_MCP_AI_Model_Config::get_all_provider_slugs()`: every
 provider-client class under `includes/infrastructure/providers/` plus every
@@ -168,9 +171,11 @@ soft to `null` rather than inventing 0.
   **Spread** pushes community clusters apart in Map (rigid per-cluster shift)
   or scales edge length/repulsion/min-spacing in the computed layouts; **Node
   size** rescales every node against its base radius; **Labels** switches
-  between Auto (zoom-aware thinning), All, Key and Off. Every control is
-  deep-linked in the hash (`rel=…`, `lay=clusters|rings|grid`, `sp=…`, `ns=…`,
-  `lbl=all|key|off`) and layout animations honour `prefers-reduced-motion`.
+  between Auto (zoom-aware thinning), All, Key and Off. The **Wing & room**
+  selects scope the graph by MemPalace-style wing, then by room inside it
+  (colour-by Wing shows the same scopes). Every control is deep-linked in the
+  hash (`rel=…`, `lay=clusters|rings|grid`, `sp=…`, `ns=…`, `lbl=all|key|off`,
+  `by=wing`, `w=…`, `r=…`) and layout animations honour `prefers-reduced-motion`.
 - **Toolkits are wired to their container and their origin.** Every Pro
   toolkit under `addons/pro/includes/tools/<slug>` `belongs_to addon:pro` (the
   base `includes/tools` toolkit belongs to the monorepo), and a toolkit
@@ -178,6 +183,21 @@ soft to `null` rather than inventing 0.
   that names the toolkit folder, or a file inside the toolkit folder that
   cites `Proposal NNN`. No fuzzy name matching — a toolkit with neither
   stays unlinked rather than get an invented edge.
+- **Proposals and skills link to what they name.** Evidence-only cross-links
+  (`tool/lib/cross-links.mjs`): a proposal naming another node's repo path
+  (bounded match, never a substring) makes that example/addon/package/listing/
+  agent `implements` it and that skill `documents` it; a skill's `SKILL.md`
+  naming another path or a Pro toolkit folder gives `skill documents <node>`
+  (or `related_to` for another skill); any skill, agent, example, addon or
+  package whose own top-level files cite `Proposal NNN` gets the same
+  `documents` / `implements` edge. The Pro add-on container (`addons/pro`) and
+  listings that share their addon's folder path are never path-mention targets.
+- **Wing and room (MemPalace naming).** Every node gets a `wing` (owning scope)
+  and a `room` (kind inside the scope) from the curated containment edges
+  (`tool/lib/wings.mjs`) — the same vocabulary as the NV oOS agent-memory
+  `wing`/`room` scope and Graphify's `wing:*`/`room:*` nodes. The explorer
+  colours by Wing, filters with the **Wing & room** selects (room list scoped to
+  the chosen wing) and shows both in the detail drawer.
 - **Time machine dates for hubs.** A product takes the earliest `created_at`
   among the nodes it contains, and a repo without a GitHub API date (offline
   builds) takes its root-commit date from the full-history birth pass, so
@@ -262,7 +282,7 @@ step is a no-op notice and the daily rebuild still picks the release up.
 
 ## Tests
 
-`npm test` runs `node --test "tool/tests/*.test.mjs"` — 64 cases, no network:
+`npm test` runs `node --test "tool/tests/*.test.mjs"` — 78 cases, no network:
 
 | Suite | Covers |
 |---|---|
@@ -275,6 +295,9 @@ step is a no-op notice and the daily rebuild still picks the release up.
 | `sync-profile.test.mjs` | both README blocks fenced/idempotent, insert before the heading/stack line, Mermaid fence replaced in place |
 | `layout.test.mjs` | finite, deterministic, spread-out positions, similarity links stay long |
 | `products.test.mjs` | curated edges only join existing nodes (products → repos/addons/examples, proposals → docs area) |
+| `toolkit-links.test.mjs` | toolkit folder path + `Proposal NNN` citations, container edges, evidence-only |
+| `cross-links.test.mjs` | bounded path matcher, path variants, proposal ↔ artifact direction and edge types, shared/container paths skipped |
+| `wings.test.mjs` | wing (scope) + room (kind) resolution from curated containment, cycles, dangling edges, determinism |
 
 Fixtures live in `tool/tests/fixtures/mini-repo/` — a miniature NV oOS tree
 (skill, agent, two packages with a dependency, three tools across two
