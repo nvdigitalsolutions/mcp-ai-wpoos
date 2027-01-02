@@ -128,14 +128,19 @@ the link is simply `https://nvdigitalsolutions.github.io/nvdigitalsolutions/` (c
 optional). It reads `data/graph.json`, `data/meta.json`, `data/history.json` from the same
 origin — no tokens, no CORS, no runtime API calls.
 
-**Views:** `Overview` (default, curated) · `Toolkits` · `Proposals` · `Packages` · `People &
-agents` · **`All tools`** (lazy, expand-by-toolkit).
+**Views:** `Overview` (curated) · `Roadmap` · `Skills & agents` · `Repos` · `Packages` ·
+`Docs` · `Addons & examples` · **`Everything`** (default — all types, Similarity and
+Reference relationships hidden, `Clusters` force layout).
 **Controls:** search (`/`), type chips, "colour by" basis chips (type · wing · community ·
 degree · recency · **status**), **Wing & room** selects (MemPalace-style scope filters — the
 room list is scoped to the chosen wing), relationship chips (edge families + per-relation
 toggle — hidden edges are excluded from the path finder), layout chips (Map · Clusters ·
 Rings · Grid), spread and node-size sliders, label density (Auto · All · Key · Off), legend,
-minimap, zoom/pan.
+minimap, zoom/pan. **Default state:** `Everything` view, the Similarity (`related_to`) and
+Reference (`documents`, `published_as`, `uses`, `implements`) families hidden and the
+`Clusters` force layout — a structural backbone on first paint; the curated `Overview`,
+`Map` positions and reference links are one click away. Defaults are omitted from the hash
+(`rel=` empty means nothing hidden).
 **Interactions:** hover = ego highlight; click = detail drawer (label, type badge, summary,
 "open in repo" at the exact `sha`, related nodes as jump links, "focus neighbourhood");
 drag = move (keyboard equivalent: focus a node, move with arrows — WCAG 2.2 SC 2.5.7);

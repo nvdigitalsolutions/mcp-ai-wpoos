@@ -68,6 +68,15 @@ const LAYOUT_OPTIONS: { id: LayoutMode; label: string; hint: string }[] = [
 	{ id: 'grid', label: 'Grid', hint: 'Sorted grid — rows by node type, biggest nodes first.' },
 ];
 
+const DEFAULT_VIEW = 'everything';
+const DEFAULT_LAYOUT: LayoutMode = 'clusters';
+const DEFAULT_BASIS: Basis = (VIEWS.find((view) => view.id === DEFAULT_VIEW) || VIEWS[0]).basis;
+// The default canvas shows the structural backbone (contains / owns /
+// belongs_to / depends_on). The Similarity (`related_to`) and Reference
+// (`documents`, `published_as`, `uses`, `implements`) families are one click
+// away in the Relationships rail and stay out of the default picture.
+const DEFAULT_HIDDEN_FAMILIES = ['similarity', 'reference'];
+
 const FAMILY_LABELS: Record<string, string> = {
 	hierarchical: 'Structure',
 	similarity: 'Similarity',
@@ -133,6 +142,9 @@ async function boot(): Promise<void> {
 	}
 	const relationCounts = new Map<string, number>();
 	for (const edge of graph.edges) relationCounts.set(edge.type, (relationCounts.get(edge.type) || 0) + 1);
+	const defaultHidden = new Set(
+		DEFAULT_HIDDEN_FAMILIES.flatMap((family) => families[family] || []).filter((relation) => relationCounts.has(relation))
+	);
 	const orderedRelations: string[] = [];
 	for (const members of Object.values(families)) {
 		for (const relation of members) {
@@ -154,20 +166,23 @@ async function boot(): Promise<void> {
 
 	// ── State (from the URL hash) ────────────────────────────────────────
 	const params = new URLSearchParams(location.hash.replace(/^#/, ''));
-	const requestedView = VIEWS.find((view) => view.id === params.get('view')) || VIEWS[0];
+	const requestedView =
+		VIEWS.find((view) => view.id === params.get('view')) || VIEWS.find((view) => view.id === DEFAULT_VIEW) || VIEWS[0];
 	const requestedBasis = BASIS_OPTIONS.find((option) => option.id === params.get('by'))?.id;
 	const requestedTypes = (params.get('types') || '')
 		.split(',')
 		.map((value) => value.trim())
 		.filter((value): value is NodeTypeLike => (ALL_TYPES as string[]).includes(value));
 	const requestedTime = params.has('t') ? Number(params.get('t')) : NaN;
-	const requestedHidden = (params.get('rel') || '')
-		.split(',')
-		.map((value) => value.trim())
-		.filter((value) => relationCounts.has(value));
+	const requestedHidden = params.has('rel')
+		? (params.get('rel') || '')
+				.split(',')
+				.map((value) => value.trim())
+				.filter((value) => relationCounts.has(value))
+		: [...defaultHidden];
 	const requestedSpread = Number(params.get('sp'));
 	const requestedScale = Number(params.get('ns'));
-	const requestedLayout = LAYOUT_OPTIONS.find((option) => option.id === params.get('lay'))?.id || 'map';
+	const requestedLayout = LAYOUT_OPTIONS.find((option) => option.id === params.get('lay'))?.id || DEFAULT_LAYOUT;
 	const requestedLabels = LABEL_MODES.find((option) => option.id === params.get('lbl'))?.id || 'auto';
 	const wingSlugs = new Set(graph.nodes.map((node) => node.wing || 'studio'));
 	const roomSlugs = new Set(graph.nodes.map((node) => node.room || 'other'));
@@ -442,14 +457,18 @@ async function boot(): Promise<void> {
 		writeHash();
 	});
 	must('layout-reset').addEventListener('click', () => {
-		state.layout = 'map';
+		state.layout = DEFAULT_LAYOUT;
 		state.spread = 1;
 		state.nodeScale = 1;
 		spreadSlider.value = '100';
 		scaleSlider.value = '100';
 		explorer.applySizeScale(1);
-		explorer.runLayout({ mode: 'map', spread: 1 });
-		fitVisible();
+		if (DEFAULT_LAYOUT === 'map') {
+			explorer.runLayout({ mode: 'map', spread: 1 });
+			fitVisible();
+		} else {
+			applyLayout();
+		}
 		syncLayoutReadout();
 		syncChips();
 		writeHash();
@@ -797,18 +816,26 @@ async function boot(): Promise<void> {
 		writeHash();
 	}
 
+	function sameHiddenAsDefault(): boolean {
+		if (state.hiddenRelations.size !== defaultHidden.size) return false;
+		for (const relation of defaultHidden) {
+			if (!state.hiddenRelations.has(relation)) return false;
+		}
+		return true;
+	}
+
 	function writeHash(): void {
 		const next = new URLSearchParams();
-		if (state.view !== 'overview') next.set('view', state.view);
+		if (state.view !== DEFAULT_VIEW) next.set('view', state.view);
 		if (state.view === 'custom') next.set('types', [...state.types].join(','));
-		if (state.basis !== 'type') next.set('by', state.basis);
+		if (state.basis !== DEFAULT_BASIS) next.set('by', state.basis);
 		if (state.wing !== 'all') next.set('w', state.wing);
 		if (state.room !== 'all') next.set('r', state.room);
 		if (state.query) next.set('q', state.query);
 		if (state.selected) next.set('n', state.selected);
 		if (state.time < 0.999) next.set('t', state.time.toFixed(3));
-		if (state.hiddenRelations.size) next.set('rel', [...state.hiddenRelations].join(','));
-		if (state.layout !== 'map') next.set('lay', state.layout);
+		if (!sameHiddenAsDefault()) next.set('rel', [...state.hiddenRelations].sort().join(','));
+		if (state.layout !== DEFAULT_LAYOUT) next.set('lay', state.layout);
 		if (Math.abs(state.spread - 1) > 0.0001) next.set('sp', state.spread.toFixed(2));
 		if (Math.abs(state.nodeScale - 1) > 0.0001) next.set('ns', state.nodeScale.toFixed(2));
 		if (state.labels !== 'auto') next.set('lbl', state.labels);
