@@ -82,10 +82,10 @@ class Analyzer {
 		$edges_table = Db::edgesTable();
 
 		// Load all nodes.
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$nodes = $wpdb->get_results( "SELECT node_id, degree FROM {$nodes_table}", ARRAY_A );
-		$edges = $wpdb->get_results( "SELECT source_node_id, target_node_id, confidence FROM {$edges_table}", ARRAY_A );
-        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Dedicated data-access layer for the plugin's custom graph tables.
+		$nodes = $wpdb->get_results( $wpdb->prepare( 'SELECT node_id, degree FROM %i', $nodes_table ), ARRAY_A );
+		$edges = $wpdb->get_results( $wpdb->prepare( 'SELECT source_node_id, target_node_id, confidence FROM %i', $edges_table ), ARRAY_A );
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		if ( empty( $nodes ) ) {
 			return 0;
@@ -341,19 +341,24 @@ class Analyzer {
 		$edges_table = Db::edgesTable();
 		$nodes_table = Db::nodesTable();
 
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Dedicated data-access layer for the plugin's custom graph tables.
 		$edges = $wpdb->get_results(
-			"SELECT e.*,
+			$wpdb->prepare(
+				"SELECT e.*,
                     sn.type AS source_type, sn.community_id AS source_comm, sn.degree AS source_degree,
                     tn.type AS target_type, tn.community_id AS target_comm, tn.degree AS target_degree
-             FROM {$edges_table} e
-             JOIN {$nodes_table} sn ON sn.node_id = e.source_node_id
-             JOIN {$nodes_table} tn ON tn.node_id = e.target_node_id
+             FROM %i e
+             JOIN %i sn ON sn.node_id = e.source_node_id
+             JOIN %i tn ON tn.node_id = e.target_node_id
              WHERE e.provenance = 'INFERRED'
              LIMIT 500",
+				$edges_table,
+				$nodes_table,
+				$nodes_table
+			),
 			ARRAY_A
 		);
-        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		if ( empty( $edges ) ) {
 			return array();
@@ -423,24 +428,27 @@ class Analyzer {
 		$edges_table = Db::edgesTable();
 
 		// Orphan nodes.
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Dedicated data-access layer for the plugin's custom graph tables.
 		$orphans = $wpdb->get_results(
-			"SELECT node_id, label, type FROM {$nodes_table} WHERE degree = 0 LIMIT 50",
+			$wpdb->prepare( 'SELECT node_id, label, type FROM %i WHERE degree = 0 LIMIT 50', $nodes_table ),
 			ARRAY_A
 		);
 
 		// Thin communities.
 		$thin = $wpdb->get_results(
-			"SELECT community_id, COUNT(*) AS cnt FROM {$nodes_table}
+			$wpdb->prepare(
+				"SELECT community_id, COUNT(*) AS cnt FROM %i
              WHERE community_id != ''
              GROUP BY community_id HAVING cnt <= 2",
+				$nodes_table
+			),
 			ARRAY_A
 		);
 
 		// Ambiguity rate.
-		$total     = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$edges_table}" );
-		$ambiguous = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$edges_table} WHERE provenance = 'AMBIGUOUS'" );
-        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$total     = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $edges_table ) );
+		$ambiguous = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE provenance = 'AMBIGUOUS'", $edges_table ) );
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		$ambiguity_rate = $total > 0 ? round( $ambiguous / $total, 4 ) : 0.0;
 
@@ -469,7 +477,7 @@ class Analyzer {
 		$nodes_table = Db::nodesTable();
 		$edges_table = Db::edgesTable();
 
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Dedicated data-access layer for the plugin's custom graph tables.
 		// Find pairs of nodes in the same community that aren't directly linked.
 		// Restricting to `post_id > 0` covers every real WordPress post (post,
 		// page, and any public/REST-visible CPT, including JetEngine CPTs)
@@ -478,22 +486,27 @@ class Analyzer {
 		// kind of "link target" a "missing internal link" recommendation
 		// would apply to.
 		$candidates = $wpdb->get_results(
-			"SELECT a.node_id AS a_id, a.label AS a_label, b.node_id AS b_id, b.label AS b_label,
+			$wpdb->prepare(
+				"SELECT a.node_id AS a_id, a.label AS a_label, b.node_id AS b_id, b.label AS b_label,
                     a.community_id AS community_id
-             FROM {$nodes_table} a
-             JOIN {$nodes_table} b ON b.community_id = a.community_id AND b.node_id > a.node_id
+             FROM %i a
+             JOIN %i b ON b.community_id = a.community_id AND b.node_id > a.node_id
              WHERE a.community_id != ''
                AND a.post_id > 0
                AND b.post_id > 0
                AND NOT EXISTS (
-                   SELECT 1 FROM {$edges_table} e
+                   SELECT 1 FROM %i e
                    WHERE (e.source_node_id = a.node_id AND e.target_node_id = b.node_id)
                       OR (e.source_node_id = b.node_id AND e.target_node_id = a.node_id)
                )
              LIMIT 200",
+				$nodes_table,
+				$nodes_table,
+				$edges_table
+			),
 			ARRAY_A
 		);
-        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		$recommendations = array();
 		foreach ( $candidates as $pair ) {

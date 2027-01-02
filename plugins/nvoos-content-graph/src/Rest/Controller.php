@@ -1074,6 +1074,7 @@ class Controller {
 		} elseif ( ! empty( $header ) ) {
 			// Raw credential header (no "Bearer" scheme), mirroring the base
 			// plugin's compatibility handling.
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Filter owned by the NV oOS base plugin (wp_mcp_ai_*); the name is a fixed interop contract, not this plugin's own hook.
 			$accept_raw_credential = apply_filters( 'wp_mcp_ai_accept_raw_credential_header', true );
 			if ( $accept_raw_credential ) {
 				$token = trim( (string) $header );

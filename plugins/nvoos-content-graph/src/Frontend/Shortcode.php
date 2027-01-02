@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace NvoosContentGraph\Frontend;
 
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- Hook names are read from the prefixed Schema constants (nvoos_content_graph/*); WPCS cannot resolve class constants to their string values.
+
 use NvoosContentGraph\Settings;
 use NvoosContentGraph\Schema;
 use function __;

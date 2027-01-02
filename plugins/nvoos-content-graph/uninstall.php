@@ -18,7 +18,7 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 global $wpdb;
 
 // Drop custom tables.
-$tables = array(
+$nvoos_content_graph_tables = array(
 	'nvoos_content_graph_nodes',
 	'nvoos_content_graph_edges',
 	'nvoos_content_graph_meta',
@@ -26,8 +26,8 @@ $tables = array(
 	'nvoos_content_graph_embeddings',
 );
 
-foreach ( $tables as $table ) {
-	$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . $table ) );
+foreach ( $nvoos_content_graph_tables as $nvoos_content_graph_table ) {
+	$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . $nvoos_content_graph_table ) );
 }
 
 // Delete options.

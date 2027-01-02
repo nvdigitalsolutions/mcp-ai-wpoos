@@ -458,11 +458,11 @@ class Exporter {
 		$edges_table  = Db::edgesTable();
 		$placeholders = implode( ',', array_fill( 0, count( $node_ids ), '%s' ) );
 
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Table name is escaped via %i and $placeholders is a generated %s placeholder list; the placeholder sniff cannot count array arguments.
 		return $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT * FROM {$edges_table} WHERE source_node_id IN ({$placeholders}) AND target_node_id IN ({$placeholders})",
-				array_merge( $node_ids, $node_ids )
+				"SELECT * FROM %i WHERE source_node_id IN ({$placeholders}) AND target_node_id IN ({$placeholders})",
+				array_merge( array( $edges_table ), $node_ids, $node_ids )
 			)
 		);
         // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching

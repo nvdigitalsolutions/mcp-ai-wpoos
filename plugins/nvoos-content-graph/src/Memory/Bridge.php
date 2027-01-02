@@ -410,7 +410,7 @@ class Bridge {
 		 * @param array<string,mixed> $args Original retrieveGraph arguments.
 		 */
 		$weights        = apply_filters(
-			'wp_mcp_ai_graph_score_weights',
+			'wp_mcp_ai_graph_score_weights', // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Filter owned by the NV oOS base plugin (wp_mcp_ai_*); the name is a fixed interop contract, not this plugin's own hook.
 			array(
 				'agent'   => 0.1,
 				'wing'    => 0.4,
