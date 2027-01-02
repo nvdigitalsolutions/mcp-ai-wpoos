@@ -229,6 +229,7 @@ const snapshotEnd = adminJs.indexOf( 'function sync3D(', snapshotStart );
 const snapshotSrc = snapshotStart !== -1 && snapshotEnd !== -1 ? adminJs.slice( snapshotStart, snapshotEnd ) : '';
 
 check( 'admin exposes build3DSnapshot() + sync3D()', snapshotSrc.length > 0 );
+check( 'sync3D() is a leading + trailing throttle (matches the profile explorer)', adminJs.includes( 'var sync3DLast = 0;' ) && adminJs.includes( 'since >= 120' ) );
 check( 'snapshot enforces the 3D node cap min(max_nodes, 800)', snapshotSrc.includes( 'Math.min( config.max_nodes || 300, 800 )' ) );
 check( 'snapshot skips cg-hidden elements', snapshotSrc.includes( "'cg-hidden'" ) );
 check( 'snapshot carries colour-by basis, node colour, size and selection state', [ 'd.color', 'd.size', 'selected:', 'highlight:', 'dim:', 'label3d:', 'layout:', 'zBasis:' ].every( ( s ) => snapshotSrc.includes( s ) ) );
@@ -278,19 +279,19 @@ const missingLicences = expectedLicences.filter( ( pkg ) => ! fs.existsSync( pat
 check( 'licence files exist for every bundled package', missingLicences.length === 0 );
 
 const readme = fs.readFileSync( path.join( ROOT, 'readme.txt' ), 'utf8' );
-check( 'readme Stable tag is 1.3.0', /Stable tag: 1\.3\.0/.test( readme ) );
+check( 'readme Stable tag is 1.3.1', /Stable tag: 1\.3\.1/.test( readme ) );
 check( 'readme lists 3d-force-graph + three with licences', readme.includes( '**3d-force-graph**' ) && readme.includes( '**three.js**' ) && readme.includes( 'MIT License' ) );
 check( 'readme Description stays within 2,500 chars', ( () => {
 	const m = readme.match( /== Description ==\n\n([\s\S]*?)\n== Installation ==/ );
 	return !! m && m[ 1 ].trim().length <= 2500;
 } )() );
 check( 'readme Upgrade Notice is <= 300 chars', ( () => {
-	const m = readme.match( /== Upgrade Notice ==\n\n= 1\.3\.0 =\n([\s\S]*?)\n\n== Changelog ==/ );
+	const m = readme.match( /== Upgrade Notice ==\n\n= 1\.3\.1 =\n([\s\S]*?)\n\n== Changelog ==/ );
 	return !! m && m[ 1 ].trim().length <= 300;
 } )() );
 
 const mainPhp = fs.readFileSync( path.join( ROOT, 'nvoos-content-graph.php' ), 'utf8' );
-check( 'plugin header + constant are version 1.3.0', /Version:\s+1\.3\.0/.test( mainPhp ) && mainPhp.includes( "NVOOS_CONTENT_GRAPH_VERSION', '1.3.0'" ) );
+check( 'plugin header + constant are version 1.3.1', /Version:\s+1\.3\.1/.test( mainPhp ) && mainPhp.includes( "NVOOS_CONTENT_GRAPH_VERSION', '1.3.1'" ) );
 
 console.log( `\n${ pass } passed, ${ fail } failed` );
 process.exit( fail ? 1 : 0 );

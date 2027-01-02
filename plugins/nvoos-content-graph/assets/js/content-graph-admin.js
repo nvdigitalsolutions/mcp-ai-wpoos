@@ -60,6 +60,7 @@
 	var layout3d = '3d-force';
 	var cy2dLayout = 'fcose-balanced';
 	var sync3DTimer = null;
+	var sync3DLast = 0;
 	var restore3DOnContext = false;
 	var explorerObserver = null;
 
@@ -2346,13 +2347,18 @@
 	}
 
 	/**
-	 * Push the current 2D state into the 3D scene (debounced; immediate on demand).
+	 * Push the current 2D state into the 3D scene (leading + trailing throttle,
+	 * 120 ms; immediate on demand). The profile explorer's scheduleScene3D uses
+	 * the same contract: a trailing-only debounce would be reset forever by a
+	 * per-frame caller and the 3D scene would stay frozen until it stopped.
 	 */
 	function sync3D( immediate ) {
 		if ( ! is3DActive() ) {
 			return;
 		}
 		var run = function () {
+			sync3DLast = Date.now();
+			sync3DTimer = null;
 			if ( ! is3DActive() ) {
 				return;
 			}
@@ -2362,6 +2368,7 @@
 				updateCapNotice( snap );
 			}
 		};
+		var since = Date.now() - sync3DLast;
 		if ( immediate ) {
 			if ( sync3DTimer ) {
 				clearTimeout( sync3DTimer );
@@ -2370,13 +2377,19 @@
 			run();
 			return;
 		}
-		if ( sync3DTimer ) {
-			clearTimeout( sync3DTimer );
-		}
-		sync3DTimer = setTimeout( function () {
-			sync3DTimer = null;
+		if ( since >= 120 ) {
+			// Leading edge: the first change responds at once.
+			if ( sync3DTimer ) {
+				clearTimeout( sync3DTimer );
+				sync3DTimer = null;
+			}
 			run();
-		}, 120 );
+			return;
+		}
+		if ( sync3DTimer ) {
+			return; // A trailing call is already scheduled inside this window.
+		}
+		sync3DTimer = setTimeout( run, 120 - since );
 	}
 
 	function selectedNodeId() {

@@ -5,7 +5,7 @@ Tags: knowledge graph, content visualization, cytoscape, content strategy, seman
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.3.0
+Stable tag: 1.3.1
 License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -218,10 +218,13 @@ All libraries are served locally from `assets/vendor/` and never loaded from thi
 
 == Upgrade Notice ==
 
-= 1.3.0 =
-Adds an opt-in 3D lens (loads only when pressed; needs WebGL 2) and an accessible Node list view. Existing 2D behaviour is unchanged. New setting: Appearance → 3D lens.
+= 1.3.1 =
+Faster 3D sync: the 2D→3D snapshot is throttled (leading + trailing) like the profile explorer, so the first change updates at once. No new settings; existing behaviour is unchanged.
 
 == Changelog ==
+
+= 1.3.1 — 2027-01-02 =
+* Changed: the 3D lens snapshot sync (sync3D) is a leading + trailing throttle (120 ms) instead of a trailing debounce — the same contract as the profile explorer's scheduleScene3D, so the first change updates the 3D scene at once and bursts coalesce into one trailing update
 
 = 1.3.0 — 2027-01-02 =
 * Added: opt-in 3D lens in the admin explorer — a WebGL 2 view of the same graph (3D Force seeded from the 2D layout; deterministic Depth layers with z bands by community or type), lazy-loaded from a local 3d-force-graph + three.js bundle only when the 3D button (or D) is pressed, with Iso / Top / Side camera presets, shaded spheres and fog, zoom-adaptive node sizes, collision-free sprite labels with zoom-depth bands and a per-viewport budget, hover tooltip + ego highlight, a selection ring and a webglcontextlost fallback

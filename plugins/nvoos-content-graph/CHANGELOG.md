@@ -1,5 +1,11 @@
 # NV oOS Content Graph — Changelog
 
+## 1.3.1 — 2027-01-02
+
+### Changed — 3D sync parity with the profile explorer
+
+- **`sync3D()` is a leading + trailing throttle** (`assets/js/content-graph-admin.js`) — the same contract as the profile living graph's `scheduleScene3D`: the first change updates the 3D scene at once, further changes inside the 120 ms window coalesce into one trailing update, and `sync3D(true)` still flushes immediately. A trailing-only debounce would be reset forever by a per-frame caller (the profile explorer's time-machine Play loop hit exactly that); no current content-graph control drives `sync3D()` per frame, so this is parity + responsiveness rather than a bug fix.
+
 ## 1.3.0 — 2027-01-02
 
 ### Added — opt-in 3D lens + accessible node list (Proposal 238, Phases 1–3)
