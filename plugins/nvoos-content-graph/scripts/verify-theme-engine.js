@@ -109,6 +109,16 @@ check( 'stylesheet has node/edge/selected rules', sheet.length >= 4 && sheet[ 0 
 var presets = theme.layoutPresets( visual );
 check( 'layout presets include fcose-balanced', !! presets[ 'fcose-balanced' ] );
 
+// 5b. Label LOD: the node label function reads the cg-label-hidden class the
+// screen-space pass toggles, and keeps the zoom threshold as a fallback.
+check( 'label LOD helper exposed', typeof theme.applyLabelLod === 'function' && typeof theme.bindLabelLod === 'function' );
+var plainNode = { hasClass: function () { return false; }, data: function () { return 'Hello'; } };
+var hiddenNode = { hasClass: function ( c ) { return c === 'cg-label-hidden'; }, data: function () { return 'Hello'; } };
+check( 'label shown without cg-label-hidden', sheet[ 0 ].style.label( plainNode ) === 'Hello' );
+check( 'label hidden with cg-label-hidden', sheet[ 0 ].style.label( hiddenNode ) === '' );
+var lowSheet = theme.buildStylesheet( visual, { cy: { zoom: function () { return 0.1; } } } );
+check( 'label hidden below min_label_zoom fallback', lowSheet[ 0 ].style.label( plainNode ) === '' );
+
 // 6. Edge family coloring.
 check( 'edge family hierarchical', theme.edgeFamilyColor( 'in_category', visual.themes.dark, visual ) === '#7c9ff2' );
 check( 'edge family fallback', theme.edgeFamilyColor( 'mystery', visual.themes.dark, visual ) === '#5b6478' );

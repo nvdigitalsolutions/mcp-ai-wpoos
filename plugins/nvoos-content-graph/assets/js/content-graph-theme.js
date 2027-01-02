@@ -412,7 +412,13 @@
 		var minZoom = ( visual && typeof visual.min_label_zoom === 'number' ) ? visual.min_label_zoom : 0.35;
 		var fontSize = ( visual && visual.label_font_size ) || 10;
 
+		// Labels are toggled by the explorer's screen-space LOD pass through the
+		// cg-label-hidden class; the zoom threshold below stays as the fallback for
+		// embeds without a pass (it is re-read whenever the style re-evaluates).
 		var labelFn = function ( el ) {
+			if ( el.hasClass && el.hasClass( 'cg-label-hidden' ) ) {
+				return '';
+			}
 			var cy = ctx && ctx.cy;
 			if ( cy && minZoom > 0 && cy.zoom() < minZoom ) {
 				return '';
@@ -645,6 +651,166 @@
 		return Math.round( min + ( max - min ) * frac );
 	}
 
+	var LABEL_LOD_BUDGET_MIN = 16;
+	var LABEL_LOD_BUDGET_PER_MP = 36;
+	var LABEL_LOD_THROTTLE_MS = 90;
+	var labelLodCanvas = null;
+
+	/**
+	 * Width of a label in rendered pixels (canvas metrics, or an estimate when
+	 * no 2D context exists).
+	 */
+	function measureLabelWidth( text, fontPx ) {
+		if ( ! labelLodCanvas && typeof document !== 'undefined' && document.createElement ) {
+			labelLodCanvas = document.createElement( 'canvas' );
+		}
+		var ctx2d = labelLodCanvas && labelLodCanvas.getContext ? labelLodCanvas.getContext( '2d' ) : null;
+		if ( ctx2d ) {
+			ctx2d.font = '600 ' + fontPx + 'px sans-serif';
+			return ctx2d.measureText( text ).width;
+		}
+		return text.length * fontPx * 0.6;
+	}
+
+	/**
+	 * Screen-space label level-of-detail.
+	 *
+	 * Toggles the cg-label-hidden class (read by the node label function) so a
+	 * label is drawn only while its node is inside the viewport, it does not
+	 * overlap a higher-priority label already placed, and the per-viewport
+	 * budget for ordinary labels is not exhausted. Selected, highlighted and
+	 * hovered nodes always keep their label; remaining labels win collisions by
+	 * degree. Below min_label_zoom every label is hidden.
+	 *
+	 * Callers run this on a throttled zoom/pan/layoutstop tick — Cytoscape does
+	 * not re-evaluate function style values just because the zoom changed.
+	 *
+	 * @param {Object} cy     Cytoscape instance.
+	 * @param {Object} visual Visual config.
+	 * @return {number} Count of labels left visible.
+	 */
+	function applyLabelLod( cy, visual ) {
+		if ( ! cy || ( cy.destroyed && cy.destroyed() ) ) {
+			return 0;
+		}
+		var zoom = cy.zoom();
+		var width = cy.width();
+		var height = cy.height();
+		var fontSize = ( visual && visual.label_font_size ) || 10;
+		var minZoom = ( visual && typeof visual.min_label_zoom === 'number' ) ? visual.min_label_zoom : 0.35;
+		var belowThreshold = minZoom > 0 && zoom < minZoom;
+		var shown = {};
+		var visibleCount = 0;
+
+		if ( ! belowThreshold ) {
+			var fontPx = Math.max( 1, fontSize * zoom );
+			var labelHeight = fontPx * 1.4;
+			var labelGap = 4 * zoom;
+			var budget = Math.max( LABEL_LOD_BUDGET_MIN, Math.round( ( ( width * height ) / 1000000 ) * LABEL_LOD_BUDGET_PER_MP ) );
+			var candidates = [];
+
+			cy.nodes().forEach( function ( n ) {
+				if ( n.hasClass( 'cg-hidden' ) ) {
+					return;
+				}
+				var text = String( n.data( 'label' ) || '' );
+				if ( ! text ) {
+					return;
+				}
+				var p = n.renderedPosition();
+				if ( p.x < -80 || p.x > width + 80 || p.y < -60 || p.y > height + 60 ) {
+					return; // Out of view.
+				}
+				var hw = typeof n.renderedOuterWidth === 'function' ? n.renderedOuterWidth() : 0;
+				var hh = typeof n.renderedOuterHeight === 'function' ? n.renderedOuterHeight() : 0;
+				var tw = measureLabelWidth( text, fontPx );
+				var key = !! ( n.selected() || n.hasClass( 'highlighted' ) || n.hasClass( 'hover-focus' ) || n.hasClass( 'hover-strong' ) || n.hasClass( 'cg-focus' ) || n.hasClass( 'cg-near' ) || n.hasClass( 'cg-tour' ) );
+				candidates.push( {
+					id: n.id(),
+					key: key,
+					priority: ( key ? 100000 : 0 ) + ( Number( n.data( 'degree' ) ) || 0 ),
+					x0: p.x - tw / 2,
+					x1: p.x + tw / 2,
+					y0: p.y + hh / 2 + labelGap,
+					y1: p.y + hh / 2 + labelGap + labelHeight
+				} );
+			} );
+
+			candidates.sort( function ( a, b ) {
+				return b.priority - a.priority;
+			} );
+
+			var placed = [];
+			var extra = 0;
+			for ( var i = 0; i < candidates.length; i++ ) {
+				var c = candidates[ i ];
+				if ( ! c.key && extra >= budget ) {
+					continue;
+				}
+				var clash = false;
+				for ( var j = 0; j < placed.length; j++ ) {
+					var r = placed[ j ];
+					if ( c.x0 < r.x1 && c.x1 > r.x0 && c.y0 < r.y1 && c.y1 > r.y0 ) {
+						clash = true;
+						break;
+					}
+				}
+				if ( clash ) {
+					continue;
+				}
+				placed.push( c );
+				shown[ c.id ] = true;
+				visibleCount++;
+				if ( ! c.key ) {
+					extra++;
+				}
+			}
+		}
+
+		cy.batch( function () {
+			cy.nodes().forEach( function ( n ) {
+				var hide = ! shown[ n.id() ];
+				var isHidden = n.hasClass( 'cg-label-hidden' );
+				if ( hide && ! isHidden ) {
+					n.addClass( 'cg-label-hidden' );
+				} else if ( ! hide && isHidden ) {
+					n.removeClass( 'cg-label-hidden' );
+				}
+			} );
+		} );
+
+		return visibleCount;
+	}
+
+	/**
+	 * Bind the label LOD pass to an explorer: it runs (throttled) on zoom/pan and
+	 * after each layout, plus once immediately. Returns the schedule function so
+	 * callers can re-run it after selection, search or restyle changes.
+	 *
+	 * @param {Object} cy     Cytoscape instance.
+	 * @param {Object} visual Visual config.
+	 * @return {Function} Throttled schedule function.
+	 */
+	function bindLabelLod( cy, visual ) {
+		if ( ! cy || typeof cy.on !== 'function' ) {
+			return function () {};
+		}
+		var timer = 0;
+		function schedule() {
+			if ( timer ) {
+				return;
+			}
+			timer = window.setTimeout( function () {
+				timer = 0;
+				applyLabelLod( cy, visual );
+			}, LABEL_LOD_THROTTLE_MS );
+		}
+		cy.on( 'zoom pan', schedule );
+		cy.on( 'layoutstop', schedule );
+		schedule();
+		return schedule;
+	}
+
 	window.nvoosContentGraphTheme = {
 		resolveTheme: resolveTheme,
 		tokens: tokensFor,
@@ -665,6 +831,8 @@
 		layoutPresets: layoutPresets,
 		reducedMotion: reducedMotion,
 		motionAllowed: motionAllowed,
-		nodeSize: nodeSize
+		nodeSize: nodeSize,
+		applyLabelLod: applyLabelLod,
+		bindLabelLod: bindLabelLod
 	};
 }() );

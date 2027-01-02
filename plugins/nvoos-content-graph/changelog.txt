@@ -1,6 +1,10 @@
 == Changelog ==
 
 
+= 1.2.0 — 2027-01-02 =
+* Added: zoom-aware label level-of-detail in the admin explorer and the front-end embed — a throttled screen-space pass keeps only labels that are inside the viewport and do not overlap (selected, highlighted and hovered nodes always keep theirs; hubs win collisions by degree; ordinary labels are capped per viewport area)
+* Fixed: labels now hide and return as soon as you zoom across the label-zoom threshold — the threshold is applied by the same pass instead of waiting for the next style re-evaluation
+
 = 1.1.0 — 2026-12-25 =
 * New: standalone MCP endpoint (`/mcp`) exposing the 10 read-only graph tools, plus `/.well-known/mcp` discovery documents. Toggle on the General settings tab (default on)
 

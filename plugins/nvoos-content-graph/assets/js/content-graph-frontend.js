@@ -160,6 +160,9 @@
 		} );
 
 		cy.style( theme.buildStylesheet( visual, { cy: cy } ) );
+		if ( typeof theme.bindLabelLod === 'function' ) {
+			theme.bindLabelLod( cy, visual ); // screen-space label LOD (zoom + collisions).
+		}
 		theme.applyChrome( $container[ 0 ], visual );
 
 		// Reveal after the first paint (motion-gated above).

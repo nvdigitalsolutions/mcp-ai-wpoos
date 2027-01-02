@@ -141,6 +141,7 @@
 		theme.applyChrome( document.querySelector( '#nvoos-content-graph-explorer' ), visual );
 		renderLegend();
 		markMinimapDirty();
+		scheduleLabelLod();
 	}
 
 	/**
@@ -399,6 +400,7 @@
 		} );
 
 		cy.style( theme.buildStylesheet( visual, { cy: cy } ) );
+		scheduleLabelLod = theme.bindLabelLod( cy, visual );
 
 		applyEdgeStyle();
 		applyEdgeLabels();
@@ -444,6 +446,7 @@
 				clearDepthFocus();
 				cy.edges().removeClass( 'edge-label-on' );
 				$( '#nvoos-content-graph-sidebar' ).hide();
+				scheduleLabelLod();
 			}
 		} );
 
@@ -452,6 +455,7 @@
 			hideTooltip();
 			applyDepthFocus( e.target );
 			loadNodeDetails( e.target.id() );
+			scheduleLabelLod();
 		} );
 
 		// Hover focus (Bloom-style): spotlight the node's closed
@@ -484,6 +488,7 @@
 			hideTooltip();
 			markMinimapDirty();
 			updateClusterLoD();
+			scheduleLabelLod();
 			scheduleViewSave();
 		} );
 
@@ -493,6 +498,7 @@
 			markMinimapDirty();
 			// Only restore once (first layout).
 			restorePendingView();
+			scheduleLabelLod();
 		} );
 	}
 
@@ -747,6 +753,7 @@
 			if ( $badge.length ) {
 				$badge.attr( 'hidden', true ).text( '' );
 			}
+			scheduleLabelLod();
 			return;
 		}
 
@@ -755,6 +762,7 @@
 		} );
 		cy.elements().addClass( 'faded' );
 		searchMatches.removeClass( 'faded' ).addClass( 'highlighted' );
+		scheduleLabelLod();
 
 		if ( $badge.length ) {
 			var i18n = config.i18n || {};
@@ -1321,6 +1329,17 @@
 	// and label the community so the graph reads as clusters; above the expand
 	// threshold show members again. Class toggles only (no per-node style).
 	// -------------------------------------------------------------------------
+
+	// -------------------------------------------------------------------------
+	// Label level-of-detail: a throttled screen-space pass keeps only labels
+	// that are in view and do not overlap (selected/highlighted/hubs win;
+	// ordinary labels are budgeted per viewport area). Cytoscape does not
+	// re-evaluate function label styles when the zoom changes, so the pass
+	// toggles the cg-label-hidden class the label function reads instead.
+	// initCytoscape() binds it to the instance; until then this is a no-op.
+	// -------------------------------------------------------------------------
+
+	var scheduleLabelLod = function () {};
 
 	var clusterLoDActive = false;
 
