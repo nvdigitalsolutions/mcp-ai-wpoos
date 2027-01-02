@@ -1239,9 +1239,12 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 		currentBand = band;
 		options.onZoom?.(zoomRatio());
 
+		// Spread applies to both layouts: it scales the builder clusters in Map and the
+		// link/charge forces in the force layout (applyForces below), so a spread change
+		// must re-run the structure branch — in force mode graphData() re-heats the engine.
 		const structureKey = [
 			next.layout,
-			next.layout === 'map' ? clampSpread(next.spread).toFixed(2) : '',
+			clampSpread(next.spread).toFixed(2),
 			nextNodes.map((node) => node.id).join(','),
 			nextLinks.map((link) => link.id).join(','),
 		].join('|');
