@@ -102,6 +102,8 @@ interface State {
 	spread: number;
 	nodeScale: number;
 	labels: LabelMode;
+	wing: string;
+	room: string;
 }
 
 function must<T extends HTMLElement>(id: string): T {
@@ -167,6 +169,10 @@ async function boot(): Promise<void> {
 	const requestedScale = Number(params.get('ns'));
 	const requestedLayout = LAYOUT_OPTIONS.find((option) => option.id === params.get('lay'))?.id || 'map';
 	const requestedLabels = LABEL_MODES.find((option) => option.id === params.get('lbl'))?.id || 'auto';
+	const wingSlugs = new Set(graph.nodes.map((node) => node.wing || 'studio'));
+	const roomSlugs = new Set(graph.nodes.map((node) => node.room || 'other'));
+	const requestedWing = params.get('w') || 'all';
+	const requestedRoom = params.get('r') || 'all';
 
 	const state: State = {
 		view: params.has('types') ? 'custom' : requestedView.id,
@@ -180,6 +186,8 @@ async function boot(): Promise<void> {
 		spread: Number.isFinite(requestedSpread) && requestedSpread > 0 ? clamp(requestedSpread, SPREAD_MIN, SPREAD_MAX) : 1,
 		nodeScale: Number.isFinite(requestedScale) && requestedScale > 0 ? clamp(requestedScale, SCALE_MIN, SCALE_MAX) : 1,
 		labels: requestedLabels,
+		wing: wingSlugs.has(requestedWing) ? requestedWing : 'all',
+		room: roomSlugs.has(requestedRoom) ? requestedRoom : 'all',
 	};
 
 	// ── Explorer ─────────────────────────────────────────────────────────
@@ -236,6 +244,64 @@ async function boot(): Promise<void> {
 		typeButtons.set(type, button);
 		typesBox.append(button);
 	}
+
+	// ── Memory palace: wing (scope) + room (kind) filters ────────────────
+	const wingSelect = must<HTMLSelectElement>('wing-filter');
+	const roomSelect = must<HTMLSelectElement>('room-filter');
+	const palaceMeta = must('palace-meta');
+	let palaceKey = '';
+
+	function palaceCounts(): { wings: Map<string, number>; rooms: Map<string, number> } {
+		const wings = new Map<string, number>();
+		const rooms = new Map<string, number>();
+		for (const node of graph.nodes) {
+			if (!state.types.has(node.type)) continue;
+			const wing = node.wing || 'studio';
+			wings.set(wing, (wings.get(wing) || 0) + 1);
+			if (state.wing !== 'all' && wing !== state.wing) continue;
+			const room = node.room || 'other';
+			rooms.set(room, (rooms.get(room) || 0) + 1);
+		}
+		return { wings, rooms };
+	}
+
+	function fillPalaceSelect(select: HTMLSelectElement, label: string, counts: Map<string, number>): void {
+		const entries = [...counts.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+		const total = entries.reduce((sum, [, count]) => sum + count, 0);
+		select.replaceChildren(
+			el('option', { value: 'all', text: `All ${label} (${total})` }),
+			...entries.map(([name, count]) => el('option', { value: name, text: `${name} (${count})` }))
+		);
+	}
+
+	function populatePalace(): void {
+		const key = `${state.wing}|${[...state.types].sort().join(',')}`;
+		if (key === palaceKey) return;
+		palaceKey = key;
+		const { wings, rooms } = palaceCounts();
+		fillPalaceSelect(wingSelect, 'wings', wings);
+		fillPalaceSelect(roomSelect, 'rooms', rooms);
+		wingSelect.value = state.wing;
+		roomSelect.value = state.room;
+	}
+
+	function applyPalaceFilter(): void {
+		clearPath();
+		refresh();
+		if (state.layout === 'map') fitVisible();
+		else runLayoutDebounced();
+	}
+
+	wingSelect.addEventListener('change', () => {
+		state.wing = wingSelect.value || 'all';
+		if (state.room !== 'all' && !palaceCounts().rooms.has(state.room)) state.room = 'all';
+		palaceKey = '';
+		applyPalaceFilter();
+	});
+	roomSelect.addEventListener('change', () => {
+		state.room = roomSelect.value || 'all';
+		applyPalaceFilter();
+	});
 
 	// ── Relationships: edge-family and per-relation visibility ───────────
 	const relFamiliesBox = must('relation-families');
@@ -422,6 +488,10 @@ async function boot(): Promise<void> {
 		}
 		for (const [id, button] of layoutButtons) button.setAttribute('aria-pressed', state.layout === id ? 'true' : 'false');
 		for (const [id, button] of labelButtons) button.setAttribute('aria-pressed', state.labels === id ? 'true' : 'false');
+		populatePalace();
+		wingSelect.value = state.wing;
+		roomSelect.value = state.room;
+		palaceMeta.textContent = `Showing ${currentVisible.size} of ${graph.nodes.length} nodes${state.wing !== 'all' ? ` · wing ${state.wing}` : ''}${state.room !== 'all' ? ` · room ${state.room}` : ''}`;
 	}
 
 	// ── Time machine ─────────────────────────────────────────────────────
@@ -450,6 +520,8 @@ async function boot(): Promise<void> {
 
 		for (const node of graph.nodes) {
 			if (!state.types.has(node.type)) continue;
+			if (state.wing !== 'all' && (node.wing || 'studio') !== state.wing) continue;
+			if (state.room !== 'all' && (node.room || 'other') !== state.room) continue;
 			if (!live && node.created_at) {
 				const created = Date.parse(node.created_at);
 				if (Number.isFinite(created) && created > cutoff) continue;
@@ -730,6 +802,8 @@ async function boot(): Promise<void> {
 		if (state.view !== 'overview') next.set('view', state.view);
 		if (state.view === 'custom') next.set('types', [...state.types].join(','));
 		if (state.basis !== 'type') next.set('by', state.basis);
+		if (state.wing !== 'all') next.set('w', state.wing);
+		if (state.room !== 'all') next.set('r', state.room);
 		if (state.query) next.set('q', state.query);
 		if (state.selected) next.set('n', state.selected);
 		if (state.time < 0.999) next.set('t', state.time.toFixed(3));

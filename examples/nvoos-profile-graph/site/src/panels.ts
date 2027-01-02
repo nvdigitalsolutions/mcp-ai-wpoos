@@ -306,6 +306,8 @@ export function renderDrawer(target: HTMLElement, node: GraphNode, ctx: DrawerCo
 	const meta = el('dl', { class: 'meta-grid' });
 	meta.append(el('dt', { text: 'Degree' }), el('dd', { text: String(node.degree || 0) }));
 	if (node.community) meta.append(el('dt', { text: 'Community' }), el('dd', { text: node.community }));
+	if (node.wing) meta.append(el('dt', { text: 'Wing' }), el('dd', { text: node.wing }));
+	if (node.room) meta.append(el('dt', { text: 'Room' }), el('dd', { text: node.room }));
 	if (node.heat) meta.append(el('dt', { text: 'Heat' }), el('dd', { text: `${node.heat} in the last 14 days` }));
 	if (node.created_at) meta.append(el('dt', { text: 'Created' }), el('dd', { text: fmtDate(node.created_at) }));
 	if (node.updated_at) meta.append(el('dt', { text: 'Updated' }), el('dd', { text: fmtDate(node.updated_at) }));

@@ -130,15 +130,18 @@ origin — no tokens, no CORS, no runtime API calls.
 
 **Views:** `Overview` (default, curated) · `Toolkits` · `Proposals` · `Packages` · `People &
 agents` · **`All tools`** (lazy, expand-by-toolkit).
-**Controls:** search (`/`), type chips, "colour by" basis chips (type · community · degree ·
-recency · **status**), relationship chips (edge families + per-relation toggle — hidden edges
-are excluded from the path finder), layout chips (Map · Clusters · Rings · Grid), spread and
-node-size sliders, label density (Auto · All · Key · Off), legend, minimap, zoom/pan.
+**Controls:** search (`/`), type chips, "colour by" basis chips (type · wing · community ·
+degree · recency · **status**), **Wing & room** selects (MemPalace-style scope filters — the
+room list is scoped to the chosen wing), relationship chips (edge families + per-relation
+toggle — hidden edges are excluded from the path finder), layout chips (Map · Clusters ·
+Rings · Grid), spread and node-size sliders, label density (Auto · All · Key · Off), legend,
+minimap, zoom/pan.
 **Interactions:** hover = ego highlight; click = detail drawer (label, type badge, summary,
 "open in repo" at the exact `sha`, related nodes as jump links, "focus neighbourhood");
 drag = move (keyboard equivalent: focus a node, move with arrows — WCAG 2.2 SC 2.5.7);
 **copy view link** (deep links encode `focus`, filters, basis, hidden relations `rel`,
-layout `lay`, spread `sp`, node size `ns` and label mode `lbl` in the hash).
+wing `w`, room `r`, layout `lay`, spread `sp`, node size `ns` and label mode `lbl` in the
+hash).
 
 ### 3.3 Layer C — the pipeline
 
@@ -189,8 +192,8 @@ steps: checkout profile repo → setup-node → npm ci →  tool/build-graph.mjs
 |---|---|---|
 | `contains` | product → toolkit / package / repo / doc-area | curated map + manifest conventions |
 | `belongs_to` | tool → toolkit; skill/agent → scope | path (directory) |
-| `documents` | doc-area / proposal → product, skill, package | markdown link + frontmatter references |
-| `implements` | proposal → product/package | proposal title/status + `Related:` links |
+| `documents` | skill → proposal / example / addon / package / toolkit / listing / agent | the skill's own `SKILL.md` names the node's repo path (bounded match) or a Pro toolkit folder, cites `Proposal NNN`, or a proposal document names the skill's path |
+| `implements` | toolkit / example / addon / package / agent → proposal | explicit evidence only: the proposal names the artifact's repo path, or the artifact's own top-level files cite `Proposal NNN` (bounded, no fuzzy names; the `addons/pro` container is never a path target) |
 | `related_to` | proposal ↔ proposal | `Related:` / relative `NNN-…md` links (this is what makes the proposal graph) |
 | `depends_on` | package → package | `package.json` dependencies between workspace packages |
 | `published_as` | package → npm; plugin → WP.org listing | name match + live API |
@@ -212,6 +215,7 @@ steps: checkout profile repo → setup-node → npm ci →  tool/build-graph.mjs
   "updated_at": "2026-12-30T23:10:26Z",      // last commit touching the path (blobless git log)
   "heat": 4,                                 // commits touching the path in the last 14 days
   "degree": 7,
+  "wing": "nv-oos", "room": "skills",       // MemPalace scope + kind (see §4.4)
   "x": 412.5, "y": -88.0                     // precomputed layout, rounded to 0.5
 }
 ```
@@ -220,6 +224,23 @@ steps: checkout profile repo → setup-node → npm ci →  tool/build-graph.mjs
 **live block**: stars, forks, open issues, latest release tag/date, contributors, npm weekly
 downloads per package, WP.org installs/downloads, `next_rebuild`. `history.json` is the
 daily series. Everything sorted; no per-run randomness.
+
+### 4.4 Wing and room (MemPalace grouping)
+
+Each node carries `wing` (the owning scope) and `room` (the kind inside it), using the same
+vocabulary as the NV oOS agent-memory `wing`/`room` scope and Graphify's `wing:*` / `room:*`
+nodes. Both derive from curated containment only — nothing is invented:
+
+- **wing** = the product that `contains` / publishes / `uses` the node (or, through
+  `belongs_to`, its repo or addon; through `contains`, a proposal's doc area); `studio` for
+  the studio, its products and repos no product claims;
+- **room** = the node's type as a plural kind (`proposals`, `skills`, `agents`, `docs`,
+  `packages`, `providers`, `toolkits`, `addons`, `examples`, `listings`, `repos`, `products`,
+  `studio`).
+
+The explorer exposes this as a "colour by" base (Wing) and a **Wing & room** pair of selects:
+picking a wing scopes the room list to it (deep-linked as `w=` / `r=`) and the "six degrees"
+path finder only routes through the visible slice.
 
 ---
 
@@ -266,7 +287,7 @@ npm + 1 WP.org).
 | # | Idea | What it is | Priority |
 |---|---|---|---|
 | 1 | **Physics + drag + hover ego-focus** | the graph breathes; hover dims the rest | P0 |
-| 2 | **Search + type chips + colour-by basis** | type / community / degree / recency / status | P0 |
+| 2 | **Search + type chips + colour-by basis** | type / wing / community / degree / recency / status, plus Wing & room scope filters | P0 |
 | 3 | **Detail drawer + "open in repo"** | exact-sha link, related jump links, focus button | P0 |
 | 4 | **Deep links + copy view link** | `#n=toolkit:crm&by=recency&types=toolkit,tool` | P0 |
 | 5 | **Table / list view + a11y parity** | the same data as a sortable table; the graph is an enhancement | P0 |
@@ -487,9 +508,9 @@ Status of each open box: §16.
 | C — generator | `tool/build-graph.mjs` + `tool/lib/*` | ✅ 583 nodes / 845 edges from the 2027-01-01 live build (`mcp-ai-wpoos@a23c9ad`): 1,632 tools (335 base + 1,297 Pro), 103 skills, 14 agents, 223 proposals, 58 toolkits, 37 addons, 20 examples, 30 packages, 19 providers, 37 repo nodes, 19 doc areas (2,527 files), 5 WP.org listings; 566/583 nodes dated by full-history birth dates; live block (stars, releases, contributors, commit activity, npm weekly, WP.org); OKF bundle of 342 concepts |
 | A — README snapshot | `tool/render-svg.mjs` → `assets/graph/<date>/ecosystem.svg` (61 KB) + `flow.svg` + `og.svg`/`og.png` (1200×630) | ✅ CSS-only pulse halos for `heat > 0`, `prefers-reduced-motion` honoured, `<title>`/`<desc>` carry the measured counts, greedy label-collision avoidance, date-versioned path for Camo; `flow.svg` is the generated request-flow panel (see deviations) |
 | README block | `tool/sync-profile.mjs` | ✅ fenced `<!-- nvoos-graph:start -->` … `<!-- nvoos-graph:end -->`, inserted before `## A strange portfolio` on a fresh README, idempotent; the live block reads `1,632 tools · 103 skills · 223 proposals · 30 packages · 58 toolkits · 37 addons · 20 examples · 2,527 docs` |
-| B — explorer | `site/` (Vite 6 + TypeScript + Cytoscape.js 3.35 + `@nvdigitalsolutions/nvoos-graph-theme` 1.1.0 + cytoscape-fcose) | ✅ 8 views (overview, roadmap, skills & agents, repos, packages, docs, addons & examples, everything), colour-by basis (type/community/degree/recency/status), search, detail drawer with exact-sha links, "six degrees" path finder, time machine over the full-history birth dates, tour, lens, minimap, table view, exports JSON/CSV/GraphML/OKF, deep links, keyboard (`/`, `Esc`, `F`, `T`), "since you last visited" (localStorage), production CSP; JS 195 kB gzip |
+| B — explorer | `site/` (Vite 6 + TypeScript + Cytoscape.js 3.35 + `@nvdigitalsolutions/nvoos-graph-theme` 1.1.0 + cytoscape-fcose) | ✅ 8 views (overview, roadmap, skills & agents, repos, packages, docs, addons & examples, everything), colour-by basis (type/wing/community/degree/recency/status), Wing & room scope filters, search, detail drawer with exact-sha links, "six degrees" path finder, time machine over the full-history birth dates, tour, lens, minimap, table view, exports JSON/CSV/GraphML/OKF, deep links, keyboard (`/`, `Esc`, `F`, `T`), "since you last visited" (localStorage), production CSP; JS 195 kB gzip |
 | C — pipeline | `profile/.github/workflows/graph.yml` + the `nvoos-release` dispatch in `.github/workflows/build-nvdigital-oos-wporg.yml` | ✅ written and actionlint-clean (1.7.12); two jobs — `rebuild` (contents: write) and `deploy` (pages: write + id-token: write, `github-pages` environment); daily 06:00 UTC, manual run (`offline` input) and `nvoos-release`; blobless clone of the full history plus a non-cone sparse checkout of the facts paths, each addon/example README+manifest, each addon's `.wordpress-org/` listing marker and `includes/data/model-catalog.json` (one batched fetch), `npm ci`, `npm test`, build → render → prune → build explorer → README → commit → upload → deploy; the assert step guards toolkits, Pro tools, addons, examples and ≥ 80 % dated nodes |
-| Tests | `tool/tests/*.test.mjs` (64 cases) + `tool/tests/fixtures/mini-repo/` | ✅ `npm test` green; no network |
+| Tests | `tool/tests/*.test.mjs` (78 cases) + `tool/tests/fixtures/mini-repo/` | ✅ `npm test` green; no network |
 
 **Deliberate deviations from the plan:**
 

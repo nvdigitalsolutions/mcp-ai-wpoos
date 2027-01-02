@@ -246,6 +246,19 @@ body.lens #minimap {
 	font: inherit;
 }
 
+.palace {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: 6px 8px;
+	align-items: center;
+	margin-bottom: 4px;
+}
+
+.palace label {
+	font-size: 12px;
+	color: var(--muted);
+}
+
 .row {
 	display: flex;
 	flex-wrap: wrap;

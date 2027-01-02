@@ -30,6 +30,7 @@ import {
   collectToolkits,
   statsForPath,
 } from './lib/collect.mjs';
+import { applyCrossLinks, collectCrossLinks } from './lib/cross-links.mjs';
 import { mergeHistory } from './lib/history.mjs';
 import { fetchAccount, fetchCommitActivity, fetchContributors, fetchNpmWeekly, fetchReleases, fetchRepo, fetchRepos, fetchWpPlugin } from './lib/live.mjs';
 import { layoutGraph } from './lib/layout.mjs';
@@ -38,6 +39,7 @@ import { PRODUCTS, STUDIO, applyProductEdges, productNodes } from './lib/product
 import { applyToolkitLinks, collectToolkitLinks } from './lib/toolkit-links.mjs';
 import { GRAPH_SCHEMA, META_SCHEMA, TOOLS_SCHEMA, finalizeGraph, nodeId, validateGraph } from './lib/schema.mjs';
 import { buildVisualConfig } from './lib/visual.mjs';
+import { assignWings } from './lib/wings.mjs';
 
 const execFileAsync = promisify(execFile);
 const TOOL_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -276,8 +278,11 @@ async function main() {
   }
 
   // ── Curated edges, then drop edges that reference missing nodes ─────────
+  const crossLinks = await collectCrossLinks(repoDir, { nodes });
   applyProductEdges({ nodes, edges });
   applyToolkitLinks({ nodes, edges }, { links: toolkitLinks, addonId: nodeId('addon', 'pro'), mainRepoId });
+  applyCrossLinks({ nodes, edges }, { links: crossLinks });
+  assignWings({ nodes, edges });
   const nodeIds = new Set(nodes.map((n) => n.id));
   const cleanEdges = edges.filter((e) => nodeIds.has(e.source) && nodeIds.has(e.target) && e.source !== e.target);
   const uniqueEdges = [];
