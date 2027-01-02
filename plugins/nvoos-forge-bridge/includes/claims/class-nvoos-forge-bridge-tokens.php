@@ -128,8 +128,8 @@ class Tokens {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is Schema::table(), never input.
-				"SELECT id,user_id,family,last_seen_at FROM {$table} WHERE token_hash = %s AND revoked_at IS NULL AND expires_at > %s",
+				'SELECT id,user_id,family,last_seen_at FROM %i WHERE token_hash = %s AND revoked_at IS NULL AND expires_at > %s',
+				$table,
 				self::hash( $token ),
 				$now
 			),
@@ -227,8 +227,8 @@ class Tokens {
 
 		$table = Schema::table( Schema::TABLE_SESSIONS );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$rows = $wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE expires_at < %s OR ( revoked_at IS NOT NULL AND revoked_at < %s )", gmdate( 'Y-m-d H:i:s', time() - 86400 ), gmdate( 'Y-m-d H:i:s', time() - 86400 ) ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows = $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE expires_at < %s OR ( revoked_at IS NOT NULL AND revoked_at < %s )', $table, gmdate( 'Y-m-d H:i:s', time() - 86400 ), gmdate( 'Y-m-d H:i:s', time() - 86400 ) ) );
 
 		return (int) $rows;
 	}

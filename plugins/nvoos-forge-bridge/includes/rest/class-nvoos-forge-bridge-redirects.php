@@ -269,28 +269,38 @@ class Redirects extends \WP_REST_Controller {
 		}
 
 		$has_groups = self::table_exists( $groups );
-		$join       = $has_groups ? "INNER JOIN {$groups} g ON g.id = i.group_id" : '';
-		$where      = "i.status = 'enabled'";
-		if ( $has_groups ) {
-			$where .= " AND g.status = 'enabled'";
-		}
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- a bounded read of the redirect plugin's own table; the data changes with edits, so a stale cache is worse.
-		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- table names come from $wpdb->prefix + a fixed suffix; only the limit is dynamic and bound through prepare().
-		$rows = $wpdb->get_results(
-			$wpdb->prepare(
-				"SELECT i.url, i.regex, i.action_type, i.action_code, i.action_data, i.match_type
-					FROM {$items} i
-					{$join}
-					WHERE {$where}
-					ORDER BY i.position ASC, i.id ASC
-					LIMIT %d",
-				self::MAX_ENTRIES + 1
-			),
-			ARRAY_A
-		);
+		if ( $has_groups ) {
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT i.url, i.regex, i.action_type, i.action_code, i.action_data, i.match_type
+						FROM %i i
+						INNER JOIN %i g ON g.id = i.group_id
+						WHERE i.status = 'enabled' AND g.status = 'enabled'
+						ORDER BY i.position ASC, i.id ASC
+						LIMIT %d",
+					$items,
+					$groups,
+					self::MAX_ENTRIES + 1
+				),
+				ARRAY_A
+			);
+		} else {
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT i.url, i.regex, i.action_type, i.action_code, i.action_data, i.match_type
+						FROM %i i
+						WHERE i.status = 'enabled'
+						ORDER BY i.position ASC, i.id ASC
+						LIMIT %d",
+					$items,
+					self::MAX_ENTRIES + 1
+				),
+				ARRAY_A
+			);
+		}
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 		if ( ! is_array( $rows ) ) {
 			return $collected;
@@ -369,20 +379,19 @@ class Redirects extends \WP_REST_Controller {
 		}
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- a bounded read of the redirect plugin's own table; the data changes with edits, so a stale cache is worse.
-		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- the table name comes from $wpdb->prefix + a fixed suffix; only the limit is dynamic and bound through prepare().
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT sources, url_to, header_code
-					FROM {$table}
+					FROM %i
 					WHERE status = 'active'
 					ORDER BY id ASC
 					LIMIT %d",
+				$table,
 				self::MAX_ENTRIES + 1
 			),
 			ARRAY_A
 		);
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 		if ( ! is_array( $rows ) ) {
 			return $collected;

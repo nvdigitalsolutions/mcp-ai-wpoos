@@ -90,6 +90,7 @@ final class REST_Meta {
 		 *
 		 * @param array<string, string> $fields Meta key => REST type.
 		 */
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- self::FILTER is the prefixed constant 'nvoos_forge_bridge_public_meta'.
 		$fields = (array) apply_filters( self::FILTER, self::FIELDS );
 		if ( array() === $fields ) {
 			return;

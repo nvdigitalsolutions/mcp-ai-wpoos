@@ -73,8 +73,8 @@ class Invites {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$existing_id = $wpdb->get_var(
 			$wpdb->prepare(
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is Schema::table(), never input.
-				"SELECT id FROM {$table} WHERE listing_key = %s AND email_hash = %s AND accepted_at IS NULL AND revoked_at IS NULL LIMIT 1",
+				'SELECT id FROM %i WHERE listing_key = %s AND email_hash = %s AND accepted_at IS NULL AND revoked_at IS NULL LIMIT 1',
+				$table,
 				$listing_key,
 				$email_hash
 			)
@@ -158,8 +158,8 @@ class Invites {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is Schema::table(), never input.
-				"SELECT * FROM {$table} WHERE token_hash = %s LIMIT 1",
+				'SELECT * FROM %i WHERE token_hash = %s LIMIT 1',
+				$table,
 				self::hash( $token )
 			),
 			ARRAY_A
@@ -250,8 +250,8 @@ class Invites {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is Schema::table(), never input.
-				"SELECT * FROM {$table} WHERE id = %d LIMIT 1",
+				'SELECT * FROM %i WHERE id = %d LIMIT 1',
+				$table,
 				$id
 			),
 			ARRAY_A
@@ -291,8 +291,8 @@ class Invites {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is Schema::table(), never input.
-				"SELECT id,email_hint,role,created_at,expires_at FROM {$table} WHERE listing_key = %s AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > %s ORDER BY created_at DESC",
+				'SELECT id,email_hint,role,created_at,expires_at FROM %i WHERE listing_key = %s AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > %s ORDER BY created_at DESC',
+				$table,
 				$listing_key,
 				gmdate( 'Y-m-d H:i:s' )
 			),
@@ -313,8 +313,8 @@ class Invites {
 		$table = Schema::table( Schema::TABLE_INVITES );
 		$cut   = gmdate( 'Y-m-d H:i:s', time() - ( 30 * DAY_IN_SECONDS ) );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$rows = $wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE ( accepted_at IS NOT NULL AND accepted_at < %s ) OR ( revoked_at IS NOT NULL AND revoked_at < %s ) OR ( expires_at < %s )", $cut, $cut, $cut ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows = $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE ( accepted_at IS NOT NULL AND accepted_at < %s ) OR ( revoked_at IS NOT NULL AND revoked_at < %s ) OR ( expires_at < %s )', $table, $cut, $cut, $cut ) );
 
 		return (int) $rows;
 	}

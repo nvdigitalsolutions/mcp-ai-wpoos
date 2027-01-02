@@ -59,8 +59,8 @@ class Repository {
 
 		$table = Schema::table( Schema::TABLE_CLAIMS );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", $id ), ARRAY_A );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', $table, $id ), ARRAY_A );
 
 		return is_array( $row ) ? $row : null;
 	}
@@ -77,16 +77,11 @@ class Repository {
 
 		$table = Schema::table( Schema::TABLE_CLAIMS );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
-				/**
-				 * Table name is a constant; every value is prepared.
-				 *
-				 * @var string $table
-				 */
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is Schema::table(), never user input.
-				"SELECT * FROM {$table} WHERE listing_key = %s AND user_id = %d AND status = 'verified' ORDER BY id DESC LIMIT 1",
+				"SELECT * FROM %i WHERE listing_key = %s AND user_id = %d AND status = 'verified' ORDER BY id DESC LIMIT 1",
+				$table,
 				$listing_key,
 				$user_id
 			),
@@ -107,8 +102,8 @@ class Repository {
 
 		$table = Schema::table( Schema::TABLE_OWNER );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE listing_key = %s", $listing_key ), ARRAY_A );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE listing_key = %s', $table, $listing_key ), ARRAY_A );
 
 		return is_array( $row ) ? $row : null;
 	}
@@ -126,16 +121,11 @@ class Repository {
 
 		$table = Schema::table( Schema::TABLE_OWNER );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$ok = $wpdb->query(
 			$wpdb->prepare(
-				/**
-				 * Table name is a constant; every value is prepared.
-				 *
-				 * @var string $table
-				 */
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is Schema::table(), never user input.
-				"REPLACE INTO {$table} (listing_key,claim_id,user_id,since) VALUES (%s,%d,%d,%s)",
+				'REPLACE INTO %i (listing_key,claim_id,user_id,since) VALUES (%s,%d,%d,%s)',
+				$table,
 				$listing_key,
 				$claim_id,
 				$user_id,
@@ -199,15 +189,9 @@ class Repository {
 
 		$table = Schema::table( Schema::TABLE_CLAIMS );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$rows = $wpdb->get_results(
-			/**
-			 * Table name is a constant; every value is prepared.
-			 *
-			 * @var string $table
-			 */
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is Schema::table(), never user input.
-			$wpdb->prepare( "SELECT * FROM {$table} WHERE user_id = %d ORDER BY id DESC", $user_id ),
+			$wpdb->prepare( 'SELECT * FROM %i WHERE user_id = %d ORDER BY id DESC', $table, $user_id ),
 			ARRAY_A
 		);
 
@@ -225,15 +209,9 @@ class Repository {
 
 		$table = Schema::table( Schema::TABLE_CLAIMS );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$rows = $wpdb->get_results(
-			/**
-			 * Table name is a constant; every value is prepared.
-			 *
-			 * @var string $table
-			 */
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is Schema::table(), never user input.
-			$wpdb->prepare( "SELECT * FROM {$table} WHERE listing_key = %s ORDER BY id DESC", $listing_key ),
+			$wpdb->prepare( 'SELECT * FROM %i WHERE listing_key = %s ORDER BY id DESC', $table, $listing_key ),
 			ARRAY_A
 		);
 
@@ -250,8 +228,8 @@ class Repository {
 
 		$table = Schema::table( Schema::TABLE_CLAIMS );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$rows = $wpdb->get_results( "SELECT status, COUNT(*) AS n FROM {$table} GROUP BY status", ARRAY_A );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT status, COUNT(*) AS n FROM %i GROUP BY status', $table ), ARRAY_A );
 
 		$out = array();
 
@@ -300,8 +278,8 @@ class Repository {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is Schema::table(), never input.
-				"SELECT * FROM {$table} WHERE status = 'verified' AND expires_at IS NOT NULL AND expires_at > %s AND expires_at < %s ORDER BY expires_at ASC LIMIT %d",
+				"SELECT * FROM %i WHERE status = 'verified' AND expires_at IS NOT NULL AND expires_at > %s AND expires_at < %s ORDER BY expires_at ASC LIMIT %d",
+				$table,
 				current_time( 'mysql', true ),
 				gmdate( 'Y-m-d H:i:s', time() + ( $days * DAY_IN_SECONDS ) ),
 				$limit
@@ -323,16 +301,11 @@ class Repository {
 
 		$table = Schema::table( Schema::TABLE_CLAIMS );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				/**
-				 * Table name is a constant; every value is prepared.
-				 *
-				 * @var string $table
-				 */
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is Schema::table(), never user input.
-				"SELECT * FROM {$table} WHERE status = 'verified' AND expires_at IS NOT NULL AND expires_at < %s LIMIT %d",
+				"SELECT * FROM %i WHERE status = 'verified' AND expires_at IS NOT NULL AND expires_at < %s LIMIT %d",
+				$table,
 				current_time( 'mysql', true ),
 				$limit
 			),
