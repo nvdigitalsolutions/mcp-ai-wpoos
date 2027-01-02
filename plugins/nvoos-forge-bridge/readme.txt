@@ -1,7 +1,7 @@
 === NV oOS Forge Bridge ===
 Contributors: vsamtani
 Tags: headless, rebuild, webhook, forms, redirects
-Requires at least: 6.0
+Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 0.9.0
@@ -100,6 +100,7 @@ The uncompiled source of this plugin lives in the public repository at https://g
 == Changelog ==
 
 = 0.9.0 =
+* Compatibility: requires WordPress 6.2 or newer (was 6.0). The plugin's database queries now pass their table names through the `%i` identifier placeholder in `$wpdb->prepare()`, so identifiers are escaped by WordPress.
 * New: optional NV oOS Complete purchase card on the Forge Bridge settings page (vendor checkout API; no Stripe keys ship in the plugin).
 * New: standalone MCP endpoint (`/mcp`) exposing a read-only `health_status` status tool, plus `/.well-known/mcp` discovery documents.
 

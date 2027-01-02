@@ -9,7 +9,7 @@
 
 	<rule ref="WordPress"/>
 	<rule ref="PHPCompatibilityWP"/>
-	<config name="minimum_supported_wp_version" value="6.0"/>
+	<config name="minimum_supported_wp_version" value="6.2"/>
 	<config name="testVersion" value="7.4-"/>
 
 	<rule ref="WordPress.Files.FileName">

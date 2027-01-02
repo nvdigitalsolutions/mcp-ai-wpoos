@@ -453,3 +453,46 @@ verification, team invitations and owner appeals, brand link queue,
 - The 6 `AIProvider`/`OffloadedContent`-class findings do not apply here;
   forge-bridge's readme External Services now matches the code's outbound
   host list.
+
+---
+
+## 0.9.0 pre-upload — PCP warning cleanup (2027-01-02)
+
+The 0.6.0 → 0.8.0 pass recorded 26 WARNINGs (25 `UnescapedDBParameter`
+on constant-derived table names, 1 dynamic-hook indirection) with no
+allowlist. This pass clears them to **0 findings** (0 ERRORs, 0 WARNINGs)
+at PCP severity 5, without allowlisting.
+
+### What changed
+
+- **`%i` identifier placeholders (WP 6.2+)** — every claim/owner/audit/
+  edit/session/invite/brand-link query in `includes/claims/*` and the
+  claims state route (`includes/rest/class-nvoos-forge-bridge-claims.php`)
+  now passes its table name through `$wpdb->prepare( '… FROM %i …', $table, … )`
+  instead of interpolating `{$table}`. The redirects-export reads in
+  `includes/rest/class-nvoos-forge-bridge-redirects.php` do the same, and
+  their dynamic `{$join}`/`{$where}` fragments are gone (two full
+  `prepare()` literals with `%i` for each provider's tables). Fixes all
+  25 `UnescapedDBParameter` rows and removes the old
+  `PreparedSQL.InterpolatedNotPrepared` suppressions.
+- **Dynamic hook annotation** — `REST_Meta::register()` carries a scoped
+  `phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound`
+  on the `apply_filters( self::FILTER, … )` call; `self::FILTER` is the
+  prefixed constant `nvoos_forge_bridge_public_meta`, which WPCS cannot
+  resolve from the constant.
+- **Minimum WordPress 6.0 → 6.2** — `Requires at least` in the plugin
+  header and `readme.txt`, plus `minimum_supported_wp_version` in
+  `phpcs.xml.dist`. `%i` is a WP 6.2 placeholder; on 6.0/6.1
+  `wpdb::prepare()` would leave it unsubstituted. PHP floor stays 7.4.
+  Changelog entry added under `= 0.9.0 =`.
+
+### Validation run (2027-01-02)
+
+| Gate | Result |
+|---|---|
+| `bin/run-wporg-plugin-check.sh nvoos-forge-bridge --severity=5` | exit 0, **0 ERRORs, 0 WARNINGs** (was 0 / 26) |
+| `phpcs --standard=phpcs.xml.dist .` (WPCS + PHPCompatibilityWP, min WP 6.2 / PHP 7.4+) | exit 0 (0 errors, 0 warnings) |
+| `php -l` on every changed PHP | clean |
+| PHPUnit suite (`phpunit.xml.dist`, WP 7.2 + MySQL 8) | **214 tests, 625 assertions, OK** |
+
+Version stays 0.9.0 (un-uploaded; the directory is live at 0.6.0).

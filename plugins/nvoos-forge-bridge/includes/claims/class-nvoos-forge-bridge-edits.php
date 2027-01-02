@@ -199,8 +199,8 @@ class Edits {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$existing = $wpdb->get_var(
 			$wpdb->prepare(
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is Schema::table(), never input.
-				"SELECT id FROM {$table} WHERE listing_key = %s AND claim_id = %d AND field = %s AND status = 'pending' LIMIT 1",
+				"SELECT id FROM %i WHERE listing_key = %s AND claim_id = %d AND field = %s AND status = 'pending' LIMIT 1",
+				$table,
 				$listing_key,
 				$claim_id,
 				$field
@@ -258,8 +258,8 @@ class Edits {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 			$rows = $wpdb->get_results(
 				$wpdb->prepare(
-					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is Schema::table(), never input.
-					"SELECT * FROM {$table} WHERE listing_key = %s AND status = 'pending' ORDER BY created_at ASC LIMIT %d",
+					"SELECT * FROM %i WHERE listing_key = %s AND status = 'pending' ORDER BY created_at ASC LIMIT %d",
+					$table,
 					$listing_key,
 					$limit
 				),
@@ -269,8 +269,8 @@ class Edits {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 			$rows = $wpdb->get_results(
 				$wpdb->prepare(
-					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is Schema::table(), never input.
-					"SELECT * FROM {$table} WHERE status = 'pending' ORDER BY created_at ASC LIMIT %d",
+					"SELECT * FROM %i WHERE status = 'pending' ORDER BY created_at ASC LIMIT %d",
+					$table,
 					$limit
 				),
 				ARRAY_A
@@ -291,8 +291,8 @@ class Edits {
 
 		$table = Schema::table( Schema::TABLE_EDITS );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", $id ), ARRAY_A );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', $table, $id ), ARRAY_A );
 
 		return is_array( $row ) ? $row : null;
 	}

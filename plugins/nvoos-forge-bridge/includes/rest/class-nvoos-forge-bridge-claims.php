@@ -765,8 +765,10 @@ class Claims extends Claim_Base {
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$rows = $wpdb->get_results(
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is Schema::table(), never input.
-			"SELECT listing_key,status FROM {$table} WHERE status IN ( 'verified', 'disputed' ) ORDER BY id DESC LIMIT 5000",
+			$wpdb->prepare(
+				"SELECT listing_key,status FROM %i WHERE status IN ( 'verified', 'disputed' ) ORDER BY id DESC LIMIT 5000",
+				$table
+			),
 			ARRAY_A
 		);
 

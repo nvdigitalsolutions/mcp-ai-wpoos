@@ -186,8 +186,8 @@ class Brands {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$existing = $wpdb->get_var(
 			$wpdb->prepare(
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is Schema::table(), never input.
-				"SELECT id FROM {$table} WHERE brand_key = %s AND listing_key = %s LIMIT 1",
+				'SELECT id FROM %i WHERE brand_key = %s AND listing_key = %s LIMIT 1',
+				$table,
 				$brand_key,
 				$listing_key
 			)
@@ -313,16 +313,20 @@ class Brands {
 			$params[] = (string) $args['listing_key'];
 		}
 
-		$limit = isset( $args['limit'] ) ? max( 1, (int) $args['limit'] ) : 100;
-		$sql   = 'SELECT * FROM ' . $table . ' WHERE ' . implode( ' AND ', $where ) . ' ORDER BY score DESC, id DESC LIMIT ' . $limit;
+		$limit     = isset( $args['limit'] ) ? max( 1, (int) $args['limit'] ) : 100;
+		$where_sql = 'WHERE ' . implode( ' AND ', $where );
+		$params[]  = $limit;
 
-		if ( $params ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- fixed fragments, values placeholdered.
-			$rows = $wpdb->get_results( $wpdb->prepare( $sql, $params ), ARRAY_A );
-		} else {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- fixed fragments, no values.
-			$rows = $wpdb->get_results( $sql, ARRAY_A );
-		}
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $where_sql is assembled from fixed 'column = %s' fragments, the table passes through %i, $limit uses %d and $params is spread into prepare().
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT * FROM %i {$where_sql} ORDER BY score DESC, id DESC LIMIT %d",
+				$table,
+				...$params
+			),
+			ARRAY_A
+		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter
 
 		return is_array( $rows ) ? $rows : array();
 	}
