@@ -50,6 +50,8 @@ export interface Scene3DSnapshot {
 	layout: 'map' | 'force';
 	spread: number;
 	labelMode: 'auto' | 'all' | 'key' | 'off';
+	/** Id of the node open in the detail drawer, if any. */
+	selected: string | null;
 	background: string;
 	labelColor: string;
 	muted: string;
@@ -75,6 +77,8 @@ export interface Scene3DOptions {
 	onContextLost(): void;
 	/** Camera zoom as a ratio of the fitted view (1 ≈ just fitted); fires on every camera move. */
 	onZoom?(ratio: number): void;
+	/** The ball armed for dragging (second click on the selected node), or null. */
+	onGrab?(id: string | null): void;
 }
 
 interface NodeObj {
@@ -126,6 +130,18 @@ interface LabelState {
 	aspect: number;
 }
 
+interface GrabSession {
+	pointerId: number;
+	id: string;
+	mesh: THREE.Object3D;
+	node: NodeObj;
+	offset: THREE.Vector3;
+	plane: THREE.Plane;
+	startX: number;
+	startY: number;
+	moved: boolean;
+}
+
 /** Force ticks before the 3D layout freezes — enough to settle, short enough to feel instant. */
 const FORCE_TICKS = 160;
 const FORCE_MS = 5000;
@@ -139,6 +155,9 @@ const FIT_ANIMATION_MS = 600;
 // expressed as multiples of the scene radius (the fitted view is ≈ 2.8×).
 const ZOOM_MIN_DISTANCE = 0.12;
 const ZOOM_MAX_DISTANCE = 10;
+// Grab mode: clicking the selected ball again arms it for dragging; a press may
+// travel this many pixels and still count as the click that lets it go again.
+const DRAG_SLOP_PX = 4;
 // Sprite labels use screen-space scale (sizeAttenuation off): the scale is a
 // fraction of the viewport height, so text stays a readable constant size at
 // any zoom (0.022 ≈ 18 px pill on an 810 px stage).
@@ -409,6 +428,10 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 	let fitTimer = 0;
 	let zoomReference = 0;
 	let zoomReferenceRadius = 0;
+	let selectedId: string | null = null;
+	let grabbedId: string | null = null;
+	let grab: GrabSession | null = null;
+	let forceGraphObject: { resetCountdown?: () => void } | null = null;
 
 	const colorAccessor = (node: NodeObj): string => node.color;
 	const valAccessor = (node: NodeObj): number => volume(node.size);
@@ -475,10 +498,10 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 		.nodeColor(colorAccessor)
 		.nodeOpacity(0.92)
 		.nodeResolution(10)
-		// Node dragging is off: this explorer is a read-only view of repo facts
-		// (moving a node stores nothing), and 3d-force-graph's DragControls bind
-		// to the meshes that a refresh recreates — leaving ghosts that grab and
-		// hold on to stale balls. Dragging pans the orbit camera instead.
+		// Node dragging is handled below (grab mode: second click on the selected
+		// ball), not by 3d-force-graph's DragControls: those bind every node mesh
+		// and are re-created on every refresh — the source of ghost grabs that
+		// never let go. Dragging anywhere but the armed ball orbits the camera.
 		.enableNodeDrag(false)
 		.nodeLabel((node: NodeObj) => tooltipFor(node))
 		.linkColor(linkColorAccessor)
@@ -494,8 +517,17 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 		.d3AlphaDecay(0.035)
 		.d3VelocityDecay(0.35)
 		.showNavInfo(true)
-		.onNodeClick((node: NodeObj) => options.onSelect(String(node.id)))
-		.onBackgroundClick(() => options.onSelect(null))
+		.onNodeClick((node: NodeObj) => {
+			const id = String(node.id);
+			// First click selects a ball (opens its drawer); a second click on the
+			// already-selected ball arms grab mode so it can be dragged out of the way.
+			setGrabbed(id === selectedId ? id : null);
+			options.onSelect(id);
+		})
+		.onBackgroundClick(() => {
+			setGrabbed(null);
+			options.onSelect(null);
+		})
 		.onEngineTick(() => scheduleLabelPass())
 		.onEngineStop(() => {
 			// The force layout settles after the initial fit: frame the settled
@@ -518,6 +550,7 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 				target?: THREE.Vector3;
 				minDistance?: number;
 				maxDistance?: number;
+				enabled?: boolean;
 		  }
 		| undefined;
 	controls?.addEventListener?.('start', () => {
@@ -547,6 +580,170 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 		},
 		false
 	);
+
+	// ── Grab mode: second click on the selected ball, then drag to move it ──
+	// Only the armed ball is grabbable; a press anywhere else reaches OrbitControls
+	// and orbits/starts a click exactly as before. Every gesture keeps its own
+	// pointer state and ends on pointerup, pointercancel or a disarmed selection,
+	// so a ball is never left attached to the pointer.
+	const dragRay = new THREE.Raycaster();
+	const dragPointer = new THREE.Vector2();
+	const dragPoint = new THREE.Vector3();
+	const dragWorld = new THREE.Vector3();
+	const dragNormal = new THREE.Vector3();
+
+	function nodeMesh(id: string): THREE.Object3D | null {
+		const node = nodeObjects.get(id);
+		const mesh = (node as unknown as { __threeObj?: THREE.Object3D } | undefined)?.__threeObj;
+		return mesh && mesh.parent ? mesh : null;
+	}
+
+	/** Seed the pointer NDC for a raycast against the canvas box. */
+	function setDragPointer(event: PointerEvent): void {
+		const rect = canvas.getBoundingClientRect();
+		if (!rect.width || !rect.height) {
+			dragPointer.set(0, 0);
+			return;
+		}
+		dragPointer.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
+	}
+
+	/** Arm a ball for dragging (or release the armed one). */
+	function setGrabbed(id: string | null): void {
+		if (grabbedId === id) return;
+		if (grabbedId) {
+			const previous = nodeObjects.get(grabbedId);
+			if (previous) {
+				delete previous.fx;
+				delete previous.fy;
+				delete previous.fz;
+			}
+		}
+		grabbedId = id && nodeMesh(id) ? id : null;
+		if (grabbedId) {
+			const node = nodeObjects.get(grabbedId);
+			if (node) {
+				node.fx = node.x;
+				node.fy = node.y;
+				node.fz = node.z;
+			}
+		}
+		canvas.classList.toggle('cg-grab-ready', Boolean(grabbedId));
+		options.onGrab?.(grabbedId);
+	}
+
+	/**
+	 * Ask the force-graph object for one position sync so links and arrows follow a
+	 * dragged ball. resetCountdown() runs the engine for at most the remaining
+	 * cooldown: on a settled force layout alpha is near zero (imperceptible
+	 * motion) and on the builder Map layout the engine stops before ticking the
+	 * simulation — in both cases only the position sync does the work.
+	 */
+	function syncScenePositions(): void {
+		if (!forceGraphObject) {
+			let found: { resetCountdown?: () => void } | null = null;
+			scene.traverse((child) => {
+				if (!found && typeof (child as { resetCountdown?: unknown }).resetCountdown === 'function') {
+					found = child as unknown as { resetCountdown?: () => void };
+				}
+			});
+			forceGraphObject = found;
+		}
+		try {
+			forceGraphObject?.resetCountdown?.();
+		} catch {
+			// Position sync is cosmetic; a failed tick must never break the drag.
+		}
+	}
+
+	function onContainerPointerDown(event: PointerEvent): void {
+		if (event.pointerType === 'mouse' && event.button !== 0) return;
+		if (!grabbedId) return;
+		const mesh = nodeMesh(grabbedId);
+		const node = nodeObjects.get(grabbedId);
+		if (!mesh || !node) return;
+		setDragPointer(event);
+		const camera = graph.camera() as THREE.PerspectiveCamera;
+		dragRay.setFromCamera(dragPointer, camera);
+		const hits = dragRay.intersectObject(mesh, false);
+		if (!hits.length) return;
+		// Grabbing the armed ball: the camera stays still and neither OrbitControls
+		// nor the node-click handler sees this press.
+		event.stopPropagation();
+		event.preventDefault();
+		camera.getWorldDirection(dragNormal);
+		mesh.getWorldPosition(dragWorld);
+		grab = {
+			pointerId: event.pointerId,
+			id: grabbedId,
+			mesh,
+			node,
+			offset: hits[0].point.clone().sub(dragWorld),
+			plane: new THREE.Plane().setFromNormalAndCoplanarPoint(dragNormal.clone(), dragWorld.clone()),
+			startX: event.clientX,
+			startY: event.clientY,
+			moved: false,
+		};
+		cancelFit();
+		interacted = true;
+		if (controls) controls.enabled = false;
+		canvas.classList.add('cg-grab-active');
+		try {
+			canvas.setPointerCapture(event.pointerId);
+		} catch {
+			// Without pointer capture the window listeners below still end the gesture.
+		}
+		window.addEventListener('pointermove', onGrabMove, true);
+		window.addEventListener('pointerup', onGrabEnd, true);
+		window.addEventListener('pointercancel', onGrabEnd, true);
+	}
+
+	function onGrabMove(event: PointerEvent): void {
+		if (!grab || event.pointerId !== grab.pointerId) return;
+		event.stopPropagation();
+		if (!grab.moved) {
+			if (Math.hypot(event.clientX - grab.startX, event.clientY - grab.startY) < DRAG_SLOP_PX) return;
+			grab.moved = true;
+		}
+		setDragPointer(event);
+		const camera = graph.camera() as THREE.PerspectiveCamera;
+		dragRay.setFromCamera(dragPointer, camera);
+		if (!dragRay.ray.intersectPlane(grab.plane, dragPoint)) return;
+		// Keep the grab offset: the point of the ball under the cursor stays there.
+		dragPoint.sub(grab.offset);
+		if (grab.mesh.parent) grab.mesh.parent.worldToLocal(dragPoint);
+		const node = grab.node;
+		node.x = node.fx = dragPoint.x;
+		node.y = node.fy = dragPoint.y;
+		node.z = node.fz = dragPoint.z;
+		grab.mesh.position.set(node.x, node.y, node.z);
+		syncScenePositions();
+		scheduleLabelPass();
+	}
+
+	function onGrabEnd(event: PointerEvent): void {
+		if (!grab || event.pointerId !== grab.pointerId) return;
+		event.stopPropagation();
+		const finished = grab;
+		grab = null;
+		window.removeEventListener('pointermove', onGrabMove, true);
+		window.removeEventListener('pointerup', onGrabEnd, true);
+		window.removeEventListener('pointercancel', onGrabEnd, true);
+		try {
+			canvas.releasePointerCapture(finished.pointerId);
+		} catch {
+			// Capture already released by the browser.
+		}
+		if (controls) controls.enabled = true;
+		canvas.classList.remove('cg-grab-active');
+		// A press that never moved is a click: it lets the ball go again.
+		if (!finished.moved && event.type === 'pointerup') setGrabbed(null);
+		scheduleLabelPass();
+	}
+
+	// Capture phase on the stage wrapper: fires before the canvas listeners, so an
+	// intercepted press never reaches OrbitControls or the library click detector.
+	container.addEventListener('pointerdown', onContainerPointerDown, true);
 
 	function applyEngineMode(layout: 'map' | 'force'): void {
 		if (layout === 'map') {
@@ -809,8 +1006,8 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 	}
 
 	/**
-	 * Record the camera distance of a frame that was actually fitted. Falls back
-	 * to the padded-FOV sphere estimate until the first fit has landed.
+	 * Record the camera distance of a frame that was actually fitted; its radius
+	 * lets the reference follow the cloud as filtering changes it.
 	 */
 	function rememberFit(): void {
 		const camera = graph.camera() as THREE.PerspectiveCamera;
@@ -821,37 +1018,21 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 		zoomReferenceRadius = Math.max(1, sceneRadius);
 	}
 
-	/**
-	 * Camera distance at which the scene just fits: the same padded-FOV sphere
-	 * fit zoomToFit() computes from the bounding box, used as the 100 % mark of
-	 * the zoom badge before any fit has been measured.
-	 */
-	function fitDistance(): number {
-		const camera = graph.camera() as THREE.PerspectiveCamera;
-		const radius = Math.max(1, sceneRadius);
-		const height = Math.max(1, container.clientHeight);
-		const paddedFov = ((1 - (FIT_PADDING * 2) / height) * camera.fov * Math.PI) / 180;
-		const vHalf = Math.max(0.08, paddedFov / 2);
-		const hHalf = Math.atan(Math.tan(vHalf) * Math.max(0.1, camera.aspect));
-		return radius / Math.sin(Math.min(vHalf, hHalf));
-	}
-
 	/** Orbit zoom relative to the fitted view (1 ≈ fitted, >1 = closer in). */
 	function zoomRatio(): number {
+		// Until a fit has been measured (the first one lands once the force layout
+		// settles) the badge reports the baseline rather than a guessed distance.
+		if (zoomReference <= 0) return 1;
 		const camera = graph.camera() as THREE.PerspectiveCamera;
 		const target = controls?.target instanceof THREE.Vector3 ? controls.target : sceneCentre;
 		const distance = camera.position.distanceTo(target);
 		if (!Number.isFinite(distance) || distance <= 0) return 1;
 		// Scale the fitted distance with the scene: the reference is only exact for
 		// the cloud it was measured on, and filtering changes that cloud.
-		let reference = 0;
-		if (zoomReference > 0 && zoomReferenceRadius > 0 && sceneRadius > 0) {
-			reference = zoomReference * (sceneRadius / zoomReferenceRadius);
-		} else if (zoomReference > 0) {
-			reference = zoomReference;
-		} else if (sceneRadius > 0) {
-			reference = fitDistance();
-		}
+		const reference =
+			zoomReferenceRadius > 0 && sceneRadius > 0
+				? zoomReference * (sceneRadius / zoomReferenceRadius)
+				: zoomReference;
 		return reference > 0 ? reference / distance : 1;
 	}
 
@@ -863,6 +1044,8 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 		const offset = camera.position.clone().sub(target);
 		const distance = offset.length();
 		if (!Number.isFinite(distance) || distance <= 0) return;
+		// A zoom before the first fit makes this camera the 100 % mark.
+		if (zoomReference <= 0) rememberFit();
 		let next = distance / factor;
 		if (sceneRadius > 0) {
 			next = Math.min(sceneRadius * ZOOM_MAX_DISTANCE, Math.max(sceneRadius * ZOOM_MIN_DISTANCE, next));
@@ -892,6 +1075,10 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 
 	function update(next: Scene3DSnapshot): void {
 		if (disposed) return;
+		// Any selection change (search, table, Esc, another ball) lets the armed
+		// ball go; only the selected ball can stay in grab mode.
+		selectedId = next.selected;
+		if (grabbedId && grabbedId !== selectedId) setGrabbed(null);
 		const mapPositions = next.layout === 'map' ? computeMapPositions(next.nodes, next.spread) : null;
 		const visibleIds = new Set<string>();
 		const nextNodes: NodeObj[] = [];
@@ -932,7 +1119,9 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 				obj.path = node.path;
 			}
 			const mapped = mapPositions?.get(node.id);
-			if (mapped) {
+			// A grabbed ball keeps the spot the visitor dragged it to, even when the
+			// builder layout would otherwise rewrite its x/y/z on this update.
+			if (mapped && node.id !== grabbedId) {
 				obj.x = mapped.x;
 				obj.y = mapped.y;
 				obj.z = node.z;
@@ -946,6 +1135,7 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 			visibleIds.add(node.id);
 			nextNodes.push(obj);
 		}
+		if (grabbedId && !visibleIds.has(grabbedId)) setGrabbed(null);
 
 		for (const id of [...labelSprites.keys()]) {
 			if (!visibleIds.has(id)) disposeSprite(id);
@@ -1122,6 +1312,14 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 	function dispose(): void {
 		if (disposed) return;
 		disposed = true;
+		container.removeEventListener('pointerdown', onContainerPointerDown, true);
+		if (grab) {
+			window.removeEventListener('pointermove', onGrabMove, true);
+			window.removeEventListener('pointerup', onGrabEnd, true);
+			window.removeEventListener('pointercancel', onGrabEnd, true);
+			grab = null;
+		}
+		grabbedId = null;
 		cancelFit();
 		if (labelPassFrame) cancelAnimationFrame(labelPassFrame);
 		labelPassFrame = 0;

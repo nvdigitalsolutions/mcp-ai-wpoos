@@ -1087,6 +1087,7 @@ async function boot(): Promise<void> {
 			layout: state.layout === 'map' ? 'map' : 'force',
 			spread: state.spread,
 			labelMode,
+			selected: state.selected,
 			background: String(tokens.canvas),
 			labelColor: String(tokens.node_label || '#e2f2ef'),
 			muted: String(tokens.muted),
@@ -1118,6 +1119,11 @@ async function boot(): Promise<void> {
 					const module = await import('./graph3d');
 					scene3d = module.createScene3D(sceneContainer, {
 						onSelect: (id) => selectNode(id, false),
+						onGrab: (id) => {
+							if (!id) return;
+							const label = lookup.get(id)?.label || id;
+							toast(`Drag to move “${label}” · click it again to release`);
+						},
 						onContextLost: () => {
 							toast('3D graphics context lost — back to 2D');
 							void setDim3D(false);
