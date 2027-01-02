@@ -202,15 +202,39 @@ soft to `null` rather than inventing 0.
   revealed by **zoom depth**: anchors (studio, products, hubs) at fit
   distance, then degree ≥ 10, then degree ≥ 3, then all — the 3D twin of Auto
   label thinning in 2D and of the Content Graph's zoom-band cluster LoD
-  (Proposal 231). `prefers-reduced-motion` settles the force layout
+  (Proposal 231). On top of the bands a throttled screen-space pass keeps the
+  canvas legible: a pill is drawn only while its node is inside the viewport,
+  pills never overlap (greedy placement by priority — path/selection/anchors,
+  then degree) and non-anchor labels are capped per viewport area. Sphere
+  radii track zoom depth (`zoomRatio^-0.5`, clamped to 0.3–1.35×) so a 10×
+  close-up stays readable instead of filling the screen with balls, and a
+  hemisphere light, a cool rim light and radius-scaled scene fog give the
+  spheres shading and far-side depth. Node dragging is off — the graph is a
+  read-only view, so dragging orbits the camera. `prefers-reduced-motion` settles the force layout
   synchronously instead of animating it; a browser without WebGL gets a toast
   and stays in 2D; the table view, search and detail drawer remain the
   accessible path (a WebGL canvas is not keyboard- or screen-reader-reachable).
   Deep-linked as `dim=3d`; the debug hook is `window.nvoosGraph3D` (`graph` is
   the ForceGraph3D instance).
+- **Zoom, fit and recenter are always on the stage.** The camera cluster
+  (`−` · % · `+` · **Fit**, bottom-right above the minimap; bottom-right in
+  3D) drives whichever view is active — the 2D equal of the Content Graph
+  explorer's zoom cluster. In 2D `+`/`−` zoom the Cytoscape viewport about the
+  stage centre (clamped to the explorer's `minZoom`/`maxZoom`) and **Fit**
+  re-frames the visible nodes, animated unless `prefers-reduced-motion`; in 3D
+  they dolly the orbit camera about its target (clamped to 12 %–10× the scene
+  radius, and the wheel obeys the same limits) and **Fit** drops the orbit
+  target back to the scene centre and re-frames the cloud. The badge shows the
+  2D viewport zoom, or in 3D the orbit distance relative to the fitted view
+  (100 % = just fitted). Keys: `+`/`-` zoom, `0` fit/recenter.
 - **3D stops at the profile explorer.** The Content Graph plugin's explorer is
   the separate Cytoscape/jQuery stack and Proposal 231 lists 3D/WebGL as a
   non-goal — its depth story is depth-field focus plus zoom-band cluster LoD.
+  Because that plugin ships on WordPress.org this work leaves its bundle
+  untouched: three.js/3d-force-graph would add a large JS dependency and a
+  fresh Plugin Check surface for no explorer gain — the 2D zoom cluster and
+  Fit controls it already carries are where the profile explorer's camera
+  controls came from.
   The media worker is a Node sidecar (image/video/document/OCR/Puppeteer
   routes) and does not render graphs; its `blender-worker` sidecar is the
   offline architectural 3D renderer of Proposal 233, not a browser graph

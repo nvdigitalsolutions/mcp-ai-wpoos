@@ -47,7 +47,7 @@ export interface Explorer {
 	showPath(nodeIds: string[], edgeIds: string[]): void;
 	select(id: string | null): void;
 	focus(id: string, zoom?: number): void;
-	fit(visible?: Set<string>): void;
+	fit(visible?: Set<string>, animate?: boolean): void;
 	rememberBase(): void;
 	runLayout(config?: LayoutConfig, visible?: Set<string>): void;
 }
@@ -383,12 +383,17 @@ export function createExplorer(
 				);
 			}
 		},
-		fit(visible?: Set<string>) {
+		fit(visible?: Set<string>, animate = false) {
 			let eles: cytoscape.CollectionReturnValue = cy.elements();
 			if (visible) {
 				eles = cy.nodes().filter((ele) => visible.has(ele.id()));
 			}
-			if (eles.nonempty()) cy.fit(eles, 48);
+			if (!eles.nonempty()) return;
+			if (animate && !prefersReducedMotion() && motionAllowed(visual)) {
+				cy.animate({ fit: { eles, padding: 48 }, duration: 320, easing: 'ease-out-cubic' });
+			} else {
+				cy.fit(eles, 48);
+			}
 		},
 		rememberBase,
 		runLayout(config?: LayoutConfig, visible?: Set<string>) {

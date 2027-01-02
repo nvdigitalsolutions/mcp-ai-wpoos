@@ -61,6 +61,9 @@ export interface Scene3DHandle {
 	update(snapshot: Scene3DSnapshot): void;
 	focus(id: string, animate?: boolean): void;
 	fit(animate?: boolean): void;
+	recenter(animate?: boolean): void;
+	zoomBy(factor: number): void;
+	getZoomRatio(): number;
 	pause(): void;
 	resume(): void;
 	resize(): void;
@@ -70,6 +73,8 @@ export interface Scene3DHandle {
 export interface Scene3DOptions {
 	onSelect(id: string | null): void;
 	onContextLost(): void;
+	/** Camera zoom as a ratio of the fitted view (1 ≈ just fitted); fires on every camera move. */
+	onZoom?(ratio: number): void;
 }
 
 interface NodeObj {
@@ -109,6 +114,16 @@ interface LinkObj {
 interface SpriteEntry {
 	key: string;
 	sprite: THREE.Sprite;
+	aspect: number;
+}
+
+interface LabelState {
+	text: string;
+	color: string;
+	band: number;
+	anchor: boolean;
+	rank: number;
+	aspect: number;
 }
 
 /** Force ticks before the 3D layout freezes — enough to settle, short enough to feel instant. */
@@ -118,11 +133,44 @@ const WARMUP_TICKS = 12;
 const SPREAD_MIN = 0.5;
 const SPREAD_MAX = 2.5;
 const CAMERA_FOCUS_DISTANCE = 150;
+const FIT_PADDING = 70;
+const FIT_ANIMATION_MS = 600;
+// The orbit camera stops short of zooming inside the cloud or out of sight:
+// expressed as multiples of the scene radius (the fitted view is ≈ 2.8×).
+const ZOOM_MIN_DISTANCE = 0.12;
+const ZOOM_MAX_DISTANCE = 10;
 // Sprite labels use screen-space scale (sizeAttenuation off): the scale is a
 // fraction of the viewport height, so text stays a readable constant size at
 // any zoom (0.022 ≈ 18 px pill on an 810 px stage).
 const LABEL_SCREEN_HEIGHT = 0.022;
 const MAX_LABEL_CHARS = 38;
+// Pill canvas metrics — shared by makeLabelSprite() and the pre-measure pass
+// that sizes labels before their sprite exists.
+const LABEL_HEIGHT = 40;
+const LABEL_FONT = '600 28px system-ui, -apple-system, "Segoe UI", sans-serif';
+// The pill sits just above its sphere: the sprite is lifted by the sphere radius
+// (in mesh-local units, so it follows the scaled ball) and the sprite centre is
+// pulled so the pill's bottom edge clears that anchor by LABEL_OFFSET_SCREEN.
+const LABEL_TOP_LIFT = 1.08;
+const LABEL_OFFSET_SCREEN = 0.05;
+const LABEL_CENTER_Y = -LABEL_OFFSET_SCREEN;
+// 3D label LOD runs as a throttled screen-space pass: a pill shows only while
+// its node is in view and it does not collide with a higher-priority pill
+// already placed; non-anchor labels are also capped per viewport area so a
+// dense close-up never turns into label soup.
+const LABEL_PASS_INTERVAL_MS = 90;
+const LABEL_PILL_PADDING = 4;
+const LABEL_BUDGET_MIN = 16;
+const LABEL_BUDGET_PER_MP = 36;
+// Sphere radius follows zoom depth (ratio^-0.5, bounded) so close-ups stay
+// readable instead of filling the screen with balls and far views keep nodes visible.
+const NODE_SCALE_MIN = 0.3;
+const NODE_SCALE_MAX = 1.35;
+// Scene fog is tied to the measured cloud radius: clear at the near side of a
+// fitted view (≈ 1.8× radius) and fading the far side into the backdrop, so
+// depth reads even where spheres overlap.
+const FOG_NEAR_RADIUS = 2.0;
+const FOG_FAR_RADIUS = 4.8;
 // Zoom-depth label bands (the 3D twin of the 2D auto mode's zoom thinning and
 // the Content Graph's zoom-band cluster LoD): camera distance is measured
 // against the scene radius — far shows only anchors, zooming in reveals
@@ -261,8 +309,8 @@ function drawPill(context: CanvasRenderingContext2D, width: number, height: numb
 /** A canvas-text label sprite — crisp text without a second font library. */
 function makeLabelSprite(text: string, color: string): THREE.Sprite {
 	const canvas = document.createElement('canvas');
-	const font = '600 28px system-ui, -apple-system, "Segoe UI", sans-serif';
-	const height = 40;
+	const font = LABEL_FONT;
+	const height = LABEL_HEIGHT;
 	let width = 96;
 	const measure = canvas.getContext('2d');
 	const shown = shortLabel(text);
@@ -290,12 +338,15 @@ function makeLabelSprite(text: string, color: string): THREE.Sprite {
 		depthTest: false,
 		depthWrite: false,
 		sizeAttenuation: false,
+		// Labels are LOD-gated by the screen-space pass: scene fog must not fade them.
+		fog: false,
 	});
 	const sprite = new THREE.Sprite(material);
 	sprite.scale.set((width / height) * LABEL_SCREEN_HEIGHT, LABEL_SCREEN_HEIGHT, 1);
-	// Anchor the pill above the node centre (screen-space, independent of zoom).
-	sprite.center.set(0.5, -1.05);
+	// Anchor the pill above the node (screen-space, independent of zoom).
+	sprite.center.set(0.5, LABEL_CENTER_Y);
 	sprite.renderOrder = 20;
+	sprite.userData.aspect = width / height;
 	return sprite;
 }
 
@@ -303,14 +354,48 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 	// The bundled d.ts only types the default NodeObject/LinkObject pair; the
 	// instance is cast once to our node/link shapes (they satisfy its constraints).
 	const graph = new ForceGraph3D(container, { controlType: 'orbit' }) as unknown as ForceGraph3DInstance<NodeObj, LinkObj>;
+	// Depth cues beyond perspective: the stock ambient + key light render every
+	// sphere flat, so rebalance them (avoiding washed-out colours) and add a cool
+	// sky/ground hemisphere light plus a back-side rim light for volume, and
+	// scene fog (ranged from the measured radius in measureScene) that fades the
+	// far side of the cloud into the backdrop.
+	const scene = graph.scene() as THREE.Scene;
+	scene.add(new THREE.HemisphereLight(0xcfe2ff, 0x0b1d1b, 0.55));
+	const rimLight = new THREE.DirectionalLight(0x9fc8ff, 0.5);
+	rimLight.position.set(-1, 0.8, -1.4);
+	rimLight.userData.nvoosRim = true;
+	scene.add(rimLight);
+	const fog = new THREE.Fog(0x0f2829, 1, 100000);
+	scene.fog = fog;
+	let lightsBalanced = false;
+
+	/** Halve the stock ambient + key light once they exist (added on the first render). */
+	function balanceStockLights(): void {
+		if (lightsBalanced) return;
+		let found = 0;
+		scene.traverse((obj) => {
+			const light = obj as THREE.Light & { isAmbientLight?: boolean; isDirectionalLight?: boolean };
+			if (light.isAmbientLight) {
+				light.intensity = Math.PI * 0.5;
+				found += 1;
+			} else if (light.isDirectionalLight && !light.userData.nvoosRim) {
+				light.intensity = Math.PI * 0.5;
+				found += 1;
+			}
+		});
+		if (found >= 2) lightsBalanced = true;
+	}
 	const nodeObjects = new Map<string, NodeObj>();
 	const linkObjects = new Map<string, LinkObj>();
 	const labelSprites = new Map<string, SpriteEntry>();
-	let labelState = new Map<string, { text: string; color: string; band: number }>();
+	let labelState = new Map<string, LabelState>();
 	let currentBand = BAND_KEY;
 	let sceneRadius = 0;
 	const sceneCentre = new THREE.Vector3();
-	let labelRefreshTimer = 0;
+	let labelPassFrame = 0;
+	let labelPassTimer = 0;
+	let followPassTimer = 0;
+	let lastLabelPass = 0;
 	let lastStructure = '';
 	let lastLabels = '';
 	let lastAppearance = '';
@@ -321,6 +406,9 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 	let currentLayout: 'map' | 'force' = 'force';
 	let engineSettled = true;
 	let fitFrame = 0;
+	let fitTimer = 0;
+	let zoomReference = 0;
+	let zoomReferenceRadius = 0;
 
 	const colorAccessor = (node: NodeObj): string => node.color;
 	const valAccessor = (node: NodeObj): number => volume(node.size);
@@ -328,24 +416,54 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 	const arrowLengthAccessor = (link: LinkObj): number => (link.arrow ? 4 : 0);
 	const arrowColorAccessor = (link: LinkObj): string => link.color;
 
+	const measureCanvas = document.createElement('canvas');
+	const measureContext = measureCanvas.getContext('2d');
+
+	/** Pill width / height for a label text — the metrics makeLabelSprite() draws with. */
+	function labelAspect(text: string): number {
+		let width = 96;
+		if (measureContext) {
+			measureContext.font = LABEL_FONT;
+			width = Math.max(48, Math.ceil(measureContext.measureText(shortLabel(text)).width) + 20);
+		}
+		return width / LABEL_HEIGHT;
+	}
+
 	function disposeSprite(id: string): void {
 		const entry = labelSprites.get(id);
 		if (!entry) return;
+		entry.sprite.parent?.remove(entry.sprite);
 		entry.sprite.material.map?.dispose();
 		entry.sprite.material.dispose();
 		labelSprites.delete(id);
 	}
 
-	function spriteFor(node: NodeObj): THREE.Sprite | null {
-		const entry = labelState.get(node.id);
-		if (!entry || entry.band > currentBand) return null;
-		const key = `${entry.text}|${entry.color}`;
+	/**
+	 * The label sprite for a node, created on first use and attached to the
+	 * node's mesh (so it follows the node). A digest/refresh that recreates the
+	 * mesh disposes its children with it, so a sprite whose mesh was replaced is
+	 * rebuilt against the fresh mesh.
+	 */
+	function ensureSprite(node: NodeObj, label: LabelState): THREE.Sprite | null {
+		const mesh = (node as unknown as { __threeObj?: THREE.Object3D }).__threeObj;
+		if (!mesh) return null;
+		const key = `${label.text}|${label.color}`;
 		const cached = labelSprites.get(node.id);
-		if (cached && cached.key === key) return cached.sprite;
+		if (cached && cached.key === key && cached.sprite.parent === mesh) return cached.sprite;
 		if (cached) disposeSprite(node.id);
-		const sprite = makeLabelSprite(entry.text, entry.color);
-		labelSprites.set(node.id, { key, sprite });
+		const sprite = makeLabelSprite(label.text, label.color);
+		mesh.add(sprite);
+		labelSprites.set(node.id, { key, sprite, aspect: label.aspect });
 		return sprite;
+	}
+
+	/** Lift the pill onto its sphere's top and undo the mesh's depth scale. */
+	function styleSprite(id: string, node: NodeObj, scale: number): void {
+		const entry = labelSprites.get(id);
+		if (!entry) return;
+		const radius = Math.max(2, node.size) / 2;
+		entry.sprite.position.set(0, radius * LABEL_TOP_LIFT, 0);
+		entry.sprite.scale.set((entry.aspect * LABEL_SCREEN_HEIGHT) / scale, LABEL_SCREEN_HEIGHT / scale, 1);
 	}
 
 	graph
@@ -357,8 +475,11 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 		.nodeColor(colorAccessor)
 		.nodeOpacity(0.92)
 		.nodeResolution(10)
-		.nodeThreeObjectExtend(true)
-		.nodeThreeObject(((node: NodeObj) => spriteFor(node)) as unknown as (node: NodeObj) => THREE.Object3D)
+		// Node dragging is off: this explorer is a read-only view of repo facts
+		// (moving a node stores nothing), and 3d-force-graph's DragControls bind
+		// to the meshes that a refresh recreates — leaving ghosts that grab and
+		// hold on to stale balls. Dragging pans the orbit camera instead.
+		.enableNodeDrag(false)
 		.nodeLabel((node: NodeObj) => tooltipFor(node))
 		.linkColor(linkColorAccessor)
 		.linkOpacity(0.45)
@@ -375,6 +496,7 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 		.showNavInfo(true)
 		.onNodeClick((node: NodeObj) => options.onSelect(String(node.id)))
 		.onBackgroundClick(() => options.onSelect(null))
+		.onEngineTick(() => scheduleLabelPass())
 		.onEngineStop(() => {
 			// The force layout settles after the initial fit: frame the settled
 			// cloud once, unless the visitor has already moved or focused the camera.
@@ -383,24 +505,37 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 			const band = computeBand();
 			if (band !== currentBand) {
 				currentBand = band;
-				scheduleBandRefresh();
+				scheduleLabelPass();
 			}
+			options.onZoom?.(zoomRatio());
 			if (currentLayout !== 'force' || interacted || disposed) return;
 			scheduleFit(animate);
 		});
 
 	const controls = graph.controls() as
-		| { addEventListener?: (type: string, handler: () => void) => void; target?: THREE.Vector3 }
+		| {
+				addEventListener?: (type: string, handler: () => void) => void;
+				target?: THREE.Vector3;
+				minDistance?: number;
+				maxDistance?: number;
+		  }
 		| undefined;
 	controls?.addEventListener?.('start', () => {
 		interacted = true;
+		// A drag or wheel during a fit tween takes over the camera: the tween's
+		// end distance is no longer the fitted view.
+		cancelFit();
 	});
 	controls?.addEventListener?.('change', () => {
-		// Zoom-depth LOD: a dolly across a band threshold swaps the label set.
+		// Zoom-depth LOD: a dolly across a band threshold swaps the label set;
+		// the zoom badge listens to the same camera distance.
 		const band = computeBand();
-		if (band === currentBand) return;
-		currentBand = band;
-		scheduleBandRefresh();
+		if (band !== currentBand) {
+			currentBand = band;
+			scheduleLabelPass();
+		}
+		options.onZoom?.(zoomRatio());
+		scheduleLabelPass();
 	});
 
 	const canvas = graph.renderer().domElement;
@@ -453,6 +588,17 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 		}
 		sceneCentre.set(cx, cy, cz);
 		sceneRadius = radius;
+		// Fog follows the cloud, not the camera: a fitted view keeps its near side
+		// crisp while the far side fades into the backdrop; a close-up sits
+		// entirely inside the clear range.
+		fog.near = radius * FOG_NEAR_RADIUS;
+		fog.far = radius * FOG_FAR_RADIUS;
+		// Keep the orbit's own dolly limits on the same scale as zoomBy(): the
+		// wheel must not fly through the cloud or out of sight either.
+		if (radius > 0 && controls) {
+			if (typeof controls.minDistance === 'number') controls.minDistance = radius * ZOOM_MIN_DISTANCE;
+			if (typeof controls.maxDistance === 'number') controls.maxDistance = radius * ZOOM_MAX_DISTANCE;
+		}
 	}
 
 	/** Which label band a camera distance allows (0 = anchors only, 3 = all). */
@@ -469,13 +615,143 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 		return BAND_ALL;
 	}
 
-	function scheduleBandRefresh(): void {
-		if (labelRefreshTimer) window.clearTimeout(labelRefreshTimer);
-		labelRefreshTimer = window.setTimeout(() => {
-			labelRefreshTimer = 0;
-			if (disposed) return;
-			graph.refresh();
-		}, 140);
+	// Label-band changes no longer rebuild the scene: the screen-space LOD pass
+	// below shows/hides the sprites that already exist for the current band.
+
+	// ── Screen-space label LOD + depth-adaptive node scale ───────────────
+
+	const lodPoint = new THREE.Vector3();
+	const lodView = new THREE.Vector3();
+
+	/** Sphere radius multiplier for a zoom ratio (1 = the fitted view). */
+	function nodeScaleFor(ratio: number): number {
+		if (!Number.isFinite(ratio) || ratio <= 0) return 1;
+		return Math.min(NODE_SCALE_MAX, Math.max(NODE_SCALE_MIN, 1 / Math.sqrt(ratio)));
+	}
+
+	/** Scale every node mesh with the camera depth; labels keep their screen size. */
+	function applyNodeScale(scale: number): void {
+		for (const node of nodeObjects.values()) {
+			const mesh = (node as unknown as { __threeObj?: THREE.Object3D }).__threeObj;
+			if (mesh) mesh.scale.setScalar(scale);
+		}
+		for (const [id] of labelSprites) {
+			const node = nodeObjects.get(id);
+			if (node) styleSprite(id, node, scale);
+		}
+	}
+
+	/**
+	 * Show only labels whose node is in view and whose zoom band allows them,
+	 * placed greedily by priority (path/selection/anchors first, then degree) so
+	 * pills never overlap; non-anchor labels are also capped per viewport area.
+	 */
+	function updateLabelVisibility(scale: number): void {
+		for (const entry of labelSprites.values()) entry.sprite.visible = false;
+		if (!labelState.size) return;
+		const camera = graph.camera() as THREE.PerspectiveCamera;
+		camera.updateMatrixWorld();
+		camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+		const width = Math.max(1, container.clientWidth);
+		const height = Math.max(1, container.clientHeight);
+		// Sprite scale is view-space with a ×-z factor (sizeAttenuation off), so one
+		// LABEL_SCREEN_HEIGHT unit projects to proj[1][1] · height / 2 px.
+		const pillHeight = LABEL_SCREEN_HEIGHT * camera.projectionMatrix.elements[5] * (height / 2);
+		const budget = Math.max(LABEL_BUDGET_MIN, Math.round(((width * height) / 1_000_000) * LABEL_BUDGET_PER_MP));
+		const candidates: {
+			id: string;
+			x0: number;
+			y0: number;
+			x1: number;
+			y1: number;
+			rank: number;
+			anchor: boolean;
+		}[] = [];
+		for (const [id, label] of labelState) {
+			if (label.band > currentBand) continue;
+			const node = nodeObjects.get(id);
+			if (!node || !(node as unknown as { __threeObj?: unknown }).__threeObj) continue;
+			// The pill anchors above the sphere's top (lifted in mesh-local units).
+			const lift = (Math.max(2, node.size) / 2) * LABEL_TOP_LIFT * scale;
+			lodPoint.set(node.x || 0, (node.y || 0) + lift, node.z || 0);
+			lodView.copy(lodPoint).applyMatrix4(camera.matrixWorldInverse);
+			if (lodView.z > -1) continue; // at or behind the camera
+			lodPoint.copy(lodView).applyMatrix4(camera.projectionMatrix);
+			if (lodPoint.z < -1 || lodPoint.z > 1) continue; // outside near/far
+			const sx = ((lodPoint.x + 1) / 2) * width;
+			const sy = ((1 - lodPoint.y) / 2) * height;
+			const pillWidth = label.aspect * pillHeight;
+			const x0 = sx - pillWidth / 2 - LABEL_PILL_PADDING;
+			const x1 = sx + pillWidth / 2 + LABEL_PILL_PADDING;
+			const y0 = sy - (LABEL_OFFSET_SCREEN + 1) * pillHeight - LABEL_PILL_PADDING;
+			const y1 = sy - LABEL_OFFSET_SCREEN * pillHeight + LABEL_PILL_PADDING;
+			if (x1 < 0 || x0 > width || y1 < 0 || y0 > height) continue; // out of view
+			candidates.push({ id, x0, y0, x1, y1, rank: label.rank, anchor: label.anchor });
+		}
+		candidates.sort((a, b) => b.rank - a.rank || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+		const placed: typeof candidates = [];
+		let extra = 0;
+		for (const candidate of candidates) {
+			if (!candidate.anchor && extra >= budget) continue;
+			let collides = false;
+			for (const rect of placed) {
+				if (candidate.x0 < rect.x1 && candidate.x1 > rect.x0 && candidate.y0 < rect.y1 && candidate.y1 > rect.y0) {
+					collides = true;
+					break;
+				}
+			}
+			if (collides) continue;
+			const node = nodeObjects.get(candidate.id);
+			const label = labelState.get(candidate.id);
+			if (!node || !label) continue;
+			const sprite = ensureSprite(node, label);
+			if (!sprite) continue;
+			placed.push(candidate);
+			styleSprite(candidate.id, node, scale);
+			sprite.visible = true;
+			if (!candidate.anchor) extra += 1;
+		}
+	}
+
+	function updateSceneLod(): void {
+		if (disposed) return;
+		balanceStockLights();
+		const scale = nodeScaleFor(zoomRatio());
+		applyNodeScale(scale);
+		updateLabelVisibility(scale);
+	}
+
+	/** Run a LOD pass on the next frame, at most once per interval. */
+	function scheduleLabelPass(): void {
+		if (disposed || labelPassFrame) return;
+		labelPassFrame = requestAnimationFrame(() => {
+			labelPassFrame = 0;
+			const since = performance.now() - lastLabelPass;
+			if (since < LABEL_PASS_INTERVAL_MS) {
+				if (labelPassTimer) window.clearTimeout(labelPassTimer);
+				labelPassTimer = window.setTimeout(() => {
+					labelPassTimer = 0;
+					scheduleLabelPass();
+				}, LABEL_PASS_INTERVAL_MS - since);
+				return;
+			}
+			lastLabelPass = performance.now();
+			updateSceneLod();
+		});
+	}
+
+	/**
+	 * A refresh recreates node meshes and sprites on the next digest: pass now
+	 * and once more after the digest so fresh objects get their scale back and
+	 * new sprites their visibility.
+	 */
+	function refreshSceneLod(): void {
+		scheduleLabelPass();
+		if (followPassTimer) window.clearTimeout(followPassTimer);
+		followPassTimer = window.setTimeout(() => {
+			followPassTimer = 0;
+			scheduleLabelPass();
+		}, LABEL_PASS_INTERVAL_MS + 40);
 	}
 
 	function applyForces(spread: number): void {
@@ -497,9 +773,14 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 	 * after a data/object refresh would frame a stale (or empty) bounding box.
 	 */
 	function cancelFit(): void {
-		if (!fitFrame) return;
-		cancelAnimationFrame(fitFrame);
-		fitFrame = 0;
+		if (fitFrame) {
+			cancelAnimationFrame(fitFrame);
+			fitFrame = 0;
+		}
+		if (fitTimer) {
+			window.clearTimeout(fitTimer);
+			fitTimer = 0;
+		}
 	}
 
 	function scheduleFit(animateFit: boolean): void {
@@ -512,9 +793,101 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 				fitFrame = requestAnimationFrame(step);
 				return;
 			}
-			graph.zoomToFit(animateFit ? 600 : 0, 70);
+			const duration = animateFit ? FIT_ANIMATION_MS : 0;
+			graph.zoomToFit(duration, FIT_PADDING);
+			// The fitted distance is the 100 % mark of the zoom badge; read it once
+			// the tween has landed (zero-duration fits land on the next frame).
+			fitTimer = window.setTimeout(() => {
+				fitTimer = 0;
+				if (disposed) return;
+				rememberFit();
+				options.onZoom?.(zoomRatio());
+				scheduleLabelPass();
+			}, duration + 60);
 		};
 		fitFrame = requestAnimationFrame(step);
+	}
+
+	/**
+	 * Record the camera distance of a frame that was actually fitted. Falls back
+	 * to the padded-FOV sphere estimate until the first fit has landed.
+	 */
+	function rememberFit(): void {
+		const camera = graph.camera() as THREE.PerspectiveCamera;
+		const target = controls?.target instanceof THREE.Vector3 ? controls.target : sceneCentre;
+		const distance = camera.position.distanceTo(target);
+		if (!Number.isFinite(distance) || distance <= 0) return;
+		zoomReference = distance;
+		zoomReferenceRadius = Math.max(1, sceneRadius);
+	}
+
+	/**
+	 * Camera distance at which the scene just fits: the same padded-FOV sphere
+	 * fit zoomToFit() computes from the bounding box, used as the 100 % mark of
+	 * the zoom badge before any fit has been measured.
+	 */
+	function fitDistance(): number {
+		const camera = graph.camera() as THREE.PerspectiveCamera;
+		const radius = Math.max(1, sceneRadius);
+		const height = Math.max(1, container.clientHeight);
+		const paddedFov = ((1 - (FIT_PADDING * 2) / height) * camera.fov * Math.PI) / 180;
+		const vHalf = Math.max(0.08, paddedFov / 2);
+		const hHalf = Math.atan(Math.tan(vHalf) * Math.max(0.1, camera.aspect));
+		return radius / Math.sin(Math.min(vHalf, hHalf));
+	}
+
+	/** Orbit zoom relative to the fitted view (1 ≈ fitted, >1 = closer in). */
+	function zoomRatio(): number {
+		const camera = graph.camera() as THREE.PerspectiveCamera;
+		const target = controls?.target instanceof THREE.Vector3 ? controls.target : sceneCentre;
+		const distance = camera.position.distanceTo(target);
+		if (!Number.isFinite(distance) || distance <= 0) return 1;
+		// Scale the fitted distance with the scene: the reference is only exact for
+		// the cloud it was measured on, and filtering changes that cloud.
+		let reference = 0;
+		if (zoomReference > 0 && zoomReferenceRadius > 0 && sceneRadius > 0) {
+			reference = zoomReference * (sceneRadius / zoomReferenceRadius);
+		} else if (zoomReference > 0) {
+			reference = zoomReference;
+		} else if (sceneRadius > 0) {
+			reference = fitDistance();
+		}
+		return reference > 0 ? reference / distance : 1;
+	}
+
+	/** Dolly the orbit camera in (factor > 1) or out (factor < 1) around its target. */
+	function zoomBy(factor: number): void {
+		if (!Number.isFinite(factor) || factor <= 0) return;
+		const camera = graph.camera() as THREE.PerspectiveCamera;
+		const target = controls?.target instanceof THREE.Vector3 ? controls.target : sceneCentre;
+		const offset = camera.position.clone().sub(target);
+		const distance = offset.length();
+		if (!Number.isFinite(distance) || distance <= 0) return;
+		let next = distance / factor;
+		if (sceneRadius > 0) {
+			next = Math.min(sceneRadius * ZOOM_MAX_DISTANCE, Math.max(sceneRadius * ZOOM_MIN_DISTANCE, next));
+		}
+		next = Math.max(1, next);
+		offset.multiplyScalar(next / distance);
+		interacted = true;
+		cancelFit();
+		// cameraPosition(…, 0) applies the view at once and cancels any fit tween.
+		graph.cameraPosition(
+			{ x: target.x + offset.x, y: target.y + offset.y, z: target.z + offset.z },
+			{ x: target.x, y: target.y, z: target.z },
+			0
+		);
+		options.onZoom?.(zoomRatio());
+		scheduleLabelPass();
+	}
+
+	/** Drop the orbit target back to the scene centre and frame the whole cloud. */
+	function recenter(animateRecenter = true): void {
+		interacted = false;
+		measureScene();
+		if (controls?.target instanceof THREE.Vector3) controls.target.copy(sceneCentre);
+		scheduleFit(animateRecenter);
+		scheduleLabelPass();
 	}
 
 	function update(next: Scene3DSnapshot): void {
@@ -609,12 +982,14 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 			if (!linkIds.has(id)) linkObjects.delete(id);
 		}
 
-		const labels = new Map<string, { text: string; color: string; band: number }>();
+		const labels = new Map<string, LabelState>();
 		if (next.labelMode !== 'off') {
 			for (const node of next.nodes) {
 				let band: number | null = null;
 				if (node.label3d) band = BAND_KEY;
-				else if (next.labelMode === 'all') band = BAND_ALL;
+				// “All” opts out of the zoom-depth bands: every label is eligible at
+				// any depth and the screen-space pass decides what fits without overlap.
+				else if (next.labelMode === 'all') band = BAND_KEY;
 				else if (next.labelMode === 'auto') {
 					band = node.degree >= 10 ? BAND_BUSY : node.degree >= 3 ? BAND_MEDIUM : BAND_ALL;
 				}
@@ -623,10 +998,16 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 					text: node.label,
 					band,
 					color: node.path ? next.selection : node.dim ? next.muted : next.labelColor,
+					anchor: node.label3d,
+					rank: (node.label3d ? 1e4 : 0) + node.degree,
+					aspect: labelAspect(node.label),
 				});
 			}
 		}
 		labelState = labels;
+		for (const id of [...labelSprites.keys()]) {
+			if (!labelState.has(id)) disposeSprite(id);
+		}
 		const labelSignature = [...labels.entries()]
 			.map(([id, entry]) => `${id}|${entry.text}|${entry.color}|${entry.band}`)
 			.join('\n');
@@ -635,6 +1016,7 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 		const band = computeBand();
 		const bandChanged = band !== currentBand;
 		currentBand = band;
+		options.onZoom?.(zoomRatio());
 
 		const structureKey = [
 			next.layout,
@@ -652,6 +1034,7 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 		const appearanceChanged = appearanceKey !== lastAppearance;
 
 		graph.backgroundColor(next.background);
+		fog.color.set(next.background);
 		animate = next.animate;
 		currentLayout = next.layout;
 
@@ -664,14 +1047,22 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 				engineSettled = true;
 			}
 			graph.graphData({ nodes: nextNodes, links: nextLinks as unknown as LinkObj[] });
+			// measureScene() above ran against the previous graphData (empty on the
+			// first paint): the new cloud is what the depth bands and zoom limits
+			// must measure.
+			measureScene();
+			const freshBand = computeBand();
+			if (freshBand !== currentBand) {
+				currentBand = freshBand;
+				scheduleLabelPass();
+			}
+			options.onZoom?.(zoomRatio());
 			// In map mode the engine never ticks, so existing objects would keep
 			// their old coordinates — a refresh re-digests them onto the new ones.
 			if (next.layout === 'map') {
 				graph.refresh();
 				if (!interacted) scheduleFit(animate);
 			}
-		} else if (labelsChanged || bandChanged) {
-			graph.refresh();
 		} else if (appearanceChanged) {
 			graph.nodeColor(colorAccessor).nodeVal(valAccessor).linkColor(linkColorAccessor);
 		}
@@ -679,6 +1070,7 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 		lastStructure = structureKey;
 		lastLabels = labelSignature;
 		lastAppearance = appearanceKey;
+		if (structureChanged || labelsChanged || bandChanged) refreshSceneLod();
 	}
 
 	function focus(id: string, animateFocus = true): void {
@@ -700,6 +1092,7 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 					}
 				: { x: 0, y: 0, z: CAMERA_FOCUS_DISTANCE };
 		graph.cameraPosition(position, { x, y, z }, animateFocus ? 700 : 0);
+		scheduleLabelPass();
 	}
 
 	function fit(animateFit = true): void {
@@ -711,6 +1104,7 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 
 	function resize(): void {
 		graph.width(Math.max(1, container.clientWidth)).height(Math.max(1, container.clientHeight));
+		refreshSceneLod();
 	}
 
 	function pause(): void {
@@ -729,8 +1123,12 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 		if (disposed) return;
 		disposed = true;
 		cancelFit();
-		if (labelRefreshTimer) window.clearTimeout(labelRefreshTimer);
-		labelRefreshTimer = 0;
+		if (labelPassFrame) cancelAnimationFrame(labelPassFrame);
+		labelPassFrame = 0;
+		if (labelPassTimer) window.clearTimeout(labelPassTimer);
+		labelPassTimer = 0;
+		if (followPassTimer) window.clearTimeout(followPassTimer);
+		followPassTimer = 0;
 		for (const id of [...labelSprites.keys()]) disposeSprite(id);
 		try {
 			graph._destructor();
@@ -740,7 +1138,18 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 		container.replaceChildren();
 	}
 
-	const handle: Scene3DHandle = { update, focus, fit, pause, resume, resize, dispose };
+	const handle: Scene3DHandle = {
+		update,
+		focus,
+		fit,
+		recenter,
+		zoomBy,
+		getZoomRatio: zoomRatio,
+		pause,
+		resume,
+		resize,
+		dispose,
+	};
 	// Debug hook (read-only local tooling): mirrors window.nvoosGraph.cy on the 2D side.
 	(handle as unknown as Record<string, unknown>).graph = graph;
 	return handle;

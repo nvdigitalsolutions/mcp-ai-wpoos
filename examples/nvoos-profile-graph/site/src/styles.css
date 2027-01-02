@@ -427,6 +427,57 @@ body.mode-3d #minimap {
 	cursor: pointer;
 }
 
+.zoom-controls {
+	position: absolute;
+	right: 12px;
+	bottom: 186px;
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	padding: 3px;
+	background: rgba(8, 26, 28, 0.78);
+	border: 1px solid var(--border);
+	border-radius: 999px;
+	z-index: 4;
+}
+
+/* In 3D the minimap is hidden: the cluster sits in the corner on its own. */
+body.mode-3d .zoom-controls {
+	bottom: 12px;
+}
+
+.zoom-button {
+	border: 0;
+	background: transparent;
+	color: var(--label);
+	border-radius: 999px;
+	min-width: 26px;
+	height: 24px;
+	padding: 0 7px;
+	font: inherit;
+	font-size: 12px;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.zoom-button:hover {
+	background: rgba(124, 159, 242, 0.16);
+}
+
+.zoom-button:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+
+.zoom-badge {
+	min-width: 40px;
+	text-align: center;
+	font-size: 11px;
+	font-variant-numeric: tabular-nums;
+	color: var(--muted);
+	user-select: none;
+}
+
 .timeline {
 	position: absolute;
 	left: 50%;
@@ -741,6 +792,10 @@ body.mode-3d #minimap {
 
 	#minimap {
 		display: none;
+	}
+
+	.zoom-controls {
+		bottom: 12px;
 	}
 }
 

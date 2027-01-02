@@ -575,13 +575,14 @@ async function boot(): Promise<void> {
 
 	let currentVisible = new Set<string>();
 
-	function fitVisible(): void {
+	function fitVisible(animate = false): void {
 		if (state.dim3d) {
 			syncScene3D(true);
-			scene3d?.fit(!prefersReducedMotion());
+			if (animate) scene3d?.recenter(!prefersReducedMotion());
+			else scene3d?.fit(!prefersReducedMotion());
 			return;
 		}
-		if (currentVisible.size) explorer.fit(currentVisible);
+		if (currentVisible.size) explorer.fit(currentVisible, animate);
 	}
 
 	// ── Path finder ──────────────────────────────────────────────────────
@@ -1121,6 +1122,9 @@ async function boot(): Promise<void> {
 							toast('3D graphics context lost — back to 2D');
 							void setDim3D(false);
 						},
+						onZoom: (ratio) => {
+							if (state.dim3d) setZoomBadge(ratio);
+						},
 					});
 					(window as unknown as Record<string, unknown>).nvoosGraph3D = scene3d;
 				} catch (error) {
@@ -1153,6 +1157,7 @@ async function boot(): Promise<void> {
 		}
 		syncLayoutReadout();
 		syncChips();
+		refreshZoomBadge();
 		writeHash();
 	}
 
@@ -1183,6 +1188,43 @@ async function boot(): Promise<void> {
 		cy.pan({ x: cy.width() / 2 - modelX * zoom, y: cy.height() / 2 - modelY * zoom });
 	});
 
+	// ── Zoom & recenter controls (2D Cytoscape viewport, 3D orbit camera) ──
+	const zoomBadge = must<HTMLSpanElement>('zoom-badge');
+	const ZOOM_FACTOR_IN = 1.25;
+	const ZOOM_FACTOR_OUT = 0.8;
+
+	function setZoomBadge(ratio: number): void {
+		const value = Number.isFinite(ratio) && ratio > 0 ? ratio : 1;
+		const text = `${Math.max(1, Math.round(value * 100))}%`;
+		if (zoomBadge.textContent !== text) zoomBadge.textContent = text;
+	}
+
+	function refreshZoomBadge(): void {
+		if (state.dim3d) setZoomBadge(scene3d ? scene3d.getZoomRatio() : 1);
+		else setZoomBadge(cy.zoom());
+	}
+
+	function zoomView(factor: number): void {
+		if (state.dim3d) {
+			if (!scene3d) return;
+			scene3d.zoomBy(factor);
+			refreshZoomBadge();
+			return;
+		}
+		const level = Math.min(cy.maxZoom(), Math.max(cy.minZoom(), cy.zoom() * factor));
+		cy.zoom({ level, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } });
+		refreshZoomBadge();
+	}
+
+	must('zoom-in').addEventListener('click', () => zoomView(ZOOM_FACTOR_IN));
+	must('zoom-out').addEventListener('click', () => zoomView(ZOOM_FACTOR_OUT));
+	must('zoom-fit').addEventListener('click', () => fitVisible(true));
+	// The 2D viewport reports its own pan/zoom (wheel, drag, fit, focus); the
+	// 3D scene reports through its onZoom callback.
+	cy.on('zoom pan', () => {
+		if (!state.dim3d) setZoomBadge(cy.zoom());
+	});
+
 	// ── Keyboard shortcuts ───────────────────────────────────────────────
 	document.addEventListener('keydown', (event) => {
 		const target = event.target as HTMLElement | null;
@@ -1203,6 +1245,20 @@ async function boot(): Promise<void> {
 		if (event.key === 't' || event.key === 'T') {
 			if (tourTimer) stopTour();
 			else startTour();
+		}
+		if (event.key === '+' || event.key === '=') {
+			event.preventDefault();
+			zoomView(ZOOM_FACTOR_IN);
+			return;
+		}
+		if (event.key === '-' || event.key === '_') {
+			event.preventDefault();
+			zoomView(ZOOM_FACTOR_OUT);
+			return;
+		}
+		if (event.key === '0') {
+			event.preventDefault();
+			fitVisible(true);
 		}
 	});
 
@@ -1233,6 +1289,7 @@ async function boot(): Promise<void> {
 
 	// ── Initial paint ────────────────────────────────────────────────────
 	refresh();
+	refreshZoomBadge();
 	syncLayoutReadout();
 	explorer.applySizeScale(state.nodeScale);
 	if (state.dim3d) {
