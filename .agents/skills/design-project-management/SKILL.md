@@ -1,7 +1,7 @@
 ---
 type: Skill
 name: design-project-management
-description: Manage the NV oOS Pro Toolkit Project Management system — projects, tasks, events, sprints, task plans, task templates, and PM workflow rules. Tracks the full lifecycle with priorities, effort estimation, attendees, and template-driven plans. Use when managing projects, creating or tracking tasks, planning sprints, scheduling events, generating task plans from templates, assigning work to team members, or troubleshooting project management data.
+description: "Manage the NV oOS Pro Toolkit Project Management system — projects, tasks, events, sprints, task plans, templates and PM workflow rules. Tracks the lifecycle with priorities, effort estimation, attendees and template-driven plans. Use when managing projects, tracking tasks, planning sprints, scheduling events, generating task plans or troubleshooting PM data."
 license: Proprietary. See LICENSE.txt
 metadata:
   type: Skill

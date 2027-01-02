@@ -1,7 +1,7 @@
 ---
 type: Skill
 name: design-social-publishing
-description: Publish and schedule social media content (Twitter/X, Facebook, Instagram, LinkedIn) via the MCP bridge schedule_social_post tool as primary. Design Stack media worker is the fallback for advanced management. Covers platform formatting, media attachment, scheduling, and WordPress-to-social publishing. Use when posting to social platforms, scheduling future posts, attaching media to posts, checking optimal timing, or debugging API delivery failures.
+description: "Publish and schedule social content (Twitter/X, Facebook, Instagram, LinkedIn) via the MCP bridge schedule_social_post tool (primary; Design Stack media worker fallback). Covers platform formatting, media attachment, scheduling and WordPress-to-social publishing. Use when posting or scheduling, attaching media, or debugging API delivery failures."
 license: Proprietary. See LICENSE.txt
 metadata:
   type: Skill

@@ -17,12 +17,12 @@
 
 **NV oOS** is an AI assistant and **MCP server** framework with two runtimes: a **WordPress** plugin (GPL-3.0-or-later) and a **Laravel 13 / Octane** runtime (proprietary), both built on the shared MIT-licensed `lib/core` engine. It connects 19 model providers — OpenAI, Gemini, Anthropic, DeepSeek, Hugging Face, Cloudflare, OpenRouter, local Ollama, Unsloth and more — and exposes sites and apps as a Model Context Protocol JSON-RPC 2.0 endpoint (streamable HTTP + SSE).
 
-**Version:** 1.2.43
-**Release Date:** 2026-12-30
+**Version:** 1.2.44
+**Release Date:** 2027-01-02
 
 **See [§ Release History](#-release-history) for the 12 most recent releases; every older release is in the [Previous Releases table](#-previous-releases). Full detail: [CHANGELOG.md](CHANGELOG.md).**
 
-**🆕 v1.2.43 Highlights:** **Astro Forge's visual-parity loop (Proposal 230) is completed** — a tested feed-band model with a **Topic mix / Latest / One per topic** view switcher, the Shopify product quick-view dialog built from the rail endpoint, recorded text + build pixel baselines seeded from the repo, the parity contract as the one blocking deploy gate, the advisory AI editor step, a scoped dead-CMS asset check, DTCG token-alias resolution + derived `accent-hover`, the `media.endpoints` route generator and the unknown same-origin API asset gate (Proposal 229 §8.46), plus the NUGL parity close-out. The **Pro addon's PHP floor rises to 8.2** (base stays 8.1) and **composer/npm advisories are cleared** across every lockfile (TCPDF 7.0.35, Filament 5.12.7, laravel/framework 13.50.0, Symfony 7.4.27, nesbot/carbon 3.17.0; minimatch 11.0.31, postcss-selector-parser 6.1.6 — 21 Dependabot alerts). **Base+Pro CRM fatals** without `lib/core` are fixed, the Laravel estate renames the `machine_tools` deployment config to `deployment_machine_tools` ignores generated `frankenphp-worker.php` and moves the app-skeleton to **Laravel 13** (framework 13.50.0, PHP 8.3, PHPUnit 12 — #9195), and **Proposal 234** slims the agent workspace (AGENTS.md 83-line router, new `.context/` files, root skill validators, 44 skills touched, description payload 43,982 B). Tool count unchanged ~413 base + ~1,486 Pro (~1,899); catalog 2026.12.20 (266 models, 18 catalog providers); addons **37**; skills 103; security classes 13.
+**🆕 v1.2.44 Highlights:** **Profile living knowledge graph (Proposal 236)** ships as a new MIT example (`examples/nvoos-profile-graph/`): one read-only generator over NV oOS repo facts feeds a date-versioned README constellation SVG, a Vite + Cytoscape.js explorer on GitHub Pages (relationship/layout/spread/node-size/label controls, evidence-only cross-links, MemPalace wing/room grouping), a generated request-flow SVG and OKF/JSON/CSV/GraphML exports, with a release-time rebuild dispatch. **Pro meta sanitization fixes** — the JetEngine meta helper preserves arrays/objects (17 array + 5 object keys), and the records REST controller stops passing raw `floatval()` as a meta sanitizer (PHP 8 `ArgumentCountError`). **OKF `regenerate_index()`** rescans the bundle so concepts written after the first index get entries. **npm advisories cleared** (ws 8.23.4, js-yaml 4.3.3, glob 15.0.20 — 33 Dependabot alerts), actionlint reads PR diffs from git, PHPCompatibility false positives are silenced, mirror syncs stop force-moving published tags, standalone mirror READMEs and listings gain visuals, and `ARCHITECTURE.md` is reconciled to the 1.2.43 counts. Tool count unchanged ~413 base + ~1,486 Pro (~1,899); catalog 2026.12.20 (266 models, 18 catalog providers); addons **37**; packages **30**; skills **103**; security classes **13**.
 
 **MCP Specification:** 2026-07-28 (Stateless Core, Full Compliance)  
 **Maintained by [NV Digital](https://nvdigitalsolutions.com/wpoos)**  
@@ -194,15 +194,14 @@ sites behind one API key.
 
 Real-time AI Orchestration Toolkit / Harness for **WordPress and Laravel** — **NV oOS** is a modular AI framework (Object-Oriented System) that connects your site's or app's data with 19 language-model providers: OpenAI, Gemini, Anthropic, DeepSeek, OpenRouter, Baseten, Kimi (Moonshot), Z.AI (GLM), DigitalOcean, NVIDIA NIM, Cloudflare Worker AI, Azure, Ollama, LM Studio, Unsloth, Hugging Face, and TypeSafe Jev (decision-only), plus local WebLLM and embedded engines. The same `lib/core` engine powers the **GPL-3.0-or-later WordPress plugin** and the **proprietary Laravel 13 / Octane runtime** (`lib/laravel-adapter`, `docker/laravel`), and both expose the same MCP surface. It allows you to create and manage AI Assistants that can interact with users, access site or application data, and perform custom tool functions.
 
-### ✨ What's New at a Glance (v1.2.43)
+### ✨ What's New at a Glance (v1.2.44)
 
-- 🔁 **Astro Forge visual-parity loop completed (Proposal 230, #9162–#9178).** A tested `lib/feed-band-model.ts` with a **Topic mix · Latest · One per topic** view switcher, the Shopify **product quick-view dialog** from the rail endpoint, recorded **text + build pixel baselines** seeded from `sites/<name>.verify`, the **parity contract** as the one blocking browser gate on deploy, the advisory **AI editor step** (`lib/parity-editor.ts`), the **dead-CMS asset check** scoped to loaded assets, **DTCG token-alias resolution** + derived `accent-hover`, the **media endpoints** route generator (`lib/media-endpoints.ts`) and the **unknown same-origin API asset** gate (`assets.unknown-api-asset`, Proposal 229 §8.46) — plus the NUGL close-out (topic-mix wire band, section cards, rail foot, boxed newsletter).
-- 🔒 **Pro PHP floor 8.2 + advisory sweep (#9171/#9174–#9176/#9193).** The Pro addon moves to **PHP 8.2** (base stays 8.1): TCPDF 7.0.35, phpspreadsheet 5.13.0, masterminds/html5 2.13.0, smalot/pdfparser 2.15.0; every `composer audit --locked` is clean (root + content-graph locks, app-skeleton 56 same-major updates incl. Filament 5.12.7 / octane 2.28.0, then **laravel/framework 13.50.0** (#9195), nesbot/carbon 3.17.0); npm **minimatch** 11.0.31 and **postcss-selector-parser** 6.1.6/7.1.8 clear 21 Dependabot alerts. `pillow` alert 1916 stays open (no patched release).
-- 🩹 **CRM base+Pro fatals fixed (#9182/#9183).** `WP_MCP_AI_CRM_DND`, `WP_MCP_AI_CRM_Association_Registry` and the CRM workspace REST controller load only when the `Nvoos\Core` contracts/classes exist, so base+Pro installs without `lib/core` no longer fatal at boot or on `rest_api_init`.
-- 🧪 **Laravel estate (#9159/#9169/#9195).** `config('oos.machine_tools')` renamed **`deployment_machine_tools`** so the deployment allowlist no longer collides with the `machine_tools` setting; generated `frankenphp-worker.php` ignored. **Laravel 13 upgrade (#9195)** moves the app-skeleton to `laravel/framework 13.50.0`, PHP 8.3, `laravel/tinker 3.2.0` and PHPUnit 12 (`#[DataProvider]`, `createStub()`), with `PreventRequestForgery` CSRF in both Filament panel providers.
-- 🤖 **Agent-workspace standards adoption (Proposal 234, #9180/#9192).** `AGENTS.md` slimmed 349 → 83 lines and `CLAUDE.md` 1,124 → 482 lines; nested `AGENTS.md` files; new `.context/agent-inventory.md`, `agentic-security.md`, `skill-authoring.md` + `docs/project/CONSTITUTION.md`; root `scripts/validate-skill-*.mjs` with `npm run validate:skills`; 44 skills touched (payload **43,982 B / 46,000 B**); six crosswalk gaps filed (#9186–#9191).
-- 🎙 **Dictation app workspace (#9184).** `examples/nvoos-dictate` gains a standalone agent workspace (AGENTS.md, `.context/`, 8 agents, Zed profiles, `nvoos-cognition-app` skill) for the `nvoos-cognition` mirror.
-- 📈 **Versioning** — **1.2.43**; tool count **unchanged — ~413 base + ~1,486 Pro (~1,899 total)**; addons **37**; packages **30**; skills **103**; security classes **13**; base REST controllers **37**; model catalog **2026.12.20** (266 models / 18 catalog providers) plus **Unsloth** as the 19th chat provider; Pro PHP floor **8.2** (base 8.1).
+- 🕸 **Profile living knowledge graph (Proposal 236, #9206/#9210/#9212/#9213/#9215/#9216).** New MIT example `examples/nvoos-profile-graph` (0.1.0): one read-only generator reads NV oOS repo facts into `graph.json` → date-versioned README **constellation SVG** + OG card, a **Vite + Cytoscape.js explorer** deployed to GitHub Pages, and **OKF/JSON/CSV/GraphML exports**. The generated **request-flow SVG** replaces the README Mermaid fence; the explorer gets the **teal dark theme**, relationship filters, four layouts (Map · Clusters · Rings · Grid), spread/node-size sliders, label modes and deep links; evidence-only toolkit/proposal/skill cross-links and MemPalace-style **wing/room** grouping land; a `nvoos-release` `repository_dispatch` wakes the rebuild on release.
+- 🩹 **Pro meta sanitization fixed (#9207/#9211).** The JetEngine meta helper now registers arrays/objects with their WordPress type and sanitizer (recursive `sanitize_structured_meta()`, REST `items`/`additionalProperties` — 17 array + 5 object keys repaired, quiz questions persist again), and the records REST controller registers `sanitize_meta_number()` instead of raw `floatval()` (PHP 8 `ArgumentCountError` on every number-typed write).
+- 📚 **OKF index regeneration fixed (#9214).** `WP_MCP_AI_OKF_Reader::browse( $path, $fresh )` supports a fresh scan and `regenerate_index()` uses it, so concepts written after the first `index.md` gets entries.
+- 🛡 **Advisories + CI (#9200–#9204/#9209).** `ws` 8.23.4, `js-yaml` 4.3.3 and `glob` 15.0.20 clear 33 Dependabot alerts across 13 npm trees; actionlint computes PR changes from git; 29 PHPCompatibility false positives silenced (comments only); the `CredentialTest` expiry fixture no longer time-bombs; mirror syncs stop force-moving published tags and 21 mirror READMEs gain banners, screenshots and listing captures.
+- 🧰 **Docs + skills (#9198/#9203/#9211/#9217).** `ARCHITECTURE.md` reconciled to the 1.2.43 counts; 12 skills updated in-window (`mcp-ai-wpoos-git-ops` gains `reference/profile-repo-sync.md`, the plugin skill adds OKF-seeding/graphify notes); the plugin and wp.org-submission skills are split to stay under Zed's 100 KB limit.
+- 📈 **Versioning** — **1.2.44**; tool count **unchanged — ~413 base + ~1,486 Pro (~1,899 total)**; addons **37**; packages **30**; skills **103**; security classes **13**; base REST controllers **37**; model catalog **2026.12.20** (266 models / 18 catalog providers) plus **Unsloth** as the 19th chat provider; examples **+1** (`nvoos-profile-graph` 0.1.0, MIT).
 
 ### 🎯 Mission: Modernizing Small to Medium Business Websites
 
@@ -395,6 +394,17 @@ The Process Service (`WP_MCP_AI_Process_Service`) provides WordPress-friendly wr
 
 > The 12 most recent releases are documented in full below. Every older release has a one-line summary in the [Previous Releases](#-previous-releases) table, and complete per-release detail lives in **[CHANGELOG.md](CHANGELOG.md)**.
 
+### v1.2.44 — January 2, 2027
+
+#### Profile Living Knowledge Graph, Pro Meta Sanitization, OKF Index Fix, Advisories & Skills
+
+- 🕸 **Profile living knowledge graph (Proposal 236, #9206/#9210/#9212/#9213/#9215/#9216).** New MIT example `examples/nvoos-profile-graph` (0.1.0): one read-only generator reads NV oOS repo facts (19 providers honoured against `get_all_provider_slugs()`, the five wp.org listings, addons/examples/packages, proposal links, full-history birth dates) into `graph.json` → date-versioned README constellation SVG + OG card, a Vite + Cytoscape.js explorer deployed to GitHub Pages, and OKF/JSON/CSV/GraphML exports. The generated request-flow SVG replaces the README Mermaid fence; the explorer is retinted teal, gains relationship filters, Map · Clusters · Rings · Grid layouts, spread/node-size sliders and label modes (all deep-linked); toolkit `belongs_to addon:pro` + evidence-only `implements` proposal edges (84 edges over 37 toolkits / 49 proposals) and proposal↔skill cross-links land; MemPalace-style wing/room grouping adds a Wing colour-by basis and Wing & room selects. A `nvoos-release` `repository_dispatch` step in `build-nvdigital-oos-wporg.yml` wakes the rebuild on release (`PROFILE_GRAPH_TOKEN`; no-op when unset).
+- 🩹 **Pro meta sanitization (#9207/#9211).** `WP_MCP_AI_JetEngine_Meta_Helper` no longer registers every field with `sanitize_text_field()` (which blanked arrays/objects): `schema_type_to_wp_type()` maps `array`/`object`, sanitizers match the schema type (recursive `sanitize_structured_meta()`, `absint()`, `float`, `rest_sanitize_boolean()`), REST schemas carry `items`/`additionalProperties`, and `_mcp_ai_quiz_questions` gets an explicit items schema — 17 array + 5 object keys repaired (quiz questions, project assignees, attendees, place gallery/details, ECA, media templates, professions, chat). The records REST controller registers `sanitize_meta_number()` instead of raw `floatval()` as the meta sanitizer — PHP 8 raised `ArgumentCountError` on every number-typed write (F&B native-CPT upserts).
+- 📚 **OKF index regeneration (#9214).** `WP_MCP_AI_OKF_Reader::browse( $path, $fresh = false )` can skip the existing-`index.md` shortcut and `regenerate_index()` now passes `$fresh = true`, so concepts written after the first index get entries.
+- 🛡 **Advisories + CI (#9200–#9204/#9209).** `ws` 8.23.4, `js-yaml` 4.3.3 and `glob` 15.0.20 clear 33 Dependabot alerts across 13 npm trees; actionlint computes changed files from `git diff` against the PR base SHA (the PR-files API 422s on large sync PRs) and lints the profile-graph workflow template; 29 PHPCompatibility false positives across 22 files carry rationale'd suppressions (comments only) and `CredentialTest`'s expiry fixture moves to a 2099 sentinel. Four mirror sync workflows stop force-moving published release tags; 21 standalone READMEs gain banners/screenshots/listing captures and the ChatGPT listing asset is refreshed.
+- 🧰 **Docs + skills (#9198/#9203/#9211/#9217).** `ARCHITECTURE.md` and `AI_ASSISTED_DEVELOPMENT.md` reconciled to the 1.2.43 counts (19 providers, ~1,899 tools, 37 base + 47 Pro controllers, 119 services, 37 addons); 12 skill directories updated in-window — `mcp-ai-wpoos-git-ops` gains `reference/profile-repo-sync.md`, `mcp-ai-wpoos-plugin` adds OKF-seeding/graphify/uploads/login-gate notes, `mcp-ai-wpoos-wporg-submission` adds the live-listings table. Both oversized SKILL.md files are split in this release to stay under Zed's 100 KB limit.
+- 📦 **Versioning** — bumped to **1.2.44**. Tool count **unchanged**: ~413 base + ~1,486 Pro (~1,899). Model catalog 2026.12.20 unchanged (266 models, 18 catalog providers); addons **37**; packages **30**; coding-time skills **103**; security classes **13**; base REST controllers **37**; examples **+1** (`nvoos-profile-graph` 0.1.0, MIT). Stale 1.2.42 build ZIPs (**30 files** — 9 root incl. 3 `.sha256`, 2 optional-components, 19 toolkit-addons) removed; 1.2.43 stays as the fallback.
+
 ### v1.2.43 — December 30, 2026
 
 #### Astro Forge Parity Loop Completion, Pro PHP 8.2 Floor, Advisory Sweep, Laravel 13 App-Skeleton & Proposal 234 Agent Workspace
@@ -571,50 +581,11 @@ The Process Service (`WP_MCP_AI_Process_Service`) provides WordPress-friendly wr
   `nvoos-astro-bridge-v1.3.0.zip`, `nvoos-media-studio-v0.6.1.zip` and
   `nvoos-media-studio-v0.8.0.zip`; the 1.2.32 set stays as the fallback.
 
-### v1.2.32 — December 10, 2026
-
-#### Canvas Studio, Nano Banana 3 Layer Tools & a Hardened Licence Boundary
-
-- 🎨 **Canvas Studio (Proposal 193, media-studio 0.8.0).** A layer-based,
-  mask-first editing surface with document CRUD, a Konva stage (zoom/pan,
-  undo/redo), a layer inspector, rectangle/brush/lasso masks, 9 foundational +
-  14 capability recipes, an edit graph with masters/compare/branch, Brand Lock
-  tokens and WCAG contrast, reference-image slots, async operations with
-  polling, a proof view and composite export. The private `nvoos_canvas` CPT
-  stores `nvoos-canvas-doc/v1` JSON; REST routes live under
-  `/nvoos-media-studio/v1/canvas/*`.
-- 🧪 **Nano Banana 3 transport and five new base tools.** `interaction_create()`
-  sends `Api-Revision: 2026-05-20` and normalises ordered `steps[]` image
-  blocks; `decompose_image_layers`, `vectorize_image_layers`,
-  `upscale_image_nano_banana`, `segment_image_objects` and
-  `generate_depth_map` join the registry, `edit_gemini_image` gains
-  `image_size`, `background`, `thinking_level` and mask/reference attachments,
-  and `WP_MCP_AI_Image_Mask_Validator` enforces lossless PNG, orientation,
-  opaque base and an 8:1 aspect ceiling before dispatch.
-- 🛒 **Storefront and POD correctness.** Cart sync reconciles instead of
-  appending, the cart cookie is isolated in forged proxies, remote product
-  publishing is guarded, variation images and swatch colour hexes are derived,
-  and the POD resolution gate adds `print_master_preflight` and
-  `print_product_match` with print-master and Printful mockup queues.
-- 📚 **OKF.** A rule set reads in one step, nested frontmatter survives escaping,
-  and `okf_patch_concept` ships with a drop-manifest shrink guard.
-- ⚖️ **Licence boundary.** The 19 files that declared both
-  `LicenseRef-Proprietary` and `GPL-3.0-or-later` are corrected, the database
-  kernel is normalised to proprietary, and the boundary gate now reads
-  `SPDX-License-Identifier` and fails any file with more than one tag. New
-  `LICENSING.md`, `addons/pro/LICENSE` and the GPL/MIT licence texts document
-  the scope.
-- 📦 **Versioning** — bumped to **1.2.32**. Tool count: **~413 base + ~1,415 Pro
-  (~1,828 total — +7 base, +2 Pro)**. Model catalog **2026.12.07** unchanged
-  (262 models, 18 providers); `media-model-catalog.json` **1.2.0**. Addons
-  **34** (media-studio **0.8.0**). Coding-time skills **98** (unchanged).
-  Stale build ZIPs removed: the **1.2.30** set (**30 files**); the 1.2.31 set
-  stays as the fallback.
-
 ### 📋 Previous Releases
 
 | Version | Date | Highlights |
 |---------|------|------------|
+| **v1.2.32** | Dec 2026 | Canvas Studio (media-studio 0.8.0) layer/mask editing, Nano Banana 3 transport + five layer tools (base +7, Pro +2), storefront/POD correctness, OKF patch tool, licence-boundary gate reading SPDX tags; ~1,828 tools, 34 addons, 98 skills |
 | **v1.2.31** | Dec 2026 | One-shot locked default-data seeding (`WP_MCP_AI_Seed_Guard`), CRM business profile + import gate (`get_business_profile`/`update_business_profile`, +2 Pro), WooCommerce 11 cart/checkout in the Astro Bridge, Forge media manifest + caching; Astro Bridge 1.3.2, minimatch 11.0.10; coding-time skills 98 |
 | **v1.2.30** | Dec 2026 | Frappe Product Suite, OpenAI-compatible estate facade, native Frappe bridge + bench gate, print-on-demand/storefront reporting, F&B reservations (+2 Pro), Complete Console parity, dompurify 3.5.1; +46 base tools |
 | **v1.2.29** | Dec 2026 | Places Directory Toolkit (Pro + lib/core — `place_providers`, Tripadvisor/Booking/Uber Eats partner terms), Pilot readiness Phase 0 (policy/eval/audit chain, `db_*` resource plane), Kitesurf render backend (Proposal 178), Design System 1.0.2 clears wp.org; +1 Pro → ~1,769 tools, 34 addons, 96 skills |

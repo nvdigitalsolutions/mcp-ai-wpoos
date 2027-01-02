@@ -402,6 +402,22 @@ weekly (or on demand), independent of any release.
   the base bundled copy byte-identical (SKILL.md + companion) — stamp-only is
   not enough; the CG AI platform bundled copy is a deliberately trimmed
   variant and keeps stamp-only treatment.
+- **Two SKILL.md files can cross the ~100 KB limit in one window — split
+  them in-pass (1.2.44).** `mcp-ai-wpoos-wporg-submission` reached
+  **100,729 B** after #9206 added the live-listings table and
+  `mcp-ai-wpoos-plugin` **100,173 B** after #9211 added 81 lines; the pass
+  moved the per-plugin reviewer-reply histories to
+  `reference/plugin-passes.md`, dropped the inline per-version blocks that
+  duplicate `RELEASE-NOTES.md` (keep only the newest entries inline) and
+  re-checked every SKILL.md's byte count — nothing in CI measures the 100 KB
+  load limit.
+- **An unquoted `description:` containing ` #` is silently truncated by the
+  YAML parser (1.2.44).** `mcp-ai-wpoos-content-graph-spa` had a 516 B
+  description but YAML parsed 74 B — `the #/knowledge-graph page` starts a
+  comment at ` #`. The frontmatter validator only checks the value is a
+  non-empty string, so the loss is silent; quote any description containing
+  ` #` or `: ` (double quotes) and measure the budget with a real YAML parse,
+  not a regex.
 - **In-window tool-reference edits may update the header note without the
   count line.** #6824 added the RF-DETR entries + the "+2 Pro in v1.1.90"
   note but left the main count line at ~1,299/~1,646 — the catch-up
@@ -537,7 +553,10 @@ Per `AGENTS.md` §6, when adding a skill under `.agents/skills/[slug]/`:
   trimming the 21 largest NV-authored descriptions to ~46.3 KB — never
   curated `wp-*` descriptions, and keep `includes/bundled-skills/` mirrors
   byte-identical). Ship ~400–600-byte descriptions for new skills and
-  re-sum the catalog after every skill addition.
+  re-sum the catalog after every skill addition. **Quote descriptions that
+  contain ` #` or `: `** — an unquoted `#` starts a YAML comment and the
+  validator (which only checks the value is a string) won't flag the
+  truncation.
 
 ### A6. Validation
 

@@ -286,6 +286,35 @@ before answering.
   wrong account — look the ID up under another account's `server_list` label
   rather than assuming the tool is broken.
 
+## Prompt hygiene + data-availability alignment (verified 2027-01-02)
+
+Assistants seeded against demo/fixture data keep describing tables and metrics a real
+dataset does not populate. When a tool's source table is empty many F&B tools return
+`0` / `[]` instead of a `WP_Error`, so the model reports a zero as a finding.
+
+- **Add a `DATA PROVIDED:` block to every data-driven prompt.** List the tables that
+  are populated (with row counts), the ones that exist but are empty, reference-only
+  extracts, and what cannot be answered. Add the rule: "if a metric returns 0 because
+  its source table is empty, report 'the data does not include X', never 0".
+- **Match the prompt's source description to the live settings.** Seeded prompts
+  carry dead Drive connection ids, `[ID]` placeholders and "pass connection_id"
+  steps long after the source moved to a CSV folder or native CPT. Re-read the
+  settings and the prompt before signing off.
+- **Currency / locale placeholders get stripped** — see Critical Rules. A prompt
+  saying `Amounts are , excluding service charge.` means the template token was
+  eaten at save.
+- **Tools follow the data.** Drop tools whose backend is dead (e.g. Drive tools when
+  every connection returns `invalid_grant`). Metrics for empty tables can stay if the
+  DATA PROVIDED rule states they are "not provided" — or prune them until the data
+  arrives (record the call).
+- **Verify by re-reading, not by trusting the write.** Dump
+  `_wp_mcp_ai_system_prompt`, `_wp_mcp_ai_tools`, `_wp_mcp_ai_okf_concepts` for every
+  assistant and grep for `conn_`, `manifest`, `<`, ` , `; then ask a question that
+  should be answered "not provided" (e.g. covers) and one that should cite a concept.
+- **Keep the shared knowledge in OKF / Paper Store**, not only in prompts: a policy
+  concept ("zero vs unavailable") + an availability concept are readable by any
+  assistant added later (see `mcp-ai-wpoos-plugin` → OKF seeding + assistant grants).
+
 ## Known issues (observed on Design Stack, 2026-09)
 
 - **`wp mcp-ai provider list` and `wp mcp-ai chat` fatal** (PHP 8) on builds
@@ -316,6 +345,10 @@ before answering.
   health is maintained by verification runs, not by editing the post.
 - Verify with the checklist above after every change — `assistant get` does
   not show you the runtime configuration.
+- `_wp_mcp_ai_system_prompt` is **sanitised on save**: angle-bracket tokens
+  (`<concept_id>`, `<currency>`) are stripped, leaving gaps like `shaped "bundle-id:"`
+  or `Amounts are , excluding…`. Write `concept_id`, `[X]` or plain words; after a
+  scripted prompt edit grep the saved value for `<` and ` , `.
 
 ## Common Mistakes
 
@@ -337,6 +370,12 @@ RIGHT — wp post meta get 42 _wp_mcp_ai_provider (one key at a time, or wp eval
 
 WRONG — exposing a credential in a Zed config file or chat log
 // Tokens are bearer credentials; treat like API keys. Store via design-vault.
+
+WRONG — seeding a prompt from a template with <angle-bracket> placeholders
+wp eval 'update_post_meta(42, "_wp_mcp_ai_system_prompt", "Amounts are in <currency>.");'
+// Saved as "Amounts are in ." — the meta sanitizer strips <...>
+RIGHT — write the value or a safe token
+"Amounts are in USD." · "concept_id" · "[X]"
 ```
 
 ## Cross-References
