@@ -9,8 +9,10 @@
  * `<!-- nvoos-flow:start -->` and `<!-- nvoos-flow:end -->`, or — on the first
  * run — it takes the place of the original Mermaid `flowchart` sketch. The rest
  * of the README is never touched. Source copying is explicit and mirrors only
- * tool/, site/ (no node_modules, dist or generated data), the lockfiles,
- * profile-graph/.gitignore and the workflow file. `--readme-only` rewrites just
+ * tool/, site/ (no node_modules, dist or generated data), the lockfiles, the
+ * MIT LICENSE (written to `profile-graph/LICENSE` and to the profile-repo
+ * root, where GitHub detects it), profile-graph/.gitignore and the workflow
+ * file. `--readme-only` rewrites just
  * the blocks; `--no-readme` updates the sources and leaves the README alone —
  * after the first publish the blocks carry the workflow run's numbers, so a
  * source-only sync must not overwrite them with a local build's counts.
@@ -136,7 +138,7 @@ export function applyFlowBlock(readme, block) {
 	return readme;
 }
 
-async function copySources(profileDir) {
+export async function copySources(profileDir, { exampleDir = EXAMPLE_DIR, toolDir = TOOL_DIR } = {}) {
 	const target = path.join(profileDir, 'profile-graph');
 	await mkdir(target, { recursive: true });
 
@@ -165,22 +167,28 @@ async function copySources(profileDir) {
 		}
 	};
 
-	await copy(TOOL_DIR, path.join(target, 'tool'));
-	await copy(path.join(EXAMPLE_DIR, 'site'), path.join(target, 'site'), (name) => name !== 'node_modules' && name !== 'dist' && name !== 'public');
-	await cp(path.join(EXAMPLE_DIR, 'package.json'), path.join(target, 'package.json'));
-	await cp(path.join(EXAMPLE_DIR, 'package-lock.json'), path.join(target, 'package-lock.json'));
-	if (await exists(path.join(EXAMPLE_DIR, 'site', 'package-lock.json'))) {
-		await cp(path.join(EXAMPLE_DIR, 'site', 'package-lock.json'), path.join(target, 'site', 'package-lock.json'));
+	await copy(toolDir, path.join(target, 'tool'));
+	await copy(path.join(exampleDir, 'site'), path.join(target, 'site'), (name) => name !== 'node_modules' && name !== 'dist' && name !== 'public');
+	await cp(path.join(exampleDir, 'package.json'), path.join(target, 'package.json'));
+	await cp(path.join(exampleDir, 'package-lock.json'), path.join(target, 'package-lock.json'));
+	if (await exists(path.join(exampleDir, 'site', 'package-lock.json'))) {
+		await cp(path.join(exampleDir, 'site', 'package-lock.json'), path.join(target, 'site', 'package-lock.json'));
 	}
 
-	const gitignoreTemplate = path.join(EXAMPLE_DIR, 'profile', 'profile-graph.gitignore');
+	// The profile repository is public: a plain MIT LICENSE at its root is what
+	// GitHub detects, and the mirrored copy ships the notice with the package.
+	const licenseSource = path.join(exampleDir, 'LICENSE');
+	await cp(licenseSource, path.join(profileDir, 'LICENSE'));
+	await cp(licenseSource, path.join(target, 'LICENSE'));
+
+	const gitignoreTemplate = path.join(exampleDir, 'profile', 'profile-graph.gitignore');
 	if (await exists(gitignoreTemplate)) {
 		await cp(gitignoreTemplate, path.join(target, '.gitignore'));
 	}
 
 	const workflowTarget = path.join(profileDir, '.github', 'workflows');
 	await mkdir(workflowTarget, { recursive: true });
-	await cp(path.join(EXAMPLE_DIR, 'profile', '.github', 'workflows', 'graph.yml'), path.join(workflowTarget, 'graph.yml'));
+	await cp(path.join(exampleDir, 'profile', '.github', 'workflows', 'graph.yml'), path.join(workflowTarget, 'graph.yml'));
 	return target;
 }
 

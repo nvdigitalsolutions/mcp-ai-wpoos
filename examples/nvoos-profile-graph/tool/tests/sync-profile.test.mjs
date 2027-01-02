@@ -5,9 +5,12 @@
  */
 
 import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { test } from 'node:test';
 
-import { applyBlock, applyFlowBlock, buildBlock, buildFlowBlock } from '../sync-profile.mjs';
+import { applyBlock, applyFlowBlock, buildBlock, buildFlowBlock, copySources } from '../sync-profile.mjs';
 
 const START = '<!-- nvoos-graph:start -->';
 const END = '<!-- nvoos-graph:end -->';
@@ -161,4 +164,63 @@ test('applyFlowBlock inserts before the stack line when no Mermaid sketch exists
 
   const headless = '# Just a title\n\nSome text.\n';
   assert.equal(applyFlowBlock(headless, block), headless, 'no anchor, no change');
+});
+
+async function makeSyncFixture() {
+  const root = await mkdtemp(path.join(tmpdir(), 'nvoos-profile-sync-'));
+  const example = path.join(root, 'example');
+  const files = {
+    LICENSE: 'MIT License\n\nCopyright (c) 2027 NV Digital Solutions\n',
+    'package.json': '{"name":"fixture"}\n',
+    'package-lock.json': '{"lockfileVersion":3}\n',
+    'tool/run.mjs': '// tool\n',
+    'tool/node_modules/ignored/index.js': '// ignored\n',
+    'site/index.html': '<!doctype html>\n',
+    'site/package-lock.json': '{"lockfileVersion":3}\n',
+    'site/node_modules/ignored/index.js': '// ignored\n',
+    'site/dist/app.js': '// ignored\n',
+    'site/public/data/graph.json': '{}\n',
+    'profile/profile-graph.gitignore': 'node_modules/\n',
+    'profile/.github/workflows/graph.yml': 'name: fixture\n',
+  };
+  for (const [relative, body] of Object.entries(files)) {
+    const target = path.join(example, relative);
+    await mkdir(path.dirname(target), { recursive: true });
+    await writeFile(target, body, 'utf8');
+  }
+  return { root, example, profile: path.join(root, 'profile-repo') };
+}
+
+test('copySources installs the MIT LICENSE at the profile-repo root and inside profile-graph/', async () => {
+  const { root, example, profile } = await makeSyncFixture();
+  try {
+    await copySources(profile, { exampleDir: example, toolDir: path.join(example, 'tool') });
+    const licence = await readFile(path.join(example, 'LICENSE'), 'utf8');
+
+    assert.equal(await readFile(path.join(profile, 'LICENSE'), 'utf8'), licence, 'root LICENSE');
+    assert.equal(await readFile(path.join(profile, 'profile-graph', 'LICENSE'), 'utf8'), licence, 'mirrored package LICENSE');
+
+    for (const relative of [
+      'profile-graph/package.json',
+      'profile-graph/package-lock.json',
+      'profile-graph/tool/run.mjs',
+      'profile-graph/site/index.html',
+      'profile-graph/site/package-lock.json',
+      'profile-graph/.gitignore',
+      '.github/workflows/graph.yml',
+    ]) {
+      assert.ok((await stat(path.join(profile, relative))).isFile(), `${relative} copied`);
+    }
+
+    for (const excluded of [
+      'profile-graph/tool/node_modules',
+      'profile-graph/site/node_modules',
+      'profile-graph/site/dist',
+      'profile-graph/site/public',
+    ]) {
+      await assert.rejects(stat(path.join(profile, excluded)), `${excluded} not copied`);
+    }
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
