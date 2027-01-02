@@ -303,11 +303,13 @@ jobs:
           echo "::endgroup::"
 
           # PCP emits one "FILE: <path>" header plus a JSON array per file
-          # with findings (chunked stream, not a single array). Strip the
-          # headers, then slurp the remaining arrays into one. An empty
-          # report (no findings) slurps to zero via jq; an unparseable
-          # report fails the step under set -e (fail closed).
-          sed -e '/^FILE: /d' /tmp/pcp-report.json > /tmp/pcp-report-parsed.json
+          # with findings (chunked stream, not a single array). On a clean
+          # run (ZERO findings) wp-cli prints only a plain-text
+          # "Success: Checks complete. No errors found." line and no JSON.
+          # Strip the headers and that success line, then slurp the remaining
+          # arrays; an empty file slurps to zero via jq, and any other
+          # unparseable report still fails the step (fail closed).
+          sed -e '/^FILE: /d' -e '/^Success: /d' /tmp/pcp-report.json > /tmp/pcp-report-parsed.json
 
           ERRORS=$(jq -s '[.[][] | select(.type=="ERROR")] | length' /tmp/pcp-report-parsed.json)
           WARNINGS=$(jq -s '[.[][] | select(.type=="WARNING")] | length' /tmp/pcp-report-parsed.json)
