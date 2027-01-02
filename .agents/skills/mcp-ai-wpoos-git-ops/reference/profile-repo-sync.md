@@ -129,7 +129,7 @@ node examples/nvoos-profile-graph/tool/sync-profile.mjs --profile tmp/profile-re
 - **Validate the synced clone before pushing:** `npm ci && npm run build` in
   `profile-graph/site` (tsc + vite; a 3D-capable build emits the lazy
   `dist/assets/graph3d-*.js`, ≈245 kB gzip) and `npm ci && npm test` in
-  `profile-graph` (83 tests).
+  `profile-graph` (85 tests).
 - **Build the sync commit with a temp index**, so LF blobs are stored instead
   of CRLF-worktree ones: `git hash-object -w --path=<relpath> <relpath>` per
   changed/new file (`--path` applies the clean filter, so the stored blob stays
@@ -173,6 +173,14 @@ lazy `assets/graph3d-*.js` chunk returning 200. Poll the run with
 in short sleeps rather than `gh run watch` — and if you do watch a run in
 another repo, pass `-R`: without it `gh` resolves the run id in the cwd repo
 and 404s.
+- **README links open in the same tab (PRs #9237, #9238).** GitHub strips
+`target="_blank"` from README anchors, so the generated
+`**[Explore the live graph →](…)**` link — and the `ecosystem.svg` image,
+wrapped in the same link — opens in the same tab; both carry a `title`
+hint for middle-click / Ctrl-click. The explorer top bar has a `← Profile`
+link (`#profile-link`) that calls `history.back()` when the referrer is
+github.com (and history has a previous entry) and otherwise follows the
+plain link to the profile repository.
 - Pages must be enabled once by a human (Settings → Pages → Source: GitHub
   Actions): `GITHUB_TOKEN` cannot create the Pages site. Workflow permissions
   are repo-level read + job-level `contents: write` (rebuild) and
@@ -239,6 +247,17 @@ and 404s.
   scope and Graphify's `wing:*`/`room:*` nodes. The explorer colours by Wing
   (`by=wing`), filters with **Wing & room** selects (`w=` / `r=` in the hash)
   and shows both in the detail drawer.
+- **Skills belong to their product** — `products.mjs` carries a curated
+  `skills` list per product and `applyProductEdges` adds `product contains
+  skill` for each (99 edges on 2027-01-02: nv-oos 37, pro-toolkit 33,
+  astro-forge 11, media-studio 5, design-system 4, content-graph 2,
+  astro-velocity 2, pro-spa 2, mcp-gateway 1, cognition 1, schedule-anything 1).
+  The skill keeps its `belongs_to repo:mcp-ai-wpoos` edge but sits in the
+  product's wing and depth floor, and the **Skills & agents** view includes
+  product nodes so the links show there too. Skills for external systems
+  (Hermes host, Frappe bench, ArtCraft MCP) stay on the repo only. Applied
+  after the product birth pass, so a skill's date never moves a product's
+  `created_at` (PR #9240).
 - **Time machine** — `collectBirthDates` reads full-history first adds
   (`--diff-filter=A --no-renames`); the explorer's date slider skips `repo`
   nodes (the 2021 repo creation date skewed the range) and floors the window
