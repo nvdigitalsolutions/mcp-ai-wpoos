@@ -6,7 +6,7 @@
 - **Target surfaces:** `plugins/nvoos-content-graph` (canonical explorer JS/CSS + `Visual\Tokens` + `Admin\Sections\AppearanceSection` + `Rest\Controller::getVisualConfig`) and, via the vendored sync, `addons/pro/assets/spa-v2/src/features/knowledge-graph/`; **plus** a new Velocity/forge **graph-showcase** template for the optional continuous stage (§4.7–4.9, §6)
 - **Track A:** plugin-side enhancements (waves 1–5, ~7–11 dev-days)
 - **Track B:** continuous-UI-style Velocity static showcase built on the 065 npm packages (waves 6–8, ~5–8 dev-days; optional / later, gated)
-- **Related:** [034](./034-nvoos-content-graph-visual-experience-enhancement.md) (visual experience system this builds on), [065](./065-content-graph-npm-packages-proposal.md) (theme engine + typed REST client extraction), `.agents/skills/mcp-ai-wpoos-content-graph-spa/SKILL.md`, `.agents/skills/nvoos-forge-deploy/SKILL.md`
+- **Related:** [034](./034-nvoos-content-graph-visual-experience-enhancement.md) (visual experience system this builds on), [065](./065-content-graph-npm-packages-proposal.md) (theme engine + typed REST client extraction), [237 Focal-point graph navigation](./237-focal-point-graph-navigation-proposal.md) (recentre / grab / keyboard parity on the 2D explorer, stays Cytoscape-only), `.agents/skills/mcp-ai-wpoos-content-graph-spa/SKILL.md`, `.agents/skills/nvoos-forge-deploy/SKILL.md`
 - **Implementation plan:** [`../plans/231-content-graph-continuous-experience-implementation-plan.md`](../plans/231-content-graph-continuous-experience-implementation-plan.md)
 - **Research basis:** the continuous-UI reference (Chuanqi Sun, `code.chuanqisun.com/continuous-ui/`) plus 2025–2026 graph-UX, spatial-UI and WCAG 2.2 sources (§2).
 
