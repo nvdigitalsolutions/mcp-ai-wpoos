@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Builds the lazy-loaded 3D lens bundle:
+ * @fileoverview Builds the lazy-loaded 3D lens bundle:
  *   assets/vendor/3d-force-graph/3d-force-graph.min.js
  *
  * The bundle is a single IIFE exposing `window.NvoosGraph3D = { ForceGraph3D, THREE }`,

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /* jshint esversion: 6 */
 /**
- * NV oOS Content Graph — 3D lens controller (Proposal 238).
+ * @fileoverview NV oOS Content Graph — 3D lens controller (Proposal 238).
  *
  * Hand-written, unminified controller for the opt-in 3D view of the admin
  * explorer. The lazy bundle (assets/vendor/3d-force-graph/3d-force-graph.min.js,

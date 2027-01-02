@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Entry for scripts/build-3d-vendor.mjs — the two names the 3D lens controller
+ * @fileoverview Entry for scripts/build-3d-vendor.mjs — the two names the 3D lens controller
  * (assets/js/content-graph-3d.js) needs on the page.
  *
  * Built into assets/vendor/3d-force-graph/3d-force-graph.min.js as the global

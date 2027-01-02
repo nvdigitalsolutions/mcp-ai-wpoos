@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /* jshint esversion: 6 */
 /**
- * Standalone verification of the 3D lens controller and its shipped assets (no
+ * @fileoverview Standalone verification of the 3D lens controller and its shipped assets (no
  * browser, no WebGL). Run: node scripts/verify-3d-lens.js
  *
  * Loads assets/js/content-graph-3d.js with minimal document/window stubs, then
