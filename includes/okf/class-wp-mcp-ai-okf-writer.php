@@ -285,7 +285,7 @@ class WP_MCP_AI_OKF_Writer {
 		}
 
 		$reader  = new WP_MCP_AI_OKF_Reader( $this->bundle_root );
-		$entries = $reader->browse( $path );
+		$entries = $reader->browse( $path, true );
 
 		if ( is_wp_error( $entries ) ) {
 			return $entries;

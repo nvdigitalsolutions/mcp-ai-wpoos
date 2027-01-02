@@ -149,10 +149,14 @@ class WP_MCP_AI_OKF_Reader {
 	 *
 	 * @since 2.1.0
 	 *
-	 * @param string $path Directory path relative to bundle root (empty string for root).
+	 * @param string $path  Directory path relative to bundle root (empty string for root).
+	 * @param bool   $fresh Optional. When true, ignore an existing index.md and scan the
+	 *                      directory directly. Used by WP_MCP_AI_OKF_Writer::regenerate_index()
+	 *                      so concepts written after the index exists still appear in it.
+	 *                      Default false.
 	 * @return array|WP_Error Array of entries with 'title', 'path', and 'description' keys.
 	 */
-	public function browse( $path = '' ) {
+	public function browse( $path = '', $fresh = false ) {
 		$dir_path = $this->bundle_root;
 		if ( '' !== $path ) {
 			$dir_path .= '/' . ltrim( $path, '/' );
@@ -169,16 +173,18 @@ class WP_MCP_AI_OKF_Reader {
 			);
 		}
 
-		// Try index.md first.
-		$index_path = $dir_path . '/index.md';
-		if ( file_exists( $index_path ) ) {
-			$content = $this->read_file( $index_path );
-			if ( ! is_wp_error( $content ) ) {
-				return $this->parse_index_content( $content );
+		// Try index.md first — unless the caller needs a fresh directory scan.
+		if ( ! $fresh ) {
+			$index_path = $dir_path . '/index.md';
+			if ( file_exists( $index_path ) ) {
+				$content = $this->read_file( $index_path );
+				if ( ! is_wp_error( $content ) ) {
+					return $this->parse_index_content( $content );
+				}
 			}
 		}
 
-		// Fallback: scan directory.
+		// Fallback (or $fresh): scan the directory directly.
 		return $this->scan_directory( $dir_path, $path );
 	}
 
