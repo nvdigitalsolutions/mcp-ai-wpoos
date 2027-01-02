@@ -5,6 +5,10 @@
  * Invariant: d3-force seeds nodes by index (phyllotaxis) and has no randomness,
  * so the same graph always yields the same x/y — no fcose `randomize:false`
  * collapse to a line. Runs in Node only; the browser consumes the result.
+ *
+ * Depth (`z`) is a separate deterministic pass, `wingFloors`: the 3D explorer
+ * reads it as the memory-palace stack of wings, so it must never depend on
+ * iteration order — only on the sorted wing names and the 2D extent.
  */
 
 import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY } from 'd3-force';
@@ -100,4 +104,29 @@ export function layoutGraph(nodes, edges, options = {}) {
     });
   }
   return positions;
+}
+
+/**
+ * Depth planes for the 3D view: each wing (owning scope, `studio` first) sits
+ * on its own floor in sorted order, centred on z = 0. The floor gap is capped
+ * at half the 2D extent so a long tail of product wings never stretches the
+ * scene into a tower, and shrinks as the wing count grows.
+ *
+ * @param {Array<{id:string,wing?:string,x?:number,y?:number}>} nodes
+ * @returns {Map<string, number>} Map<nodeId, z>
+ */
+export function wingFloors(nodes) {
+  if (!nodes.length) return new Map();
+  const wings = [...new Set(nodes.map((node) => node.wing || 'studio'))].sort((a, b) =>
+    a === b ? 0 : a === 'studio' ? -1 : b === 'studio' ? 1 : a < b ? -1 : 1
+  );
+  let extent = 0;
+  for (const node of nodes) {
+    if (Number.isFinite(node.x)) extent = Math.max(extent, Math.abs(node.x));
+    if (Number.isFinite(node.y)) extent = Math.max(extent, Math.abs(node.y));
+  }
+  const gap = wings.length > 1 ? Math.min(extent * 0.5, (2 * extent) / (wings.length - 1)) : 0;
+  const centre = (wings.length - 1) / 2;
+  const floor = new Map(wings.map((wing, index) => [wing, (index - centre) * gap]));
+  return new Map(nodes.map((node) => [node.id, floor.get(node.wing || 'studio') || 0]));
 }

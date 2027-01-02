@@ -43,6 +43,7 @@ export interface GraphNode {
 	metrics?: Record<string, unknown>;
 	x: number;
 	y: number;
+	z: number;
 }
 
 export interface GraphEdge {

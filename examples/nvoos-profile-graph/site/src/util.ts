@@ -71,6 +71,19 @@ export function prefersReducedMotion(): boolean {
 	return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+/**
+ * Cheap WebGL probe run before the lazy 3D chunk is fetched, so a device or
+ * browser with WebGL disabled never downloads (or crashes in) the renderer.
+ */
+export function webglAvailable(): boolean {
+	try {
+		const canvas = document.createElement('canvas');
+		return Boolean(canvas.getContext('webgl2') || canvas.getContext('webgl'));
+	} catch {
+		return false;
+	}
+}
+
 export function download(name: string, mime: string, content: string): void {
 	downloadFile(name, mime, content);
 }

@@ -88,6 +88,7 @@
 					<div class="muted small" id="layout-hint"></div>
 					<div class="row layout-actions">
 						<button id="layout-reset" class="button small-button" type="button">Reset layout</button>
+						<button id="dim-3d" class="button small-button" type="button" aria-pressed="false" title="Toggle the 3D view (lazy-loaded WebGL scene)">3D</button>
 					</div>
 				</section>
 				<section>
@@ -138,6 +139,7 @@
 
 			<main id="stage">
 				<div id="cy" tabindex="0" role="application" aria-label="NV oOS knowledge graph. Use the search box, or the node list in the detail panel, to explore."></div>
+				<div id="scene3d" role="img" aria-label="3D view of the NV oOS knowledge graph. Drag to orbit, scroll to zoom. The table view below lists the same nodes."></div>
 				<div id="toast" class="toast" role="status" aria-live="polite"></div>
 				<canvas id="minimap" width="180" height="120" aria-hidden="true"></canvas>
 				<div id="timeline" class="timeline" hidden>

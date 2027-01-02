@@ -59,10 +59,10 @@ npm install                                  # tool deps: d3-force, fflate, shar
 npm run graph                                # build site/public/data/* from ../.. (live metrics on)
 node tool/build-graph.mjs --repo ../.. --out site/public/data --no-live   # offline rebuild
 npm run svg                                  # render assets/graph/<date>/{ecosystem.svg,flow.svg,og.svg,og.png}
-npm test                                     # 64 node:test cases against fixtures/mini-repo + temp git repos
+npm test                                     # 82 node:test cases against fixtures/mini-repo + temp git repos
 
 cd site && npm install && npm run dev        # http://localhost:5173/nvdigitalsolutions/ (CSP not applied in dev)
-cd site && npm run build                     # tsc --noEmit && vite build → site/dist (JS ≈ 195 kB gzip)
+cd site && npm run build                     # tsc --noEmit && vite build → site/dist (JS ≈ 200 kB gzip; the 3D chunk is lazy, ≈ 241 kB gzip)
 node tool/serve.mjs --root site/dist --port 4173   # preview the built site at /nvdigitalsolutions/
 
 node tool/sync-profile.mjs --profile /path/to/nvdigitalsolutions-clone   # install sources + workflow, rewrite README
@@ -86,7 +86,7 @@ later source changes with `--no-readme`; `--readme-only` rewrites just the block
 
 | File | Schema | What it is |
 |---|---|---|
-| `graph.json` | `nvoos-profile-graph/v1` | `{ nodes, edges }` — every node has `id` (`type:slug`), `type`, `label`, optional `summary/path/url/status/created_at/updated_at/heat`, computed `degree`, `community`, `wing`, `room`, `x`, `y` |
+| `graph.json` | `nvoos-profile-graph/v1` | `{ nodes, edges }` — every node has `id` (`type:slug`), `type`, `label`, optional `summary/path/url/status/created_at/updated_at/heat`, computed `degree`, `community`, `wing`, `room`, `x`, `y`, `z` |
 | `meta.json` | `nvoos-profile-graph-meta/v1` | counts, source sha/ref, history window, live block (stars, releases, contributors, commit activity, npm weekly, WP.org installs, recent activity) |
 | `history.json` | `nvoos-profile-graph-history/v1` | one row per UTC day — the explorer's sparklines and time series |
 | `tools.json` | `nvoos-profile-graph-tools/v1` | lazy tool catalogue per toolkit (~1,630 parsed tool slugs) |
@@ -123,8 +123,12 @@ the folder name; 5 today.
 
 **Determinism:** node ids are sorted, edges sorted by `(source, target, type)`,
 coordinates rounded to 0.5, communities from deterministic label propagation
-and layout from d3-force (index-seeded, no randomness). The same checkout
-yields byte-identical JSON — a daily rebuild only commits when a fact changed.
+and layout from d3-force (index-seeded, no randomness). Depth (`z`) is a
+separate deterministic pass — one floor per wing, `studio` first, the rest in
+sorted order, centred on 0 and scaled to the 2D extent (`tool/lib/layout.mjs`
+→ `wingFloors`) — so the 3D view's memory-palace stacking is reproducible and
+independent of node order. The same checkout yields byte-identical JSON — a
+daily rebuild only commits when a fact changed.
 
 **Honesty rules:** counts are measured, never hard-coded; proposal statuses
 and dates are parsed from `**Status:**` / `Date:` / `Created:` / `Introduced`
@@ -182,6 +186,36 @@ soft to `null` rather than inventing 0.
   `by=wing`, `w=…`, `r=…`); values equal to the defaults are omitted, and an
   empty `rel=` means nothing is hidden. Layout animations honour
   `prefers-reduced-motion`.
+- **A 3D view is one click away (opt-in, lazy).** The **3D** button in the
+  Layout section swaps the Cytoscape canvas for a Three.js scene built with
+  `3d-force-graph` (WebGL). The module is a separate Vite chunk fetched only
+  when the button is pressed (≈ 241 kB gzip; the default 2D view stays at
+  ≈ 200 kB gzip) and renders a plain snapshot of what the 2D explorer already
+  shows — the same visibility, relationship hiding, colour basis, node scale,
+  search dimming, path/tour highlights and selection, read back from the
+  Cytoscape elements so the two views cannot disagree. **Map** uses the
+  builder's `x/y/z` (one depth floor per wing — the memory palace as a stack
+  of floors) with spread pushing community clusters apart in x/y; **Clusters**
+  runs the 3D force layout seeded from those positions (the builder's link
+  springs plus gravity, so isolated-in-view nodes settle in a halo instead of
+  drifting away). Labels are screen-space sprites (constant size at any zoom)
+  revealed by **zoom depth**: anchors (studio, products, hubs) at fit
+  distance, then degree ≥ 10, then degree ≥ 3, then all — the 3D twin of Auto
+  label thinning in 2D and of the Content Graph's zoom-band cluster LoD
+  (Proposal 231). `prefers-reduced-motion` settles the force layout
+  synchronously instead of animating it; a browser without WebGL gets a toast
+  and stays in 2D; the table view, search and detail drawer remain the
+  accessible path (a WebGL canvas is not keyboard- or screen-reader-reachable).
+  Deep-linked as `dim=3d`; the debug hook is `window.nvoosGraph3D` (`graph` is
+  the ForceGraph3D instance).
+- **3D stops at the profile explorer.** The Content Graph plugin's explorer is
+  the separate Cytoscape/jQuery stack and Proposal 231 lists 3D/WebGL as a
+  non-goal — its depth story is depth-field focus plus zoom-band cluster LoD.
+  The media worker is a Node sidecar (image/video/document/OCR/Puppeteer
+  routes) and does not render graphs; its `blender-worker` sidecar is the
+  offline architectural 3D renderer of Proposal 233, not a browser graph
+  engine. If 3D graph cards are ever wanted, the media worker's Puppeteer
+  screenshot route could capture `#dim=3d` — not wired today.
 - **Toolkits are wired to their container and their origin.** Every Pro
   toolkit under `addons/pro/includes/tools/<slug>` `belongs_to addon:pro` (the
   base `includes/tools` toolkit belongs to the monorepo), and a toolkit

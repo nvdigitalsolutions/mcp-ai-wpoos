@@ -3,14 +3,18 @@
  * @fileoverview Vite config for the living-graph explorer.
  *
  * Affects: the build base path (a GitHub Pages project site lives under
- * `/<repo>/`, supplied via BASE_PATH by the workflow), the static output and
- * the production-only Content-Security-Policy meta tag. Does not read or write
- * the graph data — the builder owns `public/data/`.
+ * `/<repo>/`, supplied via BASE_PATH by the workflow), the static output, the
+ * production-only Content-Security-Policy meta tag and two build-time stubs
+ * that keep the lazy 3D chunk lean (three/webgpu and ngraph are imported by
+ * 3d-force-graph but never used — see src/stubs/). Does not read or write the
+ * graph data — the builder owns `public/data/`.
  */
 
+import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 
 const base = process.env.BASE_PATH || '/nvdigitalsolutions/';
+const stub = (name: string): string => fileURLToPath(new URL(`./src/stubs/${name}.ts`, import.meta.url));
 
 /**
  * `connect-src 'self'` is the invariant that keeps the deployed page free of
@@ -44,6 +48,13 @@ function contentSecurityPolicy(): Plugin {
 export default defineConfig({
 	base: base.endsWith('/') ? base : `${base}/`,
 	plugins: [contentSecurityPolicy()],
+	resolve: {
+		alias: [
+			{ find: /^three\/webgpu$/, replacement: stub('three-webgpu-stub') },
+			{ find: /^ngraph\.graph$/, replacement: stub('ngraph-stub') },
+			{ find: /^ngraph\.forcelayout$/, replacement: stub('ngraph-stub') },
+		],
+	},
 	build: {
 		outDir: 'dist',
 		emptyOutDir: true,

@@ -72,6 +72,10 @@ test('validateGraph reports structural problems without throwing', () => {
   delete noPosition.nodes[1].x;
   assert.ok(validateGraph(noPosition).some((error) => /missing position: product:alpha/.test(error)));
 
+  const badDepth = smallGraph();
+  badDepth.nodes[1].z = Number.NaN;
+  assert.ok(validateGraph(badDepth).some((error) => /invalid depth: product:alpha/.test(error)));
+
   const badStatus = smallGraph();
   badStatus.nodes[0].status = 'done';
   assert.ok(validateGraph(badStatus).some((error) => /invalid proposal status "done"/.test(error)));
@@ -114,6 +118,7 @@ test('finalizeGraph sorts, rounds, computes degrees and is deterministic', () =>
   const byId = new Map(graph.nodes.map((node) => [node.id, node]));
   assert.equal(byId.get('product:alpha').x, 10);
   assert.equal(byId.get('product:alpha').y, -3.5);
+  assert.equal(byId.get('product:alpha').z, 0, 'depth defaults to 0 when the input has none');
   assert.equal(byId.get('product:beta').x, -8.5);
   assert.equal(byId.get('product:beta').y, 8.5);
   assert.equal(byId.get('studio:nvdigital-solutions').degree, 2);
@@ -124,6 +129,18 @@ test('finalizeGraph sorts, rounds, computes degrees and is deterministic', () =>
   }
 
   assert.deepEqual(finalizeGraph(smallGraph()), graph);
+});
+
+test('finalizeGraph rounds depth to the same 0.5 grid as x and y', () => {
+  const input = smallGraph();
+  input.nodes[1].z = 12.3;
+  input.nodes[2].z = -7.2;
+  const graph = finalizeGraph(input);
+  const byId = new Map(graph.nodes.map((node) => [node.id, node]));
+  assert.equal(byId.get('product:alpha').z, 12.5);
+  assert.equal(byId.get('product:beta').z, -7);
+  assert.equal(input.nodes[1].z, 12.3, 'input nodes are not mutated');
+  assert.deepEqual(validateGraph(graph), []);
 });
 
 test('assignCommunities finds two clusters and ignores edge order', () => {

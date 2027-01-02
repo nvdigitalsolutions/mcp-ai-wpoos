@@ -101,6 +101,9 @@ export function validateGraph(graph) {
     if (!Number.isFinite(node.x) || !Number.isFinite(node.y)) {
       errors.push(`missing position: ${node.id}`);
     }
+    if (node.z !== undefined && !Number.isFinite(node.z)) {
+      errors.push(`invalid depth: ${node.id}`);
+    }
     if (node.type === 'proposal' && !PROPOSAL_STATUSES.includes(node.status)) {
       errors.push(`invalid proposal status "${node.status}" (${node.id})`);
     }
@@ -199,6 +202,7 @@ export function finalizeGraph(graph) {
       if (clean.summary) clean.summary = String(clean.summary).trim();
       clean.x = Number.isFinite(clean.x) ? Math.round(clean.x * 2) / 2 : 0;
       clean.y = Number.isFinite(clean.y) ? Math.round(clean.y * 2) / 2 : 0;
+      clean.z = Number.isFinite(clean.z) ? Math.round(clean.z * 2) / 2 : 0;
       return clean;
     })
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
