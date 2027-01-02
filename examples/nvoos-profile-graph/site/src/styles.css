@@ -122,6 +122,11 @@ body.lens #minimap {
 	color: var(--accent);
 }
 
+.profile-link {
+	white-space: nowrap;
+	flex: none;
+}
+
 .layout {
 	flex: 1;
 	display: flex;

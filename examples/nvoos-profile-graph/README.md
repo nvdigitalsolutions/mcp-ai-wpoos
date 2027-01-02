@@ -150,6 +150,14 @@ soft to `null` rather than inventing 0.
   `<img src="assets/graph/<date>/ecosystem.svg">` (pulse halos on recently
   touched nodes, quiet under `prefers-reduced-motion`) and the link to the
   explorer. The date in the path is what beats Camo's stale-image cache.
+- **The README link opens in the same tab — GitHub strips `target`.** GitHub's
+  README sanitizer removes `target` from raw-HTML anchors (and `<base>`), so
+  the generated `**[Explore the live graph →](…)**` link cannot force a new
+  tab; its link title hints "Tip: middle-click or Ctrl/⌘-click to open in a
+  new tab". To avoid losing the profile page, the explorer's top-bar
+  **← Profile** link sends visitors back the way they came (`history.back()`
+  when the referrer is `github.com` and history has a previous entry) and
+  otherwise navigates to the profile repository.
 - **The request-flow panel is generated, not Mermaid.** `assets/graph/<date>/flow.svg`
   replaces the original `flowchart LR` sketch in `## What we build`: one
   animated path from *you → WordPress or Laravel → chat/ACP/MCP endpoint →

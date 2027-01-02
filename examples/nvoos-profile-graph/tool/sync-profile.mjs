@@ -75,7 +75,7 @@ export function buildBlock(meta, date) {
 		'',
 		`![${alt}](assets/graph/${date}/ecosystem.svg)`,
 		'',
-		`**[Explore the live graph →](${PAGES_URL})**`,
+		`**[Explore the live graph →](${PAGES_URL} "Tip: middle-click or Ctrl/⌘-click to open in a new tab")**`,
 		'',
 		`<sub>Rebuilt ${stamp(meta.generated_at)} from <code>${meta.source?.repo || 'nvdigitalsolutions/mcp-ai-wpoos'}@${sha}</code> · daily rebuilds ~06:00 UTC</sub>`,
 		'',
