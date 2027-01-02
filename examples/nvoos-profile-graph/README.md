@@ -212,11 +212,16 @@ soft to `null` rather than inventing 0.
   spheres shading and far-side depth. Dragging the background orbits the
   camera; a ball is moved deliberately: click it once to select it (drawer
   opens) and a second time to arm grab mode — the cursor becomes a grab hand,
-  a toast explains it, and the ball is pinned. Dragging the armed ball then
-  moves it in the view plane (its edges follow, the camera stays still);
-  letting go leaves it where it was dropped, and a click without moving on
-  that ball (or selecting something else / `Esc`) releases the pin. A plain
-  drag on an unarmed ball orbits the camera as before.
+  a toast explains it, and the ball is pinned (the camera does not move, so
+  the ball stays under the pointer). Dragging the armed ball then moves it in
+  the view plane (its edges follow, the camera stays still). Dropping it
+  re-aims the view: the orbit target turns to the ball's new position in
+  320 ms (instant under reduced motion) so orbiting and zooming now pivot on
+  the dropped ball, while the camera keeps its position and distance — a drop
+  never zooms. The ball stays pinned where it was dropped; a click without
+  moving on it (or selecting something else / `Esc`) releases it, and **Fit**
+  / `0` returns the orbit target to the whole cloud. A plain drag on an
+  unarmed ball orbits the camera as before.
   `prefers-reduced-motion` settles the force layout
   synchronously instead of animating it; a browser without WebGL gets a toast
   and stays in 2D; the table view, search and detail drawer remain the
