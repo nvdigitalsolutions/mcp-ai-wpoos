@@ -29,6 +29,13 @@
 
 declare(strict_types=1);
 
+// phpcs:disable PHPCompatibility.Variables.ForbiddenThisUseContexts.OutsideObjectContext
+//
+// False positive: PHPCompatibilityWP 2.1.8 (PHPCompatibility 9.3.5) predates
+// PHP 8.1 enums, so it does not treat an enum body as an object scope and
+// reports `$this` in enum methods as "$this in a plain function". Remove this
+// when the standard understands enums.
+
 namespace Nvoos\Database\Domain\Service\Database;
 
 enum RefusalCode: string

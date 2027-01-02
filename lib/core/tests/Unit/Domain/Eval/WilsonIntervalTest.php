@@ -16,7 +16,7 @@
 
 declare(strict_types=1);
 
-namespace Nvoos\Core\Tests\Unit\Domain\Eval;
+namespace Nvoos\Core\Tests\Unit\Domain\Eval; // phpcs:ignore PHPCompatibility.Keywords.ForbiddenNames.evalFound -- False positive: PHP 8.0+ allows reserved keywords as namespace segments.
 
 use Nvoos\Core\Domain\Service\Eval\WilsonInterval;
 use PHPUnit\Framework\TestCase;

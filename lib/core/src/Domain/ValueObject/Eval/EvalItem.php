@@ -17,7 +17,7 @@
 
 declare(strict_types=1);
 
-namespace Nvoos\Core\Domain\ValueObject\Eval;
+namespace Nvoos\Core\Domain\ValueObject\Eval; // phpcs:ignore PHPCompatibility.Keywords.ForbiddenNames.evalFound -- False positive: PHP 8.0+ allows reserved keywords as namespace segments.
 
 use Nvoos\Core\Support\CanonicalJson;
 

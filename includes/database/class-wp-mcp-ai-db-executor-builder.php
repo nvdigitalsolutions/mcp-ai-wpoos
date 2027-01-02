@@ -43,7 +43,7 @@ if ( ! class_exists( 'WP_MCP_AI_Db_Executor_Builder' ) ) {
 			$connections = new WP_MCP_AI_Db_Connection_Registry( null, $scopes );
 			$factory     = new WP_MCP_AI_Db_Connection_Factory(
 				new WP_MCP_AI_Db_Encrypted_Credential_Store(),
-				self::sqlite_roots()
+				self::sqlite_roots() // phpcs:ignore PHPCompatibility.Extensions.RemovedExtensions.sqliteRemoved -- Static method call, not the removed sqlite extension.
 			);
 			$catalogue   = new WP_MCP_AI_Db_Catalogue( $factory, new WP_MCP_AI_Db_Transient_Cache() );
 
