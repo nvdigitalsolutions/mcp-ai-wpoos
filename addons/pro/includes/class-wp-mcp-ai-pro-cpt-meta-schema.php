@@ -63,6 +63,8 @@ class WP_MCP_AI_Pro_CPT_Meta_Schema {
 	 *   - type       (string)  JSON-Schema primitive: string|integer|number|boolean|array|object.
 	 *   - description (string) What the field stores.
 	 *   - enum       (array)   Optional list of allowed values.
+	 *   - items      (array)   Optional JSON Schema describing array item values
+	 *                          (used as the register_post_meta() REST item schema).
 	 *
 	 * @param string $post_type The CPT slug.
 	 * @return array Meta field definitions, or empty array for unknown post types.
@@ -1099,6 +1101,22 @@ class WP_MCP_AI_Pro_CPT_Meta_Schema {
 					'label'       => __( 'Questions', 'mcp-ai-wpoos-pro' ),
 					'type'        => 'array',
 					'description' => __( 'Serialized array of question objects (text, type, options, correct_answer, points).', 'mcp-ai-wpoos-pro' ),
+					'items'       => array(
+						'type'       => 'object',
+						'properties' => array(
+							'question'       => array( 'type' => 'string' ),
+							'type'           => array(
+								'type' => 'string',
+								'enum' => array( 'multiple_choice', 'true_false', 'short_answer' ),
+							),
+							'options'        => array(
+								'type'  => 'array',
+								'items' => array( 'type' => 'string' ),
+							),
+							'correct_answer' => array( 'type' => 'string' ),
+							'points'         => array( 'type' => 'integer' ),
+						),
+					),
 				),
 				'_mcp_ai_quiz_total_points'  => array(
 					'meta_key'    => '_mcp_ai_quiz_total_points',

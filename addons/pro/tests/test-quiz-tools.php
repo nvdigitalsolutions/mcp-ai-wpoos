@@ -1446,4 +1446,94 @@ class Test_Quiz_Tools extends WP_UnitTestCase {
 		$this->assertEquals( 'research_quiz_topic', $tool->get_slug(), 'Tool slug should be research_quiz_topic' );
 		$this->assertEquals( 'Research Quiz Topic', $tool->get_name(), 'Tool name should be Research Quiz Topic' );
 	}
+
+	/**
+	 * Test quiz questions persist when the JetEngine meta helper registers the
+	 * quiz meta keys (the path used on sites running JetEngine).
+	 *
+	 * Regression: the helper registered every key with sanitize_text_field(),
+	 * which returns '' for arrays, so create_quiz reported success while
+	 * _mcp_ai_quiz_questions stored an empty string and get_quiz returned
+	 * questions: [].
+	 */
+	public function test_quiz_questions_persist_with_helper_meta_registration() {
+		$admin_user = $this->factory->user->create( array( 'role' => 'administrator' ) );
+
+		if ( ! class_exists( 'WP_MCP_AI_JetEngine_Meta_Helper' ) ) {
+			require_once WP_MCP_AI_PRO_PATH . 'includes/class-wp-mcp-ai-jetengine-meta-helper.php';
+		}
+		if ( ! class_exists( 'WP_MCP_AI_Pro_CPT_Meta_Schema' ) ) {
+			require_once WP_MCP_AI_PRO_PATH . 'includes/class-wp-mcp-ai-pro-cpt-meta-schema.php';
+		}
+
+		$schema_fields      = WP_MCP_AI_Pro_CPT_Meta_Schema::get( 'mcp_ai_quiz' );
+		$already_registered = registered_meta_key_exists( 'post', '_mcp_ai_quiz_questions', 'mcp_ai_quiz' );
+		$property           = new ReflectionProperty( 'WP_MCP_AI_JetEngine_Meta_Helper', 'pending_meta' );
+		$property->setAccessible( true );
+
+		if ( ! $already_registered ) {
+			// Mirror the JetEngine-present path: the helper's init callback
+			// registers the schema fields queued from the JetEngine hook.
+			$property->setValue( null, array( 'mcp_ai_quiz' => $schema_fields ) );
+			WP_MCP_AI_JetEngine_Meta_Helper::on_init_register_meta();
+		}
+
+		try {
+			$questions = array(
+				array(
+					'question'       => 'What is 2+2?',
+					'type'           => 'multiple_choice',
+					'options'        => array( '3', '4', '5' ),
+					'correct_answer' => '4',
+					'points'         => 1,
+				),
+				array(
+					'question'       => 'The sky is blue.',
+					'type'           => 'true_false',
+					'correct_answer' => 'true',
+					'points'         => 1,
+				),
+			);
+
+			$tool   = new WP_MCP_AI_Tool_Create_Quiz();
+			$result = $tool->execute(
+				array(
+					'title'     => 'Persistence Quiz',
+					'questions' => $questions,
+				),
+				array( 'user_id' => $admin_user )
+			);
+
+			$this->assertNotInstanceOf( 'WP_Error', $result );
+			$this->assertSame( 2, $result['question_count'] );
+
+			$stored = get_post_meta( $result['quiz_id'], '_mcp_ai_quiz_questions', true );
+			$this->assertIsArray( $stored );
+			$this->assertCount( 2, $stored );
+			$this->assertSame( 'What is 2+2?', $stored[0]['question'] );
+			$this->assertSame( array( '3', '4', '5' ), $stored[0]['options'] );
+			$this->assertSame( '4', $stored[0]['correct_answer'] );
+			$this->assertSame( 1, $stored[0]['points'] );
+
+			$get_tool = new WP_MCP_AI_Tool_Get_Quiz();
+			$quiz     = $get_tool->execute(
+				array(
+					'quiz_id'         => $result['quiz_id'],
+					'include_answers' => true,
+				),
+				array( 'user_id' => $admin_user )
+			);
+
+			$this->assertNotInstanceOf( 'WP_Error', $quiz );
+			$this->assertCount( 2, $quiz['questions'] );
+			$this->assertSame( '4', $quiz['questions'][0]['correct_answer'] );
+		} finally {
+			if ( ! $already_registered ) {
+				foreach ( array_keys( $schema_fields ) as $meta_key ) {
+					unregister_meta_key( 'post', $meta_key, 'mcp_ai_quiz' );
+				}
+				$property->setValue( null, array() );
+			}
+		}
+	}
 }
