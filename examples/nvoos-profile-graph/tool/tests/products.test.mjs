@@ -21,6 +21,7 @@ function baseNodes() {
     { id: 'provider:openai', type: 'provider', label: 'OpenAI' },
     { id: 'listing:nvoos-content-graph', type: 'listing', label: 'NV oOS Content Graph' },
     { id: 'skill:demo', type: 'skill', label: 'Demo' },
+    { id: 'skill:mcp-ai-wpoos-dictation-app', type: 'skill', label: 'Cognition app' },
     { id: 'doc-area:project', type: 'doc-area', label: 'project' },
     { id: 'proposal:001', type: 'proposal', label: '001 · First', status: 'proposed' },
     { id: 'addon:pro', type: 'addon', label: 'NV oOS - Pro Add-on' },
@@ -58,6 +59,14 @@ test('applyProductEdges joins only existing nodes and never self-loops', () => {
   assert.ok(has('product:content-graph', 'listing:nvoos-content-graph', 'published_as'));
   assert.ok(has(STUDIO.id, 'repo:mcp-ai-wpoos', 'owns'));
   assert.ok(has('skill:demo', 'repo:mcp-ai-wpoos', 'belongs_to'));
+  assert.ok(
+    has('product:cognition', 'skill:mcp-ai-wpoos-dictation-app', 'contains'),
+    'curated skill mappings attach to their product'
+  );
+  assert.ok(
+    !facts.edges.some((edge) => edge.target === 'skill:demo' && edge.type === 'contains'),
+    'unmapped skills stay on the repo only'
+  );
   assert.ok(has('product:pro-toolkit', 'addon:pro', 'contains'), 'curated addon mappings attach to their product');
   assert.ok(has('product:cognition', 'example:nvoos-dictate', 'contains'), 'curated example mappings attach to their product');
   assert.ok(has('addon:pro', 'repo:mcp-ai-wpoos', 'belongs_to'), 'addons live in the monorepo');
@@ -76,6 +85,15 @@ test('applyProductEdges joins only existing nodes and never self-loops', () => {
   );
 });
 
+test('each curated skill maps to exactly one product', () => {
+  const slugs = PRODUCTS.flatMap((product) => product.skills || []);
+  assert.ok(slugs.length > 0, 'the curated map is not empty');
+  assert.equal(new Set(slugs).size, slugs.length, 'a skill is curated under one product only');
+  for (const slug of slugs) {
+    assert.match(slug, /^[a-z0-9][a-z0-9-]*$/, `${slug} is a skill slug`);
+  }
+});
+
 test('applyProductEdges is deterministic for the same node set', () => {
   const first = applyProductEdges({ nodes: baseNodes(), edges: [] });
   const second = applyProductEdges({ nodes: baseNodes(), edges: [] });
@@ -88,6 +106,7 @@ test('a product is born with its earliest dated member', () => {
     if (node.id === 'toolkit:demo') return { ...node, created_at: '2026-12-02T14:00:00.000Z' };
     if (node.id === 'addon:pro') return { ...node, created_at: '2025-11-15T00:00:00.000Z' };
     if (node.id === 'package:nvoos-graph-theme') return { ...node, created_at: '2026-06-01T00:00:00.000Z' };
+    if (node.id === 'skill:mcp-ai-wpoos-dictation-app') return { ...node, created_at: '2024-01-01T00:00:00.000Z' };
     return node;
   });
   const facts = applyProductEdges({ nodes, edges: [] });

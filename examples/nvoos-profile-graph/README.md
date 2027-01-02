@@ -283,6 +283,15 @@ soft to `null` rather than inventing 0.
   that names the toolkit folder, or a file inside the toolkit folder that
   cites `Proposal NNN`. No fuzzy name matching — a toolkit with neither
   stays unlinked rather than get an invented edge.
+- **Skills belong to the system they serve.** `products.mjs` carries a curated
+  `skills` list per product (like its repos/addons), and `applyProductEdges`
+  adds `product contains skill` for each — so every skill sits in that
+  product's wing and depth floor and is wired to the product in the default
+  canvas (it keeps its `belongs_to repo:mcp-ai-wpoos` edge). The map is applied
+  after the product birth pass, so a skill's date never moves a product's
+  `created_at`. Skills whose system is external (Hermes host, Frappe bench,
+  ArtCraft MCP) stay on the repo only, and the **Skills & agents** view includes
+  product nodes so the product ↔ skill links show there too.
 - **Proposals and skills link to what they name.** Evidence-only cross-links
   (`tool/lib/cross-links.mjs`): a proposal naming another node's repo path
   (bounded match, never a substring) makes that example/addon/package/listing/
