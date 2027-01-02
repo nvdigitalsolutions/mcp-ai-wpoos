@@ -17,6 +17,7 @@ function baseNodes() {
     { id: 'repo:mcp-ai-wpoos', type: 'repo', label: 'mcp-ai-wpoos' },
     { id: 'package:nvoos-graph-theme', type: 'package', label: 'nvoos-graph-theme' },
     { id: 'toolkit:demo', type: 'toolkit', label: 'Demo' },
+    { id: 'toolkit:base', type: 'toolkit', label: 'Base tools', path: 'includes/tools' },
     { id: 'provider:openai', type: 'provider', label: 'OpenAI' },
     { id: 'listing:nvoos-content-graph', type: 'listing', label: 'NV oOS Content Graph' },
     { id: 'skill:demo', type: 'skill', label: 'Demo' },
@@ -52,6 +53,8 @@ test('applyProductEdges joins only existing nodes and never self-loops', () => {
   assert.ok(has('product:nv-oos', 'package:nvoos-graph-theme', 'contains'), 'allPackages covers every package');
   assert.ok(has('product:nv-oos', 'provider:openai', 'uses'), 'providerUsers covers every provider');
   assert.ok(has('product:pro-toolkit', 'toolkit:demo', 'contains'), 'allToolkits covers every toolkit');
+  assert.ok(has('product:nv-oos', 'toolkit:base', 'contains'), 'the base toolkit is part of NV oOS core');
+  assert.ok(!has('product:pro-toolkit', 'toolkit:base', 'contains'), 'base tools are not a Pro toolkit');
   assert.ok(has('product:content-graph', 'listing:nvoos-content-graph', 'published_as'));
   assert.ok(has(STUDIO.id, 'repo:mcp-ai-wpoos', 'owns'));
   assert.ok(has('skill:demo', 'repo:mcp-ai-wpoos', 'belongs_to'));
@@ -77,4 +80,20 @@ test('applyProductEdges is deterministic for the same node set', () => {
   const first = applyProductEdges({ nodes: baseNodes(), edges: [] });
   const second = applyProductEdges({ nodes: baseNodes(), edges: [] });
   assert.deepEqual(first.edges, second.edges);
+});
+
+test('a product is born with its earliest dated member', () => {
+  const nodes = baseNodes().map((node) => {
+    if (node.id === 'repo:mcp-ai-wpoos') return { ...node, created_at: '2025-10-22T12:00:00.000Z' };
+    if (node.id === 'toolkit:demo') return { ...node, created_at: '2026-12-02T14:00:00.000Z' };
+    if (node.id === 'addon:pro') return { ...node, created_at: '2025-11-15T00:00:00.000Z' };
+    if (node.id === 'package:nvoos-graph-theme') return { ...node, created_at: '2026-06-01T00:00:00.000Z' };
+    return node;
+  });
+  const facts = applyProductEdges({ nodes, edges: [] });
+  const product = (id) => facts.nodes.find((node) => node.id === id);
+  assert.equal(product('product:nv-oos').created_at, '2025-10-22T12:00:00.000Z', 'the earliest contained member wins');
+  assert.equal(product('product:pro-toolkit').created_at, '2025-11-15T00:00:00.000Z', 'the Pro add-on predates its toolkits');
+  assert.equal(product('product:content-graph').created_at, '2026-06-01T00:00:00.000Z', 'a single dated member is enough');
+  assert.equal(product('product:cognition').created_at, undefined, 'no dated members leaves the product undated');
 });

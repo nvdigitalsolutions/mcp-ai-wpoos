@@ -880,10 +880,12 @@ export function isoFromUnix(ts) {
  * fetch one by one). `dirs` aggregates the minimum over each directory prefix.
  *
  * A shallow clone's boundary commit is not a birth: whatever it introduced is
- * excluded rather than reported as created on the boundary date.
+ * excluded rather than reported as created on the boundary date. `root` is the
+ * repository's own birth (earliest root-commit date) on a full clone and null
+ * on a shallow one, where the root is the clone boundary.
  */
 export async function collectBirthDates(repoDir, { timeoutMs = GIT_HISTORY_TIMEOUT_MS } = {}) {
-  const result = { files: new Map(), dirs: new Map(), shallow: false };
+  const result = { files: new Map(), dirs: new Map(), root: null, shallow: false };
   const git = async (args, timeout) =>
     (await execFileAsync('git', ['-C', repoDir, ...args], { maxBuffer: 128 * 1024 * 1024, timeout })).stdout || '';
 
@@ -896,17 +898,17 @@ export async function collectBirthDates(repoDir, { timeoutMs = GIT_HISTORY_TIMEO
   result.shallow = shallow;
 
   const boundary = new Set();
-  if (shallow) {
-    try {
-      const roots = await git(['rev-list', '--max-parents=0', '--timestamp', 'HEAD'], 30000);
-      for (const line of roots.split('\n')) {
-        const ts = Number(line.trim().split(/\s+/)[0]);
-        if (Number.isFinite(ts) && ts > 0) boundary.add(ts);
-      }
-    } catch {
-      // No roots means we cannot tell a birth from the boundary: trust nothing.
-      return result;
+  try {
+    const roots = await git(['rev-list', '--max-parents=0', '--timestamp', 'HEAD'], 30000);
+    for (const line of roots.split('\n')) {
+      const ts = Number(line.trim().split(/\s+/)[0]);
+      if (!Number.isFinite(ts) || ts <= 0) continue;
+      if (shallow) boundary.add(ts);
+      else if (result.root === null || ts < result.root) result.root = ts;
     }
+  } catch {
+    // No roots means we cannot tell a birth from the boundary: trust nothing.
+    if (shallow) return result;
   }
 
   let stdout = '';

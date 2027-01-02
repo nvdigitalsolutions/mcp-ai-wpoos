@@ -553,6 +553,7 @@ test('collectBirthDates reads first adds per file and directory from full histor
 
   const births = await collectBirthDates(repo);
   assert.equal(births.shallow, false);
+  assert.equal(births.root, ts('2026-01-02T12:00:00Z'), 'the root commit date is the repository birth');
   assert.equal(births.files.get('docs/one.md'), ts('2026-01-02T12:00:00Z'));
   assert.equal(births.files.get('docs/three.md'), ts('2026-03-04T12:00:00Z'));
   assert.equal(births.dirs.get('docs'), ts('2026-01-02T12:00:00Z'), 'earliest add in the directory wins');
@@ -597,6 +598,7 @@ test('collectBirthDates excludes a shallow clone boundary instead of guessing', 
 
   const births = await collectBirthDates(shallow);
   assert.equal(births.shallow, true);
+  assert.equal(births.root, null, 'a shallow clone has no trustworthy repository birth');
   assert.equal(births.files.get('docs/three.md'), ts('2026-03-04T12:00:00Z'), 'adds after the boundary keep their date');
   assert.equal(births.files.has('docs/sub/two.md'), false, 'boundary additions are excluded, not dated on the boundary');
   assert.equal(births.dirs.get('docs'), ts('2026-03-04T12:00:00Z'), 'directory birth ignores the boundary file');

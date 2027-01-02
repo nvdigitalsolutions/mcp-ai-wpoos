@@ -31,6 +31,7 @@ export const PRODUCTS = [
     ],
     allPackages: true,
     providerUsers: true,
+    toolkits: ['base'],
   },
   {
     slug: 'pro-toolkit',
@@ -160,9 +161,10 @@ export function productNodes() {
 }
 
 /**
- * Build the curated edges once every other node type exists.
+ * Build the curated edges once every other node type exists, then stamp each
+ * product's `created_at` with the earliest birth among what it contains.
  *
- * @param {{nodes: Array<{id:string,type:string,path?:string}>, edges: Array}} facts
+ * @param {{nodes: Array<{id:string,type:string,path?:string,created_at?:string}>, edges: Array}} facts
  */
 export function applyProductEdges(facts) {
   const { nodes, edges } = facts;
@@ -199,11 +201,18 @@ export function applyProductEdges(facts) {
       const exampleId = nodeId('example', example);
       if (have.has(exampleId)) add(pid, exampleId, 'contains');
     }
+    for (const toolkit of product.toolkits || []) {
+      const toolkitId = nodeId('toolkit', toolkit);
+      if (have.has(toolkitId)) add(pid, toolkitId, 'contains');
+    }
     if (product.allPackages) {
       for (const pkgId of packageIds) add(pid, pkgId, 'contains');
     }
     if (product.allToolkits) {
-      for (const toolkitId of toolkitIds) add(pid, toolkitId, 'contains');
+      // `toolkit:base` is the core plugin's tools, not a Pro toolkit.
+      for (const toolkitId of toolkitIds) {
+        if (toolkitId !== 'toolkit:base') add(pid, toolkitId, 'contains');
+      }
     }
     if (product.providerUsers) {
       for (const providerId of providerIds) add(pid, providerId, 'uses');
@@ -228,6 +237,32 @@ export function applyProductEdges(facts) {
     // Proposals live in docs/project/proposals/, inside the project docs area.
     // Without a parent of their own they floated as a disconnected ring.
     if (node.type === 'proposal') add('doc-area:project', node.id, 'contains');
+  }
+
+  // A product is born with its earliest member: the time machine must not show
+  // "NV oOS Pro Toolkit" before its first toolkit existed. Children without a
+  // date are ignored; a product with no dated children keeps no created_at.
+  const createdById = new Map();
+  for (const node of nodes) {
+    if (node.id && node.created_at) createdById.set(node.id, node.created_at);
+  }
+  for (const product of PRODUCTS) {
+    const pid = nodeId('product', product.slug);
+    const node = nodes.find((candidate) => candidate.id === pid);
+    if (!node || node.created_at) continue;
+    let earliest = null;
+    let earliestMs = Infinity;
+    for (const edge of edges) {
+      if (edge.source !== pid || edge.type !== 'contains') continue;
+      const created = createdById.get(edge.target);
+      if (!created) continue;
+      const ms = Date.parse(created);
+      if (Number.isFinite(ms) && ms < earliestMs) {
+        earliestMs = ms;
+        earliest = created;
+      }
+    }
+    if (earliest) node.created_at = earliest;
   }
 
   return facts;
