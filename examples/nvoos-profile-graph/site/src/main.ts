@@ -1343,6 +1343,20 @@ async function boot(): Promise<void> {
 		railToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
 	});
 
+	// ── Back to the profile ───────────────────────────────────────────────
+	// GitHub strips target="_blank" from README links, so "Explore the live
+	// graph →" opens the explorer in the same tab. Visitors who arrived from
+	// github.com get returned in place (history.back); direct visitors follow
+	// the plain link to the profile repository.
+	const profileLink = must<HTMLAnchorElement>('profile-link');
+	profileLink.addEventListener('click', (event) => {
+		const fromGitHub = /^https?:\/\/(www\.)?github\.com\//i.test(document.referrer);
+		if (fromGitHub && history.length > 1) {
+			event.preventDefault();
+			history.back();
+		}
+	});
+
 	// ── Window resize: keep the framed view honest ────────────────────────
 	// The initial fit is computed against the viewport at load time; without
 	// this, resizing the window (or a late layout change) leaves the graph
