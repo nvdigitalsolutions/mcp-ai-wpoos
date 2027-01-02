@@ -165,8 +165,12 @@ soft to `null` rather than inventing 0.
 - **The explorer lets visitors reshape the graph.** Relationships can be
   turned off by family (Structure / Similarity / Reference) or one relation at
   a time — hidden edges are not drawn and the "Six degrees" path finder will
-  not route through them. Layout modes are **Map** (the curated builder
-  positions, default), **Clusters** (fcose force layout), **Rings**
+  not route through them. The **default canvas** is **Everything** with the
+  Similarity (`related_to`) and Reference (`documents`, `published_as`, `uses`,
+  `implements`) families hidden and the **Clusters** force layout — a clean
+  structural backbone; the curated **Overview** and the builder **Map**
+  positions are one click away. Layout modes are **Map** (the curated builder
+  positions), **Clusters** (fcose force layout, default), **Rings**
   (concentric, one ring per node type) and **Grid** (sorted rows by type).
   **Spread** pushes community clusters apart in Map (rigid per-cluster shift)
   or scales edge length/repulsion/min-spacing in the computed layouts; **Node
@@ -175,7 +179,9 @@ soft to `null` rather than inventing 0.
   selects scope the graph by MemPalace-style wing, then by room inside it
   (colour-by Wing shows the same scopes). Every control is deep-linked in the
   hash (`rel=…`, `lay=clusters|rings|grid`, `sp=…`, `ns=…`, `lbl=all|key|off`,
-  `by=wing`, `w=…`, `r=…`) and layout animations honour `prefers-reduced-motion`.
+  `by=wing`, `w=…`, `r=…`); values equal to the defaults are omitted, and an
+  empty `rel=` means nothing is hidden. Layout animations honour
+  `prefers-reduced-motion`.
 - **Toolkits are wired to their container and their origin.** Every Pro
   toolkit under `addons/pro/includes/tools/<slug>` `belongs_to addon:pro` (the
   base `includes/tools` toolkit belongs to the monorepo), and a toolkit
