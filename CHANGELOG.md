@@ -1,5 +1,39 @@
 # oOS – Changelog
 
+## [1.2.44] - 2027-01-02
+
+### Added — Profile living knowledge graph (Proposal 236, #9206, #9210, #9212, #9213, #9215–#9217)
+
+- **New MIT example `examples/nvoos-profile-graph/` (0.1.0, #9206).** One read-only generator reads NV oOS repo facts (providers honoured against `WP_MCP_AI_Model_Config::get_all_provider_slugs()`, the five wp.org listings, addons/examples/packages, proposal `related_to` links, full-history birth dates) into `graph.json`, feeding the date-versioned README constellation SVG + OG card, a Vite + Cytoscape.js explorer published to GitHub Pages from the profile repo, and OKF/JSON/CSV/GraphML exports. A `nvoos-release` `repository_dispatch` step in `build-nvdigital-oos-wporg.yml` wakes the rebuild on release (`PROFILE_GRAPH_TOKEN`; no-op when unset — the daily 06:00 UTC run still picks it up). Registered MIT in `.github/docs-scopes.json`; Proposal 236 + research doc + proposals index + `examples/README.md` updated.
+- **Generated request-flow SVG (#9210).** `tool/lib/flow.mjs` replaces the static Mermaid fence in the profile README with a CSS-animated `flow.svg` — provider count, tools and toolkits measured from `meta.json`, provider names taken from the graph's provider nodes — written into the `nvoos-flow` block by `sync-profile.mjs`.
+- **Explorer controls (#9213).** Relationship-family/type filters, **Map · Clusters · Rings · Grid** layouts with Reset, Spread and Node-size sliders, and Auto · All · Key · Off labels — deep-linked in the hash (`rel`, `lay`, `sp`, `ns`, `lbl`); offline builds keep the monorepo repo node so `belongs_to` edges no longer float.
+- **Toolkit and cross-link edges + wing/room (#9215/#9216).** Every Pro toolkit `belongs_to addon:pro`; `toolkit:<slug> implements proposal:NNN` only on explicit evidence (84 edges across 37 toolkits / 49 proposals — no fuzzy name matching); repos/products get time-machine dates; `tool/lib/cross-links.mjs` adds proposal↔skill/package/example evidence edges; `tool/lib/wings.mjs` assigns every node a MemPalace-style `wing`/`room` (new Wing colour-by basis, Wing & room selects, detail-drawer rows).
+- **Teal dark theme (#9212)** for the explorer and SVG text neutrals, matching the brand teal (`#319b88`).
+- **Docs + skills (#9206/#9217).** `mcp-ai-wpoos-git-ops` gains `reference/profile-repo-sync.md` (profile-repo sync, commit identity, workflow dispatch, blobless/sparse-checkout traps, CRLF-safe sync recipe); `mcp-ai-wpoos-wporg-submission` gains the "Live listings — the canonical five" table (its SKILL.md is split in this release).
+
+### Fixed — Pro meta sanitization and OKF index regeneration (#9207, #9211, #9214)
+
+- **JetEngine meta helper array/object sanitization (#9207).** `WP_MCP_AI_JetEngine_Meta_Helper` registered every schema field with `sanitize_text_field()`, which returns `''` for arrays/objects — `update_post_meta()` wiped structured meta (`create_quiz` reported `question_count: 2` while `_mcp_ai_quiz_questions` stored an empty string). Now `schema_type_to_wp_type()` maps `array`/`object`, sanitizers match the schema type (`sanitize_text_field`, `absint`, `float` — negative coordinates kept, `rest_sanitize_boolean`, recursive `sanitize_structured_meta()`), and REST schemas carry `items`/`additionalProperties` so `register_meta()` accepts the registration. Repairs all 17 array- and 5 object-typed keys (quiz questions, project assigned_to, event attendees, place gallery/amenities/details/hours, ECA, media templates, professions, chat); `_mcp_ai_quiz_questions` declares an explicit items schema. New `addons/pro/tests/test-jetengine-meta-helper.php` + quiz regression test. Existing quizzes whose stored value was already `''` must be recreated.
+- **Number-typed meta sanitizer fatal on PHP 8 (#9211).** The records REST controller registered `floatval()` directly as `sanitize_callback`; WordPress passes four arguments to a meta sanitizer and PHP 8 raises `ArgumentCountError`, so every write to a number-typed meta key (e.g. the F&B native-CPT upsert path) fatally aborted. New `sanitize_meta_number()` returns `is_numeric( $value ) ? (float) $value : 0.0`; regression test in `tests/rest-api/test-rest-records-schema.php`.
+- **OKF `regenerate_index()` actually rescans (#9214).** `WP_MCP_AI_OKF_Reader::browse( $path = '', $fresh = false )` gains `$fresh`: when true it skips the existing `index.md` shortcut and calls `scan_directory()`. `WP_MCP_AI_OKF_Writer::regenerate_index()` now passes `$fresh = true`, so concepts written after the first index get entries; `tests/test-okf-bundle-manager.php` regression.
+
+### Changed — Standalone mirrors, advisories and CI (#9200–#9204, #9209)
+
+- **Mirror READMEs and listings (#9201/#9203).** 21 standalone source READMEs gain banner SVGs, screenshots and listing captures — Claude Directory (Community connector), MCP Registry, ChatGPT plugins — plus brand banners for repos without UI; the ChatGPT listing asset is refreshed (#9203). Skill notes in `gateway-ops`, `updates` and `git-ops` (images need `git add -f` in mirrored folders).
+- **Mirror syncs stop force-moving published tags (#9204).** `sync-nvoos-{core,database-kernel,laravel-adapter,wifi}.yml` push only `refs/heads/main`; release tags come from `tag-nvoos-release.yml` (Packagist treats a published stable version's source/dist reference as immutable).
+- **npm advisories (#9202).** `ws` 8.23.4 (9 trees + a new frappe-bridge floor), `js-yaml` 4.3.3 (3 trees), `glob` 15.0.20 (6 trees) — 33 Dependabot alerts across 13 npm trees cleared; locks regenerated; no tracked bundle affected.
+- **Actionlint reads the PR diff from git (#9200).** The lint job computes changed files with `git diff --name-only` against the PR base SHA (the pull-requests files API 422s on large sync PRs) and also lints the profile-graph workflow template.
+- **PHPCompatibility false positives silenced (#9209).** 29 errors across 22 files from the 2019 `phpcompatibility` 9.3.5 standard (7 enums, 12 `Eval` namespace files, 2 `::sqlite_roots()` call sites, 2 docs-hub test lines) carry rationale'd `phpcs:ignore`/`phpcs:disable` pragmas — comments only, no runtime change. `lib/core` `CredentialTest`'s calendar time-bomb expiry fixture moves 2027-01-01 → 2099-01-01.
+
+### Changed — Agent workspace docs (#9198, #9203, #9211)
+
+- **ARCHITECTURE.md reconciled (#9198).** 19 providers (18 catalog + runtime Unsloth), ~1,899 tool classes (~413 base + ~1,486 Pro), 37 base + 47 Pro REST controllers, 119 service classes (88 + 31), 37 addons, Pro PHP floor 8.2, refreshed directory-tree counts and a 1.2.43 Version History entry; `AI_ASSISTED_DEVELOPMENT.md` aligned.
+- **Skills (#9198/#9201/#9203/#9206/#9211/#9217).** 12 skill directories updated in-window: git-ops (+ profile-repo-sync reference), updates, gateway-ops, wporg-submission (live listings; split in this release), design-image-generation (exact-text rule), design-ai-assistant-admin (prompt hygiene + data availability), mcp-ai-wpoos-plugin (OKF seeding wiring, graphify teardown, uploads exposure, login gate — split in this release), spa-ui (chat surfaces), toolkit-ingestion (F&B settings + metrics), wp-security-audit (uploads exposure + anonymous REST), dependabot-loop.
+
+### Versioning
+
+- **1.2.44**; tool count **unchanged — ~413 base + ~1,486 Pro (~1,899 total)**; addons **37**; packages **30**; coding-time skills **103**; security classes **13**; base REST controllers **37**; model catalog **2026.12.20** (266 models / 18 catalog providers) plus Unsloth (19 chat providers); examples **+1** (`nvoos-profile-graph` 0.1.0, MIT). No new `@since` corrections — the single in-window addition (`2.4.1`, Pro records controller) is the module line. Stale **1.2.42** build ZIPs (30 files) removed.
+
 ## [1.2.43] - 2026-12-30
 
 ### Added — Astro Forge visual-parity loop completion (Proposal 230, #9162–#9178)
