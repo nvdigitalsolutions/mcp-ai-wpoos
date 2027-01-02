@@ -262,20 +262,20 @@ export function renderFlow({ graph, visual, meta, width = WIDTH, height = HEIGHT
   <desc>${esc(desc)}</desc>
   <defs>
     <radialGradient id="nf-bg" cx="62%" cy="30%" r="85%">
-      <stop offset="0%" stop-color="#1c1c33"/>
-      <stop offset="55%" stop-color="#13131f"/>
-      <stop offset="100%" stop-color="#0c0c14"/>
+      <stop offset="0%" stop-color="#1b4642"/>
+      <stop offset="55%" stop-color="#0f2829"/>
+      <stop offset="100%" stop-color="#071416"/>
     </radialGradient>
     <linearGradient id="nf-node-fill" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#1d1d3a"/>
-      <stop offset="100%" stop-color="#141428"/>
+      <stop offset="0%" stop-color="#17393a"/>
+      <stop offset="100%" stop-color="#0e2325"/>
     </linearGradient>
     <radialGradient id="nf-hub" cx="50%" cy="50%" r="50%">
       <stop offset="0%" stop-color="${esc(colors.endpoint)}" stop-opacity="0.16"/>
       <stop offset="100%" stop-color="${esc(colors.endpoint)}" stop-opacity="0"/>
     </radialGradient>
     <pattern id="nf-grid" width="26" height="26" patternUnits="userSpaceOnUse">
-      <circle cx="1" cy="1" r="1" fill="#7c9ff2" fill-opacity="0.08"/>
+      <circle cx="1" cy="1" r="1" fill="#5ec7b4" fill-opacity="0.08"/>
     </pattern>
     ${markerMarkup(edgeColors)}
     <style>${BASE_CSS}</style>
