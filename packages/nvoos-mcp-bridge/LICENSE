@@ -1,3 +1,21 @@
+NV oOS — licence scope
+======================
+
+This repository contains several separately licensed products. This file is the
+licence of the base plugin; it is not the licence of every file in the tree.
+
+* Base plugin — includes/, assets/, languages/, templates/ and mcp-ai-wpoos.php:
+  GNU General Public License, version 3 or later (the text follows below).
+* lib/core/ and lib/forms-core/: MIT (see LICENSES/MIT.txt).
+* addons/pro/, lib/laravel-adapter/, docker/laravel/ and the other commercial
+  products: proprietary (see LICENSES/LicenseRef-Proprietary.txt and
+  addons/pro/LICENSE).
+
+The authoritative map is LICENSING.md, and each source file's
+SPDX-License-Identifier header is authoritative for that file.
+
+-------------------------------------------------------------------------------
+
                     GNU GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007
 

@@ -1,6 +1,6 @@
 {
   "name": "@nvdigitalsolutions/nvoos-chat-bubble",
-  "version": "0.1.0-alpha.3",
+  "version": "0.1.0-alpha.6",
   "description": "Floating chat bubble widget with accessibility, sessionStorage persistence, badge notifications, and MutationObserver auto-discovery — extracted from NV Open Operator System",
   "main": "dist/nvoos-chat-bubble.js",
   "module": "dist/nvoos-chat-bubble.js",
@@ -11,6 +11,11 @@
   },
   "author": "NV Digital Solutions <hello@nvdigitalsolutions.com>",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nvdigitalsolutions/mcp-ai-wpoos.git",
+    "directory": "packages/nvoos-chat-bubble"
+  },
   "files": ["dist", "README.md", "LICENSE"],
   "publishConfig": { "access": "public" },
   "scripts": {

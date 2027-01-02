@@ -1,6 +1,6 @@
 {
   "name": "@nvdigitalsolutions/nvoos-vad",
-  "version": "0.1.0-alpha.3",
+  "version": "0.1.0-alpha.6",
   "description": "Browser Voice Activity Detection (VAD) using the Web Audio API — extracted from NV Open Operator System",
   "main": "dist/nvoos-vad.js",
   "module": "dist/nvoos-vad.js",
@@ -11,6 +11,11 @@
   },
   "author": "NV Digital Solutions <hello@nvdigitalsolutions.com>",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nvdigitalsolutions/mcp-ai-wpoos.git",
+    "directory": "packages/nvoos-vad"
+  },
   "files": ["dist", "README.md", "LICENSE"],
   "publishConfig": { "access": "public" },
   "scripts": {

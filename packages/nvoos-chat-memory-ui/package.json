@@ -1,6 +1,6 @@
 {
   "name": "@nvdigitalsolutions/nvoos-chat-memory-ui",
-  "version": "0.1.0-alpha.3",
+  "version": "0.1.0-alpha.6",
   "description": "Chat memory drawer UI — side panel for viewing, editing, scoping, and exporting long-term AI memories — extracted from NV Open Operator System",
   "main": "dist/nvoos-chat-memory-ui.js",
   "module": "dist/nvoos-chat-memory-ui.js",
@@ -11,6 +11,11 @@
   },
   "author": "NV Digital Solutions <hello@nvdigitalsolutions.com>",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nvdigitalsolutions/mcp-ai-wpoos.git",
+    "directory": "packages/nvoos-chat-memory-ui"
+  },
   "peerDependencies": {
     "@nvdigitalsolutions/nvoos-chat-memory": ">=0.1.0-alpha.1"
   },
