@@ -15,7 +15,8 @@
 
 declare(strict_types=1);
 
-namespace Nvoos\Core\Tests\Unit\Domain\Eval; // phpcs:ignore PHPCompatibility.Keywords.ForbiddenNames.evalFound -- False positive: PHP 8.0+ allows reserved keywords as namespace segments.
+// phpcs:ignore PHPCompatibility.Keywords.ForbiddenNames.evalFound -- False positive: PHP 8.0+ allows reserved keywords as namespace segments.
+namespace Nvoos\Core\Tests\Unit\Domain\Eval;
 
 use Nvoos\Core\Domain\Service\Eval\EvalDatasetCompiler;
 use Nvoos\Core\Domain\ValueObject\Eval\EvalItem;
