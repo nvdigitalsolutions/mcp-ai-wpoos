@@ -221,7 +221,17 @@ soft to `null` rather than inventing 0.
   never zooms. The ball stays pinned where it was dropped; a click without
   moving on it (or selecting something else / `Esc`) releases it, and **Fit**
   / `0` returns the orbit target to the whole cloud. A plain drag on an
-  unarmed ball orbits the camera as before.
+  unarmed ball orbits the camera as before. A selected ball also gets focal
+  actions in the drawer: **Recentre on “label”** turns the orbit target to it
+  (320 ms, instant under reduced motion; the camera keeps its position and
+  distance), and the four-button move pad (`← ↑ ↓ →`) nudges it one step in
+  the camera's view plane (8 % of the scene radius; `Shift`-click moves three
+  times as far) — the single-pointer alternative to dragging (WCAG 2.2 SC
+  2.5.7). A nudged ball stays pinned like a dropped one; **Fit** / `0`
+  releases it (Map layout returns it to its builder position, a force layout
+  keeps it where it is). The table view is the keyboard route: `Enter`/`Space`
+  on a row selects the node and moves focus to the drawer's first action, and
+  `Esc` closes the drawer back onto the row.
   `prefers-reduced-motion` settles the force layout
   synchronously instead of animating it; a browser without WebGL gets a toast
   and stays in 2D; the table view, search and detail drawer remain the
@@ -238,7 +248,10 @@ soft to `null` rather than inventing 0.
   radius, and the wheel obeys the same limits) and **Fit** drops the orbit
   target back to the scene centre and re-frames the cloud. The badge shows the
   2D viewport zoom, or in 3D the orbit distance relative to the fitted view
-  (100 % = just fitted). Keys: `+`/`-` zoom, `0` fit/recenter.
+  (100 % = just fitted). Keys: `+`/`-` zoom, `0` fit/recenter, `C` centre on
+  the selected node (3D turns the orbit target to it without moving the
+  camera; 2D centres the viewport and zooms to at least 1.15× — the same as
+  the drawer's **Recentre on “label”** button).
 - **3D stops at the profile explorer.** The Content Graph plugin's explorer is
   the separate Cytoscape/jQuery stack and Proposal 231 lists 3D/WebGL as a
   non-goal — its depth story is depth-field focus plus zoom-band cluster LoD.

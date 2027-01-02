@@ -59,11 +59,17 @@ export interface Scene3DSnapshot {
 	animate: boolean;
 }
 
+export type NudgeDirection = 'left' | 'right' | 'up' | 'down';
+
 export interface Scene3DHandle {
 	update(snapshot: Scene3DSnapshot): void;
 	focus(id: string, animate?: boolean): void;
 	fit(animate?: boolean): void;
 	recenter(animate?: boolean): void;
+	/** Turn the orbit target to a node — the focal action — without moving the camera. */
+	recentreOn(id: string, animate?: boolean): void;
+	/** Move a node in the camera's view plane (the single-pointer alternative to dragging). */
+	nudge(id: string, direction: NudgeDirection, big?: boolean): void;
 	zoomBy(factor: number): void;
 	getZoomRatio(): number;
 	pause(): void;
@@ -160,6 +166,11 @@ const ZOOM_MAX_DISTANCE = 10;
 const DRAG_SLOP_PX = 4;
 // How long the view takes to turn to a grabbed ball (or to where it was dropped).
 const FOCAL_ANIMATION_MS = 320;
+// A nudge button moves a ball by this fraction of the scene radius per click, so
+// one click covers about the same distance on screen at the fitted view whatever
+// the cloud's size; Shift moves three times as far.
+const NUDGE_STEP_RATIO = 0.08;
+const NUDGE_BIG_FACTOR = 3;
 // Sprite labels use screen-space scale (sizeAttenuation off): the scale is a
 // fraction of the viewport height, so text stays a readable constant size at
 // any zoom (0.022 ≈ 18 px pill on an 810 px stage).
@@ -434,6 +445,10 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 	let grabbedId: string | null = null;
 	let grab: GrabSession | null = null;
 	let forceGraphObject: { resetCountdown?: () => void } | null = null;
+	// Nodes moved with the nudge buttons: pinned like a grabbed ball and exempt
+	// from the Map layout's position rewrite until Fit / recenter releases them.
+	const movedIds = new Set<string>();
+	let lastMapPositions = new Map<string, { x: number; y: number; z: number }>();
 
 	const colorAccessor = (node: NodeObj): string => node.color;
 	const valAccessor = (node: NodeObj): number => volume(node.size);
@@ -1094,10 +1109,75 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 		);
 	}
 
+	/**
+	 * Let go of every ball the nudge buttons pinned. In Map layout the pins go back
+	 * to the builder positions (lastMapPositions); a force layout keeps the node
+	 * where it is, exactly as when a dragged ball is released.
+	 */
+	function releaseMoved(): void {
+		for (const id of [...movedIds]) {
+			const node = nodeObjects.get(id);
+			if (!node) continue;
+			delete node.fx;
+			delete node.fy;
+			delete node.fz;
+			const mapped = lastMapPositions.get(id);
+			if (mapped) {
+				node.x = mapped.x;
+				node.y = mapped.y;
+				node.z = mapped.z;
+				node.vx = 0;
+				node.vy = 0;
+				node.vz = 0;
+				nodeMesh(id)?.position.set(node.x, node.y, node.z);
+			}
+		}
+		movedIds.clear();
+	}
+
+	/** Move a node one step in the camera's view plane (the button/keyboard nudge). */
+	function nudge(id: string, direction: NudgeDirection, big = false): void {
+		const node = nodeObjects.get(id);
+		if (!node) return;
+		const camera = graph.camera() as THREE.PerspectiveCamera;
+		camera.updateMatrixWorld();
+		const horizontal = direction === 'left' || direction === 'right';
+		// Camera basis vectors: the ball moves where the button points on screen, in
+		// the plane through the ball that faces the camera.
+		const axis = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, horizontal ? 0 : 1).normalize();
+		const step = Math.max(8, sceneRadius * NUDGE_STEP_RATIO) * (big ? NUDGE_BIG_FACTOR : 1);
+		const sign = direction === 'left' || direction === 'down' ? -1 : 1;
+		axis.multiplyScalar(step * sign);
+		interacted = true;
+		cancelFit();
+		node.x = node.fx = (node.x || 0) + axis.x;
+		node.y = node.fy = (node.y || 0) + axis.y;
+		node.z = node.fz = (node.z || 0) + axis.z;
+		movedIds.add(id);
+		nodeMesh(id)?.position.set(node.x, node.y, node.z);
+		syncScenePositions();
+		scheduleLabelPass();
+	}
+
+	/**
+	 * Turn the orbit target to a node — the focal action — without moving the
+	 * camera: a zero duration applies the change at once (reduced motion).
+	 */
+	function recentreOn(id: string, animateRecentre = true): void {
+		const node = nodeObjects.get(id);
+		if (!node) return;
+		interacted = true;
+		cancelFit();
+		aimAt(node.x || 0, node.y || 0, node.z || 0, animateRecentre ? FOCAL_ANIMATION_MS : 0);
+		options.onZoom?.(zoomRatio());
+		scheduleLabelPass();
+	}
+
 	/** Drop the orbit target back to the scene centre and frame the whole cloud. */
 	function recenter(animateRecenter = true): void {
 		interacted = false;
 		setGrabbed(null);
+		releaseMoved();
 		measureScene();
 		if (controls?.target instanceof THREE.Vector3) controls.target.copy(sceneCentre);
 		scheduleFit(animateRecenter);
@@ -1110,7 +1190,25 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 		// ball go; only the selected ball can stay in grab mode.
 		selectedId = next.selected;
 		if (grabbedId && grabbedId !== selectedId) setGrabbed(null);
+		// A layout switch starts from the new layout: nudged pins let go.
+		if (next.layout !== currentLayout && movedIds.size) {
+			for (const id of movedIds) {
+				const moved = nodeObjects.get(id);
+				if (!moved) continue;
+				delete moved.fx;
+				delete moved.fy;
+				delete moved.fz;
+			}
+			movedIds.clear();
+		}
 		const mapPositions = next.layout === 'map' ? computeMapPositions(next.nodes, next.spread) : null;
+		lastMapPositions = new Map();
+		if (mapPositions) {
+			for (const node of next.nodes) {
+				const mapped = mapPositions.get(node.id);
+				if (mapped) lastMapPositions.set(node.id, { x: mapped.x, y: mapped.y, z: node.z });
+			}
+		}
 		const visibleIds = new Set<string>();
 		const nextNodes: NodeObj[] = [];
 
@@ -1150,9 +1248,9 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 				obj.path = node.path;
 			}
 			const mapped = mapPositions?.get(node.id);
-			// A grabbed ball keeps the spot the visitor dragged it to, even when the
-			// builder layout would otherwise rewrite its x/y/z on this update.
-			if (mapped && node.id !== grabbedId) {
+			// A grabbed or nudged ball keeps the spot the visitor put it in, even
+			// when the builder layout would otherwise rewrite its x/y/z on this update.
+			if (mapped && node.id !== grabbedId && !movedIds.has(node.id)) {
 				obj.x = mapped.x;
 				obj.y = mapped.y;
 				obj.z = node.z;
@@ -1319,6 +1417,7 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 	function fit(animateFit = true): void {
 		interacted = false;
 		setGrabbed(null);
+		releaseMoved();
 		// A force layout that is still running will frame itself from onEngineStop.
 		if (currentLayout === 'force' && !engineSettled) return;
 		scheduleFit(animateFit);
@@ -1352,6 +1451,7 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 			grab = null;
 		}
 		grabbedId = null;
+		movedIds.clear();
 		cancelFit();
 		if (labelPassFrame) cancelAnimationFrame(labelPassFrame);
 		labelPassFrame = 0;
@@ -1373,6 +1473,8 @@ export function createScene3D(container: HTMLElement, options: Scene3DOptions): 
 		focus,
 		fit,
 		recenter,
+		recentreOn,
+		nudge,
 		zoomBy,
 		getZoomRatio: zoomRatio,
 		pause,

@@ -15,7 +15,7 @@ import type cytoscape from 'cytoscape';
 import { buildCsv, buildGraphml, createMinimap, dateRange, edgeIdsAlong, matchNodes, shortestPath } from './controls';
 import { loadAll } from './data';
 import { createExplorer, type Explorer, type LayoutMode } from './graph';
-import type { Scene3DHandle, Scene3DLink, Scene3DNode, Scene3DSnapshot } from './graph3d';
+import type { NudgeDirection, Scene3DHandle, Scene3DLink, Scene3DNode, Scene3DSnapshot } from './graph3d';
 import { createTableView, renderDrawer, renderFresh, renderLegend, renderPulse, renderSinceLastVisit, renderStats, typeLabel } from './panels';
 import { BASIS_OPTIONS, LABEL_MODES, themeTokens, typeColor, type LabelMode } from './theme';
 import type { Basis, GraphNode, VisualConfig } from './types';
@@ -741,11 +741,57 @@ async function boot(): Promise<void> {
 		refresh();
 		if (state.selected) {
 			const node = lookup.get(state.selected);
-			if (node) renderDrawer(must('drawer'), node, drawerContext());
+			if (node) {
+				const drawer = must('drawer');
+				const hadFocus = drawer.contains(document.activeElement);
+				renderDrawer(drawer, node, drawerContext());
+				// The toggle button was replaced: put keyboard focus back on the new one.
+				if (hadFocus) drawer.querySelector<HTMLButtonElement>('[data-drawer-action="toggle-tools"]')?.focus();
+			}
 		}
 	}
 
 	// ── Detail drawer ────────────────────────────────────────────────────
+	/** Make a node the focal point: 3D turns the orbit to it, 2D centres the viewport. */
+	function centreNode(id: string): void {
+		const label = lookup.get(id)?.label || id;
+		if (state.dim3d) {
+			if (!scene3d) return;
+			scene3d.recentreOn(id, !prefersReducedMotion());
+		} else {
+			explorer.focus(id);
+		}
+		announce(`Centred on ${label}`);
+	}
+
+	/** 3D only: move the selected ball in the view plane without dragging. */
+	function nudgeNode(id: string, direction: NudgeDirection, big: boolean): void {
+		if (!state.dim3d || !scene3d) return;
+		scene3d.nudge(id, direction, big);
+		announce(`Moved ${lookup.get(id)?.label || id} ${direction}`);
+	}
+
+	let drawerFocusReturn: HTMLElement | null = null;
+
+	/**
+	 * Move focus to the drawer's primary action (the recentre button, else the
+	 * close button) and remember where to return it when the drawer closes, so a
+	 * keyboard visitor reaches the focal actions in one Enter and gets focus back
+	 * on Escape.
+	 */
+	function focusDrawerAction(): void {
+		const drawer = must('drawer');
+		const target =
+			drawer.querySelector<HTMLButtonElement>('.drawer-actions button') ||
+			drawer.querySelector<HTMLButtonElement>('button');
+		if (!target) return;
+		const active = document.activeElement;
+		if (active instanceof HTMLElement && active !== document.body && !drawer.contains(active)) {
+			drawerFocusReturn = active;
+		}
+		target.focus();
+	}
+
 	function drawerContext() {
 		return {
 			meta,
@@ -753,26 +799,34 @@ async function boot(): Promise<void> {
 			adjacency: explorer.adjacency,
 			nodesById: lookup,
 			expanded: new Set(expandedTools.keys()),
-			onSelect: (id: string) => selectNode(id, true),
+			onSelect: (id: string) => selectNode(id, true, true),
 			onClose: () => selectNode(null),
 			onToggleTools: (id: string) => toggleTools(id),
+			onRecentre: centreNode,
+			onNudge: state.dim3d ? nudgeNode : undefined,
 		};
 	}
 
-	function selectNode(id: string | null, focus = false): void {
+	function selectNode(id: string | null, focus = false, moveFocusIntoDrawer = false): void {
 		state.selected = id;
 		explorer.select(id);
 		syncScene3D(true);
 		const drawer = must('drawer');
+		const active = document.activeElement;
+		const focusWasInDrawer = active instanceof HTMLElement && drawer.contains(active);
 		if (!id) {
 			drawer.hidden = true;
 			drawer.replaceChildren();
+			const back = drawerFocusReturn;
+			drawerFocusReturn = null;
+			if (focusWasInDrawer && back && back.isConnected) back.focus();
 			writeHash();
 			return;
 		}
 		const node = lookup.get(id);
 		if (node) {
 			renderDrawer(drawer, node, drawerContext());
+			if (moveFocusIntoDrawer) focusDrawerAction();
 			if (focus) {
 				if (state.dim3d) scene3d?.focus(id, !prefersReducedMotion());
 				else explorer.focus(id);
@@ -826,7 +880,7 @@ async function boot(): Promise<void> {
 	const table = createTableView(must('table-wrap'), must('table-count'));
 	const refreshTable = debounce(() => {
 		const visibleNodes = graph.nodes.filter((node) => currentVisible.has(node.id));
-		table.update(visibleNodes, (id) => selectNode(id, true));
+		table.update(visibleNodes, (id, viaKeyboard) => selectNode(id, true, viaKeyboard));
 	}, 250);
 
 	function refresh(): void {
@@ -1161,6 +1215,12 @@ async function boot(): Promise<void> {
 			}
 			if (state.selected) explorer.focus(state.selected);
 		}
+		// The drawer's 3D focal actions only exist while the 3D view is active:
+		// re-render it so they appear (or go) with the view.
+		if (state.selected) {
+			const node = lookup.get(state.selected);
+			if (node) renderDrawer(must('drawer'), node, drawerContext());
+		}
 		syncLayoutReadout();
 		syncChips();
 		refreshZoomBadge();
@@ -1251,6 +1311,14 @@ async function boot(): Promise<void> {
 		if (event.key === 't' || event.key === 'T') {
 			if (tourTimer) stopTour();
 			else startTour();
+		}
+		// Centre on the selected node: the same action as the drawer's recentre button.
+		if (event.key === 'c' || event.key === 'C') {
+			if (state.selected) {
+				event.preventDefault();
+				centreNode(state.selected);
+			}
+			return;
 		}
 		if (event.key === '+' || event.key === '=') {
 			event.preventDefault();

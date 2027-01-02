@@ -634,6 +634,38 @@ body.mode-3d .zoom-controls {
 	flex: none;
 }
 
+/* 3D focal actions: recentre button + nudge pad (24×24 px minimum targets). */
+.drawer-actions {
+	display: grid;
+	gap: 8px;
+	margin: 8px 0 10px;
+}
+
+.drawer-actions p {
+	margin: 0;
+}
+
+.move-pad {
+	display: grid;
+	grid-template-columns: repeat(3, 32px);
+	grid-auto-rows: 32px;
+	gap: 4px;
+	justify-content: start;
+}
+
+.move-button {
+	min-width: 32px;
+	min-height: 32px;
+	padding: 0;
+	justify-content: center;
+	font-size: 15px;
+	line-height: 1;
+}
+
+.move-spacer {
+	display: block;
+}
+
 .table-view {
 	flex: none;
 	border-top: 1px solid var(--border);

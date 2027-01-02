@@ -10,6 +10,7 @@
 
 import type { GraphNode, HistoryFile, Meta, NodeType, VisualConfig } from './types';
 import type { Relation } from './graph';
+import type { NudgeDirection } from './graph3d';
 import { STATUS_LABELS, typeColor } from './theme';
 import { el, fmt, fmtDate, fmtDateTime } from './util';
 
@@ -234,6 +235,10 @@ export interface DrawerContext {
 	onSelect: (id: string) => void;
 	onClose: () => void;
 	onToggleTools: (id: string) => void;
+	/** Turn the view to this node (the focal action): the 3D orbit target, or the 2D viewport centre. */
+	onRecentre?: (id: string) => void;
+	/** 3D view only: move this node in the view plane (the single-pointer drag alternative). */
+	onNudge?: (id: string, direction: NudgeDirection, big: boolean) => void;
 }
 
 function repoUrlFor(meta: Meta, path: string | undefined): string | null {
@@ -289,6 +294,55 @@ export function renderDrawer(target: HTMLElement, node: GraphNode, ctx: DrawerCo
 		);
 	}
 
+	// Focal actions: centre the view on this node; in 3D, move it in the view
+	// plane without dragging (WCAG 2.2 SC 2.5.7 single-pointer alternative).
+	if (ctx.onRecentre || ctx.onNudge) {
+		const actions = el('div', { class: 'drawer-actions' });
+		if (ctx.onRecentre) {
+			const onRecentre = ctx.onRecentre;
+			const recentre = el('button', {
+				class: 'button',
+				type: 'button',
+				text: `Recentre on “${node.label}”`,
+				'aria-label': `Recentre the view on ${node.label}`,
+			});
+			recentre.addEventListener('click', () => onRecentre(node.id));
+			actions.append(recentre);
+		}
+		if (ctx.onNudge) {
+			const onNudge = ctx.onNudge;
+			const pad = el('div', { class: 'move-pad', role: 'group', 'aria-label': `Move ${node.label} in the view plane` });
+			const nudgeButton = (direction: NudgeDirection, glyph: string, label: string): HTMLButtonElement => {
+				const button = el('button', {
+					class: 'button move-button',
+					type: 'button',
+					text: glyph,
+					'aria-label': label,
+					title: `${label} — Shift-click moves three times as far`,
+				});
+				button.addEventListener('click', (event) => onNudge(node.id, direction, event.shiftKey));
+				return button;
+			};
+			const spacer = (): HTMLElement => el('span', { class: 'move-spacer', 'aria-hidden': 'true' });
+			pad.append(
+				spacer(),
+				nudgeButton('up', '↑', `Move ${node.label} up`),
+				spacer(),
+				nudgeButton('left', '←', `Move ${node.label} left`),
+				nudgeButton('down', '↓', `Move ${node.label} down`),
+				nudgeButton('right', '→', `Move ${node.label} right`)
+			);
+			actions.append(
+				pad,
+				el('p', {
+					class: 'muted small',
+					text: 'Moves the ball in the view plane — Shift-click moves three times as far. Dragging the ball does the same.',
+				})
+			);
+		}
+		target.append(actions);
+	}
+
 	// Toolkit expansion.
 	const toolCount = Number(node.metrics?.tools ?? NaN);
 	if (node.type === 'toolkit' && Number.isFinite(toolCount) && toolCount > 0) {
@@ -297,6 +351,7 @@ export function renderDrawer(target: HTMLElement, node: GraphNode, ctx: DrawerCo
 			class: 'button',
 			type: 'button',
 			'aria-pressed': expanded ? 'true' : 'false',
+			'data-drawer-action': 'toggle-tools',
 			text: expanded ? `Hide ${toolCount} tools` : `Show ${toolCount} tools`,
 		});
 		button.addEventListener('click', () => ctx.onToggleTools(node.id));
@@ -336,7 +391,7 @@ export function renderDrawer(target: HTMLElement, node: GraphNode, ctx: DrawerCo
 }
 
 export interface TableView {
-	update(nodes: GraphNode[], onSelect: (id: string) => void): void;
+	update(nodes: GraphNode[], onSelect: (id: string, viaKeyboard: boolean) => void): void;
 }
 
 type SortKey = 'label' | 'type' | 'degree' | 'status' | 'changed';
@@ -345,7 +400,7 @@ export function createTableView(wrap: HTMLElement, countEl: HTMLElement): TableV
 	let sortKey: SortKey = 'degree';
 	let direction = -1;
 	let rows: GraphNode[] = [];
-	let select: (id: string) => void = () => {};
+	let select: (id: string, viaKeyboard: boolean) => void = () => {};
 
 	const columns: { key: SortKey; label: string }[] = [
 		{ key: 'label', label: 'Node' },
@@ -397,7 +452,7 @@ export function createTableView(wrap: HTMLElement, countEl: HTMLElement): TableV
 		table.append(el('thead', {}, head));
 		const body = el('tbody');
 		for (const node of sorted.slice(0, 400)) {
-			const tr = el('tr', { class: 'node-row', tabindex: '0' });
+			const tr = el('tr', { class: 'node-row', tabindex: '0', 'data-id': node.id });
 			tr.append(
 				el('td', { text: node.label }),
 				el('td', { text: typeLabel(node.type) }),
@@ -405,9 +460,12 @@ export function createTableView(wrap: HTMLElement, countEl: HTMLElement): TableV
 				el('td', { text: node.status || '' }),
 				el('td', { text: node.updated_at ? fmtDate(node.updated_at) : '' })
 			);
-			tr.addEventListener('click', () => select(node.id));
+			tr.addEventListener('click', () => select(node.id, false));
 			tr.addEventListener('keydown', (event) => {
-				if (event.key === 'Enter') select(node.id);
+				if (event.key === 'Enter' || event.key === ' ') {
+					event.preventDefault();
+					select(node.id, true);
+				}
 			});
 			body.append(tr);
 		}
