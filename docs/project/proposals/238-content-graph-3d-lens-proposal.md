@@ -1,6 +1,6 @@
 # Proposal 238 — Content Graph 3D lens: an opt-in WebGL view for the plugin explorer
 
-- **Status:** 📋 Proposed (2027-01-02)
+- **Status:** ✅ Shipped (2027-01-02) — plugin 1.3.0 (PR #9234, Phases 1–3) and 1.3.1 (PR #9242 sync parity; #9245 tracked bundle + screenshots; #9247 Plugin Check 0 findings)
 - **Date:** 2027-01-02
 - **Author:** NV oOS product/architecture (Zed research session)
 - **Phase:** 5 — Proposal (Phases 0–3 planned)

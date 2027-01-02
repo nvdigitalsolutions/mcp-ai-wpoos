@@ -5,13 +5,13 @@ description: Operational guide for the NV oOS (Open Operator System) WordPress p
 license: Proprietary. See LICENSE.txt
 metadata:
   plugin: mcp-ai-wpoos
-  plugin-version: "1.2.44"
-  plugin-version-tested: "1.2.44"
+  plugin-version: "1.2.45"
+  plugin-version-tested: "1.2.45"
   last-updated: "2027-01-02"
 ---
 # NV oOS Plugin — Docker/WSL2 Setup & Operational Guide
 
-> **Spec current as of v1.2.44** (last verified 2027-01-02). The console
+> **Spec current as of v1.2.45** (last verified 2027-01-02). The console
 > install at console.nvoos.cloud runs v1.2.15 with DeepSeek as the default
 > provider. Version-tagged facts are CI-enforced by
 > `tests/test-knowledge-base-facts-sync.php` for the shipped knowledge base.
@@ -971,13 +971,53 @@ Historical per-version release notes (v1.1.66 onward) live in
 [RELEASE-NOTES.md](RELEASE-NOTES.md); older quick notes (v1.1.93 through
 v1.2.34) moved to
 [reference/release-notes-archive.md](reference/release-notes-archive.md).
-The newest entries stay inline under `### v1.2.44` / `### v1.2.43` in
+The newest entries stay inline under `### v1.2.45` / `### v1.2.44` in
 Plugin Internals Reference; append new version sections to
 [RELEASE-NOTES.md](RELEASE-NOTES.md), not here.
 
 ---
 
 ## Plugin Internals Reference
+
+### v1.2.45 — Profile explorer 3D view & focal navigation, Content Graph 3D lens, PCP cleanup, npm alpha.6
+
+- **Profile explorer: opt-in 3D view + focal navigation (Proposal 236/237, #9223–#9241)** —
+  `examples/nvoos-profile-graph` gains a lazily loaded 3D view (`three` 0.188 + `3d-force-graph`
+  1.82, `import('./graph3d')`, ~241 kB gzip chunk, WebGL fallback, `dim=3d`), z wing floors
+  (`wingFloors` — Map = memory-palace depth floors, Clusters seeds the 3D force layout),
+  `− · % · + · Fit` camera controls (`+`/`-`/`0`), screen-space collision-free label LOD with
+  zoom-depth bands, zoom-adaptive spheres + hemisphere/rim lighting + fog, **second-click grab
+  mode** (raycast against the armed ball), orbit re-aim on drop (`aimAt()`, 320 ms), a fixed
+  3D Spread slider (`structureKey` includes `clampSpread`), drawer Recentre + 4-way move pad
+  (`C` key, keyboard table route), and a leading + trailing 120 ms `scheduleScene3D` throttle
+  (#9241); default Everything view = Clusters + hidden similarity/reference families + colour
+  by node type; the profile-repo sync installs the root `LICENSE` and links the constellation
+  image; skills attach to products (99 `product contains skill` edges).
+- **Content Graph 1.1.0 → 1.3.1 (Proposal 238, #9228/#9234/#9242/#9245–#9247/#9250)** —
+  label LOD (1.2.0); opt-in 3D lens + accessible Node list table view (1.3.0: 3D Force / 3D
+  Layers layouts, `visual_3d_enabled` default on, `nvoos_content_graph/enable_3d` filter, local
+  vendored 3d-force-graph bundle 898 kB raw / 240 kB gzip with 37 licence files,
+  `scripts/build-3d-vendor.mjs`); 1.3.1 restores the tracked runtime bundle the `.gitignore`
+  `*.min.js` rule had hidden, adds screenshots 10/11, the 65-check `verify-3d-lens.js` build
+  gate and the leading + trailing `sync3D()` throttle; 172 → 0 PCP warnings (`%i` placeholders,
+  scoped `phpcs:enable`, `DbTest` prepare emulation) and the build workflow strips the clean-run
+  `Success:` line.
+- **Forge Bridge 0.9.0 → 0.9.1 (#9249/#9251)** — 26 → 0 PCP warnings (`%i` placeholders,
+  hidden disable-leak fixed, `REST_Meta` annotation, `Brands::links()` rebuilt); minimum
+  WordPress 6.2; immutable live 0.9.0 SVN tag → 0.9.1 with POT, upgrade notice and
+  `build/nvoos-forge-bridge-v0.9.1.zip`.
+- **npm alpha.6 (#9239)** — 21 published packages bumped to `0.1.0-alpha.6` (missing
+  `"type": "module"`, `.cjs` adapt script, SPDX headers, `peerDependencies`, LICENSE,
+  `repository` block, `server.json` parity) and published; `latest` moved via dist-tag-add.
+- **Proposals + skills (#9230/#9233/#9236/#9243/#9244/#9248)** — Proposal 237 (focal-point
+  graph navigation) and 238 (Content Graph 3D lens); content-graph-spa 3D lens + twin contract,
+  git-ops profile-repo-sync + stale-worktree recipe, updates `distribution-sync.md` runbook,
+  wporg-submission PCP cleanup mechanics, wp-security-audit `%i` guidance.
+- **Counts** — tools unchanged ~413 base + ~1,486 Pro = ~1,899 (zero `includes/`/`addons/`
+  diff); addons 37; packages 30; skills 103; security classes 13; base REST controllers 37;
+  catalog 2026.12.20 (266 models, 18 catalog providers); content-graph 1.3.1, forge-bridge
+  0.9.1. Stale 1.2.43 ZIPs (30 files) + superseded content-graph v1.1.0/v1.2.0/v1.3.0 and
+  forge-bridge v0.9.0 ZIPs (8 files) removed.
 
 ### v1.2.44 — Profile living knowledge graph, Pro meta sanitization, OKF index fix, advisories
 
@@ -1040,29 +1080,6 @@ Plugin Internals Reference; append new version sections to
 - **Counts** — tools unchanged ~413 base + ~1,486 Pro = ~1,899; addons 37; packages 30;
   skills 103; security classes 13; base REST controllers 37; catalog 2026.12.20 (266 models,
   18 providers). Pro PHP floor 8.2 (base 8.1). Stale 1.2.41 ZIPs (27 files) removed.
-
-### v1.2.42 — Arch 3D/BIM + video toolkits, Forge parity loop, estate messaging, wp.org plugin parity
-
-- **Proposal 233 toolkits (#9138)** — 8 Pro `arch_*` tools (Architectural Design 3D/BIM: pure-PHP
-  `write_minimal_gltf()` fallback, `mcp_ai_arch_scene`/`arch_job` CPTs, default-OFF `blender_3d`
-  MCP tool group, optional `addons/blender-worker` 0.1.0 sidecar) + 7 Pro `video_*` tools
-  (shot-list/storyboard/timeline/captions + `mcp_ai_vp_shotlist`/`timeline`/`job` CPTs,
-  media-worker `/api/video/assemble` + `/api/video/burn-captions`).
-- **Astro Forge visual-parity loop (Proposal 230, #9134/#9142/#9146)** — profile visual
-  contract + dependency-free SSIM score (`SSIM_PASS = 0.85`), recursive MEASURE→DIFF→TRIAGE→
-  NARROW→SCORE pass (`forge review --loop`), per-page parity contracts, advisory design↔build
-  class-set diff (`--class-diff`), plus the NUGL parity close-out.
-- **Laravel estate multi-channel messaging (#9149–#9153)** — `whatsapp`/`brevo`/`notify_lk`
-  remote-site types, `ChannelSender` send layer, WhatsApp inbound webhook (constant-time
-  `X-Hub-Signature-256` HMAC + `hub.verify_token`).
-- **BOLA fix (#9127)** — `embedded-client-config` / `vector-store-preload` enforce object-level
-  assistant/profession visibility (remaining sites in #9128). **wp.org plugin commerce + MCP
-  parity (Proposal 232, #9135)** — Content Graph 1.1.0, Design System 1.0.3, Forge Bridge
-  0.9.0, Media Studio 1.0.3; `nvoos/wifi` re-licenced proprietary (#9136).
-- **Regression repair** — #9138's stale branch had reverted the `[1.2.41]` CHANGELOG section
-  and `WP_MCP_AI_PRO_VERSION` to 1.2.40; both restored. Counts: tools **+15 Pro**
-  (~413 base + ~1,486 Pro = ~1,899); addons 37 (new `blender-worker`); skills 103; security
-  classes 13; base REST controllers 37; catalog 2026.12.20 (266 models, 18 providers).
 
 ### Bootstrap autoload & performance (v1.2.36+)
 

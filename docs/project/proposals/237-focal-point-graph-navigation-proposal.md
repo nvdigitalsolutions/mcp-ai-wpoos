@@ -1,6 +1,6 @@
 # Proposal 237 — Focal-point graph navigation: recentre, grab and keyboard parity
 
-- **Status:** 🚧 In progress (2027-01-02) — Phase 0 shipped for the profile explorer's 3D view (PR #9227 arm/drag + PR #9229 drop re-aim); the profile-explorer 3D parts of Phase 2 shipped in PR #9232 (drawer "Recentre on «label»", move pad, `C` key, table → drawer keyboard route); plugin 2D Phases 1–2 and the rest of Phase 3 proposed
+- **Status:** 🚧 In progress (2027-01-02) — Phase 0 shipped for the profile explorer's 3D view (PR #9227 arm/drag + PR #9229 drop re-aim); the profile-explorer 3D parts of Phase 2 shipped in PR #9232 (drawer "Recentre on «label»", move pad, `C` key, table → drawer keyboard route); plugin 2D Phase 1 core shipped in PR #9234 / plugin 1.3.0 (`focusNode()` uses `center: { eles }`, `C` key + sidebar Centre on «label», `aria-live` announce); plugin 2D `dbltap`/frontend-embed recentre, plugin 2D move-a-node parity (Phase 2) and the rest of Phase 3 open
 - **Date:** 2027-01-02
 - **Author:** NV oOS product/architecture (Zed research session)
 - **Phase:** 5 — Proposal (Phases 0 + profile 3D done, plugin 2D and convergence open)
