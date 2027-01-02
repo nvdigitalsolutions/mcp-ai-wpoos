@@ -378,6 +378,23 @@ body.lens #minimap {
 	box-shadow: inset 0 0 0 2px var(--accent);
 }
 
+/* 3D is opt-in: the WebGL scene only exists while body.mode-3d is set. */
+#scene3d {
+	position: absolute;
+	inset: 0;
+	display: none;
+	overflow: hidden;
+}
+
+body.mode-3d #scene3d {
+	display: block;
+}
+
+body.mode-3d #cy,
+body.mode-3d #minimap {
+	display: none;
+}
+
 .toast {
 	position: absolute;
 	left: 50%;

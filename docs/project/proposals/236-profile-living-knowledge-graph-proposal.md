@@ -321,7 +321,7 @@ Everything in P1/P2 is additive — the MVP (P0 + the README snapshot) stands on
 | Theme | **`@nvdigitalsolutions/nvoos-graph-theme` 1.1.0** (this repo, on npm) | the same contrast math, Okabe-Ito fallback, stylesheet builder and layout presets as the plugin — no new visual vocabulary |
 | Large-graph gate | Sigma.js 4.1.4 + graphology 0.26.0 | MIT · 12,293★ · 2026-12-22 · 0.72 M weekly — switch only if a view exceeds ~2,000 rendered nodes |
 | README fallback | Mermaid 13.0.0 | MIT · 27.4 M weekly — already in the profile README |
-| Not chosen | 3d-force-graph, react-force-graph, reagraph, G6, vis-network, NVL | maintained but a second stack / React-bound / licence to read |
+| Not chosen | react-force-graph, reagraph, G6, vis-network, NVL | maintained but a second stack / React-bound / licence to read. `3d-force-graph` (MIT, Three.js) is the one exception: it ships as an **opt-in, lazy-loaded 3D view** of the profile explorer (see §16) so the default 2D path and its payload budget are untouched |
 
 Dogfooding note: the explorer consumes Proposal 065's shipped theme package — the public
 profile graph becomes the first external consumer, which is exactly the pressure that keeps
@@ -448,7 +448,7 @@ Status of each open box: §16.
 | **Obsidian Publish / Quartz** | a note vault with a built-in graph, but a second content system to maintain and no control over the repo-fact data model. |
 | **gsd-graph** (234 pilot, 47★, last push 2026-08-16) | local, gitignored, subject–predicate–object store scoped to `docs/project/` — right for the proposals pilot, not a published artefact pipeline. |
 | **Gource video / animated GIF reel** | fun, but not interactive and heavy; a GIF of the tour is a possible README add-on (P2). |
-| **3D force-graph** | impressive, but more GPU, more a11y work, harder to read labels — no v1 need. |
+| **3D force-graph** | reviewed again after v1 shipped: 3D node-link is harder to read (occlusion, depth ambiguity, labels) so it is **not the default** — but it is valuable as an opt-in lens. Shipped as a lazy `3d-force-graph` chunk (≈ 241 KB gzip, fetched on click) with a 2D fallback, reduced-motion gate and zoom-depth label bands; the Content Graph plugin stays Cytoscape-only (Proposal 231 non-goals) |
 
 ---
 
@@ -496,7 +496,7 @@ Status of each open box: §16.
 | Explorer is reachable from the profile in one click | README link + Pages up |
 | Freshness | `generated_at` ≤ 26 h old; rebuilt daily without manual steps |
 | Build reliability | ≥ 95% of scheduled runs green in the first 30 days |
-| Payload | default view JS ≤ 250 KB gzip; `graph.json` ≤ 700 KB; README SVG ≤ 250 KB |
+| Payload | default view JS ≤ 250 KB gzip; `graph.json` ≤ 700 KB; README SVG ≤ 250 KB. The opt-in 3D chunk is lazy and outside the default budget |
 | Comprehension (spot check) | a first-time reader can answer "what is being built?" and "how big is it?" from the default view without scrolling the README |
 | Accessibility | 0 axe criticals on the explorer; keyboard-only path to every node; `prefers-reduced-motion` verified |
 | Engagement (optional, cookieless) | if analytics are turned on: median session > 60 s, ≥ 1 node click per session — informational only |
@@ -513,9 +513,9 @@ Status of each open box: §16.
 | C — generator | `tool/build-graph.mjs` + `tool/lib/*` | ✅ 583 nodes / 845 edges from the 2027-01-01 live build (`mcp-ai-wpoos@a23c9ad`): 1,632 tools (335 base + 1,297 Pro), 103 skills, 14 agents, 223 proposals, 58 toolkits, 37 addons, 20 examples, 30 packages, 19 providers, 37 repo nodes, 19 doc areas (2,527 files), 5 WP.org listings; 566/583 nodes dated by full-history birth dates; live block (stars, releases, contributors, commit activity, npm weekly, WP.org); OKF bundle of 342 concepts |
 | A — README snapshot | `tool/render-svg.mjs` → `assets/graph/<date>/ecosystem.svg` (61 KB) + `flow.svg` + `og.svg`/`og.png` (1200×630) | ✅ CSS-only pulse halos for `heat > 0`, `prefers-reduced-motion` honoured, `<title>`/`<desc>` carry the measured counts, greedy label-collision avoidance, date-versioned path for Camo; `flow.svg` is the generated request-flow panel (see deviations) |
 | README block | `tool/sync-profile.mjs` | ✅ fenced `<!-- nvoos-graph:start -->` … `<!-- nvoos-graph:end -->`, inserted before `## A strange portfolio` on a fresh README, idempotent; the live block reads `1,632 tools · 103 skills · 223 proposals · 30 packages · 58 toolkits · 37 addons · 20 examples · 2,527 docs` |
-| B — explorer | `site/` (Vite 6 + TypeScript + Cytoscape.js 3.35 + `@nvdigitalsolutions/nvoos-graph-theme` 1.1.0 + cytoscape-fcose) | ✅ 8 views (overview, roadmap, skills & agents, repos, packages, docs, addons & examples, everything), colour-by basis (type/wing/community/degree/recency/status), Wing & room scope filters, search, detail drawer with exact-sha links, "six degrees" path finder, time machine over the full-history birth dates, tour, lens, minimap, table view, exports JSON/CSV/GraphML/OKF, deep links, keyboard (`/`, `Esc`, `F`, `T`), "since you last visited" (localStorage), production CSP; JS 195 kB gzip |
+| B — explorer | `site/` (Vite 6 + TypeScript + Cytoscape.js 3.35 + `@nvdigitalsolutions/nvoos-graph-theme` 1.1.0 + cytoscape-fcose; opt-in lazy `3d-force-graph` 1.82 + Three.js 0.188 for the 3D view) | ✅ 8 views (overview, roadmap, skills & agents, repos, packages, docs, addons & examples, everything), colour-by basis (type/wing/community/degree/recency/status), Wing & room scope filters, search, detail drawer with exact-sha links, "six degrees" path finder, time machine over the full-history birth dates, tour, lens, minimap, table view, exports JSON/CSV/GraphML/OKF, deep links, keyboard (`/`, `Esc`, `F`, `T`), "since you last visited" (localStorage), production CSP; **3D toggle** (`dim=3d`, lazy chunk): Map = builder `x/y/z` with one depth floor per wing, Clusters = 3D force layout, zoom-depth label bands, reduced-motion + no-WebGL fallbacks; default JS 200 kB gzip + 241 kB gzip lazy 3D chunk |
 | C — pipeline | `profile/.github/workflows/graph.yml` + the `nvoos-release` dispatch in `.github/workflows/build-nvdigital-oos-wporg.yml` | ✅ written and actionlint-clean (1.7.12); two jobs — `rebuild` (contents: write) and `deploy` (pages: write + id-token: write, `github-pages` environment); daily 06:00 UTC, manual run (`offline` input) and `nvoos-release`; blobless clone of the full history plus a non-cone sparse checkout of the facts paths, each addon/example README+manifest, each addon's `.wordpress-org/` listing marker and `includes/data/model-catalog.json` (one batched fetch), `npm ci`, `npm test`, build → render → prune → build explorer → README → commit → upload → deploy; the assert step guards toolkits, Pro tools, addons, examples and ≥ 80 % dated nodes |
-| Tests | `tool/tests/*.test.mjs` (78 cases) + `tool/tests/fixtures/mini-repo/` | ✅ `npm test` green; no network |
+| Tests | `tool/tests/*.test.mjs` (82 cases) + `tool/tests/fixtures/mini-repo/` | ✅ `npm test` green; no network |
 
 **Deliberate deviations from the plan:**
 

@@ -33,7 +33,7 @@ import {
 import { applyCrossLinks, collectCrossLinks } from './lib/cross-links.mjs';
 import { mergeHistory } from './lib/history.mjs';
 import { fetchAccount, fetchCommitActivity, fetchContributors, fetchNpmWeekly, fetchReleases, fetchRepo, fetchRepos, fetchWpPlugin } from './lib/live.mjs';
-import { layoutGraph } from './lib/layout.mjs';
+import { layoutGraph, wingFloors } from './lib/layout.mjs';
 import { buildOkfBundle } from './lib/okf.mjs';
 import { PRODUCTS, STUDIO, applyProductEdges, productNodes } from './lib/products.mjs';
 import { applyToolkitLinks, collectToolkitLinks } from './lib/toolkit-links.mjs';
@@ -308,6 +308,10 @@ async function main() {
     const pos = positions.get(node.id) || { x: 0, y: 0 };
     node.x = pos.x;
     node.y = pos.y;
+  }
+  const floors = wingFloors(dedupedNodes);
+  for (const node of dedupedNodes) {
+    node.z = floors.get(node.id) || 0;
   }
   const graph = finalizeGraph({
     schema: GRAPH_SCHEMA,
