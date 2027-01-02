@@ -145,13 +145,15 @@ block (`import '../scripts/showcase.js';`) so Vite bundles it (and its npm
 imports: Cytoscape + the two packages). Expect a Vite “>500 kB chunk”
 warning — Cytoscape is the bulk.
 
-## Opt-in 3D lens + accessible node list (Proposal 238, plugin 1.3.0)
+## Opt-in 3D lens + accessible node list (Proposal 238, plugin 1.3.x)
 
 1.3.0 (2027-01-02, PR #9234) adds an opt-in WebGL 2 view to the **WordPress
 admin explorer only** — Cytoscape 2D stays mounted underneath and remains the
 source of truth; the SPA's vendored `upstream/` copy does not include it, and
 the `[nvoos_graph]` frontend embed stays 2D. The vendored-sync steps above are
-still for the 2D explorer; the 3D module is separate.
+still for the 2D explorer; the 3D module is separate. 1.3.1 (PR #9242) makes
+`sync3D()` a **leading + trailing throttle** (120 ms) instead of a trailing
+debounce — the same contract as the profile explorer's `scheduleScene3D`.
 
 | Piece | Where |
 |---|---|
@@ -175,6 +177,24 @@ still for the 2D explorer; the 3D module is separate.
   `mousedown`/`mouseup`/`mousemove`/`touchstart`/`pointerdown` from reaching
   the explorer; without it Cytoscape emits stray 2D taps/hover. Keep the guard
   when adding 3D overlay controls.
+- **Twin contract with the profile explorer 3D lens.**
+  `assets/js/content-graph-3d.js` deliberately mirrors
+  `examples/nvoos-profile-graph/site/src/graph3d.ts`: zoom-depth label bands
+  (1.7 / 1.05 / 0.55 × radius), label budget 36/MP (min 16), 90 ms label pass,
+  screen-space sprite labels, sphere scale 0.3–1.35, fog 2.0–4.8, hemisphere +
+  rim lights, the same link distance/strength springs and 0.08 gravity, the
+  snapshot-from-2D contract and the 0.12–10× orbit clamp. Change one, check the
+  other. Deliberate differences: no 3D dragging or move pad here (layout owns
+  positions — WCAG 2.5.7), no auto-tour in 3D, fixed spread (no slider), no
+  time machine; the content graph adds Iso/Top/Side camera presets, the 3D
+  Layers layout and the node list. The profile graph's `scheduleScene3D` became
+  a **leading + trailing throttle** (120 ms) because the time machine calls
+  `refresh()` every animation frame during Play, which resets a trailing
+  debounce forever and freezes the 3D scene (PR #9241); `sync3D()` uses the
+  same throttle and `sync3D(true)` still flushes synchronously. No
+  content-graph control calls `sync3D()` per frame today (search is debounced
+  150 ms, the tour ticks every 2.5 s, hover does not sync), so this is parity
+  and snappier response, not a bug fix.
 - **Async guards** — `detailRequestSeq` in `loadNodeDetails()` drops stale
   `/nodes/{id}` responses (they could reopen the sidebar after a newer
   selection); `renderNodeList()` restores row keyboard focus after re-render.
@@ -182,8 +202,16 @@ still for the 2D explorer; the 3D module is separate.
   `@fileoverview` as the first docblock line, or Docs Contract / Licence
   Boundary fail on the PR (`scripts/3d-vendor-entry.mjs`, `build-3d-vendor.mjs`,
   `verify-3d-lens.js` hit this on #9234). `node scripts/verify-3d-lens.js`
-  (63 checks), `scripts/verify-theme-engine.js`, the Unit suite (218 tests)
+  (64 checks), `scripts/verify-theme-engine.js`, the Unit suite (218 tests)
   and PCP severity 5 all pass.
+- **Version bump checklist (1.3.1).** A plugin change bumps `Version:` and
+  `NVOOS_CONTENT_GRAPH_VERSION` in `nvoos-content-graph.php`, `package.json`,
+  `readme.txt` (Stable tag; the Upgrade Notice section must hold **only** the
+  latest `= x.y.z =` block, directly before `== Changelog ==` and ≤300 chars,
+  with the new Changelog entry first), `CHANGELOG.md`, `changelog.txt`, and the
+  hard-coded version assertions in `scripts/verify-3d-lens.js` (Stable tag,
+  Upgrade Notice regex, header + constant). `package-lock.json` in the plugin
+  folder is untracked/gitignored — edit it locally for `npm`, never stage it.
 - **Release sync timing** — a merge touching `plugins/nvoos-content-graph/**`
   triggers `Sync nvoos-content-graph` (subtree split force-push to
   `nvdigitalsolutions/nvoos-content-graph` `main`, secret

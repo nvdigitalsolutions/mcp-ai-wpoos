@@ -96,7 +96,10 @@ node examples/nvoos-profile-graph/tool/sync-profile.mjs --profile tmp/profile-re
   on the synced `site/package.json` + lockfile — the workflow's `npm ci`
   rejects a mismatched lockfile. Tests that call `copySources()` run in the
   mirrored copy (profile-repo `npm test`), where `profile/` does not exist —
-  pass `{ exampleDir, toolDir }` (the LICENSE test does).
+  pass `{ exampleDir, toolDir }` (the LICENSE test does). The example's
+  `README.md` design notes are **not** synced: they live only in the monorepo
+  (`examples/nvoos-profile-graph/README.md`), so a design-note change ships as
+  a monorepo PR only.
 - **Commit identity in the profile repo**:
   `NV Digital Solutions <85486977+nvdigitalsolutions@users.noreply.github.com>`
   with `git -c commit.gpgsign=false commit …`.
@@ -104,6 +107,15 @@ node examples/nvoos-profile-graph/tool/sync-profile.mjs --profile tmp/profile-re
   (`chore(profile-graph): rebuild YYYY-MM-DD`). Before pushing your sync,
   `git fetch origin main` and rebase/merge the bot commit — a stale local tip
   is rejected non-fast-forward.
+- **The bot rebuild rewrites history (2027-01-02).** `git fetch origin main`
+  after a rebuild reports a **forced update** (`+ cb0185e…731c547 main -> main`,
+  grafted), so a local sync commit on the old tip cannot be rebased. Re-apply
+  it on the new tip: `git fetch origin main --depth=1`,
+  `git checkout -B main origin/main`, confirm the remote tip already holds any
+  earlier synced change (`git show origin/main:<path>`), re-copy the changed
+  files from the worktree, commit, push. The clone is depth-1 with
+  `core.autocrlf=false`; `cp` the edited source files across and check the
+  clone diff before committing.
 - Never `git add -A` here: on Windows the clone has `core.autocrlf=true` and
   `git status` shows every file as modified (stat-only CRLF noise). The real
   change set is `git diff --numstat | awk '$1 != 0 || $2 != 0'` plus
@@ -165,6 +177,27 @@ and 404s.
   Actions): `GITHUB_TOKEN` cannot create the Pages site. Workflow permissions
   are repo-level read + job-level `contents: write` (rebuild) and
   `pages: write` + `id-token: write` (deploy).
+- **The browser caches Pages' `index.html`.** Right after a deploy
+  `browser_navigate` can still load the previous hashed bundle. Confirm with
+  `[...document.querySelectorAll('script[src]')].map(s => s.src)` /
+  `performance.getEntriesByType('resource')`, and navigate with a
+  cache-busting query (`…/?cb=<sync-sha>#dim=3d`) to pick up the new
+  `assets/index-*.js` (read the live hash first:
+  `curl -s …/ | grep -oE 'assets/index-[A-Za-z0-9._-]+\.js'`).
+- **3D time-machine check (Playwright).** The debug hooks are
+  `window.nvoosGraph3D.graph.graphData().nodes.length` (3D) and
+  `window.nvoosGraph.cy.nodes().length - cy.nodes('.cg-hidden').length` (2D
+  visible). Set `#time` to `0` + `dispatchEvent(new Event('input'))`, click
+  `#time-play`, then sample both every 500 ms: they must agree while playing.
+  Before the throttle fix (#9241) 3D stayed at 10 nodes while 2D grew to 20,
+  catching up only after pausing.
+- **Testing a local build in the browser without a server.** Background servers
+  started in the terminal die when the call returns (`nohup … &` included), and
+  `browser_run_code_unsafe` cannot `import('node:http')`
+  (`ERR_VM_DYNAMIC_IMPORT_CALLBACK_MISSING`). Use
+  `page.route('**/*', route => route.fulfill({ path: '<site/dist>/' + pathname.slice('/nvdigitalsolutions/'.length) ))`
+  and open `http://127.0.0.1:4174/nvdigitalsolutions/#dim=3d` — the route answers
+  every request from `dist/` without any network listener.
 
 ## Facts the collectors read (keep in sync with the docs)
 
@@ -210,3 +243,10 @@ and 404s.
   (`--diff-filter=A --no-renames`); the explorer's date slider skips `repo`
   nodes (the 2021 repo creation date skewed the range) and floors the window
   at max − 550 days.
+- **3D sync around the time machine** — `refresh()` runs on every animation
+  frame while the time machine plays and on every slider `input`, so the
+  explorer's 3D snapshot sync (`scheduleScene3D` in `site/src/main.ts`) is a
+  leading + trailing throttle (`util.ts` `throttle()`, 120 ms): a trailing
+  debounce is reset forever by the per-frame caller and freezes the 3D scene
+  (PR #9241). The content graph plugin's `sync3D()` uses the same throttle
+  (1.3.1, PR #9242).

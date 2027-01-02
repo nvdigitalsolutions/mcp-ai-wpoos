@@ -984,6 +984,24 @@ failure signature can have several causes: `Typecheck SPA apps` runs both
 `TS2307` for `@xyflow/react` was a stale run in the first and a genuinely
 missing dependency in the second.
 
+### Stale worktree index: path-scoped `git diff` and one-hunk PRs (2027-01-02)
+
+- **`git diff origin/alpha-working -- <path>` over-reports against a stale
+  index.** Files that exist in `origin/alpha-working` but are untracked in the
+  worktree index show as whole-file **deletions** (a plugin diff read
+  `3413 deletions` for unchanged vendor assets and a checked-in verify script).
+  Compare `git show origin/alpha-working:<path>` with the worktree file
+  (`diff <(git show origin/alpha-working:<path>) <path>`), or build the tree in
+  a temp index and check `git diff-tree -r --stat origin/alpha-working <tree>`
+  — never trust the path-scoped `git diff` there.
+- **Split a shared file per hunk before branching off `alpha-working`.** A
+  worktree file (a README) can hold a hunk that belongs to another *open* PR;
+  sending the whole worktree file would duplicate that hunk and conflict on
+  merge. Build the PR's version from `git show origin/alpha-working:<path>` +
+  only your edit in a small node script, then `git hash-object -w` and
+  `GIT_INDEX_FILE=<idx> git update-index --add --cacheinfo 100644,<blob>,<path>`
+  beside the files staged with `git add`.
+
 ## Post-merge CI triage — a MERGED PR can still fail (2026-11-09)
 
 A workflow that runs on push to `alpha-working` (the `Sync nvoos-astro-*`
