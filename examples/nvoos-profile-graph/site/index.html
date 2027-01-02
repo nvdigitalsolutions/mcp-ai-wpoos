@@ -54,6 +54,37 @@
 					<div class="chips" id="types" role="group" aria-label="Node types"></div>
 				</section>
 				<section>
+					<h2>Relationships</h2>
+					<div class="chips" id="relation-families" role="group" aria-label="Relationship families"></div>
+					<details class="sub" id="relation-detail">
+						<summary>Per relationship</summary>
+						<div class="chips" id="relations" role="group" aria-label="Relationship types"></div>
+					</details>
+					<div class="muted small" id="relation-meta" aria-live="polite"></div>
+				</section>
+				<section>
+					<h2>Layout</h2>
+					<div class="chips" id="layouts" role="group" aria-label="Layout mode"></div>
+					<div class="slider-row">
+						<label for="spread">Spread</label>
+						<input id="spread" type="range" min="50" max="250" step="5" value="100" />
+						<output id="spread-out" for="spread">1.0×</output>
+					</div>
+					<div class="slider-row">
+						<label for="node-scale">Node size</label>
+						<input id="node-scale" type="range" min="60" max="160" step="5" value="100" />
+						<output id="node-scale-out" for="node-scale">1.0×</output>
+					</div>
+					<div class="muted small" id="layout-hint"></div>
+					<div class="row layout-actions">
+						<button id="layout-reset" class="button small-button" type="button">Reset layout</button>
+					</div>
+				</section>
+				<section>
+					<h2>Labels</h2>
+					<div class="chips" id="labels" role="group" aria-label="Label density"></div>
+				</section>
+				<section>
 					<h2>Search</h2>
 					<input id="search" class="input" type="search" placeholder="Search nodes…  ( / )" autocomplete="off" aria-label="Search nodes" />
 					<div class="muted small" id="search-meta" aria-live="polite"></div>

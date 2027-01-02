@@ -131,11 +131,14 @@ origin — no tokens, no CORS, no runtime API calls.
 **Views:** `Overview` (default, curated) · `Toolkits` · `Proposals` · `Packages` · `People &
 agents` · **`All tools`** (lazy, expand-by-toolkit).
 **Controls:** search (`/`), type chips, "colour by" basis chips (type · community · degree ·
-recency · **status**), legend, minimap, zoom/pan, *re-layout*, *reset view*.
+recency · **status**), relationship chips (edge families + per-relation toggle — hidden edges
+are excluded from the path finder), layout chips (Map · Clusters · Rings · Grid), spread and
+node-size sliders, label density (Auto · All · Key · Off), legend, minimap, zoom/pan.
 **Interactions:** hover = ego highlight; click = detail drawer (label, type badge, summary,
 "open in repo" at the exact `sha`, related nodes as jump links, "focus neighbourhood");
 drag = move (keyboard equivalent: focus a node, move with arrows — WCAG 2.2 SC 2.5.7);
-**copy view link** (deep links encode `focus`, filters and basis in the hash).
+**copy view link** (deep links encode `focus`, filters, basis, hidden relations `rel`,
+layout `lay`, spread `sp`, node size `ns` and label mode `lbl` in the hash).
 
 ### 3.3 Layer C — the pipeline
 

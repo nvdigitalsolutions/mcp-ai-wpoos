@@ -158,7 +158,19 @@ soft to `null` rather than inventing 0.
   `history.json` is the running record across rebuilds.
 - **Build-time layout uses d3-force, not cytoscape-fcose.** Headless fcose
   collapses to a line with `randomize:false` and is nondeterministic with
-  `randomize:true`; the browser still uses fcose for the "re-layout" button.
+  `randomize:true`; the browser offers fcose as one of its layout modes.
+- **The explorer lets visitors reshape the graph.** Relationships can be
+  turned off by family (Structure / Similarity / Reference) or one relation at
+  a time — hidden edges are not drawn and the "Six degrees" path finder will
+  not route through them. Layout modes are **Map** (the curated builder
+  positions, default), **Clusters** (fcose force layout), **Rings**
+  (concentric, one ring per node type) and **Grid** (sorted rows by type).
+  **Spread** pushes community clusters apart in Map (rigid per-cluster shift)
+  or scales edge length/repulsion/min-spacing in the computed layouts; **Node
+  size** rescales every node against its base radius; **Labels** switches
+  between Auto (zoom-aware thinning), All, Key and Off. Every control is
+  deep-linked in the hash (`rel=…`, `lay=clusters|rings|grid`, `sp=…`, `ns=…`,
+  `lbl=all|key|off`) and layout animations honour `prefers-reduced-motion`.
 - **No visitor-side API calls.** Everything on the page comes from the
   same-origin JSON snapshot; the production build injects
   `Content-Security-Policy: default-src 'self'; connect-src 'self'; …` (vite

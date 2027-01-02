@@ -210,7 +210,24 @@ async function main() {
     }
   }
 
-  // ── Enrich from git history (recency, heat, birth) ───────────────────
+  // ── Enrich from git history (recency, heat, birth) ───────────────────────
+  // The monorepo is a repo fact, not a live-API fact: when the GitHub repo list
+  // is skipped (--no-live) or its fetch fails soft to null, this node is what
+  // keeps the `belongs_to repo:mcp-ai-wpoos` edges (skills, agents, addons,
+  // examples, doc-areas) and the studio/product → repo edges alive. Without
+  // it those edges were dropped and the skills and agents floated as an
+  // unconnected ring. In a live build the node already came from the repo list
+  // and is enriched below — this only fills the gap.
+  const mainRepoId = nodeId('repo', repoName);
+  if (!nodes.some((node) => node.id === mainRepoId)) {
+    nodes.push({
+      id: mainRepoId,
+      type: 'repo',
+      label: repoName,
+      summary: 'NV oOS — AI assistant and MCP server for WordPress and Laravel.',
+      url: `https://github.com/${owner}/${repoName}`,
+    });
+  }
   // `created_at` prefers the document's own date (proposal Date: line, repo
   // API date); otherwise the full-history birth map decides. The 90-day
   // window is only a fallback for shallow clones, where its earliest commit
