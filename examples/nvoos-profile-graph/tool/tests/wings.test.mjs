@@ -94,6 +94,24 @@ test('assignWings resolves the owning scope and the room for every node', () => 
   assert.equal(room('example:orphan'), 'examples');
 });
 
+test('a product contains edge gives a skill that product wing', () => {
+  const facts = {
+    nodes: [
+      { id: 'product:content-graph', type: 'product', label: 'Content Graph' },
+      { id: 'repo:mcp-ai-wpoos', type: 'repo', label: 'mcp-ai-wpoos' },
+      { id: 'skill:demo', type: 'skill', label: 'Demo' },
+    ],
+    edges: [
+      { source: 'skill:demo', target: 'repo:mcp-ai-wpoos', type: 'belongs_to' },
+      { source: 'product:content-graph', target: 'skill:demo', type: 'contains' },
+    ],
+  };
+  assignWings(facts);
+  const skill = facts.nodes.find((node) => node.id === 'skill:demo');
+  assert.equal(skill.wing, 'content-graph', 'direct product containment beats the repo belongs_to');
+  assert.equal(skill.room, 'skills');
+});
+
 test('assignWings ignores dangling edges, breaks cycles and is deterministic', () => {
   const facts = {
     nodes: [

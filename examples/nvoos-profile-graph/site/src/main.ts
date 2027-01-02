@@ -54,7 +54,7 @@ const VIEWS: ViewPreset[] = [
 		basis: 'type',
 	},
 	{ id: 'roadmap', label: 'Roadmap', types: ['proposal'], basis: 'status' },
-	{ id: 'skills', label: 'Skills & agents', types: ['skill', 'agent', 'repo'], basis: 'type' },
+	{ id: 'skills', label: 'Skills & agents', types: ['skill', 'agent', 'product', 'repo'], basis: 'type' },
 	{ id: 'repos', label: 'Repos', types: ['repo', 'product'], basis: 'type' },
 	{ id: 'packages', label: 'Packages', types: ['package', 'provider', 'toolkit'], basis: 'type' },
 	{ id: 'docs', label: 'Docs', types: ['doc-area', 'repo'], basis: 'type' },
