@@ -295,6 +295,16 @@ Findings to flag:
   `print_r`, `error_log( $sensitive )` left in handlers.
 - Don't leak stack traces, full SQL, or user enumeration via error
   messages ("user not found" vs "wrong password" — pick one).
+- **Files a plugin writes under `uploads/` are public regardless of `.htaccess`.**
+  Where nginx serves static files directly (Cloudways), the `Deny from all`
+  `.htaccess` plugins drop beside their data is never read: a knowledge bundle,
+  JSON record or CSV export under `wp-content/uploads/…` is downloadable anonymously.
+  `curl` the file to verify. Sensitive plugin data must live outside the webroot
+  (or behind a web-server rule you control); a `deny` file is not a control.
+- **Anonymous REST route discovery leaks too.** `GET /wp-json/` returns the full
+  namespace map, and plugin routes may be public (`mcp-ai/v1/assistants`, `sse`).
+  If the site is private, gate anonymous REST (401) rather than trusting each
+  route's `permission_callback` alone.
 
 ### 11. Redirects
 
