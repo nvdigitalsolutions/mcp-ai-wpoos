@@ -61,7 +61,7 @@ commerce flow (notes pre-answered in `WPORG-REVIEW-COMMERCE-NOTES.md`).
 | Minified files | `find … -name "*.min.js"` | 1 shipping file: vendored cytoscape (upstream build); dev-only phpunit templates excluded from ZIP |
 | Vendor licenses | `assets/vendor/{cytoscape,cytoscape-fcose,layout-base,cose-base}/LICENSE` | All 4 present |
 | Root license | `LICENSE` | Present (GPLv3) |
-| Listing assets | `.wordpress-org/assets/` | All 10 PNGs present (2 icons, 2 banners, 6 screenshots), matching readme `== Screenshots ==` |
+| Listing assets | `.wordpress-org/assets/` | All 10 PNGs present (2 icons, 2 banners, 6 screenshots), matching readme `== Screenshots ==` (at 1.0.7; 1.3.1 has 15 PNGs — 2 icons, 2 banners, 11 screenshots, see the 1.3.1 re-verification) |
 | Packaging exclusions | `.distignore` + workflow rsync + build script | Tri-synced; `WPORG-REVIEW-*.md`, `docs/checkout-enhancement-plan.md`, `vendor.bak-*`, tests, node_modules all excluded |
 | i18n | `languages/nvoos-content-graph.pot` | Present; header `Text Domain: nvoos-content-graph` == slug |
 | Notices | `src/Plugin.php` L366–406 | Transient success (dismissible, self-removes); warnings plugin-page-scoped + dismissible |
@@ -315,3 +315,52 @@ longer renders navigation links such as "Home". Re-checked against guidelines
   `bin/build-nvoos-content-graph.sh`); ZIP built at
   `build/nvoos-content-graph-v1.0.13.zip`, readme.txt at the root,
   `vendor/autoload.php` intact, no dev/test files (`scripts/` excluded).
+
+## Re-verification (2027-01-02, 1.3.1 pre-upload pass)
+
+The 1.3.1 release adds the opt-in 3D lens and the accessible node list (both
+landed in 1.3.0; 1.3.1 aligns the 3D sync throttle with the profile explorer).
+The wordpress.org directory is still at 1.1.0, so 1.3.1 is the upload
+version. Re-checked against guidelines 1–18 before upload:
+
+- **Blocker fixed — 3D vendor bundle missing from the 1.3.0/1.3.1 ZIPs:**
+  the root `.gitignore` `*.min.js` rule excluded
+  `assets/vendor/3d-force-graph/3d-force-graph.min.js`, so those ZIPs shipped
+  the 37 `LICENSE-*.txt` files without the runtime. `.gitignore` now
+  re-allows `plugins/nvoos-content-graph/assets/vendor/**/*.js`, the bundle is
+  tracked, and the ZIP workflow runs `scripts/verify-3d-lens.js` before
+  assembling the archive.
+- **Guideline 4/6 — local-only 3D assets:** the 3d-force-graph + three.js
+  bundle is built locally (`scripts/build-3d-vendor.mjs`), served from
+  `assets/vendor/` (no CDN), lazy-loaded only when the 3D button (or D) is
+  pressed, and falls back to 2D without WebGL 2. No new remote hosts or
+  `wp_remote_*` call sites; `== External services ==` still matches the
+  remote call surface exactly (Wikidata, user-configured REST/RSS, optional
+  Stripe.js on the purchase modal).
+- **Screenshots (guideline 3/listing):** `screenshot-10.png` is now the 3D
+  lens and `screenshot-11.png` (new) is the node list, so the 11
+  `== Screenshots ==` captions pair one-to-one with `screenshot-1.png` …
+  `screenshot-11.png` (15 PNGs total: 2 icons, 2 banners, 11 screenshots).
+  `README.md` embeds 7–11 and `.wordpress-org/README.md` lists all 11.
+- **Readme section caps:** `Third-Party Libraries` was 3,958 chars (over the
+  2,500-char parser cap) — compacted to 2,380 chars with every package,
+  version and licence retained. Description 2,489, External services 2,488,
+  FAQ 2,911 (cap 5,000), Changelog 3,518 (cap 5,000), Upgrade Notice 192
+  (≤ 300).
+- **Guideline 15 — version sweep:** header `Version` and
+  `NVOOS_CONTENT_GRAPH_VERSION` 1.3.1; readme `Stable tag: 1.3.1`; readme
+  changelog 1.3.1 first; `CHANGELOG.md` 1.3.1; POT
+  `Project-Id-Version: NV oOS Content Graph 1.3.1`; `blueprints/demo.json`
+  points at the 1.3.1 ZIP.
+- **Automated gates:** PCP against the ZIP-shaped worktree (WP latest, full
+  severity): exit 0, **0 ERRORs**, 172 WARNINGs — the same
+  known-non-blocking categories as the 1.0.13 baseline (DirectDB 49,
+  UnescapedDBParameter 46, NoCaching 44, slow_db 4, dynamic-hook 24,
+  prefixed-hook 2, prefixed-variable 3). Clean-install smoke (fresh WP,
+  WP_DEBUG on, activate from the ZIP): routes register, SettingsPage loads,
+  no debug.log. `php -l` clean on PHP 8.4 (104 files). `verify-3d-lens.js`
+  65/65; `verify-theme-engine.js` pass.
+- **Packaging:** `.distignore`, the workflow rsync and
+  `bin/build-nvoos-content-graph.sh` exclusion lists tri-synced; the rebuilt
+  1.3.1 ZIP must include `assets/vendor/3d-force-graph/3d-force-graph.min.js`
+  (verify after the workflow runs).

@@ -18,9 +18,17 @@
 
 ![Auto-pilot tour with node details](.wordpress-org/assets/screenshot-9.png)
 
+**3D lens** — opt-in WebGL view of the same graph with Iso / Top / Side camera presets and depth-shaded nodes.
+
+![3D lens](.wordpress-org/assets/screenshot-10.png)
+
+**Node list** — keyboard-operable table of the graph's nodes (Node, Type, Connections, Community).
+
+![Node list](.wordpress-org/assets/screenshot-11.png)
+
 ## Purpose
 
-Visual knowledge graph for WordPress — maps your content into an interactive, navigable graph using Cytoscape.js, without requiring any API keys.
+Visual knowledge graph for WordPress — maps your content into an interactive, navigable graph using Cytoscape.js, with an opt-in WebGL 3D lens and a keyboard-operable node list, without requiring any API keys.
 
 ## Tier
 
