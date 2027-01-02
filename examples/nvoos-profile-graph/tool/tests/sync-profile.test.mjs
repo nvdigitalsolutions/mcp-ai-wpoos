@@ -121,6 +121,16 @@ test('buildFlowBlock points at the date-versioned flow SVG and the measured coun
   assert.ok(block.startsWith(FLOW_START));
   assert.ok(block.endsWith(FLOW_END));
   assert.ok(block.includes('](assets/graph/2027-01-01/flow.svg)'));
+  assert.ok(
+    block.includes('[![NV oOS request flow — '),
+    'the flow panel is an image, not a link'
+  );
+  assert.ok(
+    block.includes(
+      '](assets/graph/2027-01-01/flow.svg)](https://github.com/nvdigitalsolutions/mcp-ai-wpoos "Tip: middle-click or Ctrl/⌘-click to open in a new tab")'
+    ),
+    'the flow image links to the NV oOS repository'
+  );
   assert.ok(block.includes('19 model providers'));
   assert.ok(block.includes('1,632 tools'));
   assert.ok(block.includes('Rebuilt 2027-01-01 06:05 UTC'));

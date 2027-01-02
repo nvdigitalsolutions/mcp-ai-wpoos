@@ -29,6 +29,7 @@ const END = '<!-- nvoos-graph:end -->';
 const FLOW_START = '<!-- nvoos-flow:start -->';
 const FLOW_END = '<!-- nvoos-flow:end -->';
 const PAGES_URL = 'https://nvdigitalsolutions.github.io/nvdigitalsolutions/';
+const REPO_URL = 'https://github.com/nvdigitalsolutions/mcp-ai-wpoos';
 
 function parseArgs(argv) {
 	const args = {};
@@ -111,7 +112,7 @@ export function buildFlowBlock(meta, date) {
 		FLOW_START,
 		'<div align="center">',
 		'',
-		`![${alt}](assets/graph/${date}/flow.svg)`,
+		`[![${alt}](assets/graph/${date}/flow.svg)](${REPO_URL} "Tip: middle-click or Ctrl/⌘-click to open in a new tab")`,
 		'',
 		`<sub>Rebuilt ${stamp(meta.generated_at)} with the living graph · every number measured from the repository</sub>`,
 		'',

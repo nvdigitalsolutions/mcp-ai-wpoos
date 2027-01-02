@@ -167,7 +167,10 @@ soft to `null` rather than inventing 0.
   toolkit count are read from `meta.json`; each provider node becomes a
   twinkling dot under the providers step. Flow dashes and pulse halos are
   CSS-only (`nf-flow`, `nf-pulse`, `nf-twinkle`) and stay quiet under
-  `prefers-reduced-motion`. `sync-profile.mjs` keeps it current inside
+  `prefers-reduced-motion`. The panel is an image wrapped in a link to the
+  NV oOS repository (`https://github.com/nvdigitalsolutions/mcp-ai-wpoos`),
+  with the same middle-click tip title as the constellation.
+  `sync-profile.mjs` keeps it current inside
   `<!-- nvoos-flow:start -->` … `<!-- nvoos-flow:end -->`, replacing the
   Mermaid fence on the first run.
 - **The workflow prunes older `assets/graph/<date>/` directories** after
