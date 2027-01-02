@@ -198,8 +198,10 @@ soft to `null` rather than inventing 0.
   of floors) with spread pushing community clusters apart in x/y; **Clusters**
   runs the 3D force layout seeded from those positions (the builder's link
   springs plus gravity, so isolated-in-view nodes settle in a halo instead of
-  drifting away). Labels are screen-space sprites (constant size at any zoom)
-  revealed by **zoom depth**: anchors (studio, products, hubs) at fit
+  drifting away), and **Spread** scales its link distance and charge too — so
+  the slider resizes the cloud in both 3D layouts and the camera re-fits once
+  the force engine settles. Labels are screen-space sprites (constant size at
+  any zoom) revealed by **zoom depth**: anchors (studio, products, hubs) at fit
   distance, then degree ≥ 10, then degree ≥ 3, then all — the 3D twin of Auto
   label thinning in 2D and of the Content Graph's zoom-band cluster LoD
   (Proposal 231). On top of the bands a throttled screen-space pass keeps the
