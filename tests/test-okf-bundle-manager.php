@@ -604,4 +604,33 @@ class WP_MCP_AI_OKF_Bundle_Manager_Test extends WP_UnitTestCase {
 		$this->assertNotFalse( $index_content );
 		$this->assertStringContainsString( 'okf_version: "0.2"', $index_content );
 	}
+
+	/**
+	 * regenerate_index() must list concepts written after the index exists.
+	 *
+	 * Regression: regenerate_index() called browse(), which serves an existing
+	 * index.md first — so a concept added after the index was created never
+	 * entered the regenerated index.
+	 */
+	public function test_regenerate_index_includes_concepts_written_after_index_exists() {
+		$manager = $this->manager();
+		$manager->create_bundle( 'index-refresh-bundle' );
+		$root = $manager->resolve_bundle_root( 'index-refresh-bundle' );
+
+		$writer = new WP_MCP_AI_OKF_Writer( $root );
+		$writer->write_concept( 'alpha', array( 'type' => 'Note', 'title' => 'Alpha' ), 'Body.' );
+		$this->assertNotWPError( $writer->regenerate_index( '' ) );
+
+		// The index now exists; a second concept arrives afterwards.
+		$writer->write_concept( 'beta', array( 'type' => 'Note', 'title' => 'Beta' ), 'Body.' );
+		$this->assertNotWPError( $writer->regenerate_index( '' ) );
+
+		$reader  = new WP_MCP_AI_OKF_Reader( $root );
+		$entries = $reader->browse( '' );
+		$this->assertNotWPError( $entries );
+		$paths = wp_list_pluck( $entries, 'path' );
+
+		$this->assertContains( 'alpha.md', $paths );
+		$this->assertContains( 'beta.md', $paths );
+	}
 }
