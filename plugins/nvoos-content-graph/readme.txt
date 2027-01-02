@@ -5,7 +5,7 @@ Tags: knowledge graph, content visualization, cytoscape, content strategy, seman
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -23,7 +23,7 @@ NV oOS Content Graph turns your WordPress content into a visual, searchable know
 Click "Build Graph" and in ~10-30 seconds your site becomes a visual graph. Supports incremental rebuilds and scheduled cron updates.
 
 = Interactive Graph Explorer =
-Explore with Cytoscape.js — search by label, click for details, zoom and pan. Colour-coded by content type.
+Explore with Cytoscape.js — search by label, click for details, zoom and pan. Colour-coded by content type. Labels level-of-detail automatically: only labels that fit the view without overlapping stay on screen, selected nodes always keep theirs, and they hide below the label-zoom threshold.
 
 = Focused Exploration (1.0.14) =
 A full-bleed **Lens mode** hides admin chrome (F toggles; Esc exits) with a floating pill. **Depth-field focus** keeps a selected node's neighbourhood bright and fades the rest. **View presets** (Explore / Communities / Density) switch layout and encoding in one click. **Basis chips** re-colour by Type, Community or Degree. **Cluster level-of-detail** dims community members when zoomed out. An optional **auto-pilot tour** (reduced-motion-gated) walks the top-degree nodes.
@@ -168,6 +168,11 @@ All libraries are served locally from `assets/vendor/` and never loaded from thi
 9. Auto-pilot tour — focuses top-degree nodes in turn with the neighbourhood brightened and a depth-field focus
 
 == Changelog ==
+
+= 1.2.0 — 2027-01-02 =
+* Added: zoom-aware label level-of-detail in the admin explorer and the front-end embed — a throttled screen-space pass keeps only labels that are inside the viewport and do not overlap (selected, highlighted and hovered nodes always keep theirs; hubs win collisions by degree; ordinary labels are capped per viewport area)
+* Fixed: labels now hide and return as soon as you zoom across the label-zoom threshold — the threshold is applied by the same pass instead of waiting for the next style re-evaluation
+* No new outbound call, no new CDN, no new bundled dependency (wp.org compliant)
 
 = 1.1.0 — 2026-12-25 =
 * New: standalone MCP endpoint (`/mcp`) exposing the 10 read-only graph tools (graph_stats, query_graph, get_node, get_neighbors, get_community, god_nodes, shortest_path, content_gaps, retrieve_context, list_remote_sources), plus `/.well-known/mcp` discovery documents. Toggle on the General settings tab (default on)

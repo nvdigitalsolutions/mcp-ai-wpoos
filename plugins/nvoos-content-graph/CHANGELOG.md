@@ -1,5 +1,14 @@
 # NV oOS Content Graph — Changelog
 
+## 1.2.0 — 2027-01-02
+
+### Added — zoom-aware label level-of-detail
+
+- **Label LOD pass** — a throttled screen-space pass (`theme.applyLabelLod()` / `theme.bindLabelLod()`) toggles the `cg-label-hidden` class the node label function reads: a label is drawn only while its node is inside the viewport, it does not overlap a higher-priority label already placed, and the per-viewport budget for ordinary labels is not exhausted (16 + 36 per Mpixel). Selected, highlighted and hovered nodes always keep their label; the rest win collisions by degree.
+- **Zoom threshold responds immediately** — labels below `min_label_zoom` now hide and return on zoom. Cytoscape does not re-evaluate function label styles when the zoom changes, so the threshold used to apply only after an unrelated style update.
+- Wired into the admin explorer (zoom/pan, `layoutstop`, restyle, search, node tap, background tap) and the front-end embed (`bindLabelLod`).
+- `scripts/verify-theme-engine.js`: checks for the class-aware label function, the zoom fallback and the new helper exports.
+
 ## 1.1.0 — 2026-12-25
 
 ### Added — standalone MCP server (Proposal 232)
