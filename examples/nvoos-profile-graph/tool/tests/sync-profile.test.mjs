@@ -7,10 +7,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { applyBlock, buildBlock } from '../sync-profile.mjs';
+import { applyBlock, applyFlowBlock, buildBlock, buildFlowBlock } from '../sync-profile.mjs';
 
 const START = '<!-- nvoos-graph:start -->';
 const END = '<!-- nvoos-graph:end -->';
+const FLOW_START = '<!-- nvoos-flow:start -->';
+const FLOW_END = '<!-- nvoos-flow:end -->';
 
 const meta = {
   generated_at: '2027-01-01T06:05:00.000Z',
@@ -84,4 +86,79 @@ test('applyBlock honours a custom heading and appends when no heading matches', 
   const appended = applyBlock(headless, block, '## Missing heading');
   assert.ok(appended.endsWith(`${block}\n`));
   assert.ok(appended.startsWith('# Just a title\n\nSome text.\n\n'));
+});
+
+const flowMeta = {
+  ...meta,
+  counts: { ...meta.counts, providers: 19 },
+};
+
+function flowReadme() {
+  return [
+    '# NV Digital Solutions',
+    '',
+    '## What we build',
+    '',
+    'It is built for people who run a business with no DevOps team.',
+    '',
+    '```mermaid',
+    'flowchart LR',
+    '    U[You] --> S[WordPress or Laravel]',
+    '    S --> C[Chat + ACP + MCP endpoint]',
+    '```',
+    '',
+    '**The stack, honestly:** PHP 8.1+ · Laravel 12.',
+    '',
+  ].join('\n');
+}
+
+test('buildFlowBlock points at the date-versioned flow SVG and the measured counts', () => {
+  const block = buildFlowBlock(flowMeta, '2027-01-01');
+  assert.ok(block.startsWith(FLOW_START));
+  assert.ok(block.endsWith(FLOW_END));
+  assert.ok(block.includes('](assets/graph/2027-01-01/flow.svg)'));
+  assert.ok(block.includes('19 model providers'));
+  assert.ok(block.includes('1,632 tools'));
+  assert.ok(block.includes('Rebuilt 2027-01-01 06:05 UTC'));
+  assert.ok(block.includes('every number measured from the repository'));
+});
+
+test('applyFlowBlock replaces the Mermaid sketch in place and keeps its neighbours', () => {
+  const block = buildFlowBlock(flowMeta, '2027-01-01');
+  const original = flowReadme();
+  const next = applyFlowBlock(original, block);
+
+  assert.ok(next.includes(block));
+  assert.ok(!next.includes('```mermaid'), 'the Mermaid sketch is replaced');
+  assert.ok(next.includes('It is built for people who run a business with no DevOps team.'));
+  assert.ok(next.includes('**The stack, honestly:** PHP 8.1+ · Laravel 12.'));
+  assert.ok(next.indexOf(FLOW_START) < next.indexOf('**The stack, honestly:**'));
+  assert.equal(next.split(FLOW_START).length, 2, 'exactly one start marker');
+  assert.equal(next.split(FLOW_END).length, 2, 'exactly one end marker');
+});
+
+test('applyFlowBlock is idempotent and replaces an existing block in place', () => {
+  const first = buildFlowBlock(flowMeta, '2027-01-01');
+  const once = applyFlowBlock(flowReadme(), first);
+  assert.equal(applyFlowBlock(once, first), once, 'second run changes nothing');
+
+  const nextDay = buildFlowBlock({ ...flowMeta, generated_at: '2027-01-02T06:05:00.000Z' }, '2027-01-02');
+  const twice = applyFlowBlock(once, nextDay);
+  assert.ok(twice.includes(nextDay));
+  assert.ok(!twice.includes('2027-01-01/flow.svg'));
+  assert.equal(twice.split(FLOW_START).length, 2);
+  assert.equal(twice.split(FLOW_END).length, 2);
+});
+
+test('applyFlowBlock inserts before the stack line when no Mermaid sketch exists', () => {
+  const block = buildFlowBlock(flowMeta, '2027-01-01');
+  const withoutMermaid = flowReadme().replace(/```mermaid[\s\S]*?```\n\n/, '');
+  const next = applyFlowBlock(withoutMermaid, block);
+
+  assert.ok(next.includes(block));
+  assert.ok(next.indexOf(FLOW_START) < next.indexOf('**The stack, honestly:**'));
+  assert.ok(next.includes('It is built for people who run a business with no DevOps team.'));
+
+  const headless = '# Just a title\n\nSome text.\n';
+  assert.equal(applyFlowBlock(headless, block), headless, 'no anchor, no change');
 });

@@ -6,9 +6,10 @@ an interactive, self-updating map of what is being built in NV oOS.
 
 One read-only generator reads repo facts from `nvdigitalsolutions/mcp-ai-wpoos`
 (plus fail-soft live metrics) into a single `graph.json`; three consumers read
-it: a static animated constellation SVG for the profile README, the Vite +
-Cytoscape.js explorer deployed to GitHub Pages, and an OKF / JSON / CSV /
-GraphML export. They cannot disagree because they share one snapshot.
+it: two static animated SVGs for the profile README (the ecosystem
+constellation and the request-flow panel), the Vite + Cytoscape.js explorer
+deployed to GitHub Pages, and an OKF / JSON / CSV / GraphML export. They
+cannot disagree because they share one snapshot.
 
 - **Proposal:** [`docs/project/proposals/236-profile-living-knowledge-graph-proposal.md`](../../docs/project/proposals/236-profile-living-knowledge-graph-proposal.md)
 - **Research:** [`docs/project/proposals/236-profile-living-knowledge-graph-research.md`](../../docs/project/proposals/236-profile-living-knowledge-graph-research.md)
@@ -20,9 +21,9 @@ GraphML export. They cannot disagree because they share one snapshot.
 examples/nvoos-profile-graph/
 ├── tool/
 │   ├── build-graph.mjs        repo facts + live metrics → site/public/data/*
-│   ├── render-svg.mjs         graph.json + meta.json → assets/graph/<date>/{ecosystem.svg,og.svg,og.png}
+│   ├── render-svg.mjs         graph.json + meta.json → assets/graph/<date>/{ecosystem.svg,flow.svg,og.svg,og.png}
 │   ├── serve.mjs              static preview server under /nvdigitalsolutions/
-│   ├── sync-profile.mjs       copies sources + workflow into a profile-repo clone; rewrites the README block
+│   ├── sync-profile.mjs       copies sources + workflow into a profile-repo clone; rewrites the README blocks
 │   ├── lib/
 │   │   ├── schema.mjs         graph contract (ids, validation, communities, finalisation)
 │   │   ├── collect.mjs        read-only tree collectors, git history (first/last/heat) and full-history birth dates
@@ -31,6 +32,7 @@ examples/nvoos-profile-graph/
 │   │   ├── layout.mjs         deterministic d3-force layout (build-time x/y)
 │   │   ├── visual.mjs         visual.json in the Content Graph `Tokens::visual_config` shape
 │   │   ├── svg.mjs            README constellation + 1200×630 share card
+│   │   ├── flow.mjs           README request-flow panel (you → endpoint → providers / tools → data)
 │   │   ├── okf.mjs            OKF v0.1 bundle (markdown concepts + frontmatter)
 │   │   └── history.mjs        one row per UTC day, capped at 180
 │   └── tests/                 node --test suites + fixtures/mini-repo
@@ -40,7 +42,7 @@ examples/nvoos-profile-graph/
 ├── profile/                   files installed into the profile repository
 │   ├── .github/workflows/graph.yml
 │   └── profile-graph.gitignore
-└── assets/graph/<date>/       rendered constellation + share card (gitignored here)
+└── assets/graph/<date>/       rendered constellation + flow + share card (gitignored here)
 ```
 
 In the profile repository the same code lives under `profile-graph/` next to
@@ -56,8 +58,8 @@ Run from this directory (Node ≥ 20; the workflow uses Node 24):
 npm install                                  # tool deps: d3-force, fflate, sharp, nvoos-graph-theme
 npm run graph                                # build site/public/data/* from ../.. (live metrics on)
 node tool/build-graph.mjs --repo ../.. --out site/public/data --no-live   # offline rebuild
-npm run svg                                  # render assets/graph/<date>/{ecosystem.svg,og.svg,og.png}
-npm test                                     # 55 node:test cases against fixtures/mini-repo + temp git repos
+npm run svg                                  # render assets/graph/<date>/{ecosystem.svg,flow.svg,og.svg,og.png}
+npm test                                     # 64 node:test cases against fixtures/mini-repo + temp git repos
 
 cd site && npm install && npm run dev        # http://localhost:5173/nvdigitalsolutions/ (CSP not applied in dev)
 cd site && npm run build                     # tsc --noEmit && vite build → site/dist (JS ≈ 195 kB gzip)
@@ -70,12 +72,15 @@ node tool/sync-profile.mjs --profile /path/to/clone --no-readme          # sourc
 `sync-profile.mjs` copies `tool/`, `site/` (without `node_modules`, `dist` or
 `public/`), both lockfiles, `.gitignore` and the workflow into
 `<profile>/profile-graph/` and `<>/.github/workflows/graph.yml`, then rewrites
-only the text between `<!-- nvoos-graph:start -->` and `<!-- nvoos-graph:end -->`
-(inserting it before `## A strange portfolio` on a fresh README). Running it
-twice in a row is a no-op — `applyBlock` is idempotent. Once the workflow has
-published once, the block carries that run's numbers and commit sha, so sync
-later source changes with `--no-readme`; `--readme-only` rewrites just the
-block.
+the two README blocks: the graph constellation between `<!-- nvoos-graph:start -->`
+and `<!-- nvoos-graph:end -->` (inserting it before `## A strange portfolio` on
+a fresh README), and the request-flow panel between
+`<!-- nvoos-flow:start -->` and `<!-- nvoos-flow:end -->` — which on the first
+run takes the place of the original Mermaid `flowchart` sketch (or lands before
+`**The stack, honestly:**` when there is none). Running it twice in a row is a
+no-op — both `applyBlock` and `applyFlowBlock` are idempotent. Once the workflow
+has published once, the blocks carry that run's numbers and commit sha, so sync
+later source changes with `--no-readme`; `--readme-only` rewrites just the blocks.
 
 ## Data contract (`site/public/data/`)
 
@@ -137,6 +142,17 @@ soft to `null` rather than inventing 0.
   `<img src="assets/graph/<date>/ecosystem.svg">` (pulse halos on recently
   touched nodes, quiet under `prefers-reduced-motion`) and the link to the
   explorer. The date in the path is what beats Camo's stale-image cache.
+- **The request-flow panel is generated, not Mermaid.** `assets/graph/<date>/flow.svg`
+  replaces the original `flowchart LR` sketch in `## What we build`: one
+  animated path from *you → WordPress or Laravel → chat/ACP/MCP endpoint →
+  provider router → N model providers*, with the endpoint's tool registry
+  branching to your data and external APIs. The provider count, tool count and
+  toolkit count are read from `meta.json`; each provider node becomes a
+  twinkling dot under the providers step. Flow dashes and pulse halos are
+  CSS-only (`nf-flow`, `nf-pulse`, `nf-twinkle`) and stay quiet under
+  `prefers-reduced-motion`. `sync-profile.mjs` keeps it current inside
+  `<!-- nvoos-flow:start -->` … `<!-- nvoos-flow:end -->`, replacing the
+  Mermaid fence on the first run.
 - **The workflow prunes older `assets/graph/<date>/` directories** after
   rendering: only the referenced generation stays in the profile repo;
   `history.json` is the running record across rebuilds.
@@ -222,7 +238,7 @@ step is a no-op notice and the daily rebuild still picks the release up.
 
 ## Tests
 
-`npm test` runs `node --test "tool/tests/*.test.mjs"` — 55 cases, no network:
+`npm test` runs `node --test "tool/tests/*.test.mjs"` — 64 cases, no network:
 
 | Suite | Covers |
 |---|---|
@@ -231,7 +247,8 @@ step is a no-op notice and the daily rebuild still picks the release up.
 | `history.test.mjs` | same-day replace, ordering, cap, malformed rows |
 | `okf.test.mjs` | concept set, relative links, frontmatter cannot be escaped by a label |
 | `svg.test.mjs` | deterministic, script-free, counts from meta, halos, no `NaN` |
-| `sync-profile.test.mjs` | README block fenced/idempotent, inserts before the heading |
+| `flow.test.mjs` | deterministic, script-free, every request-path step, measured counts, one dot per provider node, no `NaN` |
+| `sync-profile.test.mjs` | both README blocks fenced/idempotent, insert before the heading/stack line, Mermaid fence replaced in place |
 | `layout.test.mjs` | finite, deterministic, spread-out positions, similarity links stay long |
 | `products.test.mjs` | curated edges only join existing nodes (products → repos/addons/examples, proposals → docs area) |
 

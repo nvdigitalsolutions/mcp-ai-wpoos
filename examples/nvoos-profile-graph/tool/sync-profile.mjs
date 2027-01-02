@@ -1,17 +1,19 @@
 // SPDX-License-Identifier: MIT
 /**
  * @fileoverview Syncs the profile-graph sources into a profile-repo clone and
- * rewrites the fenced README block (the Action runs the README half).
+ * rewrites the two fenced README blocks (the Action runs the README half).
  *
- * Invariant: only the text between `<!-- nvoos-graph:start -->` and
- * `<!-- nvoos-graph:end -->` is replaced — the rest of the README is never
- * touched; a fresh README gets the block inserted before `--before` heading.
- * Source copying is explicit and mirrors only tool/, site/ (no node_modules,
- * dist or generated data), the lockfiles, profile-graph/.gitignore and the
- * workflow file. `--readme-only` rewrites just the block; `--no-readme` updates
- * the sources and leaves the README alone — after the first publish the block
- * carries the workflow run's numbers, so a source-only sync must not overwrite
- * them with a local build's counts.
+ * Invariant: the graph block is only replaced between `<!-- nvoos-graph:start -->`
+ * and `<!-- nvoos-graph:end -->` (a fresh README gets it inserted before the
+ * `--before` heading); the request-flow block is replaced between
+ * `<!-- nvoos-flow:start -->` and `<!-- nvoos-flow:end -->`, or — on the first
+ * run — it takes the place of the original Mermaid `flowchart` sketch. The rest
+ * of the README is never touched. Source copying is explicit and mirrors only
+ * tool/, site/ (no node_modules, dist or generated data), the lockfiles,
+ * profile-graph/.gitignore and the workflow file. `--readme-only` rewrites just
+ * the blocks; `--no-readme` updates the sources and leaves the README alone —
+ * after the first publish the blocks carry the workflow run's numbers, so a
+ * source-only sync must not overwrite them with a local build's counts.
  */
 
 import { cp, mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
@@ -22,6 +24,8 @@ const TOOL_DIR = path.dirname(fileURLToPath(import.meta.url));
 const EXAMPLE_DIR = path.resolve(TOOL_DIR, '..');
 const START = '<!-- nvoos-graph:start -->';
 const END = '<!-- nvoos-graph:end -->';
+const FLOW_START = '<!-- nvoos-flow:start -->';
+const FLOW_END = '<!-- nvoos-flow:end -->';
 const PAGES_URL = 'https://nvdigitalsolutions.github.io/nvdigitalsolutions/';
 
 function parseArgs(argv) {
@@ -90,6 +94,46 @@ export function applyBlock(readme, block, beforeHeading = '## A strange portfoli
 	}
 	const trimmed = readme.replace(/\s*$/, '');
 	return `${trimmed}\n\n${block}\n`;
+}
+
+/** The request-flow block that sits in `## What we build` where the Mermaid sketch was. */
+export function buildFlowBlock(meta, date) {
+	const counts = meta.counts || {};
+	const num = (value) => new Intl.NumberFormat('en-US').format(Number(value) || 0);
+	const providers = Number(counts.providers) > 0 ? `${num(counts.providers)} model providers` : 'model providers';
+	const tools = Number(counts.tools) > 0 ? `${num(counts.tools)} tools` : 'tools';
+	const alt =
+		`NV oOS request flow — you → WordPress or Laravel → chat, ACP and MCP endpoint → provider router → ${providers}; ` +
+		`tool registry (${tools}) → your data and external APIs`;
+	return [
+		FLOW_START,
+		'<div align="center">',
+		'',
+		`![${alt}](assets/graph/${date}/flow.svg)`,
+		'',
+		`<sub>Rebuilt ${stamp(meta.generated_at)} with the living graph · every number measured from the repository</sub>`,
+		'',
+		'</div>',
+		FLOW_END,
+	].join('\n');
+}
+
+export function applyFlowBlock(readme, block) {
+	const startIndex = readme.indexOf(FLOW_START);
+	const endIndex = readme.indexOf(FLOW_END);
+	if (startIndex !== -1 && endIndex !== -1 && endIndex > startIndex) {
+		return `${readme.slice(0, startIndex)}${block}${readme.slice(endIndex + FLOW_END.length)}`;
+	}
+	// First run: the original Mermaid `flowchart` sketch is what the block replaces.
+	const mermaid = readme.match(/```mermaid[^\n]*\nflowchart[^\n]*\n[\s\S]*?```/);
+	if (mermaid && typeof mermaid.index === 'number') {
+		return `${readme.slice(0, mermaid.index)}${block}${readme.slice(mermaid.index + mermaid[0].length)}`;
+	}
+	const anchor = readme.indexOf('\n**The stack, honestly:**');
+	if (anchor !== -1) {
+		return `${readme.slice(0, anchor)}\n\n${block}\n${readme.slice(anchor)}`;
+	}
+	return readme;
 }
 
 async function copySources(profileDir) {
@@ -162,14 +206,16 @@ async function main() {
 	const readmePath = path.join(profileDir, 'README.md');
 	const readme = await readFile(readmePath, 'utf8');
 	const block = buildBlock(meta, date);
+	const flowBlock = buildFlowBlock(meta, date);
 	const before = typeof args.before === 'string' ? args.before : '## A strange portfolio';
-	const next = applyBlock(readme, block, before);
+	const withGraph = applyBlock(readme, block, before);
+	const next = applyFlowBlock(withGraph, flowBlock);
 	if (next === readme) {
-		console.log('README block unchanged');
+		console.log('README blocks unchanged');
 		return;
 	}
 	await writeFile(readmePath, next, 'utf8');
-	console.log(`README block updated (${date}) → ${path.relative(process.cwd(), readmePath)}`);
+	console.log(`README blocks updated (${date}) → ${path.relative(process.cwd(), readmePath)}`);
 }
 
 const invokedDirectly = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);

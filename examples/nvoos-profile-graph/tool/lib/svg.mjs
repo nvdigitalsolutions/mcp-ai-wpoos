@@ -253,9 +253,9 @@ export function renderConstellation({ graph, visual, meta, width = 1200, height 
   <desc>${esc(desc)}</desc>
   <defs>
     <radialGradient id="ng-bg" cx="68%" cy="38%" r="82%">
-      <stop offset="0%" stop-color="#1c1c33"/>
-      <stop offset="55%" stop-color="#13131f"/>
-      <stop offset="100%" stop-color="#0c0c14"/>
+      <stop offset="0%" stop-color="#1b4642"/>
+      <stop offset="55%" stop-color="#0f2829"/>
+      <stop offset="100%" stop-color="#071416"/>
     </radialGradient>
     <style>${BASE_CSS}</style>
   </defs>
@@ -300,9 +300,9 @@ export function renderOgSvg({ graph, visual, meta, width = 1200, height = 630 })
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img">
   <defs>
     <radialGradient id="og-bg" cx="70%" cy="30%" r="85%">
-      <stop offset="0%" stop-color="#1c1c33"/>
-      <stop offset="60%" stop-color="#12121e"/>
-      <stop offset="100%" stop-color="#0c0c14"/>
+      <stop offset="0%" stop-color="#1d4a45"/>
+      <stop offset="60%" stop-color="#0e2527"/>
+      <stop offset="100%" stop-color="#071416"/>
     </radialGradient>
     <style>${BASE_CSS}</style>
   </defs>
