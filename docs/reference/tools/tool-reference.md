@@ -1,8 +1,8 @@
 # Built-in tool reference
 
-**Status:** ✅ UPDATED - December 2026 (v1.2.43)
-**Tool Count:** ~413 base tools + ~1,486 Pro tools = ~1,899 total (live count via `WP_MCP_AI_Tool_Registry::get_tools()` is authoritative; **no count change in v1.2.43** — the window registers no tool on either side. `lib/core/resources/toolkit-parity-decisions.json` remains the authority for slugs intentionally not served (**declined** subtracted, **deferred** blocked on a named prerequisite); `bin/toolkit-parity.php` fails only when a served slug disappears.
-**Last Updated:** December 30, 2026 (v1.2.43 — **no count change**: ~413 base + ~1,486 Pro, ~1,899 total; base+Pro CRM guards load-only, no new slugs)
+**Status:** ✅ UPDATED - January 2027 (v1.2.44)
+**Tool Count:** ~413 base tools + ~1,486 Pro tools = ~1,899 total (live count via `WP_MCP_AI_Tool_Registry::get_tools()` is authoritative; **no count change in v1.2.44** — the window registers no tool on either side. `lib/core/resources/toolkit-parity-decisions.json` remains the authority for slugs intentionally not served (**declined** subtracted, **deferred** blocked on a named prerequisite); `bin/toolkit-parity.php` fails only when a served slug disappears.
+**Last Updated:** January 2, 2027 (v1.2.44 — **no count change**: ~413 base + ~1,486 Pro, ~1,899 total; meta-sanitization and OKF index fixes only, no new slugs)
 
 ## CRM DND, association and workspace snapshot tools (v1.2.34, +4 Pro)
 

@@ -1,7 +1,7 @@
 # NV oOS Architecture Overview
 
-**Last Updated:** December 2026
-**Version:** 1.2.43
+**Last Updated:** January 2027
+**Version:** 1.2.44
 
 This document provides a high-level architectural overview of the Open Operator System (NV oOS) plugin. For detailed technical documentation, see the main [docs](../) directory. For a step-by-step trace of a chat request, see [REQUEST-FLOW-WALKTHROUGH.md](REQUEST-FLOW-WALKTHROUGH.md).
 
@@ -666,6 +666,10 @@ mcp-ai-wpoos/
 - **[hooks-reference.md](../../reference/hooks/hooks-reference.md)** — 543+ hooks reference (80+ actions, 460+ filters)
 
 ## Version History
+
+- **1.2.44** (2027-01) — January 2027
+  - Counts unchanged from 1.2.43: 19 providers, ~1,899 tools, 37 base + 47 Pro controllers, 119 services, 37 addons, 103 skills
+  - Pro meta sanitization (JetEngine helper typed arrays/objects, records REST `sanitize_meta_number()`); OKF `regenerate_index()` rescans via `browse( $path, $fresh )`; profile living knowledge graph example (Proposal 236, MIT, not an addon)
 
 - **1.2.43** (2026-12) — December 2026
   - 19 language-model providers (18 in the model catalog + runtime-discovered Unsloth)
