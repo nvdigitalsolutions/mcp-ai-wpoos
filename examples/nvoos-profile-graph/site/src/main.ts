@@ -58,7 +58,7 @@ const VIEWS: ViewPreset[] = [
 	{ id: 'packages', label: 'Packages', types: ['package', 'provider', 'toolkit'], basis: 'type' },
 	{ id: 'docs', label: 'Docs', types: ['doc-area', 'repo'], basis: 'type' },
 	{ id: 'addons', label: 'Addons & examples', types: ['addon', 'example', 'product', 'repo'], basis: 'type' },
-	{ id: 'everything', label: 'Everything', types: [...ALL_TYPES], basis: 'community' },
+	{ id: 'everything', label: 'Everything', types: [...ALL_TYPES], basis: 'type' },
 ];
 
 const LAYOUT_OPTIONS: { id: LayoutMode; label: string; hint: string }[] = [
