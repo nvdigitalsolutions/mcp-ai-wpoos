@@ -62,7 +62,7 @@ npm run svg                                  # render assets/graph/<date>/{ecosy
 npm test                                     # 82 node:test cases against fixtures/mini-repo + temp git repos
 
 cd site && npm install && npm run dev        # http://localhost:5173/nvdigitalsolutions/ (CSP not applied in dev)
-cd site && npm run build                     # tsc --noEmit && vite build → site/dist (JS ≈ 200 kB gzip; the 3D chunk is lazy, ≈ 241 kB gzip)
+cd site && npm run build                     # tsc --noEmit && vite build → site/dist (JS ≈ 200 kB gzip; the 3D chunk is lazy, ≈ 244 kB gzip)
 node tool/serve.mjs --root site/dist --port 4173   # preview the built site at /nvdigitalsolutions/
 
 node tool/sync-profile.mjs --profile /path/to/nvdigitalsolutions-clone   # install sources + workflow, rewrite README
@@ -189,7 +189,7 @@ soft to `null` rather than inventing 0.
 - **A 3D view is one click away (opt-in, lazy).** The **3D** button in the
   Layout section swaps the Cytoscape canvas for a Three.js scene built with
   `3d-force-graph` (WebGL). The module is a separate Vite chunk fetched only
-  when the button is pressed (≈ 241 kB gzip; the default 2D view stays at
+  when the button is pressed (≈ 244 kB gzip; the default 2D view stays at
   ≈ 200 kB gzip) and renders a plain snapshot of what the 2D explorer already
   shows — the same visibility, relationship hiding, colour basis, node scale,
   search dimming, path/tour highlights and selection, read back from the
@@ -209,8 +209,15 @@ soft to `null` rather than inventing 0.
   radii track zoom depth (`zoomRatio^-0.5`, clamped to 0.3–1.35×) so a 10×
   close-up stays readable instead of filling the screen with balls, and a
   hemisphere light, a cool rim light and radius-scaled scene fog give the
-  spheres shading and far-side depth. Node dragging is off — the graph is a
-  read-only view, so dragging orbits the camera. `prefers-reduced-motion` settles the force layout
+  spheres shading and far-side depth. Dragging the background orbits the
+  camera; a ball is moved deliberately: click it once to select it (drawer
+  opens) and a second time to arm grab mode — the cursor becomes a grab hand,
+  a toast explains it, and the ball is pinned. Dragging the armed ball then
+  moves it in the view plane (its edges follow, the camera stays still);
+  letting go leaves it where it was dropped, and a click without moving on
+  that ball (or selecting something else / `Esc`) releases the pin. A plain
+  drag on an unarmed ball orbits the camera as before.
+  `prefers-reduced-motion` settles the force layout
   synchronously instead of animating it; a browser without WebGL gets a toast
   and stays in 2D; the table view, search and detail drawer remain the
   accessible path (a WebGL canvas is not keyboard- or screen-reader-reachable).

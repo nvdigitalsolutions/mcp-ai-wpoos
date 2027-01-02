@@ -390,6 +390,16 @@ body.mode-3d #scene3d {
 	display: block;
 }
 
+/* Grab mode: a second click on the selected 3D ball arms it for dragging. The
+   id-scoped rules outrank the library's .scene-container .clickable cursor. */
+#scene3d canvas.cg-grab-ready {
+	cursor: grab;
+}
+
+#scene3d canvas.cg-grab-active {
+	cursor: grabbing;
+}
+
 body.mode-3d #cy,
 body.mode-3d #minimap {
 	display: none;
