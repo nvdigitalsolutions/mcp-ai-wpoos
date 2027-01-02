@@ -32,6 +32,7 @@ Docker recipe in `mcp-ai-wpoos-test-suite` (standalone plugin suites section).
 | Piece | Location |
 |---|---|
 | Canonical explorer JS/CSS | `plugins/nvoos-content-graph/assets/js/{content-graph-admin,content-graph-theme,content-graph-icons}.js` + `assets/css/content-graph-admin.css` |
+| 3D lens (1.3.0, admin explorer only) | `plugins/nvoos-content-graph/assets/js/content-graph-3d.js` + `assets/vendor/3d-force-graph/3d-force-graph.min.js` (+ 37 `LICENSE-*.txt`); not vendored into spa-v2 |
 | SPA vendored copies | `addons/pro/assets/spa-v2/src/features/knowledge-graph/upstream/` (byte-identical body + documented wrapper delta) |
 | React page | `addons/pro/assets/spa-v2/src/features/knowledge-graph/KnowledgeGraphPage.tsx` (+ `knowledge-graph.css`, `__tests__/`) |
 | Route + command | `router.tsx` (`/knowledge-graph`), `useBootstrap.ts` (`nav-knowledge-graph`) |
@@ -143,6 +144,54 @@ script silently vanishes. Use a static module import inside a `<script>`
 block (`import '../scripts/showcase.js';`) so Vite bundles it (and its npm
 imports: Cytoscape + the two packages). Expect a Vite “>500 kB chunk”
 warning — Cytoscape is the bulk.
+
+## Opt-in 3D lens + accessible node list (Proposal 238, plugin 1.3.0)
+
+1.3.0 (2027-01-02, PR #9234) adds an opt-in WebGL 2 view to the **WordPress
+admin explorer only** — Cytoscape 2D stays mounted underneath and remains the
+source of truth; the SPA's vendored `upstream/` copy does not include it, and
+the `[nvoos_graph]` frontend embed stays 2D. The vendored-sync steps above are
+still for the 2D explorer; the 3D module is separate.
+
+| Piece | Where |
+|---|---|
+| 3D controller (lazy) | `assets/js/content-graph-3d.js` — `window.nvoosContentGraph3D = { isSupported, load, mount, _pure }`; probes `canvas.getContext('webgl2')` before loading the bundle |
+| 3D vendor bundle | `assets/vendor/3d-force-graph/3d-force-graph.min.js` (IIFE `NvoosGraph3D = { ForceGraph3D, THREE }`, 898 kB raw / 240 kB gzip; 3d-force-graph 1.82 + three 0.188, `three/webgpu` and `ngraph.*` stubbed) + 37 `LICENSE-<package>.txt` |
+| Rebuild vendor | `npm run build:3d` → `scripts/build-3d-vendor.mjs` + `scripts/3d-vendor-entry.mjs` (devDeps `3d-force-graph ^1.82.0`, `three ^0.188.0`, `vite ^6.0.0`) |
+| Feature gate | `visual_3d_enabled` (default 1; Appearance → "3D lens") → `visual_config()['enable_3d']`; filter `nvoos_content_graph/enable_3d` (`Schema::FILTER_ENABLE_3D`, applied in `Tokens`); false → no toggle and `dim3d.enabled=false` (no vendor URL localized) |
+| Markup / JS config | `#nvoos-content-graph-3d-btn` (`aria-pressed`, shortcut `D`), `#nvoos-content-graph-nodelist-btn` (`aria-expanded`, panel `#nvoos-content-graph-nodelist-panel`, table `#nvoos-content-graph-nodelist`); `SettingsPage` localizes `dim3d = { enabled, url, i18n }` with `Schema::assetVersion()` |
+| View presets | `layout3d` on each view: 3D Force (d3-force-3d seeded from the 2D layout) / 3D Layers (z bands by community or type); `Tokens::default_views()` / `sanitize_view()` carry `layout3d` |
+
+- **Limits & a11y** — node cap `min(max_display_nodes, 800)` with a visible
+  truncation notice; node dragging is disabled in 3D (layout owns positions,
+  WCAG 2.5.7); no auto-tour in 3D; reduced motion skips animation; `Esc`
+  clears then exits 3D; `C` centres on the selected node, `0` = Fit;
+  `webglcontextlost` → 2D fallback, `webglcontextrestored` resumes; pause on
+  `visibilitychange` / scrolled-out; toggling off disposes the scene
+  (`WEBGL_lose_context`). Selected/highlighted/hovered labels always render;
+  ordinary labels use screen-space sprites, zoom-depth bands, collision-free
+  placement, budget 36/MP (min 16) and hide below `visual_min_label_zoom`.
+- **Pointer isolation** — the 3D stage, HUD and legend stop
+  `mousedown`/`mouseup`/`mousemove`/`touchstart`/`pointerdown` from reaching
+  the explorer; without it Cytoscape emits stray 2D taps/hover. Keep the guard
+  when adding 3D overlay controls.
+- **Async guards** — `detailRequestSeq` in `loadNodeDetails()` drops stale
+  `/nodes/{id}` responses (they could reopen the sidebar after a newer
+  selection); `renderNodeList()` restores row keyboard focus after re-render.
+- **Gates** — new JS modules need `// SPDX-License-Identifier: MIT` +
+  `@fileoverview` as the first docblock line, or Docs Contract / Licence
+  Boundary fail on the PR (`scripts/3d-vendor-entry.mjs`, `build-3d-vendor.mjs`,
+  `verify-3d-lens.js` hit this on #9234). `node scripts/verify-3d-lens.js`
+  (63 checks), `scripts/verify-theme-engine.js`, the Unit suite (218 tests)
+  and PCP severity 5 all pass.
+- **Release sync timing** — a merge touching `plugins/nvoos-content-graph/**`
+  triggers `Sync nvoos-content-graph` (subtree split force-push to
+  `nvdigitalsolutions/nvoos-content-graph` `main`, secret
+  `NVOOS_CONTENT_GRAPH_REPO_TOKEN`) and `Build NV oOS Content Graph Plugin`
+  (plugin-check gate → ZIP + `.sha256` on `alpha-working`), ~25 min each. The
+  live repo stays on the previous version until the sync completes — check
+  `Version:` in `nvoos-content-graph.php` and `assets/js/content-graph-3d.js`
+  on the live repo, not just the merged PR.
 
 ## Standalone-plugin PHPUnit in Docker (no vendor in the container)
 

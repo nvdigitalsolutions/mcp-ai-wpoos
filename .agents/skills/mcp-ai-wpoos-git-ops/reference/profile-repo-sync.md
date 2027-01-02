@@ -22,6 +22,15 @@ workflow is dispatched — even before the PR reaches `main`. Fact changes (new
 skills, proposals, addons, examples) only reach the live graph after they are
 merged to `main`, because that is the ref the workflow clones.
 
+`graph.yml` has **no push trigger**: automatic runs are the 06:00 UTC schedule
+and the `nvoos-release` `repository_dispatch`; merging to `alpha-working`
+triggers neither. Pushing a sync commit to the profile repo only updates the
+files — run `gh workflow run graph.yml -R …` to rebuild and redeploy Pages.
+`main` can lag `alpha-working` by thousands of commits (3,826 on 2027-01-02):
+a rebuild after an `alpha-working` merge keeps the old fact counts; only an
+`alpha-working → main` sync moves them. Explorer and generator source changes
+still ship from the sync + dispatch.
+
 ## Local rebuild
 
 The worktree is a **shallow** clone, so `collectBirthDates` returns nothing and
@@ -81,7 +90,13 @@ node examples/nvoos-profile-graph/tool/sync-profile.mjs --profile tmp/profile-re
   + block).
 - `sync-profile.mjs` copies `tool/`, `site/` (without `node_modules`, `dist`,
   `public/`), both lockfiles, `.gitignore` and the workflow into
-  `<profile>/profile-graph/` and `<profile>/.github/workflows/graph.yml`.
+  `<profile>/profile-graph/` and `<profile>/.github/workflows/graph.yml`, and
+  writes the MIT `LICENSE` to the profile-repo root and `profile-graph/` (the
+  root `LICENSE` is what GitHub detects as MIT). Site dependency changes ride
+  on the synced `site/package.json` + lockfile — the workflow's `npm ci`
+  rejects a mismatched lockfile. Tests that call `copySources()` run in the
+  mirrored copy (profile-repo `npm test`), where `profile/` does not exist —
+  pass `{ exampleDir, toolDir }` (the LICENSE test does).
 - **Commit identity in the profile repo**:
   `NV Digital Solutions <85486977+nvdigitalsolutions@users.noreply.github.com>`
   with `git -c commit.gpgsign=false commit …`.
@@ -93,6 +108,16 @@ node examples/nvoos-profile-graph/tool/sync-profile.mjs --profile tmp/profile-re
   `git status` shows every file as modified (stat-only CRLF noise). The real
   change set is `git diff --numstat | awk '$1 != 0 || $2 != 0'` plus
   `git status --porcelain | grep '^??'`.
+- **Throwaway-clone shortcut (2027-01-02):** in a fresh clone only, set
+  `git config core.autocrlf false` and then `git add -A` — git re-hashes and
+  stages only real content (22 files for the 3D/type sync: 17 modified + root
+  and `profile-graph/` LICENSE, `graph3d.ts`, 2 stubs), storing LF blobs while
+  `git status` can keep showing stat-only noise. Confirm with
+  `git diff --cached --stat` before committing.
+- **Validate the synced clone before pushing:** `npm ci && npm run build` in
+  `profile-graph/site` (tsc + vite; a 3D-capable build emits the lazy
+  `dist/assets/graph3d-*.js`, ≈245 kB gzip) and `npm ci && npm test` in
+  `profile-graph` (83 tests).
 - **Build the sync commit with a temp index**, so LF blobs are stored instead
   of CRLF-worktree ones: `git hash-object -w --path=<relpath> <relpath>` per
   changed/new file (`--path` applies the clean filter, so the stored blob stays
@@ -128,9 +153,14 @@ log's `facts ok:` line. The profile README block sits between
 `<!-- nvoos-graph:start -->` and `<!-- nvoos-graph:end -->`. For a generator
 change, also check the deployed shell for the new control (e.g.
 `curl -s https://nvdigitalsolutions.github.io/nvdigitalsolutions/ | grep -o 'wing-filter'`)
-and the published `data/graph.json` for the new fields/edges. Poll the run with
+and the published `data/graph.json` for the new fields/edges. Example (3D +
+default-by-type sync, 2027-01-02): `grep -o 'id="dim-3d"'` on the HTML,
+`basis:"type"` next to `label:"Everything"` in the hashed JS bundle, and the
+lazy `assets/graph3d-*.js` chunk returning 200. Poll the run with
 `gh run view <id> -R nvdigitalsolutions/nvdigitalsolutions --json status,conclusion,jobs --jq '{status,conclusion,jobs:[.jobs[]|{name,status,conclusion}]}'`
-in short sleeps rather than `gh run watch`.
+in short sleeps rather than `gh run watch` — and if you do watch a run in
+another repo, pass `-R`: without it `gh` resolves the run id in the cwd repo
+and 404s.
 - Pages must be enabled once by a human (Settings → Pages → Source: GitHub
   Actions): `GITHUB_TOKEN` cannot create the Pages site. Workflow permissions
   are repo-level read + job-level `contents: write` (rebuild) and
