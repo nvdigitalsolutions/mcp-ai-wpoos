@@ -136,11 +136,11 @@ degree · recency · **status**), **Wing & room** selects (MemPalace-style scope
 room list is scoped to the chosen wing), relationship chips (edge families + per-relation
 toggle — hidden edges are excluded from the path finder), layout chips (Map · Clusters ·
 Rings · Grid), spread and node-size sliders, label density (Auto · All · Key · Off), legend,
-minimap, zoom/pan. **Default state:** `Everything` view, the Similarity (`related_to`) and
-Reference (`documents`, `published_as`, `uses`, `implements`) families hidden and the
-`Clusters` force layout — a structural backbone on first paint; the curated `Overview`,
-`Map` positions and reference links are one click away. Defaults are omitted from the hash
-(`rel=` empty means nothing hidden).
+minimap, zoom/pan. **Default state:** `Everything` view coloured by **type**, the
+Similarity (`related_to`) and Reference (`documents`, `published_as`, `uses`, `implements`)
+families hidden and the `Clusters` force layout — a structural backbone on first paint; the
+curated `Overview`, `Map` positions and reference links are one click away. Defaults are
+omitted from the hash (`rel=` empty means nothing hidden).
 **Interactions:** hover = ego highlight; click = detail drawer (label, type badge, summary,
 "open in repo" at the exact `sha`, related nodes as jump links, "focus neighbourhood");
 drag = move (keyboard equivalent: focus a node, move with arrows — WCAG 2.2 SC 2.5.7);

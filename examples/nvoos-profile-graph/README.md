@@ -165,11 +165,11 @@ soft to `null` rather than inventing 0.
 - **The explorer lets visitors reshape the graph.** Relationships can be
   turned off by family (Structure / Similarity / Reference) or one relation at
   a time — hidden edges are not drawn and the "Six degrees" path finder will
-  not route through them. The **default canvas** is **Everything** with the
-  Similarity (`related_to`) and Reference (`documents`, `published_as`, `uses`,
-  `implements`) families hidden and the **Clusters** force layout — a clean
-  structural backbone; the curated **Overview** and the builder **Map**
-  positions are one click away. Layout modes are **Map** (the curated builder
+  not route through them. The **default canvas** is **Everything** coloured by
+  **type**, with the Similarity (`related_to`) and Reference (`documents`,
+  `published_as`, `uses`, `implements`) families hidden and the **Clusters**
+  force layout — a clean structural backbone; the curated **Overview** and the
+  builder **Map** positions are one click away. Layout modes are **Map** (the curated builder
   positions), **Clusters** (fcose force layout, default), **Rings**
   (concentric, one ring per node type) and **Grid** (sorted rows by type).
   **Spread** pushes community clusters apart in Map (rigid per-cluster shift)
