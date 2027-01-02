@@ -88,12 +88,12 @@ function markerMarkup(colors) {
 const BASE_CSS = `
   .nf-font { font-family: ${FONT}; }
   .nf-kicker { font-size: 11px; font-weight: 700; letter-spacing: .16em; fill: #7c9ff2; }
-  .nf-title { font-size: 30px; font-weight: 700; fill: #ecebff; letter-spacing: -0.01em; }
-  .nf-sub { font-size: 13px; fill: #b8bcd4; }
-  .nf-muted { font-size: 11px; fill: #8b8fa3; }
+  .nf-title { font-size: 30px; font-weight: 700; fill: #e9f7f4; letter-spacing: -0.01em; }
+  .nf-sub { font-size: 13px; fill: #a9c4c0; }
+  .nf-muted { font-size: 11px; fill: #8aa9a5; }
   .nf-link { font-size: 11px; fill: #7c9ff2; }
-  .nf-label { font-size: 14px; font-weight: 600; fill: #ecebff; }
-  .nf-sublabel { font-size: 11px; fill: #9a9cc0; }
+  .nf-label { font-size: 14px; font-weight: 600; fill: #e9f7f4; }
+  .nf-sublabel { font-size: 11px; fill: #95b8b4; }
   .nf-edge { fill: none; stroke-linecap: round; stroke-width: 1.3; stroke-opacity: .2; }
   .nf-spark { fill: none; stroke-linecap: round; stroke-width: 1.8; stroke-dasharray: 3 21; animation: nf-flow 1.8s linear infinite; }
   @keyframes nf-flow { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -24; } }

@@ -50,19 +50,19 @@ export const SHAPE_MAP = {
 
 const THEMES = {
   dark: {
-    canvas: '#0f0f1a',
-    surface: '#1a1a2e',
-    node_label: '#e0e0ff',
-    edge: '#5b6478',
+    canvas: '#0b2123',
+    surface: '#143536',
+    node_label: '#e2f2ef',
+    edge: '#4f7c77',
     edge_hierarchy: '#7c9ff2',
     edge_similarity: '#2ecc9e',
     edge_reference: '#e0a94f',
     edge_authorship: '#b58ce0',
-    edge_label: '#b8bcd4',
-    border: '#2a2a4a',
+    edge_label: '#a9c4c0',
+    border: '#215250',
     selection: '#ffffff',
     accent: '#7c9ff2',
-    muted: '#8b8fa3',
+    muted: '#8aa9a5',
   },
   light: {
     canvas: '#f7f8fa',

@@ -1,18 +1,18 @@
 /* SPDX-License-Identifier: MIT */
 /*
- * Explorer chrome for the NV oOS living graph. Colours mirror the dark theme
- * tokens of @nvdigitalsolutions/nvoos-graph-theme so the canvas, rail and
+ * Explorer chrome for the NV oOS living graph. Colours mirror the dark (teal)
+ * theme tokens of @nvdigitalsolutions/nvoos-graph-theme so the canvas, rail and
  * detail panel agree with the README constellation. Motion is gated by
  * prefers-reduced-motion.
  */
 
 :root {
-	--bg: #0f0f1a;
-	--surface: #1a1a2e;
-	--surface-2: #12121f;
-	--border: #2a2a4a;
-	--label: #e0e0ff;
-	--muted: #8b8fa3;
+	--bg: #0b2123;
+	--surface: #143536;
+	--surface-2: #0e2a2c;
+	--border: #215250;
+	--label: #e2f2ef;
+	--muted: #8aa9a5;
 	--accent: #7c9ff2;
 	--hot: #f0b429;
 	--radius: 10px;
@@ -308,7 +308,7 @@ body.lens #minimap {
 	flex: 1;
 	position: relative;
 	min-width: 0;
-	background: radial-gradient(120% 90% at 68% 38%, #1c1c33 0%, #13131f 55%, #0c0c14 100%);
+	background: radial-gradient(120% 90% at 68% 38%, #1b4642 0%, #0f2829 55%, #071416 100%);
 }
 
 #cy {
@@ -326,7 +326,7 @@ body.lens #minimap {
 	left: 50%;
 	bottom: 70px;
 	transform: translateX(-50%);
-	background: rgba(20, 20, 36, 0.95);
+	background: rgba(14, 42, 44, 0.95);
 	border: 1px solid var(--border);
 	border-radius: 8px;
 	padding: 6px 12px;
@@ -347,7 +347,7 @@ body.lens #minimap {
 	bottom: 58px;
 	width: 180px;
 	height: 120px;
-	background: rgba(12, 12, 20, 0.75);
+	background: rgba(8, 26, 28, 0.78);
 	border: 1px solid var(--border);
 	border-radius: 8px;
 	cursor: pointer;
@@ -362,7 +362,7 @@ body.lens #minimap {
 	align-items: center;
 	gap: 8px;
 	padding: 6px 12px;
-	background: rgba(20, 20, 36, 0.9);
+	background: rgba(14, 42, 44, 0.9);
 	border: 1px solid var(--border);
 	border-radius: 999px;
 	font-size: 11px;
