@@ -25,7 +25,7 @@ This proposal adds six additive, opt-in capabilities to the existing explorer:
 5. **Auto-pilot tour** — a reduced-motion-gated focus walk over top-degree nodes/communities with the detail sidebar following; off by default; for demos, Playground blueprints and marketing screenshots.
 6. **Sort/encoding basis chips** — a compact chip row that changes *what the graph is organized/colored by* (type / community / degree / recency), re-running the layout against that basis.
 
-**Non-goals:** no camera-backed hand-tracking gestures, no sound packs, no reel/HUD framing, no 3D layout, no WebGL/library swap. Those are novelty in the reference and fail the WordPress-admin context and WCAG parity (§4.3).
+**Non-goals:** no camera-backed hand-tracking gestures, no sound packs, no reel/HUD framing, no 3D layout, no WebGL/library swap. Those are novelty in the reference and fail the WordPress-admin context and WCAG parity (§4.3). *(Amended 2027-01-02: [Proposal 238](./238-content-graph-3d-lens-proposal.md) scopes an opt-in, lazy 3D lens to the plugin admin explorer; the default explorer, the 2D engine and the frontend embed are unchanged.)*
 
 **Recommendation:** implement Track A (all six) **inside the plugin** behind opt-in settings and a new `visual_*` settings group + `Tokens::visual_config()` keys. Implement Track B (the continuous-style stage) as a **Velocity static forge site** consuming the same read REST through the two Proposal 065 npm packages — separate from, not a replacement for, the plugin admin (§6).
 
@@ -107,6 +107,8 @@ This proposal adds six additive, opt-in capabilities to the existing explorer:
 - No data-model change (nodes/edges tables, extraction logic untouched).
 - No per-node user CSS injection (security surface) — all visual knobs go through sanitized allowlisted settings/tokens.
 - No WG/ 3D layouts, edge bundling algorithms, or server-side layout computation.
+
+> **Amended 2027-01-02 — [Proposal 238](./238-content-graph-3d-lens-proposal.md):** the WebGL and JS build-toolchain clauses above remain true for the default 2D explorer and its engine. 238 adds an **opt-in, lazy 3D lens** to the plugin admin explorer (vendored 3d-force-graph + three.js served locally, no CDN, no swap of Cytoscape 2D, which stays the default; the frontend embed stays 2D).
 
 ---
 

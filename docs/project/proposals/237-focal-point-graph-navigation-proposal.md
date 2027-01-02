@@ -142,7 +142,7 @@ Files: `plugins/nvoos-content-graph/assets/js/content-graph-admin.js`, `content-
 
 ## 6. Non-goals
 
-- **No 3D in `nvoos-content-graph`.** The plugin stays Cytoscape 2D; 3D remains the profile explorer's opt-in lens (Proposal 231 §2.3 non-goals: no WebGL/library swap, no 3D layouts). No three.js, no `3d-force-graph` dependency in the plugin.
+- **No 3D in `nvoos-content-graph` (amended 2027-01-02 — [Proposal 238](./238-content-graph-3d-lens-proposal.md)).** Originally the plugin stayed Cytoscape 2D with 3D only in the profile explorer (Proposal 231 §2.3). Proposal 238 now scopes an **opt-in, lazy 3D lens** to the plugin's **admin** explorer (bundled 3d-force-graph + three.js, served locally); Cytoscape 2D remains the default and the frontend embed stays 2D.
 - **No layout algorithm change**, no graph data-model or REST change, no new server-side state.
 - **No persistence** of dragged positions or of the focal point across reloads.
 - **No new bundled dependency** in the plugin; no build toolchain change (the plugin ships hand-written ES5-style JS).
