@@ -21,6 +21,7 @@
 
 declare(strict_types=1);
 
+// phpcs:ignore PHPCompatibility.Keywords.ForbiddenNames.evalFound -- False positive: PHP 8.0+ allows reserved keywords as namespace segments.
 namespace Nvoos\Core\Domain\Service\Eval;
 
 use Nvoos\Core\Domain\Error\ValidationException;

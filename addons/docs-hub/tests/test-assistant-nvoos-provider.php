@@ -183,6 +183,7 @@ class Test_Docs_Hub_Assistant_Nvoos_Provider extends WP_UnitTestCase {
 						 * @param mixed $error Parameter.
 						 */
 						public function __construct( $error ) {
+							// phpcs:ignore PHPCompatibility.FunctionDeclarations.NewClosure.ThisFoundInStatic -- False positive: `$this` is the anonymous class instance, not the enclosing static closure.
 							$this->error = $error;
 						}
 						/**
@@ -192,6 +193,7 @@ class Test_Docs_Hub_Assistant_Nvoos_Provider extends WP_UnitTestCase {
 						 * @param array $options Parameter.
 						 */
 						public function create_chat_completion( array $messages, array $options = array() ) {
+							// phpcs:ignore PHPCompatibility.FunctionDeclarations.NewClosure.ThisFoundInStatic -- False positive: `$this` is the anonymous class instance, not the enclosing static closure.
 							return $this->error;
 						}
 					};

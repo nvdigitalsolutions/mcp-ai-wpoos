@@ -14,6 +14,7 @@
 
 declare(strict_types=1);
 
+// phpcs:ignore PHPCompatibility.Keywords.ForbiddenNames.evalFound -- False positive: PHP 8.0+ allows reserved keywords as namespace segments.
 namespace Nvoos\Core\Tests\Unit\Domain\Eval;
 
 use Nvoos\Core\Domain\Service\Eval\DatasetVersioner;

@@ -576,6 +576,7 @@ abstract class WP_MCP_AI_Database_Tool_Base implements WP_MCP_AI_Tool_Interface,
 	 * @return list<string>
 	 */
 	protected function sqlite_roots(): array {
+		// phpcs:ignore PHPCompatibility.Extensions.RemovedExtensions.sqliteRemoved -- Static method call, not the removed sqlite extension.
 		return WP_MCP_AI_Db_Executor_Builder::sqlite_roots();
 	}
 
