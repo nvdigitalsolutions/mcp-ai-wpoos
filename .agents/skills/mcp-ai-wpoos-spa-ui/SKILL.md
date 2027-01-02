@@ -40,6 +40,9 @@ The canonical addon pattern itself is
 - Building or deploying the standalone Pro SPA app
   (`examples/nvoos-pro-spa-vite/`, Cloudways Velocity, `chat.nvoos.cloud`)
   — see "Standalone SPA app (pattern D)"
+- Deciding whether a site needs the `nvoos-chat-spa` addon or the
+  Complete-shipped `[nvoos_pro_spa]` — see "Chat surfaces: `chat-spa` addon
+  vs the Pro SPA (Complete sites)"
 - Gating admin surfaces for non-admin roles — see
   "Access gating for non-admin roles (capability-driven)"
 
@@ -155,6 +158,29 @@ Rules that follow from the matrix:
    `@wordpress/api-fetch` + `@wordpress/i18n` — both React-free.
 3. Never mix patterns in one addon (no `@wordpress/components` inside a
    Pattern-A bundle, no bundled React inside a Pattern-C admin page).
+
+### Chat surfaces: `chat-spa` addon vs the Pro SPA (Complete sites)
+
+Verified 2027-01-02 (Complete 1.2.43).
+
+- `addons/chat-spa` (`nvoos-chat-spa`): `[nvoos_chat_spa]` shortcode +
+  `nvoos/chat-spa` block, settings option `nvoos_chat_spa_settings`, REST
+  namespace `nvoos-chat-spa/v1`. It is the **standalone addon for base-only
+  installs** — listed in the Pro → Addons page (`requires: NV oOS`, GPL).
+- A Complete/Pro install always ships its own chat surface: the Pro SPA v2
+  (`addons/pro/assets/spa-v2`) exposes **`[nvoos_pro_spa]`**
+  (`WP_MCP_AI_Pro_SPA_Shortcode`, chat-first embedded mode) and the
+  **`NV oOS AI` admin console** (`WP_MCP_AI_Pro_SPA_Loader`, menu slug
+  `wp-mcp-ai-spa`). Check `shortcode_exists( 'nvoos_pro_spa' )` before adding
+  chat-spa — on a Complete site it is redundant (two competing chat surfaces).
+- The Pro SPA surfaces catalogue
+  (`addons/pro/includes/rest/class-wp-mcp-ai-pro-spa-surfaces-controller.php`)
+  reports a `chat-spa` surface only while the addon is installed + active
+  (shortcode registered / `NV_oOS_Chat_Spa_Shortcode` class loaded) — the
+  hosted Pro SPA `#/chat` Home surface stays when it is removed.
+- Before removing: confirm no page uses `[nvoos_chat_spa]` or the block and
+  that the `nvoos_chat_spa_settings` option does not exist; then deactivate +
+  delete (back up the plugin dir first).
 
 ### Pattern C variant — externalised React 18 via esbuild (media-studio)
 

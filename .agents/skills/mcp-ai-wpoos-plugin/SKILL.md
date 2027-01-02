@@ -853,6 +853,60 @@ Prompt-writing trap: `update_schedule()` runs the message through
 "drops/<the week>"` is silently reduced to `"drops/"`. Use `[week]` brackets in
 agent prompts, never `<week>`.
 
+## OKF seeding + assistant grants — verified wiring (WP-CLI scripted)
+
+- **Bundle Manager has no `instance()`** — `new WP_MCP_AI_OKF_Bundle_Manager()`.
+  `resolve_bundle_root( $bundle, true )` returns the path but does **not** create the
+  directory; construct `new WP_MCP_AI_OKF_Writer( $root )` and call
+  `$writer->ensure_bundle_root()` before writing. Bundle names: lowercase
+  letters/digits/hyphen/underscore; `skill-knowledge` is protected (writes refused).
+- **Writer contract** — `write_concept( $id, $fm, $body )` requires frontmatter
+  `type` (e.g. `Reference`, `Policy`, `Procedure`, `Decision`); `status` enum is
+  `draft|stable|deprecated`; returns `true|WP_Error`. After writing, call
+  `regenerate_index( '' )` **and** `regenerate_index( $subdir )` for every
+  subdirectory that holds concepts (a concept id like `policies/x` lives in
+  `policies/`). `validate_bundle()` returns
+  `{ conformant, issues[], concept_count, stale_count, deprecated_count, broken_links[] }`
+  — `conformant` is `empty( $issues )`; broken links are advisory only.
+  Log: `$manager->append_log( $bundle, '', $entry, 'Creation' )` (path `''` = root).
+- **Grants gate `load_skill`, not the OKF read tools.** Post meta
+  `_wp_mcp_ai_okf_concepts` is an array of `bundle:concept_id` strings consumed by
+  `WP_MCP_AI_OKF_Skill_Bridge` on the `wp_mcp_ai_load_skill_external` filter: the
+  name must be exactly `bundle:concept_id` (concept ids may contain `/`), the
+  assistant must have the grant (fail-closed: `wp_mcp_ai_okf_concept_not_assigned`),
+  and a `draft` concept is never loadable. The filter runs **before** the
+  `_wp_mcp_ai_skills` allow-list, so a grant works even when the assistant has
+  installed skills assigned. `okf_browse` / `okf_search` / `okf_read_concept` /
+  `okf_list_bundles` need only the `read` capability — adding them to a tool list
+  exposes every bundle; use grants + `load_skill` when per-assistant scoping matters.
+- **Paper Store from CLI** — `WP_MCP_AI_Paper_Store_Manager::get_instance()`
+  → `get_repository( $collection )` (creates the collection dir) →
+  `save( [ 'id', 'type', 'title', 'description', 'tags', 'status', 'body', 'meta' ] )`
+  returns the saved record or `WP_Error`; also `find( $id )`, `count()`,
+  `list_collections()`. Records are JSON files under
+  `uploads/mcp-ai-wpoos/paper-store/<collection>/`.
+- **Idempotent seeding pattern** — one `wp eval-file` script that: writes each
+  concept with `write_concept`, regenerates indexes, runs `validate_bundle()` and
+  prints `conformant/concepts/issues/broken_links`, then `append_log` and saves the
+  Paper Store records. Re-running overwrites same-id concepts/records.
+- **Uploads exposure on nginx stacks** — the OKF knowledge root and the Paper Store
+  root live under `uploads/mcp-ai-wpoos/` by default and the `.htaccess`
+  `Deny from all` the plugin writes there is **not enforced** when nginx serves
+  static files directly (Cloudways does): the `.md` concepts and `.json` records
+  are downloadable anonymously. For client-sensitive knowledge, relocate both roots
+  outside the webroot with the `wp_mcp_ai_okf_knowledge_root` and
+  `wp_mcp_ai_paper_store_root` filters (group-writable + setgid dir so PHP-FPM and
+  WP-CLI can both write), then delete the uploads copies.
+- **Login gate for a private trial site** — a small plugin on `init` (priority 1)
+  that checks `is_user_logged_in()` and (a) returns a JSON `401` for
+  `/wp-json/...` / `?rest_route=` requests and (b) calls `auth_redirect()` for
+  everything else closes anonymous front-end, feeds, sitemaps and the public
+  `mcp-ai/v1/assistants`, `sse` and namespace-map routes. Allow `wp-login.php`,
+  `wp-cron.php` (`wp_doing_cron()`), `/.well-known/` and `robots.txt`; skip
+  `WP_CLI` / `WP_INSTALLING`. Application-password REST auth still works because
+  `is_user_logged_in()` triggers `determine_current_user`. Purge the page cache
+  (Breeze/Varnish) afterwards — a cached HTML page keeps serving `200` until then.
+
 ---
 
 ## Artifact Evolution, Addons Page & Storage Worker (v1.1.63+)
@@ -1486,6 +1540,33 @@ reads `_wp_mcp_ai_model` / `_wp_mcp_ai_system_prompt` — the flags are
 currently cosmetic. Set the `_wp_mcp_ai_*` keys via `wp post meta update`
 (or `wp eval` for the tools array) after creation. `assistant list|get`
 read the legacy keys too, so treat their model column as unreliable.
+
+
+### Opt-in addons leave tables + cron behind on removal (`nvoos-graphify`)
+
+`nvoos-graphify` (`addons/graphify`, 0.6.0) builds a `wp_nvoos_graph_*` graph
+(5 tables: nodes, edges, node_embeddings, meta, remote_sources). Settings live in
+`nvoos_graphify_settings` — **an absent option means defaults**, and the default is
+`semantic_extraction => true` with `openai_api_key => ''` (falls back to
+`wp_mcp_ai_get_api_key( 'openai_api_key' )`). With no OpenAI key a build still runs
+(post/CCT nodes + edges) but produces 0 embeddings / 0 semantic nodes.
+
+The addon queues `nvoos_graphify_cron_semantic_extract` (one single event per
+BATCH_SIZE batch, 10 s apart) and `nvoos_graphify_cron_semantic_extract_ccts`;
+`NV_oOS_Graphify::deactivate()` only unschedules `nvoos_graphify_cron_build`, and
+there is no `uninstall.php` / table drop. Clean removal:
+`wp eval 'wp_unschedule_hook("nvoos_graphify_cron_semantic_extract"); wp_unschedule_hook("nvoos_graphify_cron_semantic_extract_ccts"); wp_unschedule_hook("nvoos_graphify_cron_build");'`,
+then `wp option delete nvoos_graphify_db_version` and `DROP TABLE` the 5
+`wp_nvoos_graph_*` tables (back up first). A keyless site that ran the addon shows a
+stack of pending semantic-extract events (31 on a 733-node build, 2027-01).
+
+**Overlap with the standalone `nvoos-content-graph` plugin.** A site can run both
+(`nvoos-content-graph`: settings `nvoos_content_graph_settings`, tables
+`wp_nvoos_content_graph_*`, weekly `nvoos_content_graph/cron_build`, 221 nodes).
+Check `wp option get nvoos_content_graph_settings` before adding graphify — running
+both double-indexes the content, and graphify pulls in every CCT
+(`ai_model_rate_limits`, `channel_messages`, `ai_chat_transcripts`, …), usually noise.
+
 
 ---
 

@@ -199,6 +199,43 @@ returned 0. The source was intact; the copy was truncated.
   `native_count === source_total` and query a row/period from the newest month;
   an aggregate-only check can pass on a truncated table.
 
+### F&B toolkit settings + CLI quick facts (verified 2027-01-02, 1.2.43)
+
+- `enable_fnb_native_storage` lives in **`wp_mcp_ai_fnb_settings`** (not
+  `wp_mcp_ai_settings`); the toolkit switch `enable_fnb_toolkit` is in
+  `wp_mcp_ai_settings`.
+- F&B settings keys: `adapter` (e.g. `csv`), `ingest_mode` (`folder`),
+  `csv_data_dir`, `as_of_date`, `table_map` (table id → filename), plus the
+  Drive connection/folder ids and `demo_mode`.
+- Native import over WP-CLI:
+  `require_once WP_MCP_AI_PRO_PATH . 'includes/tools/food-beverage/class-wp-mcp-ai-tool-fnb-import-table.php';`
+  then `( new WP_MCP_AI_Tool_Fnb_Import_Table() )->execute( array( 'table_id' => '8.0' ), array( 'user_id' => 1 ) )`
+  (idempotent upserts; results include `summary`, `native_count`, `source_total`, `complete`).
+- Read back through the same source: `WP_MCP_AI_Fnb_Data_Source::get_table( $tid, $native )`;
+  metrics: `WP_MCP_AI_Fnb_Metrics::m01_revenue( 'YYYY-MM' )`, `::menu_engineering( 'YYYY-MM' )`.
+
+### F&B metrics with sparse or empty tables (verified 2027-01-02)
+
+`WP_MCP_AI_Fnb_Metrics::calculate( 'M-XX', $args )` returns a **result array with `0` / empty
+rows, not a `WP_Error`, when its source table is empty** — an assistant will report "0 covers"
+or "0% food cost" for a month that simply has no 7.0 / 9.0 rows. Probe all 21 metrics against
+the real tables before trusting a dashboard or prompt (a small `wp eval-file` calling
+`calculate()` for M-01…M-21 and printing OK/ERROR is enough):
+
+- `M-01` reads 6.0 (`revenue` column) — works from Daily sales alone.
+- `M-05` (beverage cost %) **falls back to purchases (8.0) when stock counts (9.0) are empty** —
+  label it "purchases-based, not stock-used".
+- `M-21` / `menu_engineering` return `recipe_cost = 0` when the recipe cost is missing — margin
+  then equals the menu price; flag "recipe cost not provided".
+- `M-02, M-03, M-04, M-06, M-09…M-18, M-20` return `0`/`[]` when 7.0 / 9.0 / 10.0 / 11.0 / 13.0 /
+  15.0 are empty; `M-07`/`M-08` need covers + two periods; `M-19` works from 5.0 + 8.0.
+- Rule for prompts / OKF: a `0` from an empty source table is "the data does not include X",
+  never a zero finding.
+
+`WP_MCP_AI_Fnb_Csv_Exporter::DEFAULT_SUBDIR` is `uploads/fnb-data` — exports land in a
+web-readable directory on nginx stacks unless `csv_data_dir` is set to a path outside the
+webroot. Always configure `csv_data_dir` to a private path.
+
 ## 6. Read-only ingest-review dashboard
 
 Mirror the Medical Vitals dashboard anatomy for the review surface:

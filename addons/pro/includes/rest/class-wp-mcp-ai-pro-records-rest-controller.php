@@ -735,7 +735,7 @@ class WP_MCP_AI_Pro_Records_REST_Controller {
 				break;
 			case 'number':
 				$rest_type    = 'number';
-				$sanitizer    = 'floatval';
+				$sanitizer    = array( $this, 'sanitize_meta_number' );
 				$show_in_rest = true;
 				break;
 			case 'boolean':
@@ -985,6 +985,26 @@ class WP_MCP_AI_Pro_Records_REST_Controller {
 				'issues' => $issues,
 			),
 		);
+	}
+
+	/**
+	 * Sanitize a number-typed meta value for REST and internal writes.
+	 *
+	 * WP calls a registered meta sanitizer with up to four arguments
+	 * (value, meta key, object type, object subtype). Using the internal
+	 * `floatval()` directly as the callback raised an ArgumentCountError on
+	 * PHP 8 whenever a registered number meta key was updated — e.g. a
+	 * `number`-typed meta key from the CPT meta schema (F&B native CPT
+	 * imports, Records REST writes). This wrapper takes the value only and
+	 * ignores the contextual arguments.
+	 *
+	 * @since 2.4.1
+	 *
+	 * @param mixed $value Raw meta value.
+	 * @return float
+	 */
+	public function sanitize_meta_number( $value ) {
+		return is_numeric( $value ) ? (float) $value : 0.0;
 	}
 
 	/**

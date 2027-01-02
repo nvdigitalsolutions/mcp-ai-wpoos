@@ -210,6 +210,33 @@ class WP_MCP_AI_Pro_Records_REST_Controller_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Number-typed schema meta must accept a normal update_post_meta() call.
+	 *
+	 * Regression: the registrar used the internal `floatval()` directly as
+	 * the meta sanitize callback. WordPress invokes a registered meta
+	 * sanitizer with four arguments, and PHP 8 raises an ArgumentCountError
+	 * for internal functions given extra arguments — every F&B native CPT
+	 * upsert (number-typed `_fnb_*` keys) fatally aborted.
+	 */
+	public function test_number_meta_update_post_meta_does_not_fatal() {
+		$this->ensure_cpt( 'mcp_ai_fnb_sale' );
+
+		if ( ! class_exists( 'WP_MCP_AI_Pro_CPT_Meta_Schema' ) ) {
+			$this->markTestSkipped( 'CPT meta schema registry unavailable in this bootstrap.' );
+		}
+
+		( new WP_MCP_AI_Pro_Records_REST_Controller() )->register_meta_in_rest();
+
+		$post_id = self::factory()->post->create( array( 'post_type' => 'mcp_ai_fnb_sale' ) );
+
+		update_post_meta( $post_id, '_fnb_qty_sold', '12.5' );
+		$this->assertSame( 12.5, (float) get_post_meta( $post_id, '_fnb_qty_sold', true ) );
+
+		update_post_meta( $post_id, '_fnb_qty_sold', 'not-a-number' );
+		$this->assertSame( 0.0, (float) get_post_meta( $post_id, '_fnb_qty_sold', true ) );
+	}
+
+	/**
 	 * The profession CPT's registered meta is actually served by wp/v2.
 	 *
 	 * End-to-end pin for the 2026-10-25 console bug: the CPT registered
