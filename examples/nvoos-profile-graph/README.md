@@ -13,7 +13,7 @@ cannot disagree because they share one snapshot.
 
 - **Proposal:** [`docs/project/proposals/236-profile-living-knowledge-graph-proposal.md`](../../docs/project/proposals/236-profile-living-knowledge-graph-proposal.md)
 - **Research:** [`docs/project/proposals/236-profile-living-knowledge-graph-research.md`](../../docs/project/proposals/236-profile-living-knowledge-graph-research.md)
-- **Licence:** MIT (see [`LICENSE`](./LICENSE)) — a separate package, not part of the GPL plugin.
+- **Licence:** MIT (see [`LICENSE`](./LICENSE)) — a separate package, not part of the GPL plugin. `sync-profile.mjs` also writes the same MIT `LICENSE` to the profile-repository root; bundled third-party dependencies keep their own licences.
 
 ## Layout
 
@@ -23,7 +23,7 @@ examples/nvoos-profile-graph/
 │   ├── build-graph.mjs        repo facts + live metrics → site/public/data/*
 │   ├── render-svg.mjs         graph.json + meta.json → assets/graph/<date>/{ecosystem.svg,flow.svg,og.svg,og.png}
 │   ├── serve.mjs              static preview server under /nvdigitalsolutions/
-│   ├── sync-profile.mjs       copies sources + workflow into a profile-repo clone; rewrites the README blocks
+│   ├── sync-profile.mjs       copies sources, workflow + LICENSE into a profile-repo clone; rewrites the README blocks
 │   ├── lib/
 │   │   ├── schema.mjs         graph contract (ids, validation, communities, finalisation)
 │   │   ├── collect.mjs        read-only tree collectors, git history (first/last/heat) and full-history birth dates
@@ -70,8 +70,9 @@ node tool/sync-profile.mjs --profile /path/to/clone --no-readme          # sourc
 ```
 
 `sync-profile.mjs` copies `tool/`, `site/` (without `node_modules`, `dist` or
-`public/`), both lockfiles, `.gitignore` and the workflow into
-`<profile>/profile-graph/` and `<>/.github/workflows/graph.yml`, then rewrites
+`public/`), both lockfiles, `LICENSE`, `.gitignore` and the workflow into
+`<profile>/profile-graph/` and `<>/.github/workflows/graph.yml`, writes the MIT
+`LICENSE` to the profile-repo root as well, then rewrites
 the two README blocks: the graph constellation between `<!-- nvoos-graph:start -->`
 and `<!-- nvoos-graph:end -->` (inserting it before `## A strange portfolio` on
 a fresh README), and the request-flow panel between
