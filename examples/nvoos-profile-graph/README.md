@@ -171,6 +171,18 @@ soft to `null` rather than inventing 0.
   between Auto (zoom-aware thinning), All, Key and Off. Every control is
   deep-linked in the hash (`rel=…`, `lay=clusters|rings|grid`, `sp=…`, `ns=…`,
   `lbl=all|key|off`) and layout animations honour `prefers-reduced-motion`.
+- **Toolkits are wired to their container and their origin.** Every Pro
+  toolkit under `addons/pro/includes/tools/<slug>` `belongs_to addon:pro` (the
+  base `includes/tools` toolkit belongs to the monorepo), and a toolkit
+  `implements proposal:NNN` only on explicit evidence: a proposal document
+  that names the toolkit folder, or a file inside the toolkit folder that
+  cites `Proposal NNN`. No fuzzy name matching — a toolkit with neither
+  stays unlinked rather than get an invented edge.
+- **Time machine dates for hubs.** A product takes the earliest `created_at`
+  among the nodes it contains, and a repo without a GitHub API date (offline
+  builds) takes its root-commit date from the full-history birth pass, so
+  both disappear when the scrubber sits before their birth. The base toolkit
+  belongs to NV oOS core (`product:nv-oos`), not to the Pro Toolkit.
 - **No visitor-side API calls.** Everything on the page comes from the
   same-origin JSON snapshot; the production build injects
   `Content-Security-Policy: default-src 'self'; connect-src 'self'; …` (vite

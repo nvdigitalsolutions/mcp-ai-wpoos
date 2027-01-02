@@ -7,7 +7,6 @@
  * non-zero; live fetches fail soft to null. Never writes to the NVOOS repo —
  * only to `--out`.
  */
-
 import { execFile } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -36,6 +35,7 @@ import { fetchAccount, fetchCommitActivity, fetchContributors, fetchNpmWeekly, f
 import { layoutGraph } from './lib/layout.mjs';
 import { buildOkfBundle } from './lib/okf.mjs';
 import { PRODUCTS, STUDIO, applyProductEdges, productNodes } from './lib/products.mjs';
+import { applyToolkitLinks, collectToolkitLinks } from './lib/toolkit-links.mjs';
 import { GRAPH_SCHEMA, META_SCHEMA, TOOLS_SCHEMA, finalizeGraph, nodeId, validateGraph } from './lib/schema.mjs';
 import { buildVisualConfig } from './lib/visual.mjs';
 
@@ -132,6 +132,14 @@ async function main() {
     ...examples,
   ];
   const edges = [...packages.edges, ...proposals.edges];
+  const toolkitLinks = await collectToolkitLinks(repoDir, {
+    toolkitSlugs: toolkits.nodes
+      .filter((node) => String(node.path || '').startsWith('addons/pro/includes/tools/'))
+      .map((node) => String(node.id).replace(/^toolkit:/, '')),
+    proposalNumbers: proposals.nodes
+      .filter((node) => node.type === 'proposal')
+      .map((node) => String(node.id).replace(/^proposal:/, '')),
+  });
 
   // ── Live metrics ────────────────────────────────────────────────────────
   const liveData = {
@@ -256,13 +264,20 @@ async function main() {
   for (const node of nodes) {
     if (node.type !== 'repo') continue;
     if (node.heat === undefined) node.heat = 0;
-    if (!node.created_at && node.metrics?.pushed_at) {
-      node.updated_at = node.updated_at || iso(node.metrics.pushed_at);
+    if (!node.created_at && node.id === mainRepoId && births.root) {
+      // Repo birth: the GitHub repo list supplies it live; offline (or when the
+      // API soft-fails) the first commit of the full history is the same fact.
+      node.created_at = new Date(births.root * 1000).toISOString();
+    }
+    if (!node.updated_at) {
+      if (node.metrics?.pushed_at) node.updated_at = iso(node.metrics.pushed_at);
+      else if (node.id === mainRepoId && gitHistory.window.to) node.updated_at = gitHistory.window.to;
     }
   }
 
   // ── Curated edges, then drop edges that reference missing nodes ─────────
   applyProductEdges({ nodes, edges });
+  applyToolkitLinks({ nodes, edges }, { links: toolkitLinks, addonId: nodeId('addon', 'pro'), mainRepoId });
   const nodeIds = new Set(nodes.map((n) => n.id));
   const cleanEdges = edges.filter((e) => nodeIds.has(e.source) && nodeIds.has(e.target) && e.source !== e.target);
   const uniqueEdges = [];
@@ -289,7 +304,6 @@ async function main() {
     node.x = pos.x;
     node.y = pos.y;
   }
-
   const graph = finalizeGraph({
     schema: GRAPH_SCHEMA,
     generated_at: startedAt.toISOString(),
