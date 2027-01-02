@@ -229,18 +229,22 @@ export function createExplorer(
 		const spread = Math.min(2.5, Math.max(0.5, Number.isFinite(config.spread) ? config.spread : 1));
 		const animate = !prefersReducedMotion();
 		if (config.mode === 'clusters') {
+			// fcose's draft quality stops short on a 500-node graph and the default
+			// springs (50 / 4500 / 75) collapse it into one dense blob; full
+			// quality with a wider spring and weaker gravity spreads the clusters.
 			return {
 				name: 'fcose',
 				eles,
 				animate,
 				animationDuration: 600,
 				randomize: true,
-				quality: 'draft',
-				numIter: 1500,
+				quality: 'default',
+				numIter: 2500,
 				nodeDimensionsIncludeLabels: false,
-				idealEdgeLength: 50 * spread,
-				nodeRepulsion: 4500 * spread,
-				nodeSeparation: 75 * spread,
+				idealEdgeLength: 120 * spread,
+				nodeRepulsion: 16000 * spread,
+				nodeSeparation: 140 * spread,
+				gravity: 0.1,
 				packComponents: true,
 				fit: false,
 			};
