@@ -517,6 +517,26 @@ weekly (or on demand), independent of any release.
   via `tests/test-knowledge-base-facts-sync.php` — a version bump without a
   KB refresh fails the suite; the refresh belongs to the P1 agent-context
   commit.
+- **A window can be entirely sub-project, example and package work — zero
+  `includes/`/`addons/` diff, every count unchanged (1.2.45).** The 1.2.45
+  window touched only `plugins/nvoos-content-graph` (1.1.0 → 1.3.1),
+  `plugins/nvoos-forge-bridge` (0.9.0 → 0.9.1),
+  `examples/nvoos-profile-graph`, 21 `packages/*` bumps to `0.1.0-alpha.6`,
+  skills, proposals and build ZIPs. Verify the zero diff before writing the
+  "unchanged" counts (registry, addons, security classes, base controllers
+  and catalog all stay put); the stale-ZIP set is still the previous-release
+  oOS set (the 1.2.43 30-file set) plus the superseded sub-project ZIPs
+  (`nvoos-content-graph-v1.1.0/v1.2.0/v1.3.0`, `nvoos-forge-bridge-v0.9.0`).
+  An in-window `@since 1.3.0` there is the content-graph sub-project line —
+  recorded, not corrected.
+- **A wp.org live-listing version can legitimately lag the in-repo
+  sub-project version when the upload is a pending manual owner step
+  (1.2.45).** Content Graph shipped 1.3.1 and Forge Bridge 0.9.1 while the
+  directory still served 1.1.0 / 0.9.0 (the SVN upload is a manual
+  after-merge step, PRs #9245/#9251). Keep the wporg-submission
+  live-listings table at the verified live version, record the pending
+  upload in the open-items tracker, and never rewrite a live-listing
+  version to the in-repo one.
 
 ### A3. Commit structure (mirror v1.1.58–v1.1.83)
 

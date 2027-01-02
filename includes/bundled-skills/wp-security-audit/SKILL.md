@@ -225,8 +225,16 @@ $wpdb->get_results( "SELECT * FROM x WHERE id = $id" );
 $wpdb->get_results( $wpdb->prepare( "SELECT * FROM x WHERE id = %d", $id ) );
 ```
 
-- `%d` integers, `%f` floats, `%s` strings. Table/column names CANNOT be
-  parameterized — validate against an allowlist before interpolating.
+- `%d` integers, `%f` floats, `%s` strings, `%i` **identifiers**
+  (table/column names, WP 6.2+ — backtick-escaped by `prepare()`):
+  `$wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', $table, $id )`.
+  On hosts older than WP 6.2 `%i` does not exist — there, table/column
+  names CANNOT be parameterized: use only internal constants (never user
+  input) and validate against an allowlist before interpolating. `%i`
+  does not cover SQL keywords — an `ORDER BY` direction must come from a
+  fixed `ASC`/`DESC` allowlist. Passing the identifier as a `prepare()`
+  argument also clears the PCP `UnescapedDBParameter` and WPCS
+  `InterpolatedNotPrepared` static warnings.
 - `LIKE` needs `$wpdb->esc_like()` BEFORE `prepare()`:
   `$like = '%' . $wpdb->esc_like( $term ) . '%';`
 - Prefer WP_Query / get_posts / get_users over raw SQL where possible.

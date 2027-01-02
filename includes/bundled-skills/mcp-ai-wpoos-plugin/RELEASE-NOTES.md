@@ -1,4 +1,4 @@
-# NV oOS Plugin Skill - Release Notes (v1.1.66 to v1.2.44)
+# NV oOS Plugin Skill - Release Notes (v1.1.66 to v1.2.45)
 
 Moved out of SKILL.md to stay under the Zed 100KB skill-size limit.
 Operational content stays in SKILL.md; append new per-version sections here.
@@ -9,6 +9,15 @@ Operational content stays in SKILL.md; append new per-version sections here.
 > Substitute the real values from the project settings when running commands.
 
 ---
+
+## Profile explorer 3D view & focal navigation, Content Graph 3D lens, PCP cleanup, npm alpha.6 (v1.2.45)
+
+- **Profile explorer: opt-in 3D view + focal navigation (Proposal 236/237, #9223–#9241)** — `examples/nvoos-profile-graph` gains a lazily loaded 3D view (`three` 0.188 + `3d-force-graph` 1.82, `import('./graph3d')`, ~241 kB gzip chunk, WebGL fallback, `dim=3d` deep link), z wing floors (`wingFloors` in `tool/lib/layout.mjs` — Map = memory-palace depth floors, Clusters seeds the 3D force layout), `− · % · + · Fit` camera controls (`+`/`-`/`0`), screen-space collision-free label LOD with zoom-depth bands, zoom-adaptive spheres (0.3–1.35×) + hemisphere/rim lighting + fog, **second-click grab mode** (raycast against the armed mesh instead of `DragControls`), orbit re-aim on drop (`aimAt()`, 320 ms), a fixed 3D **Spread** slider (`structureKey` includes `clampSpread`), drawer **Recentre + 4-way move pad** (`C` key, keyboard table route), and a leading + trailing 120 ms `scheduleScene3D` throttle (#9241). Fresh loads open **Everything + Clusters**, hide the similarity/reference families and colour by **node type** (#9223/#9224); the profile-repo sync installs the root `LICENSE`, adds a ← Profile link and links the constellation image to the live graph (#9235/#9237/#9238); skills attach to their products — 99 `product contains skill` edges (#9240).
+- **Content Graph 1.1.0 → 1.3.1 (Proposal 238, #9228/#9234/#9242/#9245–#9247/#9250)** — label level-of-detail (1.2.0); opt-in **3D lens** + accessible **Node list** table view (1.3.0: 3D Force / 3D Layers layouts, `visual_3d_enabled` default on, `nvoos_content_graph/enable_3d`, local vendored 3d-force-graph bundle 898 kB raw / 240 kB gzip with 37 licence files, `scripts/build-3d-vendor.mjs`); 1.3.1 restores the tracked runtime bundle the `.gitignore` `*.min.js` rule had hidden, adds screenshots 10/11, the 65-check `verify-3d-lens.js` build gate and the leading + trailing `sync3D()` throttle; 172 → 0 PCP warnings (`%i` placeholders, scoped `phpcs:enable`, `DbTest` prepare emulation) and the build workflow strips the clean-run `Success:` line.
+- **Forge Bridge 0.9.0 → 0.9.1 (#9249/#9251)** — 26 → 0 PCP warnings (`%i` placeholders, hidden disable-leak fixed, `REST_Meta` annotation, `Brands::links()` rebuilt); minimum WordPress **6.2** (`%i` is WP 6.2+); the immutable live 0.9.0 SVN tag means the cleanup ships as **0.9.1** with POT, upgrade notice and `build/nvoos-forge-bridge-v0.9.1.zip`.
+- **npm alpha.6 (#9239)** — 21 published packages bumped to `0.1.0-alpha.6` (missing `"type": "module"`, `.cjs` adapt script, SPDX headers, `peerDependencies`, updated LICENSE, `repository` block, `server.json` parity) and published; `latest` moved via `npm-maintenance.yml dist-tag-add`.
+- **Proposals + skills (#9230/#9233/#9236/#9243/#9244/#9248)** — Proposal 237 (focal-point graph navigation) and 238 (Content Graph 3D lens); `mcp-ai-wpoos-content-graph-spa` 3D lens / twin-contract / 1.3.1 version-bump sections, `mcp-ai-wpoos-git-ops` profile-repo-sync + stale-worktree recipe, `mcp-ai-wpoos-updates` `distribution-sync.md` runbook, `mcp-ai-wpoos-wporg-submission` PCP cleanup mechanics, `wp-security-audit` `%i` guidance.
+- **Counts** — tools unchanged ~413 base + ~1,486 Pro = ~1,899 (zero `includes/` / `addons/` diff); addons 37; packages 30; skills 103; security classes 13; base REST controllers 37; catalog 2026.12.20 (266 models, 18 catalog providers); content-graph 1.3.1, forge-bridge 0.9.1. Stale 1.2.43 ZIPs (30 files) + superseded content-graph v1.1.0/v1.2.0/v1.3.0 and forge-bridge v0.9.0 ZIPs (8 files) removed.
 
 ## Profile living knowledge graph, Pro meta sanitization, OKF index fix, advisories & skill splits (v1.2.44)
 
